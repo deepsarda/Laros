@@ -4,10 +4,14 @@
 use laros_base::Name;
 use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Resolution};
 
-use crate::fits::{FitSite, apply_pii, as_list_ty, fits, join_types, with_labeled_parts};
+use crate::fits::{
+    FitSite, apply_pii, as_list_ty, fits, is_text_value, join_types, peel_pii, std_adt_named,
+    with_labeled_parts,
+};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::scope::SeveralIn;
 use super::said_by;
 
 /// What says the type of a value where nothing expects one, the surest first.
@@ -214,7 +218,7 @@ impl InferCtx<'_> {
             _ => None,
         };
         // An address may have other types than the `Link` that's expected of it, so it says its own.
-        let says_its_own = self.scope.address.is_some();
+        let says_its_own = self.scope.address().is_some();
         if let Some(expected) = said_by(expected).filter(|_| !says_its_own) {
             let mut all: Vec<usize> = (0..count).collect();
             // Where it's open, as a `Result` with any error is, the first ones say the rest of it.
@@ -226,6 +230,7 @@ impl InferCtx<'_> {
             }
             return Ok(expected.clone());
         }
+        let is_open = expected.is_some() || self.scope.several_in.is_some();
         // One that has nothing beside it has nothing to wait for.
         let from = |this: &Self, at: usize| {
             let value = value(at).filter(|_| count > 1);
@@ -248,11 +253,11 @@ impl InferCtx<'_> {
                 continue;
             }
             let others = joined.unwrap_or_else(|_| self.type_of_several(&types, expected));
-            // One that can't be a text beside others says so, as if it stood there alone.
-            let alone = expected.filter(|_| !self.scope.gives_texts || others.is_unknown());
+            // Beside one that isn't known, nobody can say what it is.
+            let alone = expected.or(others.is_unknown().then_some(&Ty::Unknown));
             for at in next {
                 let mut beside = value(at).and_then(|value| self.type_beside(value, &others));
-                if expected.is_some() {
+                if is_open {
                     let can_be_one = value(at).is_some_and(|value| self.can_be_one(value, &others));
                     let said = said_by(beside.as_ref()).filter(|_| can_be_one);
                     beside = said.or(alone).cloned();
@@ -261,12 +266,20 @@ impl InferCtx<'_> {
             }
             joined = self.join_with_unify(&types, FitSite::Normal);
         }
-        let joined = if let Some(expected) = expected {
+        let joined = if is_open {
             // Nobody says that they have one type, so it's no error if they don't. One that's no address has its error
             // already.
-            let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
-            let joined = joined.ok().filter(is_right);
-            joined.unwrap_or_else(|| self.type_of_several(&types, Some(expected)))
+            let link = expected.filter(|_| says_its_own);
+            let is_right = |ty: &Ty| link.is_none_or(|link| self.is_address(ty, link));
+            // A branch that gives nothing has no value that could be asked by itself.
+            let asks_each = link.is_none() && self.scope.several_in.is_some();
+            match joined {
+                Err(mismatch) if asks_each && types.contains(&Ty::Void) => {
+                    return Err(mismatch);
+                }
+                Ok(joined) if is_right(&joined) => joined,
+                Ok(_) | Err(_) => self.type_of_several(&types, expected),
+            }
         } else {
             of_first.and(joined)?
         };
@@ -297,24 +310,29 @@ impl InferCtx<'_> {
         }
     }
 
-    /// The type of a choice between values of these `types`, which have none together, where an `expected` goes: a text
-    /// where each is written as one. It has the label and the `?` of any of them. `Unknown` would hide them from the
-    /// graph, so only a place that nobody knows, like a package's, has that.
-    pub(in crate::infer) fn type_of_several(&self, types: &[Ty], expected: Option<&Ty>) -> Ty {
-        match expected {
-            Some(address) if self.scope.address.is_some() => return address.clone(),
-            Some(_) if self.scope.gives_texts => {}
-            Some(_) | None => return Ty::Unknown,
-        }
-        let types: Vec<Ty> = types
-            .iter()
-            .map(|ty| self.unifier.resolve_deep(ty))
-            .collect();
-        let text = apply_pii(Ty::STRING, types.iter().any(Ty::contains_label));
+    /// The type of a choice between values of these `types`, which have none together, where an `expected` goes: markup
+    /// if one of them can only stand between tags, and a text otherwise, which has the label of any of them. It has the
+    /// `?` of any too. `Unknown` would hide them from the graph, so only a place that nobody knows, like a package's,
+    /// has that.
+    fn type_of_several(&self, types: &[Ty], expected: Option<&Ty>) -> Ty {
+        let types = types.iter().map(|ty| self.unifier.resolve_deep(ty));
+        let types: Vec<Ty> = types.collect();
+        let is_text = |ty: &Ty| {
+            let (value, _) = peel_pii(ty.behind_null());
+            *value == Ty::Never || is_text_value(self.db, value)
+        };
+        let whole = match &self.scope.several_in {
+            Some(SeveralIn::Address(_)) => return expected.cloned().unwrap_or(Ty::Unknown),
+            Some(SeveralIn::Page) if !types.iter().all(is_text) => std_adt_named("Markup", []),
+            Some(SeveralIn::Page | SeveralIn::Text) => {
+                apply_pii(Ty::STRING, types.iter().any(Ty::contains_label))
+            }
+            None => return Ty::Unknown,
+        };
         if types.iter().any(|ty| matches!(ty, Ty::Nullable(_))) {
-            Ty::nullable(text)
+            Ty::nullable(whole)
         } else {
-            text
+            whole
         }
     }
 }

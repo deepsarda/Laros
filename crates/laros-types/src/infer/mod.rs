@@ -15,6 +15,7 @@ mod field_name;
 mod finalize;
 mod fit;
 mod given;
+mod inserted;
 mod kept;
 mod keys;
 mod marked;

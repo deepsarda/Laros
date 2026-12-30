@@ -8,31 +8,30 @@ use laros_hir::{Expr, ExprId, StdId};
 
 use crate::cases::Union;
 use crate::fits::{
-    FitSite, as_list_ty, fits, is_std_named, is_text_value, join_types, peel_pii, std_adt_named,
-    without_label,
+    FitSite, as_list_ty, fits, is_std_named, is_text_value, peel_pii, std_adt_named, without_label,
 };
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
+use super::scope::SeveralIn;
 
 impl InferCtx<'_> {
     /// Types the value that a `@{ }` inserts, and says so where markup can't show it.
-    pub(super) fn check_inserted(&mut self, expr: ExprId) {
-        let ty = self.type_expr(expr, None);
-        let found = self.unifier.resolve_deep(&ty);
-        let is_known = !found.contains_unknown() && !found.contains_var();
-        if !is_known || self.can_show(&found) {
-            return;
+    pub(super) fn check_inserted(&mut self, value: ExprId) {
+        let _ = self.check_texts(value, None, SeveralIn::Page, Self::mistake_of_shown);
+    }
+
+    /// Why markup can't show `value`, which is a `ty`, if it can't.
+    fn mistake_of_shown(&self, value: ExprId, ty: &Ty) -> Option<Message> {
+        if self.is_null(value) {
+            let instead = Arg::Text("nothing".into());
+            return Some(T028::NullShown { instead }.into());
         }
-        let mut value = expr;
-        if let Expr::Block(block) = self.body.exprs[expr]
-            && let Some(last_line) = self.last_stmt_expr(block)
-        {
-            value = last_line;
+        if ty.contains_unknown() || ty.contains_var() || self.can_show(ty) {
+            return None;
         }
-        let closed = self.still_closed(&found, |_, _| true);
-        let message = closed.unwrap_or_else(|| self.why_not_shown(value, &found));
-        self.emit_expr(value, message);
+        let closed = self.still_closed(ty, |_, _| true);
+        Some(closed.unwrap_or_else(|| self.why_not_shown(value, ty)))
     }
 
     fn can_show(&self, ty: &Ty) -> bool {
@@ -49,15 +48,7 @@ impl InferCtx<'_> {
         let found = self.print_without_label(ty);
         if is_nullable && self.can_show(ty.behind_null()) {
             let shown = self.quote(expr);
-            match self.nothing_beside(ty.behind_null()) {
-                Some(instead) => T028::MaybeNull {
-                    shown,
-                    ty: found,
-                    instead,
-                }
-                .into(),
-                None => T028::MaybeNullToTest { shown, ty: found }.into(),
-            }
+            T028::MaybeNull { shown, ty: found }.into()
         } else if matches!(value, Ty::Prim(Prim::Boolean)) {
             T028::BooleanShown {}.into()
         } else if matches!(value, Ty::Fn(_)) {
@@ -76,20 +67,6 @@ impl InferCtx<'_> {
         }
     }
 
-    /// What shows nothing and can stand behind the `??` of a value that's a `ty` otherwise. Both sides need one type
-    /// (Language specification → Types → The expected type, rule 3), and a private number has it with neither.
-    fn nothing_beside(&self, ty: &Ty) -> Option<Arg> {
-        let empty = [
-            ("nothing", std_adt_named("Markup", [])),
-            ("\"\"", Ty::STRING),
-        ];
-        let mut both = empty.into_iter();
-        let (code, _) = both.find(|(_, empty)| {
-            join_types(self.db, &[ty.clone(), empty.clone()], FitSite::Normal).is_ok()
-        })?;
-        Some(Arg::Text(code.into()))
-    }
-
     /// A type as a message names it where a label on it makes no difference.
     pub(super) fn print_without_label(&self, ty: &Ty) -> Arg {
         Arg::Ty(self.print_ty(&without_label(ty).0))
@@ -104,16 +81,16 @@ impl InferCtx<'_> {
     /// Types a line of a block that produces markup. A text and markup are shown there, and a call may do something
     /// besides. A number isn't, since it's more often a line left over.
     pub(super) fn type_line_of_markup(&mut self, expr: ExprId) -> Ty {
-        let (ty, value) = self.type_alone(expr);
+        let (ty, value) = self.read_for(Some(SeveralIn::Page), |this| this.type_alone(expr));
         let Some(value) = value else {
             return ty;
         };
         let (plain, _) = peel_pii(value.behind_null());
         let is_text = fits(self.db, plain, &Ty::Prim(Prim::String), FitSite::Normal).is_ok();
         if is_text || is_std_named(plain, "Markup") {
-            if matches!(value, Ty::Nullable(_)) {
-                let message = self.why_not_shown(expr, &value);
-                self.emit_expr(expr, message);
+            // Each arm of a `match` is a line of its own, and checked already.
+            if !matches!(self.body.exprs[expr], Expr::Match { .. }) {
+                self.check_each_value(expr, &value, Self::mistake_of_shown);
             }
         } else {
             let found = Arg::Ty(self.print_ty(&value));

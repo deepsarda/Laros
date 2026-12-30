@@ -19,6 +19,7 @@ use crate::fits::{
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::scope::SeveralIn;
 use super::super::text::{mistake_in_text, text_of, type_of_text};
 use super::control::Bound;
 use super::kinds::{Address, Kind};
@@ -227,9 +228,7 @@ impl InferCtx<'_> {
         takes: impl Fn(&dyn DeclDb, &Ty) -> bool,
     ) {
         match &at.attr.value {
-            AttrValue::Value(value) => {
-                self.check_texts(*value, |this, ty| this.mistake_of_text(name, ty, &takes));
-            }
+            AttrValue::Value(value) => self.check_text_value(*value, name, takes),
             AttrValue::TextWithHoles(parts) => {
                 let ty = self.type_text(parts, None);
                 if let Some(mistake) = self.mistake_of_text(name, &ty, is_text_value) {
@@ -242,36 +241,29 @@ impl InferCtx<'_> {
 
     /// Checks the key of a loop's row: anything that has one text.
     pub(in crate::infer) fn check_key(&mut self, value: ExprId) {
-        let key = Name::new("key");
-        self.check_texts(value, |this, ty| {
-            this.mistake_of_text(&key, ty, has_text_form)
-        });
+        self.check_text_value(value, &Name::new("key"), has_text_form);
     }
 
-    /// Checks `value`, which goes where any text is taken, also a number's or a date's. The values of a choice needn't
-    /// have one type there, so each is asked for its `mistake` as if it stood there alone.
-    pub(in crate::infer) fn check_texts(
+    /// Checks `value`, which the attribute `name` writes as a text. `takes` says which types it takes.
+    fn check_text_value(
         &mut self,
         value: ExprId,
-        mistake: impl Fn(&Self, &Ty) -> Option<Message>,
+        name: &Name,
+        takes: impl Fn(&dyn DeclDb, &Ty) -> bool,
     ) {
         let is_braces =
             |this: &Self, it| matches!(this.body.exprs[it], Expr::Map(_) | Expr::EmptyBraces);
-        let is_null = matches!(self.body.exprs[value], Expr::Null);
-        let says_nothing = is_null || is_braces(self, value) || self.is_read_alone(value);
-        let around = std::mem::replace(&mut self.scope.gives_texts, true);
-        let _ = self.type_expr(value, says_nothing.then_some(&Ty::Unknown));
-        self.scope.gives_texts = around;
-        for value in self.body.values_of(value) {
-            let ty = self.types.expr_ty.get(value).unwrap_or(&Ty::Unknown);
-            let ty = self.unifier.resolve_deep(ty);
-            // Braces are no text, whatever stands in them.
-            let is_map = is_braces(self, value) && ty != Ty::Void;
-            let ty = if is_map { std_adt_named("Map", []) } else { ty };
-            if let Some(mistake) = mistake(self, &ty) {
-                self.emit_expr(value, mistake);
+        // They're no text, whatever stands in them.
+        let expected = is_braces(self, value).then_some(&Ty::Unknown);
+        self.check_texts(value, expected, SeveralIn::Text, |this, value, ty| {
+            // `null` leaves the attribute out.
+            if this.is_null(value) {
+                return None;
             }
-        }
+            let map = std_adt_named("Map", []);
+            let is_map = is_braces(this, value) && *ty != Ty::Void;
+            this.mistake_of_text(name, if is_map { &map } else { ty }, &takes)
+        });
     }
 
     fn mistake_of_text(
@@ -310,9 +302,9 @@ impl InferCtx<'_> {
                     attribute: at.attr.name.clone(),
                     address,
                 };
-                let around = self.scope.address.replace(of);
-                let _ = self.check_expr(*value, &link, FitSite::Normal);
-                self.scope.address = around;
+                let _ = self.read_for(Some(SeveralIn::Address(of)), |this| {
+                    this.check_expr(*value, &link, FitSite::Normal)
+                });
             }
             AttrValue::TextWithHoles(parts) => {
                 let _ = self.type_text(parts, Some(&link));
@@ -340,7 +332,7 @@ impl InferCtx<'_> {
 
     /// Whether `actual` is one of the types that the attribute here takes where a `Link` is `expected`.
     pub(in crate::infer) fn is_other_address(&self, actual: &Ty, expected: &Ty) -> bool {
-        let Some(of) = &self.scope.address else {
+        let Some(of) = self.scope.address() else {
             return false;
         };
         let may_be_null = matches!(expected, Ty::Nullable(_)) || !matches!(actual, Ty::Nullable(_));
@@ -356,7 +348,7 @@ impl InferCtx<'_> {
 
     /// The error for a value of type `actual` that's no address, if the attribute here has one of its own.
     pub(in crate::infer) fn mistake_of_address(&self, actual: &Ty) -> Option<Message> {
-        let of = self.scope.address.as_ref()?;
+        let of = self.scope.address()?;
         let value = actual.behind_null();
         let attribute = of.attribute.clone();
         let found = Arg::Ty(self.print_ty(value));

@@ -36,14 +36,23 @@ pub(super) struct ScopeState {
     /// What a `mount` keeps, where that's what is read.
     pub(super) mount_value: Option<ExprId>,
     pub(super) of_lambda: OfLambda,
-    /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
-    pub(super) address: Option<AddressOf>,
-    /// Whether the code gives anything that has a text, as in `title=@{size ?? "none"}`.
-    pub(super) gives_texts: bool,
+    /// Where the value goes that the code gives, if a choice there may be between values of several types.
+    pub(super) several_in: Option<SeveralIn>,
     /// What starts this code together with other code, if anything does.
     pub(super) together: Option<Together>,
     /// What a `?` leaves, where that's the code around this lambda and not the lambda.
     pub(super) left_by_try: Option<LeftByTry>,
+}
+
+/// A place where each value of a choice is asked by itself whether it can stand there, so that they need no one type.
+#[derive(Debug, Clone)]
+pub(super) enum SeveralIn {
+    /// The address of an attribute, `src` in `src=@{photo ?? "/none.png"}`.
+    Address(AddressOf),
+    /// A text, as in `title=@{size ?? "none"}` and `"Size: @{size ?? "none"}"`.
+    Text,
+    /// What a page shows, which is markup too: `@{if (isNew) <b>New</b> else count}`.
+    Page,
 }
 
 impl ScopeState {
@@ -63,8 +72,7 @@ impl ScopeState {
             throws_are_bugs: false,
             mount_value: None,
             of_lambda: OfLambda::new(),
-            address: None,
-            gives_texts: false,
+            several_in: None,
             together: None,
             left_by_try: None,
         }
@@ -74,6 +82,14 @@ impl ScopeState {
     /// an effect in it. A `mut` there is state.
     pub(super) const fn holds_state(&self) -> bool {
         self.in_component && matches!(self.running.code, Code::Item)
+    }
+
+    /// The attribute whose address the code gives.
+    pub(super) const fn address(&self) -> Option<&AddressOf> {
+        match &self.several_in {
+            Some(SeveralIn::Address(of)) => Some(of),
+            Some(SeveralIn::Text | SeveralIn::Page) | None => None,
+        }
     }
 
     pub(super) const fn is_of_a_lambda(&self) -> bool {
@@ -118,6 +134,18 @@ impl InferCtx<'_> {
         let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
         self.narrow = saved_narrow;
         (out, inner_scope)
+    }
+
+    /// Reads with `read` what goes to `several_in`, or somewhere else.
+    pub(super) fn read_for<R>(
+        &mut self,
+        several_in: Option<SeveralIn>,
+        read: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let around = std::mem::replace(&mut self.scope.several_in, several_in);
+        let out = read(self);
+        self.scope.several_in = around;
+        out
     }
 
     /// What a `?` here leaves: the function or the lambda it stands in, except in the lambda that `Async.all` or

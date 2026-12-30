@@ -24,12 +24,16 @@ impl PassedIn<'_, '_> {
         ty.is_some_and(|ty| ty.any_node(&|part| is_std_named(part, "Markup")))
     }
 
-    fn look_at(&mut self, value: ExprId) {
-        if let Some(ty) = self.ctx.types.expr_ty.get(value)
-            && !self.is_markup(value)
-        {
-            self.has_label |= holds_label(self.ctx.db, ty);
-            self.has_unknown |= ty.contains_unknown();
+    /// Looks at each value that `inserted` may turn out to be: a choice is markup as soon as one of them is, and has no
+    /// label then.
+    fn look_at(&mut self, inserted: ExprId) {
+        for value in self.ctx.body.values_of(inserted) {
+            if let Some(ty) = self.ctx.types.expr_ty.get(value)
+                && !self.is_markup(value)
+            {
+                self.has_label |= holds_label(self.ctx.db, ty);
+                self.has_unknown |= ty.contains_unknown();
+            }
         }
     }
 }

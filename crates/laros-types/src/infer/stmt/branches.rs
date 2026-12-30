@@ -1,10 +1,11 @@
 //! `if` as a statement: what each branch may take as true, what's true behind them, and the value of the whole.
 
+use std::collections::BTreeSet;
+
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T010;
 use laros_hir::{BlockId, BlockRole, ElseBranch, ExprId, StmtId};
 
-use crate::fits::FitSite;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -29,58 +30,67 @@ impl InferCtx<'_> {
 
         let saved = self.narrow.clone();
         let assigned_before = std::mem::take(&mut self.assigned);
-        self.narrow_by(&narrowing.if_true);
-        let then_ty = self.check_block(then_block, expected);
-        let then_diverges = matches!(then_ty, Ty::Never);
-        let assigned_in_then = std::mem::take(&mut self.assigned);
-
-        self.narrow = saved.clone();
-        self.narrow_by(&narrowing.if_false);
-        let else_ty = match else_branch {
-            Some(ElseBranch::Block(b)) => self.check_block(*b, expected),
-            Some(ElseBranch::ElseIf(s)) => {
-                let role = self.body.blocks[then_block].role;
-                self.check_stmt(*s, role, expected)
-            }
-            None => Ty::Void,
+        let holds = [narrowing.if_true, narrowing.if_false];
+        let role = self.body.blocks[then_block].role;
+        let mut types = [Ty::Void, Ty::Void];
+        let mut assigned = [BTreeSet::new(), BTreeSet::new()];
+        let mut read = |this: &mut Self, at: usize, expected: Option<&Ty>| {
+            this.narrow = saved.clone();
+            this.narrow_by(&holds[at]);
+            types[at] = match else_branch {
+                _ if at == 0 => this.check_block(then_block, expected),
+                Some(ElseBranch::Block(block)) => this.check_block(*block, expected),
+                Some(ElseBranch::ElseIf(next)) => this.check_stmt(*next, role, expected),
+                None => Ty::Void,
+            };
+            assigned[at] = std::mem::take(&mut this.assigned);
+            types[at].clone()
         };
-        let else_diverges = matches!(else_ty, Ty::Never);
-        let assigned_in_else = std::mem::replace(&mut self.assigned, assigned_before);
+        let gives_value = matches!(role, BlockRole::Value | BlockRole::Lambda);
+        let given = else_branch.filter(|_| gives_value).map(|other| {
+            let other = match other {
+                ElseBranch::Block(block) => self.body.given_by_block(*block),
+                ElseBranch::ElseIf(next) => self.body.given_by_last(*next),
+            };
+            [self.body.given_by_block(then_block), other]
+        });
+        let joined = if let Some(given) = &given {
+            self.type_as_one(given.len(), expected, |at| &given[at], read)
+        } else {
+            read(self, 0, expected);
+            read(self, 1, expected);
+            Ok(Ty::Void)
+        };
+        self.assigned = assigned_before;
 
         self.narrow = saved;
         // Apply early-exit narrowing FIRST, then invalidate locals mutated in any non-diverging
         // branch so `if (s == null) { return 0 } else { s = null }; s.length` never resurrects `s`.
+        let [then_diverges, else_diverges] = types.each_ref().map(|ty| *ty == Ty::Never);
+        let [if_true, if_false] = &holds;
         if then_diverges && !else_diverges {
-            self.narrow_by(&narrowing.if_false);
+            self.narrow_by(if_false);
         } else if else_diverges && !then_diverges {
-            self.narrow_by(&narrowing.if_true);
+            self.narrow_by(if_true);
         }
-        self.leave_branch(assigned_in_then, then_diverges);
-        self.leave_branch(assigned_in_else, else_diverges);
+        for (assigned, diverges) in assigned.into_iter().zip([then_diverges, else_diverges]) {
+            self.leave_branch(assigned, diverges);
+        }
 
         if then_diverges && else_diverges {
             return Ty::Never;
         }
-        let role = self.body.blocks[then_block].role;
-        let gives_value = matches!(role, BlockRole::Value | BlockRole::Lambda);
         let Some(else_branch) = else_branch.filter(|_| gives_value) else {
             return Ty::Void;
         };
         let Some(expected) = said_by(expected) else {
-            let types = [then_ty, else_ty];
-            return match self.join_with_unify(&types, FitSite::Normal) {
-                Ok(joined) => {
-                    self.note_ways_into(self.body.given_by_last(stmt_id), &joined);
-                    joined
-                }
-                Err(_) if expected.is_some() => self.type_of_several(&types, expected),
-                Err((first, second)) => {
-                    let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
-                    self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });
-                    Ty::Unknown
-                }
-            };
+            return joined.unwrap_or_else(|(first, second)| {
+                let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });
+                Ty::Unknown
+            });
         };
+        let [then_ty, else_ty] = types;
         let has_first = self.check_end(then_block, &then_ty, expected);
         let has_second = match else_branch {
             ElseBranch::Block(block) => self.check_end(*block, &else_ty, expected),

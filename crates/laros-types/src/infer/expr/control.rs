@@ -79,7 +79,7 @@ impl InferCtx<'_> {
         role: BlockRole,
         expected: Option<&Ty>,
     ) -> Ty {
-        let scrut_ty = self.type_expr(value, None);
+        let scrut_ty = self.read_for(None, |this| this.type_expr(value, None));
         let are_failed_arms = self.check_arm_pats(value, &scrut_ty, arms);
         let bodies: Vec<MatchArmBody> = arms.iter().map(|arm| arm.body.clone()).collect();
         let in_failed_arm = self.scope.in_failed_arm;

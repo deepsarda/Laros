@@ -8,20 +8,41 @@ impl Body {
     /// however deep. A branch that ends in something else, like `return`, gives none.
     #[must_use]
     pub fn values_of(&self, value: ExprId) -> Vec<ExprId> {
-        self.ends_of(vec![value])
+        self.ends_of(vec![value], |it| self.given_by(it))
+    }
+
+    /// Those of [`Self::values_of`] whose `null` is the whole's too: all but the ones left of a `??`.
+    #[must_use]
+    pub fn values_or_null(&self, value: ExprId) -> Vec<ExprId> {
+        self.ends_of(vec![value], |it| {
+            if let Expr::Binary {
+                op: BinaryOp::Nullish,
+                rhs,
+                ..
+            } = self.exprs[it]
+            {
+                Some(vec![rhs])
+            } else {
+                self.given_by(it)
+            }
+        })
     }
 
     /// Each value that `block` may give, as [`Self::values_of`] says it.
     #[must_use]
     pub fn values_of_block(&self, block: BlockId) -> Vec<ExprId> {
-        self.ends_of(self.given_by_block(block))
+        self.ends_of(self.given_by_block(block), |it| self.given_by(it))
     }
 
-    fn ends_of(&self, mut left: Vec<ExprId>) -> Vec<ExprId> {
+    fn ends_of(
+        &self,
+        mut left: Vec<ExprId>,
+        given_by: impl Fn(ExprId) -> Option<Vec<ExprId>>,
+    ) -> Vec<ExprId> {
         let mut values = Vec::new();
         left.reverse();
         while let Some(value) = left.pop() {
-            match self.given_by(value) {
+            match given_by(value) {
                 Some(given) => left.extend(given.into_iter().rev()),
                 None => values.push(value),
             }

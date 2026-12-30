@@ -13,17 +13,19 @@ messages! {
             help: ["Show its text: `@{«shown».text}`."],
         }
         MaybeNull {
-            holes: [shown, ty, instead],
+            holes: [shown, ty],
             text: "`«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`",
             help: [
-                "To show nothing then, add `?? «instead»`, for example: `@{user.nickname ?? «instead»}`.",
+                "To show nothing then, add `?? nothing`, for example: `@{user.nickname ?? nothing}`.",
                 "To show something else, test it first, for example: `@if (nickname != null) { … }`.",
             ],
         }
-        MaybeNullToTest {
-            holes: [shown, ty],
-            text: "`«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`",
-            help: ["Test it first, for example: `@if (nickname != null) { … }`."],
+        NullShown {
+            holes: [instead],
+            text: "`@{ }` can't show `null`",
+            help: [
+                "To show nothing, write `«instead»` in its place, for example: `@{if (isNew) name else «instead»}`.",
+            ],
         }
         NeedsFormat {
             holes: [found, function],

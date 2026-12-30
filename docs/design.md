@@ -1400,6 +1400,8 @@ Inside markup, `@{...}` inserts a value:
 
 Inserted text is **always escaped**, so a value can't add HTML to the page.
 
+A value that may be `null` needs something to show then: `@{stock ?? "none"}` shows the number, or the word.
+
 A block can hold several statements, and its value is the last one. The statements before it declare constants:
 
 ```
@@ -9090,6 +9092,7 @@ An expression has an expected type in these places:
    - `[shipping, tax]`, a `Money<Inr>` and a `Money<Currency>`, is a `List<Money<Currency>>`. `[asha, me]`, a `User` and an `Account`, is a `List<Account>`. `[plan, Free]` is a `List<Plan>`.
    - `[asha, guest]`, a `User` and a `Guest`, is the error, though both are members of `Anyone`: write `List<Anyone> people = [asha, guest]`.
    - A map's keys and its values each follow the rule on their own.
+   - **Where any text may stand, the branches need no one type**, since each is written as text by itself: in page text, in the `@{ }` of a string, in an attribute that takes any text, in a row's `key` and in a `style:`. So `@{stock ?? "none"}` is right with a `number? stock`, and one that has no text, like a record, has its error at that branch.
 4. **The expected type picks the union.** Two unions can each have a case called `Missing`. Where the expected type names one of them, the bare case is that union's. Where nothing names a union, the case must be qualified, even when only one union in scope has a case of that name. A union added later then can't change what the line means. **`Ok` and `Err` are the two that never need it**: where nothing names a union, they're `Result`'s. **A bare case is read against the expected union's own cases, never through its members**: a case that belongs to a member is the error in **What the compiler checks, and what it says**, which names the member. A `@catch` block is the one place where the compiler supplies the unions itself: nobody writes the error type there, so a case inside `App(...)` is read against the unions the boundary's content can raise. See **Markup**, under **@catch**.
 5. The expected type **never converts** a value, and it isn't a check. It only helps the compiler read the expression. Whether the value fits is decided by the rules for where it stands: **Using one type where another is expected** for a declaration or an argument, and **Comparison and equality**, in **Expressions**, for `==`.
 6. The expected type never crosses a function's edge. Every signature is written, so checking one body never depends on reading another.
@@ -10322,7 +10325,7 @@ string label = match (plan) {
 ```
 
 1. `if` used as a value **needs `else`**. Each branch is an expression, or a block whose value is its last statement. Whether a `{` there opens a block or a map is in **Literals**.
-2. **Where it has an expected type, every branch must fit it**: in `Markup? footer = if (editing) <SaveBar /> else null`, both do. **Where it has none, its type is the one type among its branches' own types that every branch fits**, the rule a list written in place follows (**Types**, under **The expected type**). A branch that's `null` makes it a `T?`, and another one that can't be read by itself, like a bare case, is read against that type. With no such type, it's a compile error that asks for the type. A branch of type `never` fits anything.
+2. **Where it has an expected type, every branch must fit it**: in `Markup? footer = if (editing) <SaveBar /> else null`, both do. **Where it has none, its type is the one type among its branches' own types that every branch fits**, the rule a list written in place follows (**Types**, under **The expected type**). A branch that's `null` makes it a `T?`, and another one that can't be read by itself, like a bare case, is read against that type. With no such type, it's a compile error that asks for the type, but not where any text may stand, as in `@{if (left > 0) left else "none"}`: each branch is written as text by itself there. A branch of type `never` fits anything.
 3. `match` rules are in **Patterns**.
 4. Both are operands like any other, as in `count + if (extra) 1 else 0`. How far a branch extends is in **Precedence**.
 
@@ -11552,7 +11555,9 @@ It renders as if it were written on one line: `<p>Hello, <b>Asha</b>! You have 3
 | A nullable value, like a `string?` or a `Markup?` | A compile error. Handle `null` first, as in `@{footer ?? nothing}` or `@if (subtitle is string) { ... }` |
 | Anything else | A compile error |
 
-`@{ }` never turns `null` into empty text by itself, so a value that's missing is always handled on purpose:
+**In a choice, each value is asked by itself**: the branches of an `if`, the arms of a `match` and both sides of a `??` may be different rows of this table. `@{stock ?? "none"}` shows a number or a word, and `@{if (isNew) <b>New</b> else count}` a piece of markup or a number.
+
+A branch that shows nothing is `nothing`, and not `null`: `@{if (isNew) <b>New</b> else nothing}`. `@{ }` never turns `null` into empty text by itself, so a value that's missing is always handled on purpose:
 
 ```
 error: `footer` is a Markup?, so it may be null, and @{ } can't insert null.
@@ -11599,6 +11604,7 @@ In a block that produces markup, **every markup statement is shown, in order**. 
 | An `if`, `for` or `match` statement | What its branches show. The statement **produces markup** too |
 | An expression of type `Markup` on a line of its own, like `greeting`, `body(v)` or `nothing` | That markup |
 | An expression of type `string` on a line of its own, like `"Nothing to do."` or `label` | **Escaped text**, as `@{ }` would show it |
+| A choice between several kinds of values on a line of its own, like `stock ?? "none"` with a `number? stock` | The one it gives, as `@{ }` would show it |
 
 ```
 page Home() {
@@ -11616,7 +11622,7 @@ page Home() {
 1. A declaration shows nothing. A `while` loop shows nothing either.
 2. A **call** on a line of its own is shown when it returns `Markup` or a `string`. Any other call follows the rule of every block: it may stand alone only when it does something besides return a value. See **Statements**, under **Blocks and their values**.
 3. `raise`, `notFound` and `redirect(...)` are allowed as statements here, as they are anywhere markup is expected. Where each may be used is in **Expressions** and in API reference → **2.6 Stopping**.
-4. Any other statement that's only a value is a compile error, wherever it stands in the block, because nothing uses it. That includes a `number`, so a leftover line like `total + 1` is never printed on the page:
+4. Any other statement that's only a value is a compile error, wherever it stands in the block, because nothing uses it. That includes a `number`, so a leftover line like `total + 1` or `stock ?? 0` is never printed on the page:
 
 ```
 error: a number on a line of its own isn't shown.

@@ -13,15 +13,12 @@ mod units;
 pub(super) use units::{currency_of, written_number};
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
-use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
+use laros_diagnostics::Arg;
+use laros_diagnostics::messages::{T010, T018, T024};
+use laros_hir::{BinaryOp, Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
 
 use crate::cases::Union;
-use crate::fits::{
-    FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
-    with_labeled_parts,
-};
+use crate::fits::{FitSite, apply_pii, as_list_ty, peel_pii, std_adt_named, with_labeled_parts};
 use crate::library::{provided_type, type_of_module, type_params_of};
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -90,11 +87,32 @@ impl InferCtx<'_> {
     /// Synthesizes (or checks using optional `expected` context) the type of `expr_id`.
     pub(super) fn type_expr(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
         laros_base::maybe_grow(|| {
-            let ty = self.type_expr_inner(expr_id, expected);
+            let ty = if self.goes_where_it_stands(expr_id) {
+                self.type_expr_inner(expr_id, expected)
+            } else {
+                self.read_for(None, |this| this.type_expr_inner(expr_id, expected))
+            };
             let ty = self.with_throw(expr_id, ty);
             let ty = self.read_field(expr_id, ty, expected);
             self.record_expr_ty(expr_id, ty)
         })
+    }
+
+    /// Whether what `expr_id` gives goes where it stands itself: a text, and what a choice or a block gives. What any
+    /// other value holds goes somewhere else, like into a call.
+    fn goes_where_it_stands(&self, expr_id: ExprId) -> bool {
+        matches!(
+            self.body.exprs[expr_id],
+            Expr::Lit(_)
+                | Expr::Str { .. }
+                | Expr::If { .. }
+                | Expr::Match { .. }
+                | Expr::Block(_)
+                | Expr::Binary {
+                    op: BinaryOp::Nullish,
+                    ..
+                }
+        )
     }
 
     pub(in crate::infer) fn type_expr_inner(
@@ -153,15 +171,7 @@ impl InferCtx<'_> {
                 callee,
                 type_args,
                 args,
-            } => {
-                // What a call is given is no address of the attribute's own, and no text.
-                let address = self.scope.address.take();
-                let gives_texts = std::mem::take(&mut self.scope.gives_texts);
-                let ty = self.type_call(expr_id, callee, &type_args, &args, expected);
-                self.scope.address = address;
-                self.scope.gives_texts = gives_texts;
-                ty
-            }
+            } => self.type_call(expr_id, callee, &type_args, &args, expected),
             Expr::Field {
                 base,
                 name,
@@ -375,8 +385,7 @@ impl InferCtx<'_> {
 
     /// Checks what's written in the text `expr_id`, if it's a value of another type: a `Link`, a `PlainDate`.
     fn check_written(&mut self, expr_id: ExprId, ty: &Ty, text: &str) {
-        let around = self.scope.address.as_ref();
-        let holds_several = around.is_some_and(AddressOf::is_several);
+        let holds_several = self.scope.address().is_some_and(AddressOf::is_several);
         if !holds_several && let Some(mistake) = mistake_in_text(ty, text) {
             self.emit_expr(expr_id, mistake);
         }
@@ -387,58 +396,6 @@ impl InferCtx<'_> {
             let _ = self.type_expr(t, None);
         }
         self.type_text(parts, expected)
-    }
-
-    /// The type of a text with `@{ }` in it. A label on what's in one is on the whole text (Language specification →
-    /// Types → Labels).
-    pub(in crate::infer) fn type_text(&mut self, parts: &[StrPart], expected: Option<&Ty>) -> Ty {
-        let wanted = type_of_text(expected, true);
-        // What's put into an address is encoded, so there it may be anything that has one text.
-        let is_address = !matches!(wanted, Ty::Prim(_));
-        let is_for_everyone = is_address && !matches!(wanted.behind_null(), Ty::Pii(_));
-        let db = self.db;
-        // No text holds `null`, not even an address, where `has_text_form` would let it through.
-        let is_right = |ty: &Ty| {
-            let (value, _) = peel_pii(ty);
-            !matches!(value, Ty::Nullable(_))
-                && (is_text_value(db, value) || (is_address && has_text_form(db, value)))
-        };
-        let mut has_label = false;
-        for part in parts {
-            if let StrPart::Interp(expr_id) = *part {
-                let ty = self.type_expr(expr_id, None);
-                let resolved = self.unifier.resolve_deep(&ty);
-                has_label |= peel_pii(&resolved).1;
-                if is_for_everyone && peel_pii(resolved.behind_null()).1 {
-                    self.emit_expr(expr_id, T039::PersonalData {});
-                    continue;
-                }
-                if resolved.contains_unknown() || is_right(&resolved) {
-                    continue;
-                }
-                if is_right(resolved.behind_null()) {
-                    let (shown, ty) = (self.quote(expr_id), self.print_without_label(&resolved));
-                    self.emit_expr(expr_id, T011::MaybeNullInText { shown, ty });
-                } else {
-                    let found = Arg::Ty(self.print_ty(&resolved));
-                    let otherwise: Message = if self.is_only_names(peel_pii(&resolved).0) {
-                        T011::CaseInText { found }.into()
-                    } else {
-                        T011::NotTextInterp { found }.into()
-                    };
-                    self.emit_unless_inside(
-                        expr_id,
-                        &resolved,
-                        |_, value| is_right(value),
-                        otherwise,
-                    );
-                }
-            }
-        }
-        if has_label && !is_address {
-            return Ty::pii(Ty::Prim(Prim::String));
-        }
-        wanted
     }
 
     fn type_timer(
