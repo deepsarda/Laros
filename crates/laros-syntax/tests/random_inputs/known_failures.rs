@@ -240,6 +240,20 @@ fn a_call_cut_off_behind_a_borrowed_word_writes_no_empty_node() {
     }
 }
 
+/// A newtype whose `(` is still open where the next one starts, with a lost `)` behind that: no empty error node
+/// stands at the end of the first one, also with a comment and an empty line between the two.
+#[test]
+fn a_newtype_cut_off_by_the_next_one_writes_no_empty_error_node() {
+    for text in [
+        "newtype U(s\nnewtype,e)",
+        "newtype U(s <!-- a -->\n\nnewtype,e)",
+    ] {
+        assert_passes(&Input::one("file", text), check_input);
+        let (_, errors) = errors_of("file", text);
+        assert!(!errors.is_empty(), "{text:?} has no error");
+    }
+}
+
 /// A character that no code may hold, before an `is` with several types. The better words for the `is`
 /// once went to the error of the character.
 #[test]
