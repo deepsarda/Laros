@@ -3,7 +3,8 @@
   "exports": {
     ".": {
       "default": { "type": { "named": { "name": "Store" } }, "value": { "named": { "name": "StoreClass" } } },
-      "default.Done": { "type": { "named": { "name": "Store.Done" } } }
+      "default.Done": { "type": { "named": { "name": "Store.Done" } } },
+      "default.Customer": { "type": { "named": { "name": "Store.Customer" } } }
     }
   },
   "types": {
@@ -43,9 +44,38 @@
           "name": "rename",
           "params": [{ "name": "from", "type": "string" }, { "name": "to", "type": "string" }],
           "returns": "void"
-        }
+        },
+        {
+          "name": "customers",
+          "params": [],
+          "returns": {
+            "named": {
+              "name": "Promise",
+              "args": [{ "named": { "name": "Array", "args": [{ "named": { "name": "Store.Customer" } }] } }]
+            }
+          }
+        },
+        {
+          "name": "customer",
+          "params": [{ "name": "id", "type": "string" }],
+          "returns": { "union": [{ "named": { "name": "Store.Customer" } }, "undefined"] }
+        },
+        { "name": "newId", "params": [], "returns": "string" }
       ]
     },
+    "Store.Customer": {
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "email", "type": { "union": ["string", "null"] } },
+        { "name": "joined", "type": { "named": { "name": "Date" } } },
+        { "name": "credit", "type": { "named": { "name": "Store.Credit" } } },
+        { "name": "balance", "type": "number" },
+        { "name": "plan", "type": "string" },
+        { "name": "groups", "type": { "named": { "name": "Array", "args": ["string"] } } },
+        { "name": "visits", "type": "number", "optional": true }
+      ]
+    },
+    "Store.Credit": { "fields": [{ "name": "minor", "type": "number" }, { "name": "currency", "type": "string" }] },
     "Store.Done": { "fields": [{ "name": "changes", "type": "number" }] }
   }
 }

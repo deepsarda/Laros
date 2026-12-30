@@ -1,0 +1,172 @@
+{
+  "name": "stripe",
+  "exports": {
+    ".": {
+      "default": { "type": { "named": { "name": "Stripe" } }, "value": { "named": { "name": "StripeConstructor" } } },
+      "default.Customer": { "type": { "named": { "name": "Stripe.Customer" } } },
+      "default.CustomerCreateParams": { "type": { "named": { "name": "Stripe.CustomerCreateParams" } } },
+      "default.Checkout.Session": { "type": { "named": { "name": "Stripe.Checkout.Session" } } },
+      "default.TransferCreateParams": { "type": { "named": { "name": "Stripe.TransferCreateParams" } } }
+    }
+  },
+  "types": {
+    "StripeConstructor": {
+      "news": [
+        { "params": [{ "name": "apiKey", "type": "string" }], "returns": { "named": { "name": "Stripe" } } }
+      ]
+    },
+    "Stripe": {
+      "fields": [
+        { "name": "customers", "type": { "named": { "name": "Stripe.CustomersResource" } } },
+        { "name": "transfers", "type": { "named": { "name": "Stripe.TransfersResource" } } },
+        { "name": "checkout", "type": { "named": { "name": "Stripe.CheckoutResource" } } }
+      ]
+    },
+    "Stripe.CustomersResource": {
+      "functions": [
+        {
+          "name": "create",
+          "params": [{ "name": "params", "type": { "named": { "name": "Stripe.CustomerCreateParams" } } }],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Stripe.Customer" } }] } }
+        },
+        {
+          "name": "update",
+          "params": [
+            { "name": "id", "type": "string" },
+            { "name": "params", "type": { "named": { "name": "Stripe.CustomerUpdateParams" } }, "optional": true }
+          ],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Stripe.Customer" } }] } }
+        },
+        {
+          "name": "list",
+          "params": [],
+          "returns": {
+            "named": {
+              "name": "Promise",
+              "args": [{ "named": { "name": "Stripe.ApiList", "args": [{ "named": { "name": "Stripe.Customer" } }] } }]
+            }
+          }
+        }
+      ]
+    },
+    "Stripe.TransfersResource": {
+      "functions": [
+        {
+          "name": "create",
+          "params": [{ "name": "params", "type": { "named": { "name": "Stripe.TransferCreateParams" } } }],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Stripe.Transfer" } }] } }
+        }
+      ]
+    },
+    "Stripe.CheckoutResource": {
+      "fields": [{ "name": "sessions", "type": { "named": { "name": "Stripe.Checkout.SessionsResource" } } }]
+    },
+    "Stripe.Checkout.SessionsResource": {
+      "functions": [
+        {
+          "name": "create",
+          "params": [{ "name": "params", "type": { "named": { "name": "Stripe.Checkout.SessionCreateParams" } } }],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Stripe.Checkout.Session" } }] } }
+        }
+      ]
+    },
+    "Stripe.ApiList": {
+      "typeParams": [{ "name": "T" }],
+      "fields": [
+        { "name": "object", "type": "string" },
+        { "name": "data", "type": { "named": { "name": "Array", "args": [{ "param": "T" }] } } },
+        { "name": "has_more", "type": "boolean" },
+        { "name": "url", "type": "string" }
+      ]
+    },
+    "Stripe.Customer": {
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "object", "type": "string" },
+        { "name": "address", "type": { "union": [{ "named": { "name": "Stripe.Address" } }, "null"] }, "optional": true },
+        { "name": "balance", "type": "number" },
+        { "name": "created", "type": "number" },
+        { "name": "email", "type": { "union": ["string", "null"] } },
+        { "name": "livemode", "type": "boolean" },
+        { "name": "name", "type": { "union": ["string", "null"] }, "optional": true },
+        { "name": "phone", "type": { "union": ["string", "null"] }, "optional": true }
+      ]
+    },
+    "Stripe.Address": {
+      "fields": [
+        { "name": "city", "type": { "union": ["string", "null"] } },
+        { "name": "country", "type": { "union": ["string", "null"] } },
+        { "name": "line1", "type": { "union": ["string", "null"] } },
+        { "name": "postal_code", "type": { "union": ["string", "null"] } }
+      ]
+    },
+    "Stripe.AddressParam": {
+      "fields": [
+        { "name": "city", "type": "string", "optional": true },
+        { "name": "country", "type": "string", "optional": true },
+        { "name": "line1", "type": "string", "optional": true }
+      ]
+    },
+    "Stripe.CustomerCreateParams": {
+      "fields": [
+        { "name": "address", "type": { "named": { "name": "Stripe.AddressParam" } }, "optional": true },
+        { "name": "description", "type": "string", "optional": true },
+        { "name": "email", "type": "string", "optional": true },
+        { "name": "name", "type": "string", "optional": true }
+      ]
+    },
+    "Stripe.CustomerUpdateParams": {
+      "fields": [
+        { "name": "description", "type": "string", "optional": true },
+        { "name": "email", "type": "string", "optional": true }
+      ]
+    },
+    "Stripe.TransferCreateParams": {
+      "fields": [
+        { "name": "currency", "type": "string" },
+        { "name": "destination", "type": "string" },
+        { "name": "amount", "type": "number", "optional": true },
+        { "name": "description", "type": "string", "optional": true }
+      ]
+    },
+    "Stripe.Transfer": {
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "amount", "type": "number" },
+        { "name": "currency", "type": "string" },
+        { "name": "destination", "type": { "union": ["string", "null"] } }
+      ]
+    },
+    "Stripe.Checkout.SessionCreateParams": {
+      "fields": [
+        {
+          "name": "line_items",
+          "type": {
+            "named": {
+              "name": "Array",
+              "args": [{ "named": { "name": "Stripe.Checkout.SessionCreateParams.LineItem" } }]
+            }
+          },
+          "optional": true
+        },
+        { "name": "success_url", "type": "string", "optional": true }
+      ]
+    },
+    "Stripe.Checkout.SessionCreateParams.LineItem": {
+      "fields": [
+        { "name": "price", "type": "string", "optional": true },
+        { "name": "quantity", "type": "number", "optional": true }
+      ]
+    },
+    "Stripe.Checkout.Session": {
+      "fields": [
+        { "name": "id", "type": "string" },
+        {
+          "name": "customer",
+          "type": { "union": ["string", { "named": { "name": "Stripe.Customer" } }, "null"] }
+        },
+        { "name": "url", "type": { "union": ["string", "null"] } }
+      ]
+    }
+  }
+}

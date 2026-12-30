@@ -43,7 +43,12 @@ fn no_app_has_an_error() {
         for end in ENDS {
             let written: Vec<(&str, String)> = files
                 .iter()
-                .map(|(path, text)| (path.as_str(), with_line_ends(text, end)))
+                .map(|(path, text)| {
+                    // A package's saved types are JSON, which has no comments.
+                    let is_no_json = path.ends_with(".json") && end.contains("<!--");
+                    let end = if is_no_json { "\n" } else { end };
+                    (path.as_str(), with_line_ends(text, end))
+                })
                 .collect();
             let errors = errors_of(&written);
             if !errors.is_empty() {

@@ -1,6 +1,9 @@
 //! The saved file of a package: where it lies, what the types in it become, and one that can't be read (API reference →
 //! 7.3 npm packages and JavaScript → How JavaScript's types cross).
 
+use laros_diagnostics::messages::F062;
+
+use crate::programs::{Program, types_beside_errors_of_imports};
 use crate::rows_in_a_project::InProject;
 
 use super::{CHART_KIT, DRAW};
@@ -114,9 +117,10 @@ import { darker } from \"@charts/kit/colors\"",
     ]);
 }
 
-/// Nothing is known of such a package, as of one that nobody has saved, so what uses it has no error.
+/// Each import says so. Nothing is known of such a package, as of one that nobody has saved, so what uses it has no
+/// error.
 #[test]
-fn a_saved_file_that_cannot_be_read_says_nothing_about_its_package() {
+fn a_saved_file_that_cannot_be_read_is_an_error_at_its_imports_and_nowhere_else() {
     let whole = CHART_KIT.1;
     let texts = [
         "",
@@ -127,24 +131,36 @@ fn a_saved_file_that_cannot_be_read_says_nothing_about_its_package() {
         &whole[..whole.len() / 2],
         &whole[..whole.trim_end().len() - 1],
     ];
+    let rows: [(&str, &[&str]); 2] = [
+        (
+            "function number draw() { return measure(\"tea\") }",
+            &["\"tea\": string", "measure(\"tea\"): Unknown"],
+        ),
+        (
+            "function string draw(Chart.Bar bar) { return bar.label.anything() }",
+            &[
+                "bar: Unknown",
+                "bar.label: Unknown",
+                "bar.label.anything(): Unknown",
+            ],
+        ),
+    ];
     for text in texts {
-        let broken = InProject {
-            beside: &[(CHART_KIT.0, text)],
-            ..DRAW
-        };
-        broken.assert_types(&[
-            (
-                "function number draw() { return measure(\"tea\") }",
-                &["\"tea\": string", "measure(\"tea\"): Unknown"],
-            ),
-            (
-                "function string draw(Chart.Bar bar) { return bar.label.anything() }",
-                &[
-                    "bar: Unknown",
-                    "bar.label: Unknown",
-                    "bar.label.anything(): Unknown",
-                ],
-            ),
-        ]);
+        for (row, types) in rows {
+            let program = Program {
+                path: DRAW.path,
+                item: DRAW.item,
+                source: &format!("{}\n{row}\n", DRAW.before),
+                beside: &[(CHART_KIT.0, text)],
+            };
+            // The three imports are the first lines of `DRAW`.
+            let unreadable = [1, 2, 3].map(|line| {
+                let package = "chart-kit";
+                (line, F062 { package }.into())
+            });
+            let found = types_beside_errors_of_imports(program, &unreadable);
+            let types = types.iter().map(ToString::to_string).collect();
+            assert_eq!(found, Ok(types), "{text}");
+        }
     }
 }

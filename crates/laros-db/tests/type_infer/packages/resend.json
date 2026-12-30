@@ -1,0 +1,82 @@
+{
+  "name": "resend",
+  "exports": {
+    ".": {
+      "Resend": { "type": { "named": { "name": "Resend" } }, "value": { "named": { "name": "ResendClass" } } },
+      "CreateEmailResponse": {
+        "type": {
+          "union": [
+            { "named": { "name": "CreateEmailResponse.Sent" } },
+            { "named": { "name": "CreateEmailResponse.Failed" } }
+          ]
+        }
+      },
+      "ErrorResponse": { "type": { "named": { "name": "ErrorResponse" } } }
+    }
+  },
+  "types": {
+    "ResendClass": {
+      "news": [
+        {
+          "params": [{ "name": "key", "type": "string", "optional": true }],
+          "returns": { "named": { "name": "Resend" } }
+        }
+      ]
+    },
+    "Resend": { "fields": [{ "name": "emails", "type": { "named": { "name": "Emails" } } }] },
+    "Emails": {
+      "functions": [
+        {
+          "name": "send",
+          "params": [
+            { "name": "payload", "type": { "named": { "name": "CreateEmailOptions" } } },
+            { "name": "options", "type": { "named": { "name": "CreateEmailRequestOptions" } }, "optional": true }
+          ],
+          "returns": {
+            "named": {
+              "name": "Promise",
+              "args": [
+                {
+                  "union": [
+                    { "named": { "name": "CreateEmailResponse.Sent" } },
+                    { "named": { "name": "CreateEmailResponse.Failed" } }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "CreateEmailOptions": {
+      "fields": [
+        { "name": "from", "type": "string" },
+        { "name": "to", "type": { "union": ["string", { "named": { "name": "Array", "args": ["string"] } }] } },
+        { "name": "subject", "type": "string" },
+        { "name": "html", "type": "string", "optional": true },
+        { "name": "text", "type": "string", "optional": true }
+      ]
+    },
+    "CreateEmailRequestOptions": { "fields": [{ "name": "idempotencyKey", "type": "string", "optional": true }] },
+    "CreateEmailResponse.Sent": {
+      "fields": [
+        { "name": "data", "type": { "named": { "name": "CreateEmailResponseSuccess" } } },
+        { "name": "error", "type": "null" }
+      ]
+    },
+    "CreateEmailResponse.Failed": {
+      "fields": [
+        { "name": "data", "type": "null" },
+        { "name": "error", "type": { "named": { "name": "ErrorResponse" } } }
+      ]
+    },
+    "CreateEmailResponseSuccess": { "fields": [{ "name": "id", "type": "string" }] },
+    "ErrorResponse": {
+      "fields": [
+        { "name": "message", "type": "string" },
+        { "name": "statusCode", "type": { "union": ["number", "null"] } },
+        { "name": "name", "type": "string" }
+      ]
+    }
+  }
+}

@@ -70,15 +70,26 @@ fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
     found
 }
 
-/// The project of a program that has no error, and the program's own declaration.
+/// The project of a program that has no error but `of_imports`, each with its line, and the program's own declaration.
 ///
 /// # Errors
 ///
-/// The errors that the front end or the checker has on the file.
-fn without_errors(program: Program<'_>) -> Result<(LarosDb, ItemKey), String> {
+/// The other errors that the front end or the checker has on the file.
+fn without_errors(
+    program: Program<'_>,
+    of_imports: &[(u32, Message)],
+) -> Result<(LarosDb, ItemKey), String> {
     let db = program.db(program.source);
     let front_end = placed_diagnostics(&db, CommandKind::Check);
-    if !front_end.is_empty() {
+    let found = front_end.iter().map(|e| {
+        let line = e.range.map(|range| range.line);
+        (line, e.code, e.message.to_string(), e.fix.to_string())
+    });
+    let expected = of_imports.iter().map(|(line, m)| {
+        let (text, help) = (m.text(&NoSource), m.help(&NoSource));
+        (Some(*line), m.code(), text.to_string(), help.to_string())
+    });
+    if !found.eq(expected) {
         return Err(format!("the front end refuses it: {front_end:?}"));
     }
     let key = item_key(&db, program.path, program.item);
@@ -128,13 +139,28 @@ fn print_in(body: &Body, ty: &Ty) -> Box<str> {
 ///
 /// The errors that the front end or the checker has on the file.
 pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<String>, String> {
-    let typed = typed_expressions(program)?;
+    types_beside_errors_of_imports(program, &[])
+}
+
+/// [`types_of_all_expressions`] of a program whose imports have `errors`, each with its line.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file, if they're others.
+pub(crate) fn types_beside_errors_of_imports(
+    program: Program<'_>,
+    errors: &[(u32, Message)],
+) -> Result<Vec<String>, String> {
+    let typed = typed_expressions(program, errors)?;
     Ok(typed.into_iter().map(|(_, line)| line).collect())
 }
 
 /// The lines of [`types_of_all_expressions`], each with the place of its expression.
-fn typed_expressions(program: Program<'_>) -> Result<Vec<(Range<usize>, String)>, String> {
-    let (db, key) = without_errors(program)?;
+fn typed_expressions(
+    program: Program<'_>,
+    of_imports: &[(u32, Message)],
+) -> Result<Vec<(Range<usize>, String)>, String> {
+    let (db, key) = without_errors(program, of_imports)?;
     let item = ItemId::new(&db, key.clone());
     let (body, result) = (body(&db, item), infer(&db, item));
     let called: Vec<ExprId> = body
@@ -173,7 +199,7 @@ fn typed_expressions(program: Program<'_>) -> Result<Vec<(Range<usize>, String)>
 ///
 /// The errors that the front end or the checker has on the file.
 pub(crate) fn uses_of_generic_functions(program: Program<'_>) -> Result<Vec<String>, String> {
-    let (db, key) = without_errors(program)?;
+    let (db, key) = without_errors(program, &[])?;
     let item = ItemId::new(&db, key.clone());
     let (body, result) = (body(&db, item), infer(&db, item));
     let mut uses: Vec<(Range<usize>, String)> = result
@@ -223,7 +249,7 @@ fn printed_impl(chosen: &Option<ImplOf>) -> String {
 ///
 /// The errors that the front end or the checker has on the file.
 pub(crate) fn types_of_generic_tags(program: Program<'_>) -> Result<Vec<String>, String> {
-    let (db, key) = without_errors(program)?;
+    let (db, key) = without_errors(program, &[])?;
     let item = ItemId::new(&db, key.clone());
     let (body, result) = (body(&db, item), infer(&db, item));
     let mut tags: Vec<(usize, String)> = result
@@ -392,7 +418,7 @@ fn wrong_types(
     for (row, types) in right {
         let place = place_of(row);
         let source = around.source(row);
-        let found = typed_expressions(around.program(&source)).map(|typed| {
+        let found = typed_expressions(around.program(&source), &[]).map(|typed| {
             let inside = |at: &Range<usize>| place.start <= at.start && at.end <= place.end;
             let typed = typed.into_iter().filter(|(at, _)| inside(at));
             typed.map(|(_, line)| line).collect::<Vec<_>>()

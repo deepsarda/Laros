@@ -4,8 +4,9 @@
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
 use laros_db::{ItemId, LarosDb, file_items, infer, package_exports};
+use laros_diagnostics::Code;
 
-use crate::{Keys, executed_queries, forget_executed_queries, fp, queries};
+use crate::{Keys, SCOPE, executed_queries, forget_executed_queries, fp, queries, scope_errors};
 
 const SAVED: &str = ".laros/npm/charts.json";
 const USING: &str = "lib/use.lr";
@@ -36,7 +37,11 @@ function number plain() { return 1 }
 ";
 
 fn check(db: &LarosDb) {
-    let file = db.laros_file(&fp(USING)).expect("a Laros file");
+    check_file(db, USING);
+}
+
+fn check_file(db: &LarosDb, path: &str) {
+    let file = db.laros_file(&fp(path)).expect("a Laros file");
     for item in file_items(db, file).all_items() {
         let _ = infer(db, ItemId::new(db, item.key.clone()));
     }
@@ -63,7 +68,17 @@ fn after_saving(old: &str, new: &str) -> (Vec<(String, String)>, bool) {
     check(&db);
     let before = package_exports(&db, saved);
     assert!(before.is_some());
-    let mut keys = Keys::files(&db, &[SAVED, USING]).items(&db, USING);
+    let keys = items_of_the_package(&db, Keys::files(&db, &[SAVED, USING]).items(&db, USING));
+    forget_executed_queries(&db);
+
+    db.set_file(fp(SAVED), CHARTS.replace(old, new).as_str());
+    check(&db);
+    let ran = executed_queries(&db, &keys);
+    (ran, package_exports(&db, saved) == before)
+}
+
+/// `keys`, with a name for each type and function of the package.
+fn items_of_the_package(db: &LarosDb, mut keys: Keys) -> Keys {
     for (kind, name, label) in [
         (ItemKind::Interface, "Chart", "Chart"),
         (ItemKind::Interface, "open", "typeof open"),
@@ -71,14 +86,9 @@ fn after_saving(old: &str, new: &str) -> (Vec<(String, String)>, bool) {
         (ItemKind::Function, "open", "open()"),
         (ItemKind::Function, "count", "count()"),
     ] {
-        keys = keys.item(ItemId::new(&db, of_the_package(kind, name)), label);
+        keys = keys.item(ItemId::new(db, of_the_package(kind, name)), label);
     }
-    forget_executed_queries(&db);
-
-    db.set_file(fp(SAVED), CHARTS.replace(old, new).as_str());
-    check(&db);
-    let ran = executed_queries(&db, &keys);
-    (ran, package_exports(&db, saved) == before)
+    keys
 }
 
 /// What reads a saved file that says something new, and then `infer` of each of `checked`.
@@ -131,4 +141,48 @@ fn a_new_export_of_a_package_changes_its_exports() {
         &format!(r#"{count}, "Again": {{ "type": {{ "named": {{ "name": "Chart" }} }} }}"#),
     );
     assert!(!same_exports);
+}
+
+/// "The scope of each file that imports the package", whose error is gone, and "`infer` of each body that calls an
+/// export whose type changed", since nothing was known of them before.
+#[test]
+fn mending_a_saved_file_checks_only_what_uses_its_package() {
+    const OTHER: &str = ".laros/npm/maps.json";
+    const USING_OTHER: &str = "lib/other.lr";
+    let broken = CHARTS.replace("\"types\": {", "<<<<<<< HEAD\n  \"types\": {");
+    let mut db = LarosDb::with_event_logging();
+    db.set_file(fp(SAVED), broken.as_str());
+    db.set_file(fp(USING), SRC);
+    db.set_file(fp(OTHER), CHARTS);
+    db.set_file(fp(USING_OTHER), SRC.replace("charts", "maps").as_str());
+    let codes = |db: &LarosDb| {
+        [USING, USING_OTHER].map(|path| {
+            check_file(db, path);
+            let file = db.laros_file(&fp(path)).expect("a Laros file");
+            let errors = scope_errors(db, file);
+            errors.iter().map(|e| e.code()).collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(codes(&db), [vec![Code::F062], vec![]]);
+    let keys = Keys::files(&db, &[SAVED, USING, OTHER, USING_OTHER]).items(&db, USING);
+    let keys = items_of_the_package(&db, keys);
+    forget_executed_queries(&db);
+
+    db.set_file(fp(SAVED), CHARTS);
+    assert_eq!(codes(&db), [vec![], vec![]]);
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (SAVED, &["package_types", "package_exports"]),
+            (USING, SCOPE),
+            ("Chart", &["type_decl"]),
+            ("typeof open", &["type_decl"]),
+            ("typeof count", &["type_decl"]),
+            ("open()", &["signature"]),
+            ("count()", &["signature"]),
+            ("titled", &["signature", "infer"]),
+            ("opened", &["signature", "infer"]),
+            ("counted", &["infer"]),
+        ])
+    );
 }

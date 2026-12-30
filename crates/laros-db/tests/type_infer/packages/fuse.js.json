@@ -1,0 +1,52 @@
+{
+  "name": "fuse.js",
+  "exports": {
+    ".": {
+      "default": {
+        "type": { "named": { "name": "Fuse", "args": ["unknown"] } },
+        "value": { "named": { "name": "FuseClass" } }
+      },
+      "FuseResult": { "type": { "named": { "name": "FuseResult", "args": ["unknown"] } } }
+    }
+  },
+  "types": {
+    "FuseClass": {
+      "news": [
+        {
+          "typeParams": [{ "name": "T" }],
+          "params": [
+            { "name": "list", "type": { "named": { "name": "Array", "args": [{ "param": "T" }] } } },
+            { "name": "options", "type": { "named": { "name": "IFuseOptions" } }, "optional": true }
+          ],
+          "returns": { "named": { "name": "Fuse", "args": [{ "param": "T" }] } }
+        }
+      ]
+    },
+    "Fuse": {
+      "typeParams": [{ "name": "T" }],
+      "functions": [
+        {
+          "name": "search",
+          "params": [{ "name": "pattern", "type": "string" }],
+          "returns": {
+            "named": { "name": "Array", "args": [{ "named": { "name": "FuseResult", "args": [{ "param": "T" }] } }] }
+          }
+        }
+      ]
+    },
+    "FuseResult": {
+      "typeParams": [{ "name": "T" }],
+      "fields": [
+        { "name": "item", "type": { "param": "T" } },
+        { "name": "refIndex", "type": "number" },
+        { "name": "score", "type": "number", "optional": true }
+      ]
+    },
+    "IFuseOptions": {
+      "fields": [
+        { "name": "keys", "type": { "named": { "name": "Array", "args": ["string"] } }, "optional": true },
+        { "name": "threshold", "type": "number", "optional": true }
+      ]
+    }
+  }
+}

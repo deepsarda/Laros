@@ -1,0 +1,99 @@
+{
+  "name": "leaflet",
+  "exports": {
+    ".": {
+      "Map": { "type": { "named": { "name": "Map" } } },
+      "Layer": { "type": { "named": { "name": "Layer" } } },
+      "TileLayer": { "type": { "named": { "name": "TileLayer" } } },
+      "Marker": { "type": { "named": { "name": "Marker" } } },
+      "LatLng": { "type": { "named": { "name": "LatLng" } } },
+      "LatLngLiteral": { "type": { "named": { "name": "LatLngLiteral" } } },
+      "marker": { "value": { "named": { "name": "marker" } } }
+    }
+  },
+  "types": {
+    "Map": {
+      "functions": [
+        {
+          "name": "addLayer",
+          "params": [{ "name": "layer", "type": { "named": { "name": "Layer" } } }],
+          "returns": "this"
+        },
+        {
+          "name": "setView",
+          "params": [
+            {
+              "name": "center",
+              "type": {
+                "union": [
+                  { "named": { "name": "LatLng" } },
+                  { "named": { "name": "LatLngLiteral" } },
+                  { "named": { "name": "Array", "args": ["number"] } }
+                ]
+              }
+            },
+            { "name": "zoom", "type": "number", "optional": true }
+          ],
+          "returns": "this"
+        },
+        { "name": "getCenter", "params": [], "returns": { "named": { "name": "LatLng" } } }
+      ]
+    },
+    "Layer": {
+      "functions": [
+        { "name": "addTo", "params": [{ "name": "map", "type": { "named": { "name": "Map" } } }], "returns": "this" },
+        { "name": "remove", "params": [], "returns": "this" },
+        { "name": "bindPopup", "params": [{ "name": "content", "type": "string" }], "returns": "this" }
+      ]
+    },
+    "TileLayer": {
+      "functions": [
+        { "name": "addTo", "params": [{ "name": "map", "type": { "named": { "name": "Map" } } }], "returns": "this" },
+        { "name": "remove", "params": [], "returns": "this" },
+        { "name": "bindPopup", "params": [{ "name": "content", "type": "string" }], "returns": "this" },
+        {
+          "name": "setUrl",
+          "params": [{ "name": "url", "type": "string" }, { "name": "noRedraw", "type": "boolean", "optional": true }],
+          "returns": "this"
+        }
+      ]
+    },
+    "Marker": {
+      "functions": [
+        { "name": "addTo", "params": [{ "name": "map", "type": { "named": { "name": "Map" } } }], "returns": "this" },
+        { "name": "remove", "params": [], "returns": "this" },
+        { "name": "bindPopup", "params": [{ "name": "content", "type": "string" }], "returns": "this" },
+        { "name": "getLatLng", "params": [], "returns": { "named": { "name": "LatLng" } } }
+      ]
+    },
+    "LatLng": {
+      "fields": [
+        { "name": "lat", "type": "number" },
+        { "name": "lng", "type": "number" },
+        { "name": "alt", "type": "number", "optional": true }
+      ],
+      "functions": [
+        {
+          "name": "distanceTo",
+          "params": [{ "name": "other", "type": { "named": { "name": "LatLng" } } }],
+          "returns": "number"
+        }
+      ]
+    },
+    "LatLngLiteral": {
+      "fields": [
+        { "name": "lat", "type": "number" },
+        { "name": "lng", "type": "number" },
+        { "name": "alt", "type": "number", "optional": true }
+      ]
+    },
+    "marker": {
+      "calls": [
+        {
+          "params": [{ "name": "latlng", "type": { "named": { "name": "LatLngLiteral" } } }],
+          "returns": { "named": { "name": "Marker" } }
+        }
+      ]
+    }
+  }
+}
