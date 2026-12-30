@@ -91,7 +91,8 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `ref="box"`, in quotes, has no error.
 - The name of a component, a page or a theme as a value has no error, as in `Markup m = Card`.
 - `==`, `json.stringify` and `log.info` don't look into a type with more than 10,000 parts, so a function that far inside has no error.
-- A generic type that holds itself with a longer type argument each time is compared with a package's type only five levels deep. A mistake further inside has no error.
+- A generic type that holds itself with a longer type argument each time, alone or through others, is read only a few levels deep. A mistake further inside has no error.
+- About 100 records in a ring, each with a longer type argument for the next, that go to a package with an equal ring: a compiler built without optimization runs out of stack.
 - `Price<string>` has no error for your own `record Price<C> { Money<C> amount }`: only an argument written in `Money<…>` is checked.
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.
 - `dom.URL` is refused, since Laros has a `Url` of its own. So there's no way to `URL.createObjectURL(…)`, and the design says nothing about it.
