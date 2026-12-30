@@ -219,7 +219,7 @@ fn a_value_taken_apart_at_a_files_top_has_the_error_of_a_name_from_elsewhere() {
 }
 
 /// "Write two imports" is one error, and "every name counts as declared" (Language specification →
-/// Modules → Imports, rule 2): the first name, `* as All`, and each in the braces under its own name.
+/// Modules → Imports, rule 2): the first name, `* as Preact`, and each in the braces under its own name.
 #[test]
 fn the_names_of_two_imports_in_one_are_declared() {
     let two_imports = |second: &str| {
@@ -237,9 +237,9 @@ fn the_names_of_two_imports_in_one_are_declared() {
             "«React».version, «cloneElement»(1), «makeBox»(1)",
         ),
         (
-            "import «React, * as All» from \"preact/compat\"",
-            "* as All",
-            "«React».version, «All».version",
+            "import «React, * as Preact» from \"preact/compat\"",
+            "* as Preact",
+            "«React».version, «Preact».version",
         ),
     ] {
         assert_declares(

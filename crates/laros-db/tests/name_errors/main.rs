@@ -24,6 +24,7 @@ mod config_values;
 mod correct_code_like_another_languages;
 mod correct_code_like_names_from_elsewhere;
 mod correct_defaults_unions_and_values;
+mod currencies_in_front_of_a_dot;
 mod declarations_behind_words_of_other_languages;
 mod declarations_in_their_place;
 mod declarations_with_a_slip;

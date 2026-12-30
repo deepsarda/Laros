@@ -33,6 +33,7 @@
 //! - `addresses_as_text.rs`: `href="/about"`, `Url site = "https://example.com"`, and the texts that are no address.
 //! - `imported_files.rs`: the type of `import hero from "./hero.png"`, by the kind of file, and where it goes.
 //! - `values_as_text.rs`: `Duration wait = "30s"`, `getByRole("button")` and `"Asia/Kolkata"`, and the texts that are none.
+//! - `currencies_where_none_is_expected.rs`: `Currency.Inr`, which only a place that expects a currency calls `Inr`.
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `values_that_nearly_fit`: a value that may be `null`, a text for a number, and a missing `Ok( )`.
@@ -99,6 +100,7 @@ mod cases_without_their_unions_name;
 mod chunks_of_a_stream;
 mod clauses;
 mod code_that_never_goes_on;
+mod currencies_where_none_is_expected;
 mod dates_and_times_as_text;
 mod defaults;
 mod diagnostics;
