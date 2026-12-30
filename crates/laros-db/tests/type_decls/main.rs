@@ -16,6 +16,7 @@ mod impls_of_a_type;
 mod inhabited;
 mod interfaces;
 mod keys_of_maps_and_sets;
+mod library_types_with_an_impl_or_a_dot;
 mod marked_rows;
 mod members_of_a_union;
 mod names_of_fields_outside_the_code;

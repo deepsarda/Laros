@@ -14,7 +14,7 @@ const TEST: &str = "tests/a.test.lr";
 
 /// Types that are written by their names alone.
 #[rustfmt::skip]
-const TYPES: [&str; 98] = [
+pub(crate) const TYPES: [&str; 98] = [
     "AfterSubmit", "AppUpdate", "BoundaryContext", "BugKind", "Bytes", "Caching", "Conflict", "Currency",
     "CurrencyMismatch", "DateStyle", "DateUnit", "DecodeError", "Denial", "Dimensions", "Duration", "DurationStyle",
     "ElementBox", "ErrorRef", "FailureGroup", "FallbackPlace", "FieldCheck", "FieldError", "FileAsset", "Freshness",
@@ -36,7 +36,7 @@ const TYPES_IN_A_TEST: [&str; 5] = ["AriaRole", "BrowserTab", "Locator", "Screen
 const OF_THE_CONFIG: [&str; 3] = ["Allow", "Breaker", "Destination"];
 
 #[rustfmt::skip]
-const COMPONENTS: [&str; 8] = [
+pub(crate) const COMPONENTS: [&str; 8] = [
     "Boundary", "Document", "FollowBottom", "Image", "Markdown", "Modal", "VirtualList", "Window",
 ];
 
@@ -57,7 +57,7 @@ const MODULES: [&str; 26] = [
 ];
 
 /// Types that take others in `< >`: the file where a value of one may be, how many it takes, and how it's written.
-const TYPES_WITH_OTHERS: [(&str, &str, &str, &[&str]); 21] = [
+pub(crate) const TYPES_WITH_OTHERS: [(&str, &str, &str, &[&str]); 21] = [
     (
         COMPONENT,
         "Action",
@@ -106,7 +106,7 @@ const TYPES_WITH_OTHERS: [(&str, &str, &str, &[&str]); 21] = [
 const LATER: [&str; 2] = ["Component", "Locale"];
 
 /// Names that only stand in front of a dot, as in `Optimistic.create(item)` and `Idempotency.key`.
-const IN_FRONT_OF_A_DOT: [&str; 2] = ["Idempotency", "Optimistic"];
+pub(crate) const IN_FRONT_OF_A_DOT: [&str; 2] = ["Idempotency", "Optimistic"];
 
 fn in_file(path: &str) -> Around<'_> {
     Around {
@@ -239,6 +239,12 @@ fn a_type_of_the_tests_is_known_only_there() {
 #[test]
 fn a_type_of_the_config_isnt_known_in_code() {
     assert_no_types(LIBRARY, &OF_THE_CONFIG, unknown);
+}
+
+/// `Optimistic` and `Idempotency` are no types, so none is misspelled there.
+#[test]
+fn a_module_is_no_advice_for_a_misspelled_type() {
+    assert_no_types(LIBRARY, &["Optimistik", "Idempotencey"], unknown);
 }
 
 #[test]

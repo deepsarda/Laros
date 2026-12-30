@@ -1,6 +1,6 @@
 //! The errors in an `impl` block: what it may be for, which interface it can name, and which functions it has.
 
-use laros_diagnostics::messages::{T003, T004, T005, T006, T009};
+use laros_diagnostics::messages::{F061, T003, T004, T005, T006, T009};
 
 use crate::{RenderedDiag, file_diags_rendered, make_db};
 
@@ -91,7 +91,7 @@ fn t004_duplicate_interface_impl_reports_complete_diagnostics_with_first_impl_li
 }
 
 #[test]
-fn t005_impl_for_non_type_and_non_user_targets_emits_t005_without_t009_cascade() {
+fn an_impl_for_what_takes_none_has_that_one_error_and_misses_no_function() {
     let src = concat!(
         "component Badge() { <span>ok</span> }\n",
         "interface Labeled { function string label() }\n",
@@ -106,6 +106,20 @@ fn t005_impl_for_non_type_and_non_user_targets_emits_t005_without_t009_cascade()
     assert_eq!(
         file_diags_rendered(&db, "components/a.component.lr"),
         vec![
+            RenderedDiag::expected(
+                F061::BuiltIn { name: "Action" },
+                "components/a.component.lr",
+                src,
+                "Action",
+                0,
+            ),
+            RenderedDiag::expected(
+                F061::BuiltIn { name: "Action" },
+                "components/a.component.lr",
+                src,
+                "Action",
+                1,
+            ),
             RenderedDiag::expected(
                 T005::NotAType {
                     name: "Badge",
@@ -134,26 +148,6 @@ fn t005_impl_for_non_type_and_non_user_targets_emits_t005_without_t009_cascade()
                 "components/a.component.lr",
                 src,
                 "impl Comparable for Labeled {}",
-                0,
-            ),
-            RenderedDiag::expected(
-                T005::NotAType {
-                    name: "Action",
-                    kind: "a built-in function",
-                },
-                "components/a.component.lr",
-                src,
-                "impl Action {}",
-                0,
-            ),
-            RenderedDiag::expected(
-                T005::NotAType {
-                    name: "Action",
-                    kind: "a built-in function",
-                },
-                "components/a.component.lr",
-                src,
-                "impl Comparable for Action {}",
                 0,
             ),
         ]
