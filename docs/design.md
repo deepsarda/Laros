@@ -10260,6 +10260,7 @@ if (p.why is Offline) { ... }
 
    One comparison narrows in its own way: `==` with an owned value. See Security → **Owners**.
 5. Only a **name or a field path** narrows, like `nickname` or `d.conflict`. A call or an index, like `list[0]`, never does: bind the result to a name first.
+   - **A `?.` in the path makes no difference.** `post?.author` and `post.author` are the same path, so a test of one also holds for the other. **A test that only passes when `post?.author` isn't `null` says that `post` isn't `null` either**: after `if (post?.author != null)`, both `post.id` and `post.author.name` work.
 6. **Narrowing to a type gives the value that type.** For a member of a union, that's the member's own value: after `me is Admin`, `me` can be passed where an `Admin` is expected, and `me.permissions` reads its field. Narrowing to a new case keeps the union's type, and lets you read that case's fields by name: after `shape is Circle`, `shape.radius` is a `number`.
 7. `is` on a live value is a plain test, and **never narrows**: `add.status is Pending`. Only `match` unpacks a live value.
 
@@ -30450,7 +30451,8 @@ pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Na
 
 | The name is | Stays narrowed |
 | --- | --- |
-| A constant, a parameter, a provided value, or a loop variable or pattern binding outside markup | To the end of the code the test covers, lambdas written there included |
+| A constant, a parameter, `self`, a provided value, a variable of `env { }`, a binding file's `export const`, or a loop variable or pattern binding outside markup | To the end of the code the test covers, lambdas written there included |
+| A binding file's `export let` | Never: the file can assign it at any time |
 | A `mut` variable of this function | Until this function assigns it. An assigned part ends only its own narrowing, and that of what's below it. **A loop that assigns it ends the narrowing where the loop starts**: each loop's assigned names are worked out once per body. Never inside a lambda, a nested function or a timer's block |
 | State, a `url` or `local` field, a `derived` or a `source`, a store's field, a prop, a name markup binds, and any field of a form or a draft | Only in markup and in initializers: blocks the front end marked `Markup`, and initializer positions |
 
