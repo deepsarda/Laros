@@ -100,6 +100,7 @@ fn nothing_follows_from_a_wrong_test_where_it_is_false() {
         &[
             "if (TEST) { return 1 } else { return shape.side }",
             "if (TEST) { return 1 }\nreturn shape.side",
+            "if (order is Open) { return 0 } else if (TEST) { return 1 }\nreturn shape.side",
             "if (!(TEST)) { return shape.side }",
             "number size = if (TEST) 1 else shape.side",
             "boolean isBig = TEST || shape.side > 1",

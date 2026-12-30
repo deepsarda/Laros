@@ -2,6 +2,7 @@
 //! rows stand here twice: in a `match`, and behind the test with `is` that says the same.
 
 mod behind_a_match;
+mod behind_every_branch;
 mod how_long_it_lasts;
 mod in_an_arm;
 mod mistakes_in_an_arm;
