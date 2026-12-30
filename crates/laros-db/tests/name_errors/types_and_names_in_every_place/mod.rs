@@ -51,6 +51,9 @@ const NO_TEXT: &str = "an `env` value may be of \"any type with a text form\", s
 const NO_TEXT_IN_A_TAG: &str = "each parameter of a tag \"is a type with a text form\", so it's no list and no \
                                 function (Declarations → Other declarations, rule 1)";
 
+const TWO_PATTERNS: &str = "a `|` stands between two patterns, `SinglePattern { \"|\" SinglePattern }`, and `string` in \
+                            front of it is a whole one (Patterns → Grammar)";
+
 /// The cells the table has none of, since the form's type can't be the place's, however it's
 /// written.
 const LEFT_OUT: &[Different] = &[
@@ -74,6 +77,10 @@ const LEFT_OUT: &[Different] = &[
         "list<string> a",
         "`function list<` starts a function called `list`, with its type parameters",
     ),
+    ("a pattern", "string | null a", TWO_PATTERNS),
+    ("a pattern", "string | undefined a", TWO_PATTERNS),
+    ("a pattern", "string | number a", TWO_PATTERNS),
+    ("a pattern", "string | number | null a", TWO_PATTERNS),
 ];
 
 /// The places where a type in lowercase that nobody has "reads as something else", as rule 7 lists them: "a type

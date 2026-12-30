@@ -319,7 +319,7 @@ fn a_setup_statement_on_a_name_an_import_lost_has_no_error() {
 }
 
 /// "The alternatives of an or-pattern must bind the same names", and nothing says whether the
-/// one with a lost name does.
+/// one with a lost name does. `number` alone would be a case, but `number?` can only be a type.
 #[test]
 fn a_pattern_without_its_name_silences_unknown_values_in_its_arm() {
     assert_errors_in(
@@ -328,12 +328,12 @@ fn a_pattern_without_its_name_silences_unknown_values_in_its_arm() {
             "union Shape = Circle(number r) | Square(number r) | Rect(number a)\n",
             "function number f(Shape s) {\n",
             "  return match (s) {\n",
-            "    Square(r) | Rect(number«») => r + q\n",
+            "    Square(r) | Rect(number?«») => r + q\n",
             "    Circle(c) => c + «q»\n",
             "  }\n",
             "}\n",
         ),
-        &[no_name_after("number"), unknown("q", None)],
+        &[no_name_after("?"), unknown("q", None)],
     );
 }
 
