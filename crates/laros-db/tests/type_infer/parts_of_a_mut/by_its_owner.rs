@@ -381,7 +381,9 @@ fn an_entry_of_a_map_is_only_changed_as_a_whole() {
         }
         .into()
     };
-    let part_of = |entry| -> Says { T024::PartOfAnEntry { entry }.into() };
+    let part_of_a_record = |entry| -> Says { T024::PartOfARecord { entry }.into() };
+    let part_of_a_list = |entry| -> Says { T024::PartOfAList { entry }.into() };
+    let part_of_a_map = |entry| -> Says { T024::PartOfAMap { entry }.into() };
     assert_errors(vec![
         (
             Function,
@@ -407,27 +409,33 @@ fn an_entry_of_a_map_is_only_changed_as_a_whole() {
         (
             Function,
             "mut Map<string, Profile> users = { \"a\": who }\n«users[key]».name = \"Asha\"",
-            part_of("users[key]"),
+            part_of_a_record("users[key]"),
         ),
         (
             Function,
             "mut Map<string, Profile> users = { \"a\": who }\n«users[key]».age += 1",
-            part_of("users[key]"),
+            part_of_a_record("users[key]"),
+        ),
+        // The entry is a record, whatever changes inside of it.
+        (
+            Function,
+            "mut Map<string, Profile> users = { \"a\": who }\n«users[key]».tags.append(\"web\")",
+            part_of_a_record("users[key]"),
         ),
         (
             Function,
-            "mut Map<string, List<string>> tags = { \"a\": who.tags }\n«tags[key]».append(\"web\")",
-            part_of("tags[key]"),
+            "mut Map<string, List<Todo>> groups = {}\nfor (Todo todo of all) { «groups[todo.title]».append(todo) }",
+            part_of_a_list("groups[todo.title]"),
         ),
         (
             Function,
             "mut Map<string, List<string>> tags = { \"a\": who.tags }\n«tags[key]»[0] = \"web\"",
-            part_of("tags[key]"),
+            part_of_a_list("tags[key]"),
         ),
         (
             Function,
             "mut Map<string, Map<string, number>> grid = { \"a\": ages }\n«grid[key]»[key] = 1",
-            part_of("grid[key]"),
+            part_of_a_map("grid[key]"),
         ),
         // Here the map itself may be missing.
         (
@@ -467,19 +475,22 @@ fn an_entry_of_a_map_is_set_from_what_is_there_or_from_a_start() {
         ),
         (
             Function,
-            "mut Map<string, List<string>> tags = {}\ntags[key] = (tags[key] ?? []).appended(\"web\")",
+            "mut Map<string, List<Todo>> groups = {}\nfor (Todo todo of all) { groups[todo.title] = (groups[todo.title] ?? []).appended(todo) }",
             &[
-                "{}: Map<string, List<string>>",
-                "tags: Map<string, List<string>>",
-                "key: string",
-                "tags[key]: List<string>",
-                "tags: Map<string, List<string>>",
-                "key: string",
-                "tags[key]: List<string>?",
-                "[]: List<string>",
-                "tags[key] ?? []: List<string>",
-                "\"web\": string",
-                "(tags[key] ?? []).appended(\"web\"): List<string>",
+                "{}: Map<string, List<Todo>>",
+                "all: List<Todo>",
+                "groups: Map<string, List<Todo>>",
+                "todo: Todo",
+                "todo.title: string",
+                "groups[todo.title]: List<Todo>",
+                "groups: Map<string, List<Todo>>",
+                "todo: Todo",
+                "todo.title: string",
+                "groups[todo.title]: List<Todo>?",
+                "[]: List<Todo>",
+                "groups[todo.title] ?? []: List<Todo>",
+                "todo: Todo",
+                "(groups[todo.title] ?? []).appended(todo): List<Todo>",
             ],
         ),
         (
