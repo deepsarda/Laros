@@ -28573,7 +28573,7 @@ Text reworded, an element or a hole added, a class or an attribute, a link, a ha
 - **A handler on an element that was already a part:** `skeleton_shape` comes out equal; `part_skeleton` changes (a new reason), so `route_keys` and the plan run for the routes that place it, but no route is placed again.
 - **A class or an id:** `markup_names` and `element_names` change, so `unused_selectors(item)` and `overlapping_selectors` of the layouts that reach it run.
 - **A link:** `link_sites` changes, so `link_checks(item)` runs, and nothing else route-related.
-- **An element added, removed or renamed:** `markup_shape` changes, so `parse_back(item)` runs, and `unfit_in` for each element that the item is used in. Each comes out empty as before unless the element now misfits, so no user's `fit_checks` runs, but that of the items that hand it markup, which read where it inserts that (**The parse-back check**, under **Queries, and what an edit rebuilds**). Reworded text, a class or a handler leaves `markup_shape` equal.
+- **An element added, removed or renamed:** `markup_shape` changes, so `misfits(item)` and `fit_checks(item)` run, and `unfit_in` for each element that the item is used in. Each comes out empty as before unless the element now misfits, so neither `parse_back(item)` nor a user's `fit_checks` runs, but that of the items that hand it markup, which read where it inserts that (**The parse-back check**, under **Queries, and what an edit rebuilds**). Reworded text, a class or a handler leaves `markup_shape` equal.
 - **What `laros dev` sends:** the item's changed modules, and, when an open route's plan changed, that route's plan rows, which the server reads at run time; the whole plan table follows outside the window. **No other component's module changes**, since no lowering pass reads a route (**Lowering and the emitters: the two output forms**, rule 2).
 - **In the target** when it changes nothing other code reads. A part added to a component that 150 routes place re-places all 150: that's the one step of the graph that's unproven (below, under **Edits that reach far**).
 
@@ -39349,10 +39349,10 @@ fn layout_fit(route: RouteId) -> Arc<[Diagnostic]>;                 // rule 10, 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
 | **A sentence reworded** in `Note` | `written_markup(Note)` | `written_markup(Note)`: text holds only "not blank". Nothing of the check runs |
-| **A `<b>` added around a word** in `PriceTag` | `markup_shape`, `parse_back(PriceTag)`; `unfit_in(PriceTag, e)` for each element `e` around its uses | Each `unfit_in` answer, unless the `<b>` now misfits somewhere, so no user's `fit_checks` runs |
+| **A `<b>` added around a word** in `PriceTag` | `markup_shape`, `misfits(PriceTag)`, `fit_checks(PriceTag)`; `unfit_in(PriceTag, e)` for each element `e` around its uses | `misfits` and each `unfit_in` answer, unless the `<b>` now misfits somewhere, so neither `parse_back(PriceTag)` nor a user's `fit_checks` runs |
 | **`PriceTag`'s `<span>` changed to a `<div>`** | The same | `unfit_in` for the elements that can hold a `<div>`; for a `<p>` it now gives the `<div>`, and `fit_checks` of the users that have one around it runs and reports it |
-| **`Note`'s `<p>` changed to a `<div>`** | `markup_shape`, `parse_back(Note)`; `unfit_in(Note, e)`; `fit_checks` of each body that hands `Note` content | Their answers, but `Help`'s, whose error goes |
-| **A use of `PlanRow` added** in `Pricing` | `markup_shape`, `parse_back` and `fit_checks` of `Pricing`; `unfit_in(PlanRow, e)` only for an element not asked about before | Every other body |
+| **`Note`'s `<p>` changed to a `<div>`** | `markup_shape`, `misfits(Note)`, `fit_checks(Note)`; `unfit_in(Note, e)`; `fit_checks` of each body that hands `Note` content | Their answers, but `Help`'s, whose error goes |
+| **A use of `PlanRow` added** in `Pricing` | `markup_shape`, `misfits` and `fit_checks` of `Pricing`; `unfit_in(PlanRow, e)` only for an element not asked about before | Every other body |
 | **A new page** | `route_table`, its `route_entry`, its own `parse_back` and `fit_checks`, and `layout_fit` of its route | `unfit_in` of each layout above it, already asked by other routes |
 | **A `layout.lr` added above 40 pages** | `route_entry` and `layout_fit` of the 40 routes | `unfit_in` of each page runs once for each element that the new layout has around its `children`; the 40 routes share every layout's answers |
 

@@ -1,16 +1,18 @@
-//! What one edit of a small project checks again: each query of type checking that runs, which `infer` comes out
-//! equal, and what's said then.
+//! What one edit of a small project checks again: each query of type checking, or of the check of the markup, that runs,
+//! which `infer` or `markup_shape` comes out equal, and what's said then.
 //!
 //! The rows leave out the queries of the front end, whose own tests are beside these. Any other counts, so a query that
-//! starts to run for nothing fails the row, one that's new too.
+//! starts to run for nothing fails the row, one that's new too. Those of the markup have rows of their own.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_db::{
-    ItemId, LarosDb, decl_checks, file_items, front_end_diagnostics, infer, match_report,
+    ItemId, LarosDb, decl_checks, file_items, fit_checks, front_end_diagnostics, infer,
+    markup_shape, match_report, parse_back,
 };
 use laros_diagnostics::{Diagnostic, Message};
+use laros_parse_back::MarkupShape;
 use laros_types::InferenceResult;
 
 use crate::{
@@ -57,6 +59,33 @@ const FRONT_END: &[&str] = &[
     "signature_resolution",
 ];
 
+/// The queries that ask whether a browser builds the markup as it's written.
+const OF_MARKUP: &[&str] = &[
+    "fit_checks",
+    "markup_shape",
+    "misfits",
+    "parse_back",
+    "unfit_in",
+    "written_markup",
+];
+
+/// What the rows of a test count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Counted {
+    Types,
+    Markup,
+}
+
+impl Counted {
+    fn holds(self, query: &str) -> bool {
+        let of_markup = OF_MARKUP.contains(&query);
+        match self {
+            Self::Types => !of_markup && !FRONT_END.contains(&query),
+            Self::Markup => of_markup,
+        }
+    }
+}
+
 /// What runs for the body of a declaration that's checked again.
 pub(crate) const CHECKED: &[&str] = &["infer", "match_report"];
 
@@ -72,6 +101,20 @@ pub(crate) const NEW: &[&str] = &[
 /// What runs for a type whose members changed. Its `signature` comes out equal.
 pub(crate) const MEMBERS: &[&str] = &["signature", "type_decl", "decl_checks"];
 
+/// What runs for a declaration whose markup is another one for a browser's parser. While nothing in it is wrong,
+/// `parse_back` has nothing to say again.
+pub(crate) const OTHER_MARKUP: &[&str] =
+    &["written_markup", "markup_shape", "misfits", "fit_checks"];
+
+/// What runs for one that's new.
+pub(crate) const NEW_MARKUP: &[&str] = &[
+    "written_markup",
+    "markup_shape",
+    "misfits",
+    "parse_back",
+    "fit_checks",
+];
+
 /// One text of one file, written in another way. A path that the project doesn't have is a new file, and `from` is
 /// empty then.
 pub(crate) struct Edit {
@@ -79,7 +122,7 @@ pub(crate) struct Edit {
     pub from: &'static str,
     pub to: &'static str,
     pub runs: Runs,
-    /// Each declaration whose `infer` runs again and gives the same.
+    /// Each declaration whose `infer` runs again and gives the same, or `markup_shape` in a row about markup.
     pub equal: &'static [&'static str],
     pub says: Vec<Said>,
 }
@@ -90,6 +133,8 @@ pub(crate) struct Edit {
 struct Checked {
     errors: Vec<Diagnostic>,
     bodies: BTreeMap<String, Arc<InferenceResult>>,
+    /// The markup of each declaration's block, and of its signature.
+    shapes: BTreeMap<String, [Arc<MarkupShape>; 2]>,
 }
 
 fn check(db: &LarosDb, paths: &[&str]) -> Checked {
@@ -105,7 +150,12 @@ fn check(db: &LarosDb, paths: &[&str]) -> Checked {
             errors.extend(decl_checks(db, id).iter().cloned());
             errors.extend(of_body.diagnostics.iter().cloned());
             errors.extend(match_report(db, id).diagnostics.iter().cloned());
+            errors.extend(parse_back(db, id).iter().cloned());
+            errors.extend(fit_checks(db, id).iter().cloned());
             checked.bodies.insert(name_of(&item.key), of_body);
+            let shape = markup_shape(db, id);
+            let shapes = [shape.block, shape.signature];
+            checked.shapes.insert(name_of(&item.key), shapes);
         }
     }
     checked
@@ -184,26 +234,50 @@ pub(crate) fn looked_up_again(files: &Files, path: &str, from: &str, to: &str) -
     of_one.map(|(_, name)| name).collect()
 }
 
+/// The declarations of `now` for which `query` ran and gave the same as in `was`.
+fn equal_again<'n, T: PartialEq>(
+    query: &str,
+    ran: &[(String, String)],
+    was: &BTreeMap<String, T>,
+    now: &'n BTreeMap<String, T>,
+) -> Vec<&'n str> {
+    let ran_for = |name: &str| ran.iter().any(|(ran, key)| ran == query && key == name);
+    let equal = now.iter().filter(|(name, of)| was.get(*name) == Some(of));
+    let names = equal.map(|(name, _)| name.as_str());
+    names.filter(|name| ran_for(name)).collect()
+}
+
 /// What's different from what `edit` should run and say, in the project `files`, where `before` is said already.
-fn difference(files: &Files, before: &[Said], edit: &Edit) -> Option<String> {
+fn difference(files: &Files, before: &[Said], edit: &Edit, counted: Counted) -> Option<String> {
     let Edited {
         db,
         was,
         is,
         mut ran,
     } = edited(files, before, edit.path, edit.from, edit.to);
-    ran.retain(|(query, _)| !FRONT_END.contains(&query.as_str()));
-    let equal: Vec<&str> = (is.bodies.iter())
-        .filter(|(name, body)| was.bodies.get(*name) == Some(body))
-        .map(|(name, _)| name.as_str())
-        .filter(|name| ran.contains(&(String::from("infer"), String::from(*name))))
-        .collect();
+    ran.retain(|(query, _)| counted.holds(query));
+    for (query, key) in &mut ran {
+        // Its key is a declaration together with an element, and a test can't ask for the id of the two.
+        if query == "unfit_in" {
+            key.clear();
+        }
+    }
+    ran.sort();
+    let equal = match counted {
+        Counted::Types => equal_again("infer", &ran, &was.bodies, &is.bodies),
+        Counted::Markup => equal_again("markup_shape", &ran, &was.shapes, &is.shapes),
+    };
 
     let expected = queries(&edit.runs);
     let (found, says) = (shown(&db, &is.errors), as_shown(&db, &edit.says));
     (ran != expected || equal != edit.equal || found != says).then(|| {
         let only = |some: &[(String, String)], others: &[(String, String)]| -> String {
-            let some = some.iter().filter(|it| !others.contains(it));
+            let mut others = others.to_vec();
+            let is_new = |it: &&(String, String)| {
+                let at = others.iter().position(|other| other == *it);
+                at.map(|at| others.swap_remove(at)).is_none()
+            };
+            let some = some.iter().filter(is_new);
             some.map(|(query, key)| format!("    {key}: {query}\n"))
                 .collect()
         };
@@ -218,7 +292,8 @@ fn difference(files: &Files, before: &[Said], edit: &Edit) -> Option<String> {
     })
 }
 
-/// Makes each of `edits` on its own, in the project `files`, which has no error before it.
+/// Makes each of `edits` on its own, in the project `files`, which has no error before it, and counts the queries of
+/// type checking.
 #[track_caller]
 pub(crate) fn assert_edits(files: &Files, edits: &[Edit]) {
     assert_edits_after(files, &[], edits);
@@ -227,9 +302,20 @@ pub(crate) fn assert_edits(files: &Files, edits: &[Edit]) {
 /// The same for a project with the errors `before`.
 #[track_caller]
 pub(crate) fn assert_edits_after(files: &Files, before: &[Said], edits: &[Edit]) {
+    assert_all(files, before, edits, Counted::Types);
+}
+
+/// The same, counting the queries that check the markup. What `unfit_in` runs for stands nowhere, only how often.
+#[track_caller]
+pub(crate) fn assert_edits_of_markup(files: &Files, before: &[Said], edits: &[Edit]) {
+    assert_all(files, before, edits, Counted::Markup);
+}
+
+#[track_caller]
+fn assert_all(files: &Files, before: &[Said], edits: &[Edit], counted: Counted) {
     let wrong: Vec<String> = edits
         .iter()
-        .filter_map(|edit| difference(files, before, edit))
+        .filter_map(|edit| difference(files, before, edit, counted))
         .collect();
     let (count, wrong_ones) = (edits.len(), wrong.len());
     assert!(
