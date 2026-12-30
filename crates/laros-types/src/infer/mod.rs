@@ -17,6 +17,7 @@ mod markup;
 mod member;
 mod mock;
 mod narrow;
+mod nearly;
 mod packages;
 mod pat;
 mod provided;

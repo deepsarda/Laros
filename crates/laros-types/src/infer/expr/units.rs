@@ -1,7 +1,7 @@
 //! What the operators give for numbers, units, amounts of money and moments (Language specification →
 //! Expressions → Arithmetic, and Types → Unit types, Money and Currency, Dates and times).
 
-use laros_diagnostics::messages::T011;
+use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, CurrencyId, ExprId, StdId};
 
@@ -94,6 +94,18 @@ pub(super) fn error_of_currencies(op: BinaryOp, left: &Ty, right: &Ty) -> Option
 }
 
 impl InferCtx<'_> {
+    /// Gives `side`, of the type `found`, the error of a value that `op` can't take.
+    pub(super) fn emit_no_quantity(&mut self, side: ExprId, op: &'static str, found: &Ty) {
+        if *found == Ty::STRING {
+            self.emit_expr(side, T010::TextForNumber {});
+            return;
+        }
+        let shown = Arg::Ty(self.print_ty(found));
+        let otherwise = T011::Arithmetic { op, found: shown };
+        let does = |_: &Self, value: &Ty| Quantity::of(value).is_some();
+        self.emit_unless_inside(side, found, does, otherwise);
+    }
+
     /// The type of `left op right`, whose sides have these types. The error of a side that no arithmetic works on
     /// is at the side; one that's about both is returned, for its place is the whole expression or statement.
     pub(in crate::infer) fn type_arithmetic(
@@ -108,19 +120,16 @@ impl InferCtx<'_> {
         let sides = [left, right].map(|(side, ty)| (side, self.unifier.resolve_deep(ty)));
         let sides = [&sides[0], &sides[1]].map(|(side, ty)| (*side, peel_pii(ty)));
         let [(_, (left, left_pii)), (_, (right, right_pii))] = sides;
-        if op == Add && [left, right].contains(&&Ty::Prim(Prim::String)) {
+        if op == Add
+            && [left, right]
+                .iter()
+                .any(|ty| *ty.behind_null() == Ty::STRING)
+        {
             return Err(T011::StringPlus {}.into());
         }
         for (side, (ty, _)) in sides {
             if !matches!(ty, Ty::Never) && !ty.contains_unknown() && Quantity::of(ty).is_none() {
-                let found = Arg::Ty(self.print_ty(ty));
-                self.emit_expr(
-                    side,
-                    T011::Arithmetic {
-                        op: op.text(),
-                        found,
-                    },
-                );
+                self.emit_no_quantity(side, op.text(), ty);
             }
         }
         if left.contains_unknown() || right.contains_unknown() {

@@ -3,8 +3,8 @@
 //! whole `match` stays silent about it.
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T025};
+use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
 use crate::cases::{Way, way_to};
@@ -259,11 +259,8 @@ impl InferCtx<'_> {
         }
         let matched = Matched::of(scrutinee);
         if !matched.is_unknown() && !matched.ty.contains_unknown() {
-            let mismatch = T010::Mismatch {
-                found: Arg::Ty("null".into()),
-                expected: Arg::Ty(self.print_ty(&matched.ty)),
-            };
-            self.emit_pat(pat_id, mismatch);
+            let expected = Arg::Ty(self.print_ty(&matched.ty));
+            self.emit_pat(pat_id, T010::NullNotTaken { expected });
         }
         None
     }
@@ -276,7 +273,10 @@ impl InferCtx<'_> {
             return None;
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
-        if !is_member {
+        let as_text = self.case_as_text(literal, &matched.ty, BodyNode::Pat(pat_id.into_raw()));
+        if let Some(error) = as_text.filter(|_| !is_member) {
+            self.diagnostics.push(error);
+        } else if !is_member {
             let mismatch = T010::Mismatch {
                 found: Arg::Ty(self.print_ty(&ty)),
                 expected: Arg::Ty(self.print_ty(&matched.ty)),

@@ -173,13 +173,8 @@ impl InferCtx<'_> {
                 return resolved;
             }
             // Concrete non-nullable expected type (e.g. `number x = null`).
-            self.emit_expr(
-                expr_id,
-                T010::Mismatch {
-                    found: Arg::Ty("null".into()),
-                    expected: Arg::Ty(self.print_ty(&resolved)),
-                },
-            );
+            let message = self.null_for(&resolved);
+            self.emit_expr(expr_id, message);
             return Ty::Unknown;
         }
         self.emit_expr(expr_id, T010::UnreadableNull {});
@@ -297,6 +292,13 @@ impl InferCtx<'_> {
         // What's put into an address is encoded, so there it may be anything that has one text.
         let is_address = !matches!(wanted, Ty::Prim(_));
         let is_for_everyone = is_address && !matches!(wanted.behind_null(), Ty::Pii(_));
+        let db = self.db;
+        // No text holds `null`, not even an address, where `has_text_form` would let it through.
+        let is_right = |ty: &Ty| {
+            let (value, _) = peel_pii(ty);
+            !matches!(value, Ty::Nullable(_))
+                && (is_text_value(db, value) || (is_address && has_text_form(db, value)))
+        };
         let mut has_label = false;
         for part in parts {
             if let StrPart::Interp(expr_id) = *part {
@@ -307,13 +309,6 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, T039::PersonalData {});
                     continue;
                 }
-                // No text holds `null`, not even an address, where `has_text_form` would let it through.
-                let is_right = |ty: &Ty| {
-                    let (value, _) = peel_pii(ty);
-                    !matches!(value, Ty::Nullable(_))
-                        && (is_text_value(self.db, value)
-                            || (is_address && has_text_form(self.db, value)))
-                };
                 if resolved.contains_unknown() || is_right(&resolved) {
                     continue;
                 }
@@ -322,7 +317,13 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, T011::MaybeNullInText { shown, ty });
                 } else {
                     let found = Arg::Ty(self.print_ty(&resolved));
-                    self.emit_expr(expr_id, T011::NotTextInterp { found });
+                    let otherwise = T011::NotTextInterp { found };
+                    self.emit_unless_inside(
+                        expr_id,
+                        &resolved,
+                        |_, value| is_right(value),
+                        otherwise,
+                    );
                 }
             }
         }

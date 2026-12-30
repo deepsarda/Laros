@@ -311,12 +311,14 @@ impl InferCtx<'_> {
             return None;
         }
 
-        if (self.had_member(base_expr, name)
-            && self.check_narrowing_ended_diagnostic(expr_id, base_expr))
-            || self.emit_not_yet_open(base_expr, base_ty, |this, value| {
-                this.has_member(value, None, name)
-            })
+        if self.had_member(base_expr, name)
+            && self.check_narrowing_ended_diagnostic(expr_id, base_expr)
         {
+            return None;
+        }
+        let has_it = |this: &Self, value: &Ty| this.has_member(value, None, name);
+        if let Some(message) = self.still_closed(base_ty, has_it) {
+            self.emit_expr(base_expr, message);
             return None;
         }
 

@@ -5,7 +5,7 @@ use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
 
-use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, label_in, needed_of, peel_pii};
+use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, label_in, peel_pii};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -469,9 +469,11 @@ impl InferCtx<'_> {
             return;
         }
 
-        if self.emit_not_yet_open(expr_id, actual, |this, value| {
+        let does = |this: &Self, value: &Ty| {
             fits(this.db, value, expected, site).is_ok() || crosses(this.db, value, expected, false)
-        }) {
+        };
+        if let Some(message) = self.held_inside(actual, does) {
+            self.emit_expr(expr_id, message);
             return;
         }
 
@@ -497,12 +499,6 @@ impl InferCtx<'_> {
             return;
         }
 
-        self.emit_expr(
-            expr_id,
-            T010::Mismatch {
-                found: Arg::Ty(self.print_ty(actual)),
-                expected: Arg::Ty(self.print_ty(&needed_of(actual, expected))),
-            },
-        );
+        self.emit_mismatch(expr_id, actual, expected, site);
     }
 }

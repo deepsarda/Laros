@@ -3,12 +3,10 @@
 //! [`given`] is the only place that decides it, and whether the call may fail for reasons of the
 //! platform: a `?` and a `match` ask here.
 
-use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T018, T019};
 use laros_hir::{BodyKind, CallArg, Expr, ExprId};
 
 use crate::decl::Runs;
-use crate::fits::{as_async_ty, as_result_ty, as_stream_ty, std_adt_named};
+use crate::fits::{as_result_ty, as_stream_ty, std_adt_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -168,28 +166,6 @@ impl InferCtx<'_> {
                 return false;
             };
             value = inner;
-        }
-        true
-    }
-
-    /// The error for the `Async` or the `Result` that `expr` is, where what it holds is wanted: `does`
-    /// says whether that would do there. Gives whether it is one.
-    pub(super) fn emit_not_yet_open(
-        &mut self,
-        expr: ExprId,
-        found: &Ty,
-        does: impl FnOnce(&Self, &Ty) -> bool,
-    ) -> bool {
-        let is_async = as_async_ty(found).is_some();
-        let value = as_async_ty(found).or_else(|| as_result_ty(found).map(|(value, _)| value));
-        let Some(value) = value.filter(|value| does(self, value)) else {
-            return false;
-        };
-        let value = Arg::Ty(self.print_ty(value));
-        if is_async {
-            self.emit_expr(expr, T018::NotHereYet { value });
-        } else {
-            self.emit_expr(expr, T019::StillInResult { value });
         }
         true
     }

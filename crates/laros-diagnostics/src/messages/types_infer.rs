@@ -37,6 +37,45 @@ messages! {
             text: "`«callee»` has one error type, and these calls fail with a `«first»` and a `«second»`",
             help: ["Let the functions that you call return the same error type."],
         }
+        MaybeNull {
+            holes: [found],
+            text: "This is a `«found»`, so it may be `null` here",
+            help: [
+                "Test it first, for example: `if (name != null) { … }`.",
+                "Or say what counts instead of `null`, for example: `name ?? \"nobody\"`.",
+            ],
+        }
+        NullNotTaken {
+            holes: [expected],
+            text: "`null` isn't a `«expected»`",
+            help: ["If there may be nothing here, write the type with a `?`: `«expected»?`."],
+        }
+        TextForNumber {
+            holes: [],
+            text: "This is a `string`, and a `number` is expected",
+            help: ["`number.parse(…)` reads a number from a text, and gives `null` when there's none in it."],
+        }
+        NumberForText {
+            holes: [],
+            text: "This is a `number`, and a `string` is expected",
+            help: ["Put it in a text, for example: `\"@{count}\"`."],
+        }
+        CaseAsText {
+            holes: [case, r#union],
+            text: "`«case»` is a case of `«union»`, not a text",
+            help: ["Write it without the quotes: `«case»`."],
+            quick_fix: 0 => "takes the quotes away",
+        }
+        MissingOk {
+            holes: [],
+            text: "This has to be a `Result`, and it's only the value",
+            help: ["Put it in `Ok( )`, for example: `return Ok(count)`."],
+        }
+        MissingErr {
+            holes: [],
+            text: "This has to be a `Result`, and it's only the error",
+            help: ["Put it in `Err( )`, for example: `return Err(NotFound)`."],
+        }
         StringForLink {
             holes: [found],
             text: "This is a `«found»`, and a `Link` is expected",

@@ -144,13 +144,12 @@ impl InferCtx<'_> {
         if let Some(message) = self.mistaken_case(name.as_str(), &wanted) {
             self.emit_expr(named, message);
         } else {
-            self.emit_expr(
-                whole,
-                T010::Mismatch {
-                    found: Arg::Ty(name.as_str().into()),
-                    expected: Arg::Ty(self.print_ty(&expected)),
-                },
-            );
+            let message = self.missing_ok_of_case(name.as_str(), &expected);
+            let otherwise = T010::Mismatch {
+                found: Arg::Ty(name.as_str().into()),
+                expected: Arg::Ty(self.print_ty(&expected)),
+            };
+            self.emit_expr(whole, message.unwrap_or_else(|| otherwise.into()));
         }
         None
     }

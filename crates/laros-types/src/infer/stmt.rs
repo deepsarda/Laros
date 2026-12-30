@@ -6,11 +6,11 @@ use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T017, T018, T020, T021, T028};
+use laros_diagnostics::messages::{T010, T017, T018, T020, T021, T028};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, apply_pii, crosses, fits, is_result_ty, peel_pii, std_adt_named};
-use crate::ty::{Prim, Ty};
+use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::Code;
@@ -230,17 +230,7 @@ impl InferCtx<'_> {
                 }
                 Stmt::Style(_) | Stmt::Refused(_) | Stmt::Missing => Ty::Void,
                 Stmt::Assert(e) => {
-                    let ty = self.type_expr(e, Some(&Ty::Prim(Prim::Boolean)));
-                    let r = self.unifier.resolve_deep(&ty);
-                    let (p, _) = peel_pii(&r);
-                    if !p.contains_unknown() && !matches!(p, Ty::Prim(Prim::Boolean)) {
-                        self.emit_expr(
-                            e,
-                            T011::ConditionNotBool {
-                                found: Arg::Ty(self.print_ty(p)),
-                            },
-                        );
-                    }
+                    self.type_condition(e);
                     Ty::Void
                 }
                 Stmt::Mock { target, value } => {
@@ -340,17 +330,7 @@ impl InferCtx<'_> {
         else_branch: Option<&ElseBranch>,
         expected: Option<&Ty>,
     ) -> Ty {
-        let cond_ty = self.type_expr(cond, Some(&Ty::Prim(Prim::Boolean)));
-        let cond_r = self.unifier.resolve_deep(&cond_ty);
-        let (cp, _) = peel_pii(&cond_r);
-        if !cp.contains_unknown() && !matches!(cp, Ty::Prim(Prim::Boolean)) {
-            self.emit_expr(
-                cond,
-                T011::ConditionNotBool {
-                    found: Arg::Ty(self.print_ty(cp)),
-                },
-            );
-        }
+        self.type_condition(cond);
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
 
         let saved = self.narrow.clone();
@@ -442,16 +422,10 @@ impl InferCtx<'_> {
             self.emit_expr(items, T020::ForOnMap {});
             Ty::Unknown
         } else {
-            if !self.emit_not_yet_open(items, &items_r, |_, value| {
-                element_of(peel_pii(value).0).is_some()
-            }) {
-                self.emit_expr(
-                    items,
-                    T020::NotIterable {
-                        found: Arg::Ty(self.print_ty(&items_r)),
-                    },
-                );
-            }
+            let found = Arg::Ty(self.print_ty(&items_r));
+            let otherwise = T020::NotIterable { found };
+            let does = |_: &Self, value: &Ty| element_of(peel_pii(value).0).is_some();
+            self.emit_unless_inside(items, &items_r, does, otherwise);
             Ty::Unknown
         };
 
@@ -500,17 +474,7 @@ impl InferCtx<'_> {
     fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
         self.enter_loop(Some(cond), body);
 
-        let cond_ty = self.type_expr(cond, Some(&Ty::Prim(Prim::Boolean)));
-        let cond_r = self.unifier.resolve_deep(&cond_ty);
-        let (cp, _) = peel_pii(&cond_r);
-        if !cp.contains_unknown() && !matches!(cp, Ty::Prim(Prim::Boolean)) {
-            self.emit_expr(
-                cond,
-                T011::ConditionNotBool {
-                    found: Arg::Ty(self.print_ty(cp)),
-                },
-            );
-        }
+        self.type_condition(cond);
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
         let saved = self.narrow.clone();
         self.narrow_by(&narrowing.if_true);

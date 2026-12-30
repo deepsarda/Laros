@@ -1,11 +1,11 @@
 //! Value `if`, value `match`, and lambda typing.
 
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T017, T019};
+use laros_diagnostics::{Arg, Message};
 use laros_hir::{BlockId, BlockRole, Expr, ExprId, InnerBodyId, MatchArm, MatchArmBody};
 
 use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
-use crate::ty::{Prim, Ty};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::assign::Code;
@@ -14,6 +14,28 @@ use super::super::narrow::NarrowLifetime;
 use super::said_by;
 
 impl InferCtx<'_> {
+    /// Types what decides whether code runs, which is a `boolean`.
+    pub(in crate::infer) fn type_condition(&mut self, cond: ExprId) {
+        self.type_boolean(cond, |found| T011::ConditionNotBool { found }.into());
+    }
+
+    /// Types `expr` where a `boolean` is expected. `otherwise` is the error of any other type. Gives whether it has
+    /// a label.
+    pub(in crate::infer::expr) fn type_boolean(
+        &mut self,
+        expr: ExprId,
+        otherwise: impl FnOnce(Arg) -> Message,
+    ) -> bool {
+        let ty = self.type_expr(expr, Some(&Ty::BOOLEAN));
+        let resolved = self.unifier.resolve_deep(&ty);
+        let (found, is_pii) = peel_pii(&resolved);
+        if !found.contains_unknown() && *found != Ty::BOOLEAN {
+            let otherwise = otherwise(Arg::Ty(self.print_ty(found)));
+            self.emit_unless_inside(expr, found, |_, value| *value == Ty::BOOLEAN, otherwise);
+        }
+        is_pii
+    }
+
     pub(in crate::infer::expr) fn type_if_expr(
         &mut self,
         expr_id: ExprId,
@@ -22,17 +44,7 @@ impl InferCtx<'_> {
         else_expr: ExprId,
         expected: Option<&Ty>,
     ) -> Ty {
-        let cond_ty = self.type_expr(cond, Some(&Ty::Prim(Prim::Boolean)));
-        let cond_r = self.unifier.resolve_deep(&cond_ty);
-        let (cp, _) = peel_pii(&cond_r);
-        if !cp.contains_unknown() && !matches!(cp, Ty::Prim(Prim::Boolean)) {
-            self.emit_expr(
-                cond,
-                T011::ConditionNotBool {
-                    found: Arg::Ty(self.print_ty(cp)),
-                },
-            );
-        }
+        self.type_condition(cond);
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
 
         let branches = [then_expr, else_expr].map(MatchArmBody::Expr);

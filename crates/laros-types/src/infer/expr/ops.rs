@@ -24,18 +24,9 @@ impl InferCtx<'_> {
     ) -> Ty {
         match op {
             UnaryOp::Not => {
-                let op_ty = self.type_expr(operand, Some(&Ty::Prim(Prim::Boolean)));
-                let op_r = self.unifier.resolve_deep(&op_ty);
-                let (peeled, is_pii) = peel_pii(&op_r);
-                if !peeled.contains_unknown() && !matches!(peeled, Ty::Prim(Prim::Boolean)) {
-                    self.emit_expr(
-                        operand,
-                        T011::LogicNotBool {
-                            op: "!",
-                            found: Arg::Ty(self.print_ty(peeled)),
-                        },
-                    );
-                }
+                let is_pii = self.type_boolean(operand, |found| {
+                    T011::LogicNotBool { op: "!", found }.into()
+                });
                 if let Some(n) = self.narrowings.get(&operand).cloned() {
                     self.narrowings.insert(expr_id, n.negate());
                 }
@@ -49,13 +40,7 @@ impl InferCtx<'_> {
                     return Ty::Unknown;
                 }
                 if !has_negative(peeled) {
-                    self.emit_expr(
-                        operand,
-                        T011::Arithmetic {
-                            op: "-",
-                            found: Arg::Ty(self.print_ty(peeled)),
-                        },
-                    );
+                    self.emit_no_quantity(operand, "-", peeled);
                     return Ty::Unknown;
                 }
                 apply_pii(op_ty, is_pii)
@@ -131,16 +116,15 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, message);
                     return Ty::Prim(Prim::Boolean);
                 }
-                let order = self.impl_of(&lr, &TypeDefId::Std(StdId::COMPARABLE));
-                if order.is_none() || !fit_each_other(self.db, &lr, &rr) {
-                    self.emit_expr(
-                        expr_id,
-                        T011::Comparison {
-                            op: op.text(),
-                            left: Arg::Ty(self.print_ty(&lr)),
-                            right: Arg::Ty(self.print_ty(&rr)),
-                        },
-                    );
+                let compares = |this: &Self, left: &Ty, right: &Ty| {
+                    let has_order = |ty| {
+                        let order = this.impl_of(ty, &TypeDefId::Std(StdId::COMPARABLE));
+                        order.is_some()
+                    };
+                    has_order(left) && has_order(right) && fit_each_other(this.db, left, right)
+                };
+                if !compares(self, &lr, &rr) {
+                    self.emit_comparison(expr_id, op, (lhs, &lr), (rhs, &rr), compares);
                 }
                 self.answer_of(&lr, &rr)
             }
@@ -202,22 +186,14 @@ impl InferCtx<'_> {
                             self.narrowings.insert(expr_id, narrowing);
                         }
                     } else if !other_ty.contains_var() {
-                        self.emit_expr(
-                            expr_id,
-                            T011::Comparison {
-                                op: op.text(),
-                                left: Arg::Ty(if lhs_is_null {
-                                    "null".into()
-                                } else {
-                                    self.print_ty(&other_ty)
-                                }),
-                                right: Arg::Ty(if rhs_is_null {
-                                    "null".into()
-                                } else {
-                                    self.print_ty(&other_ty)
-                                }),
-                            },
-                        );
+                        let (null, other) = if lhs_is_null { (lhs, rhs) } else { (rhs, lhs) };
+                        let may_be_null = |_: &Self, value: &Ty| matches!(value, Ty::Nullable(_));
+                        if let Some(message) = self.held_inside(&other_ty, may_be_null) {
+                            self.emit_expr(other, message);
+                        } else {
+                            let expected = Arg::Ty(self.print_ty(&other_ty));
+                            self.emit_expr(null, T010::NullNotTaken { expected });
+                        }
                     }
                 } else {
                     let lr = self.unifier.resolve_deep(&lt);
@@ -228,14 +204,10 @@ impl InferCtx<'_> {
                     if let Some(message) = error_of_currencies(op, &lr, &rr) {
                         self.emit_expr(expr_id, message);
                     } else if !fit_each_other(self.db, &lr, &rr) {
-                        self.emit_expr(
-                            expr_id,
-                            T011::Comparison {
-                                op: op.text(),
-                                left: Arg::Ty(self.print_ty(&lr)),
-                                right: Arg::Ty(self.print_ty(&rr)),
-                            },
-                        );
+                        let compares = |this: &Self, left: &Ty, right: &Ty| {
+                            fit_each_other(this.db, left, right)
+                        };
+                        self.emit_comparison(expr_id, op, (lhs, &lr), (rhs, &rr), compares);
                     } else if let Some(message) = self.error_of_equality(op, &lr, &rr) {
                         self.emit_expr(expr_id, message);
                     }
@@ -245,18 +217,14 @@ impl InferCtx<'_> {
                 Ty::Prim(Prim::Boolean)
             }
             BinaryOp::And | BinaryOp::Or => {
-                let lt = self.type_expr(lhs, Some(&Ty::Prim(Prim::Boolean)));
-                let lr = self.unifier.resolve_deep(&lt);
-                let (lp, lp_pii) = peel_pii(&lr);
-                if !lp.contains_unknown() && !matches!(lp, Ty::Prim(Prim::Boolean)) {
-                    self.emit_expr(
-                        lhs,
-                        T011::LogicNotBool {
-                            op: op.text(),
-                            found: Arg::Ty(self.print_ty(lp)),
-                        },
-                    );
-                }
+                let no_boolean = |found| {
+                    T011::LogicNotBool {
+                        op: op.text(),
+                        found,
+                    }
+                    .into()
+                };
+                let is_left_pii = self.type_boolean(lhs, no_boolean);
                 let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
                 let saved = self.narrow.clone();
                 if op == BinaryOp::And {
@@ -264,19 +232,8 @@ impl InferCtx<'_> {
                 } else {
                     self.narrow_by(&lhs_narrow.if_false);
                 }
-                let rt = self.type_expr(rhs, Some(&Ty::Prim(Prim::Boolean)));
+                let is_right_pii = self.type_boolean(rhs, no_boolean);
                 self.narrow = saved;
-                let rr = self.unifier.resolve_deep(&rt);
-                let (rp, rp_pii) = peel_pii(&rr);
-                if !rp.contains_unknown() && !matches!(rp, Ty::Prim(Prim::Boolean)) {
-                    self.emit_expr(
-                        rhs,
-                        T011::LogicNotBool {
-                            op: op.text(),
-                            found: Arg::Ty(self.print_ty(rp)),
-                        },
-                    );
-                }
                 let rhs_narrow = self.narrowings.get(&rhs).cloned().unwrap_or_default();
                 let combined = if op == BinaryOp::And {
                     Narrowing::and(self.db, lhs_narrow, rhs_narrow)
@@ -284,7 +241,7 @@ impl InferCtx<'_> {
                     Narrowing::or(self.db, lhs_narrow, rhs_narrow)
                 };
                 self.narrowings.insert(expr_id, combined);
-                apply_pii(Ty::Prim(Prim::Boolean), lp_pii || rp_pii)
+                apply_pii(Ty::BOOLEAN, is_left_pii || is_right_pii)
             }
             BinaryOp::Nullish => {
                 // The left side may be `null`, and gives what's behind it.

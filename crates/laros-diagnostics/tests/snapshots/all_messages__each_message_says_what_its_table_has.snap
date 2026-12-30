@@ -1382,6 +1382,22 @@ T010.settled-of-two-types: `Async.settled` would give a list of a `«first»` an
     - Use calls of one result type.
 T010.calls-of-two-errors: `«callee»` has one error type, and these calls fail with a `«first»` and a `«second»`
     - Let the functions that you call return the same error type.
+T010.maybe-null: This is a `«found»`, so it may be `null` here
+    - Test it first, for example: `if (name != null) { … }`.
+    - Or say what counts instead of `null`, for example: `name ?? "nobody"`.
+T010.null-not-taken: `null` isn't a `«expected»`
+    - If there may be nothing here, write the type with a `?`: `«expected»?`.
+T010.text-for-number: This is a `string`, and a `number` is expected
+    - `number.parse(…)` reads a number from a text, and gives `null` when there's none in it.
+T010.number-for-text: This is a `number`, and a `string` is expected
+    - Put it in a text, for example: `"@{count}"`.
+T010.case-as-text: `«case»` is a case of `«union»`, not a text
+    - Write it without the quotes: `«case»`.
+      laros fix takes the quotes away
+T010.missing-ok: This has to be a `Result`, and it's only the value
+    - Put it in `Ok( )`, for example: `return Ok(count)`.
+T010.missing-err: This has to be a `Result`, and it's only the error
+    - Put it in `Err( )`, for example: `return Err(NotFound)`.
 T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
     - For another site, write `Link.from(…)` with a `Url`.

@@ -31,10 +31,9 @@ impl InferCtx<'_> {
                 None => {}
             }
         }
-        if !self.emit_not_yet_open(value, &found, |_, _| true) {
-            let message = self.why_not_shown(value, &found);
-            self.emit_expr(value, message);
-        }
+        let closed = self.still_closed(&found, |_, _| true);
+        let message = closed.unwrap_or_else(|| self.why_not_shown(value, &found));
+        self.emit_expr(value, message);
     }
 
     fn can_show(&self, ty: &Ty) -> bool {
