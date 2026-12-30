@@ -71,6 +71,7 @@ impl InferCtx<'_> {
         if let Some(proj) = self.res.member_resolutions.get(expr_id) {
             self.types.members.insert(expr_id, MemberRef::ProjectMember);
             let ty = self.type_project_member(expr_id, proj);
+            let ty = self.type_of_field(expr_id, ty);
             return self.record_expr_ty(expr_id, ty);
         }
 

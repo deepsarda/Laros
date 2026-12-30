@@ -44,7 +44,7 @@ impl InferCtx<'_> {
         let member = self.res.member_resolutions.get(callee).cloned();
         if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {
             self.types.members.insert(callee, MemberRef::ProjectMember);
-            return self.call_item(expr_id, &key, type_args, args, expected);
+            return self.call_item(expr_id, callee, &key, type_args, args, expected);
         } else if let Some(ProjectMember::Unknown) = member {
             self.read_args(args);
             return Ty::Unknown;

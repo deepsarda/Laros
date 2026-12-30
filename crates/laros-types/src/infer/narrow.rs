@@ -8,8 +8,8 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::T016;
 use laros_hir::visit::{BodyVisitor, walk_expr, walk_stmt};
 use laros_hir::{
-    BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LibraryFile, LocalId, Resolution,
-    Stmt, StmtId,
+    BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LibraryFile, LocalId, ProjectMember,
+    Resolution, Stmt, StmtId,
 };
 
 use crate::decl::DeclDb;
@@ -293,6 +293,12 @@ impl NarrowEnv {
                     name,
                     optional: false,
                 } => {
+                    // `lib.last`, of a file that's imported whole, is the same place as an imported `last`.
+                    if let Some(ProjectMember::Shared(key)) = res.member_resolutions.get(cur) {
+                        fields.reverse();
+                        let root = PlaceRoot::Item(key.clone());
+                        return (key.kind != ItemKind::Cookie).then_some(Place { root, fields });
+                    }
                     fields.push(name.clone());
                     cur = *base;
                 }
