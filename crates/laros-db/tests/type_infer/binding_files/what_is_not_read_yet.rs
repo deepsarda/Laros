@@ -17,8 +17,8 @@ function number twice(number n) { return n * 2 }",
         (
             "bindings/later.ts",
             "\
-export type Named = { id: string } & { name: string };
-export function named(id: string): Named { return { id, name: \"\" }; }
+export enum Named { Book }
+export function named(id: string): Named { return Named.Book; }
 export function counts(): [string, ...number[]] { return [\"a\", 1]; }
 export function sizes(): { [at: number]: number } { return {}; }
 ",

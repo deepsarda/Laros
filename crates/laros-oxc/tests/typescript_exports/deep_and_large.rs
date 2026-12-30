@@ -123,6 +123,7 @@ fn a_type_nested_thousands_deep_is_not_handed_on_as_deep() {
         ("{ a: ", "string", " }"),
         ("(a: ", "string", ") => void"),
         ("", "string", "[]"),
+        ("{ a: string } & (", "{ b: string }", ")"),
     ]
     .iter()
     .map(|(open, inside, close)| format!("export type it = {};", nested(open, inside, close, DEEP)))
@@ -174,6 +175,8 @@ fn a_type_that_doubles_with_each_alias_ends_before_it_is_huge() {
     let texts = [
         aliases("string", "Map<$, $>", 18),
         aliases("string", "$ | $", 18),
+        aliases("{ a: string }", "$ & $", 18),
+        aliases("{ a: string }", "{ a: $ } & { b: $ }", 18),
         format!("type Twice<T> = Map<T, T>;\nexport type it = {twice};"),
         format!("{defaults}export type it = T18;"),
     ];
@@ -240,6 +243,7 @@ fn size_and_depth(file: &TsFile) -> (usize, usize) {
         roots.extend(value);
     }
     for JsObject {
+        parents,
         fields,
         functions,
         calls,
@@ -247,6 +251,7 @@ fn size_and_depth(file: &TsFile) -> (usize, usize) {
         ..
     } in types.values()
     {
+        roots.extend(parents);
         roots.extend(fields.iter().map(|field| &field.ty));
         let methods = functions.iter().map(|function| &function.signature);
         for signature in methods.chain(calls).chain(news) {

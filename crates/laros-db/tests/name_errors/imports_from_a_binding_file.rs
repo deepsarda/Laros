@@ -84,6 +84,9 @@ fn a_type_that_typescript_works_out_counts_wherever_the_export_has_it() {
         ("export function one(): § | null { return null; }\n", "one"),
         ("export type Draft = §;\n", "Draft"),
         ("export type Page = { items: §[] };\n", "Page"),
+        ("export type Page = [§, number];\n", "Page"),
+        ("export type Page = § & { size: number };\n", "Page"),
+        ("export class Page { first!: §; }\n", "Page"),
         ("export interface Page { first: § }\n", "Page"),
         (
             "type Page = { first: § };\nexport function page(): Page { return { first: {} }; }\n",

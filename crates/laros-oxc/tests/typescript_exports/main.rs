@@ -1,6 +1,7 @@
 //! What `read_typescript` says a TypeScript file exports (Language specification → Modules → Binding files): the
 //! whole answer for each text, or the line at which the text is broken.
 
+mod both_of_two_types;
 mod broken;
 mod classes;
 mod deep_and_large;

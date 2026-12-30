@@ -248,7 +248,7 @@ fn a_type_that_is_not_read_yet() {
         (
             "export type Row = {
                make: new () => Date;
-               both: { id: string } & { title: string };
+               both: string & { __brand: \"row\" };
                items: { [at: number]: number };
                rest: [string, ...string[]]; none: [];
                other: import(\"./rows\").Row; never: never;
@@ -265,6 +265,8 @@ Row
   other: unread
   never: unread
   after: string
+`{ __brand: \"row\" }`
+  __brand: \"row\"
 ",
         ),
         (
