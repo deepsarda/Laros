@@ -119,6 +119,7 @@ mod cases_without_their_unions_name;
 mod chunks_of_a_stream;
 mod clauses;
 mod code_that_never_goes_on;
+mod constants_of_a_file_imported_whole;
 mod currencies_where_none_is_expected;
 mod dates_and_times_as_text;
 mod defaults;
