@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "Workspace automation tasks: ungrammar AST codegen, design-doc example counts, TOC verification, and the check of its citations."
+description = "Workspace automation tasks: ungrammar AST codegen, the types of the browser, design-doc example counts, TOC verification, and the check of its citations."
 
 [lints]
 workspace = true
@@ -15,4 +15,6 @@ workspace = true
 [dependencies]
 laros-workspace-features.workspace = true
 laros-docs.workspace = true
+laros-oxc.workspace = true
+serde_json.workspace = true
 ungrammar.workspace = true

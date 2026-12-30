@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct SavedPackage {
@@ -29,7 +29,7 @@ pub struct JsExport {
 }
 
 /// A class, an interface or an object type.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct JsObject {
     pub type_params: Vec<JsTypeParam>,
@@ -49,14 +49,14 @@ pub struct JsObject {
 }
 
 /// `Result = unknown`, or `T extends object`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct JsTypeParam {
     pub name: String,
     pub limit: Option<JsType>,
     pub default: Option<JsType>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct JsField {
     pub name: String,
     #[serde(rename = "type")]
@@ -65,18 +65,19 @@ pub struct JsField {
     pub optional: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct JsFunction {
     pub name: String,
     #[serde(flatten)]
     pub signature: JsSignature,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JsSignature {
     #[serde(default)]
     pub type_params: Vec<JsTypeParam>,
+    #[serde(default)]
     pub params: Vec<JsParam>,
     pub returns: JsType,
     /// Whether its doc comment says `@nothrow`: a call gives its value, and a throw is a bug.
@@ -84,7 +85,7 @@ pub struct JsSignature {
     pub nothrow: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct JsParam {
     pub name: String,
     #[serde(rename = "type")]
@@ -98,7 +99,7 @@ pub struct JsParam {
 
 /// `"string"`, `{ "param": "Result" }`, `{ "named": { "name": "Array", "args": ["string"] } }`,
 /// `{ "union": ["string", "null"] }`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum JsType {
     String,

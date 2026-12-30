@@ -3,6 +3,7 @@
 //! Subcommands:
 //! - `doc-examples [--stats]` — Count the Laros examples of `docs/design.md` (their parse check is the
 //!   `doc_examples` test of `laros-syntax`).
+//! - `dom-types <lib.dom.d.ts>` — Make the types of the browser that the checker reads out of TypeScript's.
 //! - `features [--check]` — Check that naming fewer crates gives no outside library other features.
 //! - `codegen [--check]` — Validate/generate typed AST views from `crates/laros-syntax/laros.ungram`.
 //! - `toc [--check | --write]` — Verify or regenerate `.agents/skills/laros-spec-lookup/references/toc.md`.
@@ -12,6 +13,7 @@
 mod citations;
 mod codegen;
 mod doc_examples;
+mod dom_types;
 mod features;
 mod toc;
 
@@ -36,6 +38,7 @@ fn run() -> Result<(), String> {
     match args.first().map(String::as_str) {
         Some("doc-examples") => doc_examples::run(&root, &args[1..]),
         Some("codegen") => codegen::run(&root, &args[1..]),
+        Some("dom-types") => dom_types::run(&root, &args[1..]),
         Some("features") => features::run(&root, &args[1..]),
         Some("toc") => toc::run(&root, &args[1..]),
         Some("citations") => citations::run(&root, &args[1..]),
@@ -60,6 +63,7 @@ USAGE:
 
 SUBCOMMANDS:
   doc-examples [--stats]             Count the Laros examples of docs/design.md
+  dom-types <lib.dom.d.ts>           Make the types of the browser out of TypeScript's
   features [--check]                 Check that every selection of crates builds the outside
                                      libraries with the same features
   codegen [--check]                  Parse laros.ungram and generate/verify typed AST views

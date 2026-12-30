@@ -1785,7 +1785,9 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "laros-docs",
+ "laros-oxc",
  "laros-workspace-features",
+ "serde_json",
  "ungrammar",
 ]
 
