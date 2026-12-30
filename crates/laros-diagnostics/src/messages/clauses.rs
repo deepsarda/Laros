@@ -107,6 +107,11 @@ messages! {
             text: "There's always a `«value»`, so the `?` doesn't fit here",
             help: ["Write `uses «value»`."],
         }
+        OnlyWhereItsShown {
+            holes: [value],
+            text: "Only a page, a layout or a component has a `«value»`",
+            help: ["Read `«value»` there, and pass what's needed here as a parameter."],
+        }
         ClauseMissing {
             holes: [value, uses],
             text: "This reads `«value»`, and nothing says that it does",

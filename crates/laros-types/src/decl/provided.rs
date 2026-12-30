@@ -140,6 +140,10 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
             // The library's own types can't have a provider, so the advice to write one wouldn't help.
             (None, _) if !matches!(def, TypeDefId::Item(_)) => continue,
             (None, _) => nothing_provides(db, value),
+            // `Location`, the one that the library provides (API reference → 13.1).
+            (Some(_), None) if !is_required && matches!(def, TypeDefId::Std(_)) => {
+                T033::OnlyWhereItsShown { value }.into()
+            }
             (Some(Provided::OrNone), _) if is_required && !may_be_null => {
                 let function = key.name.ident().cloned().unwrap_or_else(Name::missing);
                 T033::NeverRefuses { function, value }.into()

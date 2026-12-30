@@ -73,6 +73,9 @@ impl InferCtx<'_> {
                 let function = function.cloned().unwrap_or_else(Name::missing);
                 T033::ReadInAHelper { function, value }.into()
             }
+            Provided::Always if shown_as.is_none() && matches!(def, TypeDefId::Std(_)) => {
+                T033::OnlyWhereItsShown { value }.into()
+            }
             Provided::Always => {
                 let uses = uses(value);
                 T033::ClauseMissing { value, uses }.into()

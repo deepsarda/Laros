@@ -1995,6 +1995,8 @@ T033.may-be-missing-no-gate: There may be no `«value»` here, and `uses «value
     - Write `uses «value»?`, and say what happens without one.
 T033.always-there: There's always a `«value»`, so the `?` doesn't fit here
     - Write `uses «value»`.
+T033.only-where-its-shown: Only a page, a layout or a component has a `«value»`
+    - Read `«value»` there, and pass what's needed here as a parameter.
 T033.clause-missing: This reads `«value»`, and nothing says that it does
     - Write `«uses»` in front of the `{`.
 T033.clause-missing-gate: This reads `«value»`, and nothing says that it does
