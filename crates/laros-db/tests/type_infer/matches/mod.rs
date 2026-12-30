@@ -1,6 +1,7 @@
 //! What the arms of a `match` have to cover, what they give their names, and which patterns a type can't have
 //! (Language specification → Patterns).
 
+mod arms_as_they_are_shown;
 mod arms_never_reached;
 mod details_of_states;
 mod every_case_covered;

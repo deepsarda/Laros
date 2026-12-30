@@ -213,12 +213,37 @@ fn a_case_of_a_member_is_reached_through_the_member() {
                 }",
                 vec![case_of_a_member("Empty", "TitleError", "TitleError(Empty)")],
             ),
+            // A case that is a type, with its value in parentheses.
+            (
+                "number x = match (actor) {
+                  «User(u)»         => u.name.length
+                  Account(Admin(a)) => a.name.length
+                  Guest(_)          => 0
+                }",
+                vec![
+                    T012::CaseOfAMember {
+                        case: "User",
+                        member: "Account",
+                        found: "Actor",
+                        right: "Account(User(u))",
+                    }
+                    .into(),
+                ],
+            ),
             // The same mistake where a value is built.
             (
                 "NoteError x = «Empty»",
                 vec![case_of_a_member("Empty", "TitleError", "TitleError.Empty")],
             ),
         ],
+    );
+    assert_right(
+        In::Function,
+        &["number x = match (actor) {
+              Account(User(u))  => u.name.length
+              Account(Admin(a)) => a.name.length
+              Guest(_)          => 0
+            }"],
     );
 }
 

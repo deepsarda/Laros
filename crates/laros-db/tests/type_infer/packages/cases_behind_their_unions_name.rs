@@ -286,6 +286,64 @@ fn a_case_that_holds_an_object_is_read_behind_its_union() {
     }
 }
 
+/// `Size | "huge"` has the texts of `Size` and is a union of its own, as `Parcel | Bag` is. The error names the case as
+/// it's written.
+#[test]
+fn a_case_of_a_union_that_is_part_of_a_wider_one_is_written_behind_the_wider_one() {
+    let wider = InProject {
+        before: "\
+import { Size, AnySize, Parcel, AnyParcel } from \"~/bindings/wider.ts\"
+import * as shop from \"~/bindings/wider.ts\"",
+        beside: &[(
+            "bindings/wider.ts",
+            "\
+export type Size = \"small\" | \"large\";
+export type AnySize = Size | \"huge\";
+export interface Box { width: number }
+export interface Tube { radius: number }
+export interface Bag { depth: number }
+export type Parcel = Box | Tube;
+export type AnyParcel = Parcel | Bag;
+",
+        )],
+        ..SHOP
+    };
+    let no_size = |target| {
+        let found = "\"small\" | \"large\" | \"huge\"";
+        Says::from(T012::NotMember { target, found })
+    };
+    wider.assert_mistakes(vec![
+        (
+            "function boolean work(AnySize size) { return «size is Size.Small» }",
+            no_size("Size.Small"),
+            "function boolean work(AnySize size) { return size is AnySize.Small }",
+        ),
+        (
+            "function boolean work(AnySize size) { return «size is shop.Size.Small» }",
+            no_size("shop.Size.Small"),
+            "function boolean work(AnySize size) { return size is shop.AnySize.Small }",
+        ),
+        (
+            "function string work(AnySize size) { return match (size) { «Size.Small» => \"a\"
+           Small | Large | Huge => \"b\"
+           Unlisted(tag, _) => tag } }",
+            no_size("Size.Small"),
+            "function string work(AnySize size) { return match (size) { AnySize.Small => \"a\"
+           Large | Huge => \"b\"
+           Unlisted(tag, _) => tag } }",
+        ),
+        (
+            "function boolean work(AnyParcel parcel) { return «parcel is Parcel.Box» }",
+            T012::NotMember {
+                target: "Parcel.Box",
+                found: "Box | Tube | Bag",
+            }
+            .into(),
+            "function boolean work(AnyParcel parcel) { return parcel is AnyParcel.Box }",
+        ),
+    ]);
+}
+
 /// The case of another union is none of this one.
 #[test]
 fn a_case_of_another_package_union_does_not_match() {
