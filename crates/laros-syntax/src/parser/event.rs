@@ -6,6 +6,7 @@
 //! - `forward_parent` chains from `precede` open outermost-first.
 //! - Leading and trailing trivia are hoisted out of non-root nodes so no node
 //!   starts or ends with trivia (while the root `SOURCE_FILE` keeps all file trivia).
+//! - An `ERROR` node that no token went into isn't in the tree, wherever the parser completed it.
 
 use laros_base::TextSize;
 use rowan::GreenNode;
@@ -131,6 +132,12 @@ impl<'a> Replay<'a> {
     }
 
     fn finish(&mut self) {
+        // The node still waits, so nothing went into it.
+        if self.starts.last() == Some(&SyntaxKind::ERROR) {
+            self.starts.pop();
+            self.depth -= 1;
+            return;
+        }
         self.open_starts();
         self.depth = self.depth.saturating_sub(1);
         if self.depth == 0 {
