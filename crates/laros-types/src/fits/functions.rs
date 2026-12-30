@@ -46,7 +46,7 @@ fn first_form(db: &dyn DeclDb, ty: &Ty) -> Option<LibraryFunction> {
 
 /// The type of the function `form` as a value that's called with `given` arguments, without the parameters that it can
 /// do without there. It's `Unknown` for one that takes any number of them. That of a method leaves out the value in front
-/// of the dot, and keeps the type parameters of that one's type.
+/// of the dot, and keeps the type parameters of that one's type. If it may give anything, it says nothing about that.
 pub(super) fn as_value(db: &dyn DeclDb, form: &LibraryFunction, given: usize) -> Ty {
     let signature = db.signature(&form.key);
     let ItemSignatureKind::Function(it) = &signature.kind else {
@@ -67,12 +67,15 @@ pub(super) fn as_value(db: &dyn DeclDb, form: &LibraryFunction, given: usize) ->
     let params = params.enumerate();
     let params = params.filter(|(at, param)| *at < given || !param.has_default);
     let params = params.map(|(_, param)| param.ty.subst_params(&open));
-    let returns = it.return_ty.subst_params(&open);
+    let mut returns = it.return_ty.subst_params(&open);
+    if form.on_a_value && returns == Ty::JsValue {
+        returns = Ty::Unknown;
+    }
     Ty::function(params.collect(), returns, of_a_package(it.runs))
 }
 
 /// The methods among the `functions` of a package's type, each as the field that it is in JavaScript: one that holds a
-/// function. One with several forms is `Unknown`, and so is what one gives that may give anything.
+/// function. One with several forms is `Unknown`.
 pub(crate) fn methods_as_fields(db: &dyn DeclDb, functions: &[LibraryFunction]) -> Vec<FieldDecl> {
     let mut fields: Vec<FieldDecl> = Vec::new();
     for form in functions.iter().filter(|it| it.on_a_value) {
@@ -83,15 +86,9 @@ pub(crate) fn methods_as_fields(db: &dyn DeclDb, functions: &[LibraryFunction]) 
             same.ty = Ty::Unknown;
             continue;
         }
-        let mut ty = as_value(db, form, usize::MAX);
-        if let Ty::Fn(it) = &ty
-            && it.ret == Ty::JsValue
-        {
-            ty = Ty::function(it.params.clone(), Ty::Unknown, it.of);
-        }
         fields.push(FieldDecl {
             name: name.clone(),
-            ty,
+            ty: as_value(db, form, usize::MAX),
             has_default: false,
             attrs: Vec::new(),
         });

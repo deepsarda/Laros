@@ -72,6 +72,8 @@ pub(crate) fn across(db: &dyn DeclDb, from: &Ty, to: &Ty, border: Border) -> Res
         border,
         known: BTreeMap::new(),
         open: Vec::new(),
+        methods: 0,
+        around: 0,
     };
     loop {
         let wrong = walk.known.len();
@@ -93,6 +95,10 @@ pub(crate) fn is_of_javascript(ty: &Ty) -> bool {
     })
 }
 
+/// How many methods a walk compares, which takes a second at most. After that many, nothing says that the rest doesn't
+/// fit.
+const MOST_METHODS: usize = 5_000;
+
 struct Walk<'a> {
     db: &'a dyn DeclDb,
     border: Border,
@@ -101,6 +107,9 @@ struct Walk<'a> {
     known: BTreeMap<(Ty, Ty), Result<(), Misfit>>,
     /// The declarations of those that are being compared around this one.
     open: Vec<[Option<ItemKey>; 2]>,
+    /// How many methods were compared, and how many are being compared around this place.
+    methods: usize,
+    around: usize,
 }
 
 impl Walk<'_> {
@@ -181,7 +190,7 @@ impl Walk<'_> {
         if let (Ty::Fn(given), Ty::Fn(called)) = (from, to)
             && (given.is_foreign() || called.is_foreign())
         {
-            return self.function(given, called);
+            return self.function(given, called, false);
         }
         if let (Ty::Adt(adt), Ty::Fn(called)) = (from, to)
             && is_of_a_package(&adt.def)
@@ -197,7 +206,7 @@ impl Walk<'_> {
                 let Ty::Fn(form) = as_value(self.db, form, called.params.len()) else {
                     return true;
                 };
-                self.function(&form, called).is_ok()
+                self.function(&form, called, false).is_ok()
             });
             return if fits { Ok(()) } else { Err(Misfit::Types) };
         }
@@ -247,8 +256,9 @@ impl Walk<'_> {
     }
 
     /// Compares a function with what's `called` in its place. It may leave off the last parameters, and what it gives
-    /// isn't read where nothing is expected, as in JavaScript.
-    fn function(&mut self, given: &FnTy, called: &FnTy) -> Result<(), Misfit> {
+    /// isn't read where nothing is expected, as in JavaScript. A parameter of a method fits in either direction, as in
+    /// TypeScript: an `Array<Dog>` is an `Array<Animal>`, though its `push` takes only a `Dog`.
+    fn function(&mut self, given: &FnTy, called: &FnTy, is_method: bool) -> Result<(), Misfit> {
         let mut params = given.params.iter().zip(&called.params);
         let nobody_waits = given.waits() && !called.waits() && !called.ret.is_unknown();
         let gives = if called.is_foreign() {
@@ -257,10 +267,16 @@ impl Walk<'_> {
             given_by(given)
         };
         let fits = given.params.len() <= called.params.len()
-            && params.all(|(takes, gets)| self.value(gets, takes).is_ok())
+            && params
+                .all(|(takes, gets)| self.goes(gets, takes) || is_method && self.goes(takes, gets))
             && (called.ret == Ty::Void && as_result_ty(&gives).is_none()
-                || !nobody_waits && self.value(&gives, &called.ret).is_ok());
+                || !nobody_waits && self.goes(&gives, &called.ret));
         if fits { Ok(()) } else { Err(Misfit::Types) }
+    }
+
+    /// Whether a `from` goes where a function takes or gives a `to`. If they're too large, nothing says that it doesn't.
+    fn goes(&mut self, from: &Ty, to: &Ty) -> bool {
+        matches!(self.value(from, to), Ok(()) | Err(Misfit::TooLarge))
     }
 
     /// Whether each value of a package's `union` crosses to a `to`. A text is a `string` there, unless `to` is a union
@@ -304,12 +320,14 @@ impl Walk<'_> {
         let has = |wanted: &LibraryFunction| {
             let mut functions = given.functions.iter().flatten();
             functions.any(|it| it.on_a_value == wanted.on_a_value && it.key.name == wanted.key.name)
+                || wanted.on_a_value && given.has_field(wanted.key.name.ident())
         };
         let may_have_more = given.functions.is_some() && given.has_unread_names;
         if !may_have_more && !wanted.functions.iter().flatten().all(has) {
             return Err(Misfit::Types);
         }
 
+        let db = self.db;
         let is_built = wanted.functions.is_some() && given.functions.is_none();
         let misfit = |field: &FieldDecl, why: Why| {
             if !is_yours {
@@ -325,6 +343,14 @@ impl Walk<'_> {
         for field in &wanted.fields {
             let reads_null = wanted.functions.is_none() && matches!(field.ty, Ty::Nullable(_));
             let Some(same) = given.fields.iter().find(|it| it.name == field.name) else {
+                let mut methods = given.methods(Some(&field.name)).peekable();
+                if !is_yours && methods.peek().is_some() {
+                    let mut methods = methods.map(|it| as_value(db, it, usize::MAX));
+                    if methods.any(|it| self.goes(&it.in_object(from), &field.ty)) {
+                        continue;
+                    }
+                    return Err(Misfit::Types);
+                }
                 if field.has_default
                     || reads_null
                     || given.has_unread_names
@@ -358,10 +384,59 @@ impl Walk<'_> {
 
         let is_declared = |field: &&FieldDecl| wanted.fields.iter().any(|it| it.name == field.name);
         let mut others = given.fields.iter().filter(|field| !is_declared(field));
-        match others.find(|field| is_built && !has_other_name(field)) {
-            Some(field) => Err(misfit(field, Why::NotDeclared)),
-            None => Ok(()),
+        if let Some(field) = others.find(|field| is_built && !has_other_name(field)) {
+            return Err(misfit(field, Why::NotDeclared));
         }
+        // They come last, since they lead to the most other types.
+        let mut methods = wanted.functions.iter().flatten().filter(|it| it.on_a_value);
+        if self.has_type_args_of(from, to)
+            || methods.all(|method| self.method(from, &given, method, to))
+        {
+            Ok(())
+        } else {
+            Err(Misfit::Types)
+        }
+    }
+
+    /// Whether two types that a method leads to are of one declaration, and the type arguments of `from` go where `to`
+    /// has its own. That's enough there: a builder has methods that give it again with other type arguments, without an
+    /// end.
+    fn has_type_args_of(&mut self, from: &Ty, to: &Ty) -> bool {
+        let (Ty::Adt(from), Ty::Adt(to)) = (from, to) else {
+            return false;
+        };
+        let mut args = from.args.iter().zip(&to.args);
+        self.around > 0 && from.def == to.def && args.all(|(from, to)| self.goes(from, to))
+    }
+
+    /// Whether the `method` of `to` can be called on a `from`, an object with what's `given`: one of the forms that it has
+    /// there fits, or the function that a field of that name holds.
+    fn method(&mut self, from: &Ty, given: &Object, method: &LibraryFunction, to: &Ty) -> bool {
+        self.methods += 1;
+        // They leave enough of the types that a walk asks about for the fields behind them.
+        if self.methods > MOST_METHODS || self.known.len() > MOST_TYPES / 2 {
+            return true;
+        }
+        let (db, name) = (self.db, method.key.name.ident());
+        let method = as_value(db, method, usize::MAX).in_object(to);
+        let Ty::Fn(called) = &method else {
+            return true;
+        };
+        let forms = given.methods(name);
+        let forms = forms.map(|it| as_value(db, it, called.params.len()).in_object(from));
+        let fields = given.fields.iter().filter(|it| Some(&it.name) == name);
+        let mut forms = forms.chain(fields.map(|it| it.ty.clone())).peekable();
+        self.around += 1;
+        let fits = forms.peek().is_none()
+            || forms.any(|form| {
+                if let Ty::Fn(form) = &form {
+                    self.function(form, called, true).is_ok()
+                } else {
+                    self.goes(&form, &method)
+                }
+            });
+        self.around -= 1;
+        fits
     }
 
     /// What's in `data` and in `error` where `ty` is how some packages answer: with both of them, or with a `success` and
@@ -481,6 +556,18 @@ struct Object {
     functions: Option<Vec<LibraryFunction>>,
     /// Whether it may have a field whose name nobody knows here.
     has_unread_names: bool,
+}
+
+impl Object {
+    fn has_field(&self, name: Option<&Name>) -> bool {
+        self.functions.is_some() && self.fields.iter().any(|it| Some(&it.name) == name)
+    }
+
+    /// The forms of its method `name`.
+    fn methods(&self, name: Option<&Name>) -> impl Iterator<Item = &LibraryFunction> {
+        let functions = self.functions.iter().flatten();
+        functions.filter(move |it| it.on_a_value && it.key.name.ident() == name)
+    }
 }
 
 /// Whether an object with these `fields` is a tuple of JavaScript: they're called `0`, `1` and so on.

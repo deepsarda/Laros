@@ -437,6 +437,17 @@ impl Ty {
         self.map_parts(|part| part.subst_self(self_ty))
     }
 
+    /// What the type of a member is in an `object`, which gives it type arguments and is what JavaScript calls `this`.
+    #[must_use]
+    pub(crate) fn in_object(&self, object: &Self) -> Self {
+        let args: &[Self] = if let Self::Adt(adt) = object {
+            &adt.args
+        } else {
+            &[]
+        };
+        self.subst_params(args).subst_self(object)
+    }
+
     /// Substitutes body-local [`InferVar`]s using `resolve`. Used when finalizing `InferenceResult`
     /// so no `Ty::Var` escapes `infer`.
     #[must_use]

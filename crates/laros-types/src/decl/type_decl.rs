@@ -28,12 +28,7 @@ pub struct FieldDecl {
 impl FieldDecl {
     /// Its type in an `object`, which gives it type arguments and is what JavaScript calls `this`.
     pub(crate) fn ty_in(&self, object: &Ty) -> Ty {
-        let args: &[Ty] = if let Ty::Adt(adt) = object {
-            &adt.args
-        } else {
-            &[]
-        };
-        self.ty.subst_params(args).subst_self(object)
+        self.ty.in_object(object)
     }
 }
 
