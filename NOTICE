@@ -11,3 +11,17 @@ Attribution notices for ported code and embedded test suites are recorded in thi
 
 Copyright (c) 2006-2013 James Graham, Geoffrey Sneddon, and other contributors. MIT license: see the `LICENSE` and
 `AUTHORS.rst` in that folder.
+
+## TypeScript
+
+`crates/laros-types/src/packages/dom/types.txt` holds the browser's types. `cargo xtask dom-types` makes it from
+`lib.dom.d.ts` of TypeScript 6.0.3, <https://github.com/microsoft/TypeScript>, and changes it on the way: only the names
+and their types are left, without the comments, and they're written in another form.
+
+Copyright (c) Microsoft Corporation. All rights reserved. Apache License, Version 2.0: see the `LICENSE` in that folder.
+
+`lib.dom.d.ts` is made from standards of the W3C, the WHATWG and the Khronos Group. The notices that TypeScript has for
+them are in that folder's `ThirdPartyNotices.txt`, word for word.
+
+This software or document includes material copied from or derived from Document Object Model.
+Copyright © 2015 W3C® (MIT, ERCIM, Keio, Beihang).
