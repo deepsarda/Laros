@@ -8,7 +8,7 @@ use laros_diagnostics::messages::{T010, T011};
 
 use crate::programs::{
     Around, Program, Says, assert_no_row_is_wrong, assert_rows, types_of_all_expressions,
-    wrong_errors, wrong_rows,
+    wrong_errors_of_the_checker, wrong_rows,
 };
 use crate::{fp, item_key, make_db, render_diags};
 
@@ -526,7 +526,7 @@ fn a_bare_name_has_no_error_in_a_call_of_a_function_that_nothing_declares() {
         source,
         beside: &[],
     };
-    assert_eq!(wrong_errors(program, &[]), None);
+    assert_eq!(wrong_errors_of_the_checker(program, &[]), None);
 }
 
 /// The parentheses are all that tells the two apart, so an edit that writes them reaches the types.

@@ -4,7 +4,9 @@
 
 use laros_diagnostics::messages::{T010, T015, T018};
 
-use crate::programs::{Around, Program, Says, assert_rows, does_not_fit, wrong_errors};
+use crate::programs::{
+    Around, Program, Says, assert_rows, does_not_fit, wrong_errors, wrong_errors_of_the_checker,
+};
 
 const STEPS: Around = Around {
     path: "lib/a.server.lr",
@@ -272,7 +274,7 @@ function Strean<string, Broken> answer(string word) {
         source,
         beside: &[],
     };
-    assert_eq!(wrong_errors(program, &[]), None);
+    assert_eq!(wrong_errors_of_the_checker(program, &[]), None);
 }
 
 #[test]

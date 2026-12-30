@@ -383,7 +383,7 @@ fn a_list_of_what_a_lambda_gives_keeps_the_label() {
                 labeled("boolean"),
             ),
             (
-                "List<string> emails = users.map((User u) => «u.email»)",
+                "List<string> found = users.map((User u) => «u.email»)",
                 labeled("string"),
             ),
         ],

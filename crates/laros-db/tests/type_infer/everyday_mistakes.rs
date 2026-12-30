@@ -238,7 +238,7 @@ fn a_test_names_a_case_of_the_union_that_is_tested() {
                 vec![not_member("Circle", "Plan")],
             ),
             (
-                "boolean user = «shape is User»",
+                "boolean isUser = «shape is User»",
                 vec![not_member("User", "Shape")],
             ),
         ],

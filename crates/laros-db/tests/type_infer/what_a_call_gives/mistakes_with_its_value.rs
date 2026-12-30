@@ -56,7 +56,7 @@ fn a_live_value_is_not_what_it_holds() {
             ("<p>@{«shown».text}</p>", not_here_yet("Note")),
             // What a loop goes over.
             (
-                "@for (Note note of «listNotes()»; key note.id) { <p>@{note.text}</p> }",
+                "<ul>@for (Note note of «listNotes()»; key note.id) { <li>@{note.text}</li> }</ul>",
                 not_here_yet("List<Note>"),
             ),
             // What a function of the body returns.

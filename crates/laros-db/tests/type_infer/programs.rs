@@ -262,8 +262,19 @@ pub(crate) fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
     (source, places)
 }
 
-/// What's different between the errors of a program and `says`, one for each `«…»` in its source, in their order.
+/// What's different between the errors of a program and `says`, one for each `«…»` in its source, in their order. The
+/// front end has none, since a row that it refuses would say nothing about types.
 pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String> {
+    let (source, _) = unmarked(program.source);
+    let front_end = placed_diagnostics(&program.db(&source), CommandKind::Check);
+    if !front_end.is_empty() {
+        return Some(format!("  the front end refuses it: {front_end:?}"));
+    }
+    wrong_errors_of_the_checker(program, says)
+}
+
+/// The same for a program that the front end refuses, whose error the checker shouldn't repeat.
+pub(crate) fn wrong_errors_of_the_checker(program: Program<'_>, says: &[Says]) -> Option<String> {
     let (source, places) = unmarked(program.source);
     assert_eq!(
         places.len(),
