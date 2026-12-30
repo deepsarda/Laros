@@ -98,6 +98,10 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - In a binding file, a tuple, a class, an enum, `A & B` and `export { x } from "…"` aren't read. What uses them isn't checked and has no error. The design's table in 7.3 has tuples and the objects of a class for the first version.
 - An `else if` chain that nothing expects a type of depends on the order of its branches: in a `.map`, `if (…) 18 else if (…) null else u.age` is right, and with `null` in the middle and `18` at the end it has an error.
 - `compact([1, 2, null])` has an error, where `compact` is a function of yours that takes a `List<T?>`.
+- An entry point that a package's saved file doesn't have, like `chart-kit/not-there`, has no error. It belongs to `laros add`.
+- `<Window on:beforeinstallprompt=…>` has no error, and `dom.FileReader` can still be written as a type. The design leaves both out (API reference → 12.6).
+- The chain lines of an error like `OrText<string>` that only shows after several calls (Types → Generic unions, rule 4).
+- With a `mut number total` outside and a `number total = 5` in an inner block, each later `total = …` there has a `T016` beside the first error.
 
 ## Later phases
 

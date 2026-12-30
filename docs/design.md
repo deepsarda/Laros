@@ -16993,7 +16993,7 @@ List<Post> recent = sql"""
 | The Vite plugin | In an existing app's `vite.config`: `larosRoutes({ project: "./laros-app", base: "/new" })` serves a Laros project's routes under `base`. `project:` a folder holding an `app.config.lr`, required; `base:` a path, `"/"` | build | v1 |
 | React and Vue components | **Can't** run inside Laros; plain JavaScript libraries can. Web Components, to use Laros components from other projects, aren't designed yet (Roadmap → **What ships when**) | | v1 |
 
-**How a package's types are read.** `laros add` saves each export as TypeScript resolves it, and one translator turns that into Laros's types, as it does a binding file's and `dom`'s. TypeScript resolves aliases, intersections, `Partial<T>`, `Pick`, and conditional and mapped types over known types. `laros add` pins TypeScript 6, the JavaScript compiler, with a two-line patch for two internal functions.
+**How a package's types are read.** `laros add` saves each export as TypeScript resolves it, and one translator turns that into Laros's types, as it does a binding file's and `dom`'s. **The saved file names every export of each entry point**, so a name that isn't in it is a compile error at its import. One whose type can't be saved is there as `unread`, and what uses it isn't checked. TypeScript resolves aliases, intersections, `Partial<T>`, `Pick`, and conditional and mapped types over known types. `laros add` pins TypeScript 6, the JavaScript compiler, with a two-line patch for two internal functions.
 
 | A type parameter | Is read |
 | --- | --- |
