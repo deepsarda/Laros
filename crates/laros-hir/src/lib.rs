@@ -7,6 +7,7 @@
 
 mod body;
 mod body_kinds;
+mod browser_names;
 mod database_name;
 mod declared;
 mod declared_names;
@@ -71,6 +72,8 @@ pub use std_lib::{
     StdVisibility,
 };
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};
+
+pub use browser_names::{is_handler_attribute, is_html_element, is_svg_element};
 
 // For the crates that read bodies and may not name the syntax crate.
 pub use laros_syntax::is_void_element;

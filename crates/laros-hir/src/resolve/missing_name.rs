@@ -158,7 +158,7 @@ impl ResolveCtx<'_> {
 
     /// The edit that writes `right` in place of the name at `at`: in a closing tag too, where the name is
     /// an element's.
-    fn renaming(&self, at: ResolveAnchor, right: &str) -> Edit {
+    pub(super) fn renaming(&self, at: ResolveAnchor, right: &str) -> Edit {
         let closing = if let ResolveAnchor::ElementName(element) = at
             && self.body.elements[element].has_closing_tag
         {
@@ -201,7 +201,12 @@ impl ResolveCtx<'_> {
     }
 
     /// Reports `message` at `at`, with a quick fix when there's one.
-    fn report_with(&mut self, message: impl Into<Message>, at: ResolveAnchor, edit: Option<Edit>) {
+    pub(super) fn report_with(
+        &mut self,
+        message: impl Into<Message>,
+        at: ResolveAnchor,
+        edit: Option<Edit>,
+    ) {
         let mut error = Diagnostic::new(message, self.anchor(at));
         error.edit = edit;
         self.out.diagnostics.push(error);

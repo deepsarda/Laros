@@ -28,6 +28,16 @@ fn is_value_of_vue(word: &str) -> bool {
     word.starts_with(':')
 }
 
+/// `use:tooltip`: a function that runs with the element, as Svelte writes it.
+fn is_action_of_svelte(word: &str) -> bool {
+    word.starts_with("use:")
+}
+
+/// `transition:fade`.
+fn is_transition_of_svelte(word: &str) -> bool {
+    word.starts_with("transition:")
+}
+
 const fn attribute(
     words: &'static [&'static str],
     wrong: &'static str,
@@ -74,6 +84,18 @@ pub(super) const ROWS: &[WordRow] = &[
     attribute(&["bind:value", "v-model"], "Laros calls this `field`, not `«word»`", Forms, &[
         "Write `field`, for example: `field=@{name}`. It shows the value, and changes it when someone types.",
     ]),
+    attribute(&["defaultValue"], "In Laros a field's first value is that of its variable", Forms, &[
+        "Give the variable the value, for example: `mut string name = \"Asha\"`, and write `field=@{name}`.",
+    ]),
+    attribute(&["key"], "A `key` goes in the loop, not on the tag", Loops, &[
+        "Write it behind the list, for example: `@for (Task task of tasks; key task.id) { … }`.",
+    ]),
+    attribute(&["use:tooltip"], LACKS, Attributes, &[
+        "Name the element with `ref`, and run your code in a `mount` or an `effect`.",
+    ]).and_each(is_action_of_svelte),
+    attribute(&["transition:fade"], LACKS, Attributes, &[
+        "Write the transition in the `style` block.",
+    ]).and_each(is_transition_of_svelte),
     attribute(&["v-if"], LACKS, Conditions, &[
         "Put an `@if` around the tag, for example: `@if (open) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.",
     ]),

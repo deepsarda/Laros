@@ -6,7 +6,9 @@ use laros_base::Name;
 use laros_diagnostics::messages::{T010, T026};
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
-use laros_hir::{Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Literal};
+use laros_hir::{
+    Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Literal, is_handler_attribute,
+};
 
 use crate::decl::DeclDb;
 use crate::fits::{
@@ -111,10 +113,16 @@ impl InferCtx<'_> {
 
     fn check_plain(&mut self, at: &At<'_>, tag: &str) {
         let name = &at.attr.name;
-        if let Some(row) = words::row(name.as_str(), Place::Attribute) {
-            let anchor = self.anchor_of(at);
-            self.diagnostics
-                .push(Diagnostic::of_word(row, name.as_str(), anchor));
+        // Each `on…` of HTML's has the row of `onclick`.
+        let of_html = is_handler_attribute(name.as_str()).then_some("onclick");
+        let mut words = [name.as_str()].into_iter().chain(of_html);
+        if let Some(row) = words.find_map(|word| words::row(word, Place::Attribute)) {
+            // Where its value is refused, the parser has asked the table.
+            if !matches!(at.attr.value, AttrValue::Missing) {
+                let anchor = self.anchor_of(at);
+                self.diagnostics
+                    .push(Diagnostic::of_word(row, name.as_str(), anchor));
+            }
             self.read_attribute(at.attr);
             return;
         }

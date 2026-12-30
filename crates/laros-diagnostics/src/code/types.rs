@@ -148,6 +148,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`@{ }` shows a text, a number, a list of either, and markup. Anything else has to become one of them first: a date with a function of `format`, a `boolean` or a union with an `if` or a `match`. What may be `null` needs a test or a `??` first, so nobody forgets the case where it's missing. On a line of its own in markup, only a text and markup are shown. A function gives only its last value, so nothing shows a tag above it.",
             }
+            T029 {
+                meaning: "element or event that a browser doesn't have, or that markup can't hold",
+                severity: Error,
+                explain: "A lowercase tag is an element of HTML, SVG or MathML, or one that a script defines, whose name has a `-` in it. A `<script>`, a `<style>` and a stylesheet `<link>` don't go in markup: code goes in a `mount`, an `effect` or a handler, and styles in a `style` block or an import.",
+            }
             T032 {
                 meaning: "constant that reads what can change, like `number doubled = count * 2`",
                 severity: Error,

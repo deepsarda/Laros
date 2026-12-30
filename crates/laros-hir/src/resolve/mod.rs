@@ -27,6 +27,7 @@ mod scopes;
 mod setup;
 mod signature;
 mod stmt;
+mod tag;
 mod type_params;
 mod words;
 

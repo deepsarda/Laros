@@ -268,7 +268,7 @@ impl ResolveCtx<'_> {
         laros_base::maybe_grow(|| {
             let el = &self.body.elements[el_id];
             // Component tags (`<TodoItem />`, `<Image />`) resolve in file scope / std components;
-            // lowercase HTML/SVG tags are validated later against HTML/SVG tag lists.
+            // the names of the others are HTML's and SVG's.
             if el.is_component && !el.tag.is_missing() {
                 let res = self.resolve_global(
                     &el.tag,
@@ -277,6 +277,7 @@ impl ResolveCtx<'_> {
                 );
                 self.out.element_resolutions.insert(el_id, res);
             }
+            self.check_tag(el_id);
             for attr in &el.attrs {
                 // An `on:` attribute's value is a handler: it runs on its event.
                 let enclosing = match attr.prefix {

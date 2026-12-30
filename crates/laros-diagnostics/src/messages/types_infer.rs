@@ -1005,6 +1005,49 @@ messages! {
             help: ["A function gives only its last value. Put both in one `<div>`, or take this one out."],
         }
     }
+    T029 {
+        NearElement {
+            holes: [tag, near],
+            text: "There's no element called `<«tag»>`",
+            help: ["Did you mean `<«near»>`?", "An element of your own has a `-` in its name."],
+        }
+        ComponentInLowercase {
+            holes: [tag, component],
+            text: "There's no element called `<«tag»>`",
+            help: [
+                "A component starts with a capital letter: `<«component»>`.",
+                "An element of your own has a `-` in its name.",
+            ],
+        }
+        NoSuchElement {
+            holes: [tag],
+            text: "There's no element called `<«tag»>`",
+            help: ["An element of your own has a `-` in its name."],
+        }
+        Script {
+            holes: [],
+            text: "Markup can't hold a `<script>`",
+            help: [
+                "Run browser code in a `mount`, an `effect` or an `on:` handler.",
+                "For another company's script, use its npm package.",
+            ],
+        }
+        Style {
+            holes: [],
+            text: "Markup can't hold a `<style>`",
+            help: ["Move these rules into the `style` block of this component."],
+        }
+        Stylesheet {
+            holes: [],
+            text: "Markup can't hold a stylesheet `<link>`",
+            help: ["Import the CSS in this file, for example: `import \"leaflet/dist/leaflet.css\"`."],
+        }
+        NoSuchEvent {
+            holes: [event, near],
+            text: "There's no event called `«event»`",
+            help: ["Did you mean `on:«near»`?"],
+        }
+    }
     T032 {
         GoesStale {
             holes: [name, read, line],
