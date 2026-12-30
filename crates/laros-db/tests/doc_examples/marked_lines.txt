@@ -235,8 +235,6 @@ function void work() {
 
 === Lambdas
 !! T019.lambda-mixed-result  ok: Line
-?+ T010.unreadable-bare-case  case: Ok
-   types: correct Laros. The document calls it a `List<Result<Line, LineError>>`
 --- lib/a.lr
 record Item { string name }
 record Line { string text }

@@ -1,0 +1,428 @@
+//! `items.map((Item i) => Ok(check(i)?))`: the `?` returns an `Err` from the lambda, and so says that `Ok` and `Err`
+//! are a `Result` with that error.
+
+use laros_diagnostics::messages::{T010, T012, T019};
+
+use super::OF_A_LIST;
+use crate::programs::assert_rows;
+
+/// "items.map((Item i) => Ok(check(i)?))       <!-- the same type: the ? returns the Err from the lambda -->"
+#[test]
+fn the_try_in_a_lambda_says_whose_ok_and_err_it_gives() {
+    assert_rows(
+        OF_A_LIST,
+        &[
+            (
+                "items.map((Item i) => Ok(check(i)?))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "(Item i) => Ok(check(i)?): (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => Ok(check(i)?)): List<Result<Line, LineError>>",
+                ],
+            ),
+            // The order never matters: the `?` stands in the last branch, in the middle one, and in the first.
+            (
+                "items.map((Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Err(TooMany(1)) else Ok(check(i)?))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "Empty: LineError",
+                    "Err(Empty): Result<Line, LineError>",
+                    "i: Item",
+                    "i.count: number",
+                    "1: number",
+                    "i.count == 1: boolean",
+                    "1: number",
+                    "TooMany(1): LineError",
+                    "Err(TooMany(1)): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "if (i.count == 1) Err(TooMany(1)) else Ok(check(i)?): Result<Line, LineError>",
+                    "if (i.count == 0) Err(Empty) else if (i.count == 1) Err(TooMany(1)) else Ok(check(i)?): Result<Line, LineError>",
+                    "(Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Err(TooMany(1)) else Ok(check(i)?): (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Err(TooMany(1)) else Ok(check(i)?)): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Ok(check(i)?) else Err(TooMany(1)))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "Empty: LineError",
+                    "Err(Empty): Result<Line, LineError>",
+                    "i: Item",
+                    "i.count: number",
+                    "1: number",
+                    "i.count == 1: boolean",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "1: number",
+                    "TooMany(1): LineError",
+                    "Err(TooMany(1)): Result<Line, LineError>",
+                    "if (i.count == 1) Ok(check(i)?) else Err(TooMany(1)): Result<Line, LineError>",
+                    "if (i.count == 0) Err(Empty) else if (i.count == 1) Ok(check(i)?) else Err(TooMany(1)): Result<Line, LineError>",
+                    "(Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Ok(check(i)?) else Err(TooMany(1)): (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => if (i.count == 0) Err(Empty) else if (i.count == 1) Ok(check(i)?) else Err(TooMany(1))): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) Ok(check(i)?) else if (i.count == 1) Err(TooMany(1)) else Err(Empty))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "i: Item",
+                    "i.count: number",
+                    "1: number",
+                    "i.count == 1: boolean",
+                    "1: number",
+                    "TooMany(1): LineError",
+                    "Err(TooMany(1)): Result<Line, LineError>",
+                    "Empty: LineError",
+                    "Err(Empty): Result<Line, LineError>",
+                    "if (i.count == 1) Err(TooMany(1)) else Err(Empty): Result<Line, LineError>",
+                    "if (i.count == 0) Ok(check(i)?) else if (i.count == 1) Err(TooMany(1)) else Err(Empty): Result<Line, LineError>",
+                    "(Item i) => if (i.count == 0) Ok(check(i)?) else if (i.count == 1) Err(TooMany(1)) else Err(Empty): (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => if (i.count == 0) Ok(check(i)?) else if (i.count == 1) Err(TooMany(1)) else Err(Empty)): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => match (i.count) {\n0 => Err(Empty)\n1 => Ok(check(i)?)\n_ => Err(TooMany(i.count))\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "Empty: LineError",
+                    "Err(Empty): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "i: Item",
+                    "i.count: number",
+                    "TooMany(i.count): LineError",
+                    "Err(TooMany(i.count)): Result<Line, LineError>",
+                    "match (i.count) { 0 => Err(Empty) 1 => Ok(check(i)?) _ => Err(TooMany(i.count)) }: Result<Line, LineError>",
+                    "(Item i) => match (i.count) { 0 => Err(Empty) 1 => Ok(check(i)?) _ => Err(TooMany(i.count)) }: (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => match (i.count) { 0 => Err(Empty) 1 => Ok(check(i)?) _ => Err(TooMany(i.count)) }): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => match (i.count) {\n0 => { return Err(Refused) }\n_ => Ok(check(i)?)\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "Refused: LineError",
+                    "Err(Refused): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "match (i.count) { 0 => { return Err(Refused) } _ => Ok(check(i)?) }: Result<Line, LineError>",
+                    "(Item i) => match (i.count) { 0 => { return Err(Refused) } _ => Ok(check(i)?) }: (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => match (i.count) { 0 => { return Err(Refused) } _ => Ok(check(i)?) }): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => {\nif (i.count == 0) { return Err(Refused) }\nOk(check(i)?)\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "Refused: LineError",
+                    "Err(Refused): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "(Item i) => { if (i.count == 0) { return Err(Refused) } Ok(check(i)?) }: (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => { if (i.count == 0) { return Err(Refused) } Ok(check(i)?) }): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => {\nif (i.count == 0) { return Err(Refused) }\nif (i.count > 9) { return Err(TooMany(9)) }\nOk(check(i)?)\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "Refused: LineError",
+                    "Err(Refused): Result<Line, LineError>",
+                    "i: Item",
+                    "i.count: number",
+                    "9: number",
+                    "i.count > 9: boolean",
+                    "9: number",
+                    "TooMany(9): LineError",
+                    "Err(TooMany(9)): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "(Item i) => { if (i.count == 0) { return Err(Refused) } if (i.count > 9) { return Err(TooMany(9)) } Ok(check(i)?) }: (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => { if (i.count == 0) { return Err(Refused) } if (i.count > 9) { return Err(TooMany(9)) } Ok(check(i)?) }): List<Result<Line, LineError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => {\nif (i.count == 0) { return Ok(check(i)?) }\nErr(Refused)\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "Refused: LineError",
+                    "Err(Refused): Result<Line, LineError>",
+                    "(Item i) => { if (i.count == 0) { return Ok(check(i)?) } Err(Refused) }: (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => { if (i.count == 0) { return Ok(check(i)?) } Err(Refused) }): List<Result<Line, LineError>>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "items.map(«(Item i) => check(i)?»)",
+                vec![T019::LambdaMixedResult { ok: "Line" }.into()],
+            ),
+            // Without a `?`, nothing says that they belong to `Result`.
+            (
+                "items.map((Item i) => «Ok»(i))",
+                vec![T010::UnreadableBareCase { case: "Ok" }.into()],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) «Err»(LineError.Empty) else «Ok»(i))",
+                vec![
+                    T010::UnreadableBareCase { case: "Err" }.into(),
+                    T010::UnreadableBareCase { case: "Ok" }.into(),
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) «Err»(Empty) else «Ok»(i))",
+                vec![
+                    T010::UnreadableBareCase { case: "Err" }.into(),
+                    T010::UnreadableBareCase { case: "Ok" }.into(),
+                ],
+            ),
+        ],
+    );
+}
+
+/// Where several say a type, it's "the one type among their own types that every one fits" (Types → The expected type,
+/// rule 3).
+#[test]
+fn each_error_that_leaves_a_lambda_fits_the_one_type_of_its_result() {
+    assert_rows(
+        OF_A_LIST,
+        &[
+            // A `LineError` fits a `Broken`.
+            (
+                "items.map((Item i) => Ok(later(check(i)?)?))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "later(check(i)?): Result<Line, Broken>",
+                    "later(check(i)?)?: Line",
+                    "Ok(later(check(i)?)?): Result<Line, Broken>",
+                    "(Item i) => Ok(later(check(i)?)?): (Item) => Result<Line, Broken>",
+                    "items.map((Item i) => Ok(later(check(i)?)?)): List<Result<Line, Broken>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) (if (i.name == \"\") Ok(check(i)?) else Err(Empty)) else Ok(check(i)?))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "i: Item",
+                    "i.name: string",
+                    "\"\": string",
+                    "i.name == \"\": boolean",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "Empty: LineError",
+                    "Err(Empty): Result<Line, LineError>",
+                    "if (i.name == \"\") Ok(check(i)?) else Err(Empty): Result<Line, LineError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, LineError>",
+                    "if (i.count == 0) (if (i.name == \"\") Ok(check(i)?) else Err(Empty)) else Ok(check(i)?): Result<Line, LineError>",
+                    "(Item i) => if (i.count == 0) (if (i.name == \"\") Ok(check(i)?) else Err(Empty)) else Ok(check(i)?): (Item) => Result<Line, LineError>",
+                    "items.map((Item i) => if (i.count == 0) (if (i.name == \"\") Ok(check(i)?) else Err(Empty)) else Ok(check(i)?)): List<Result<Line, LineError>>",
+                ],
+            ),
+            // Neither error of the two `?` has a place for the other, and an `AppError` has one for both.
+            (
+                "items.map((Item i) => {\nif (i.count == 0) { return Err(AppError.Closed) }\nOk(send(check(i)?)?)\n})",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "AppError: no type",
+                    "AppError.Closed: AppError",
+                    "Err(AppError.Closed): Result<Line, AppError>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "send(check(i)?): Result<Line, SendError>",
+                    "send(check(i)?)?: Line",
+                    "Ok(send(check(i)?)?): Result<Line, AppError>",
+                    "(Item i) => { if (i.count == 0) { return Err(AppError.Closed) } Ok(send(check(i)?)?) }: (Item) => Result<Line, AppError>",
+                    "items.map((Item i) => { if (i.count == 0) { return Err(AppError.Closed) } Ok(send(check(i)?)?) }): List<Result<Line, AppError>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) (if (i.name == \"\") Err(LineError.Empty) else Ok(check(i)?)) else if (i.count == 1) Err(Late) else Ok(later(check(i)?)?))",
+                &[
+                    "items: List<Item>",
+                    "i: Item",
+                    "i.count: number",
+                    "0: number",
+                    "i.count == 0: boolean",
+                    "i: Item",
+                    "i.name: string",
+                    "\"\": string",
+                    "i.name == \"\": boolean",
+                    "LineError: no type",
+                    "LineError.Empty: LineError",
+                    "Err(LineError.Empty): Result<Line, Broken>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "Ok(check(i)?): Result<Line, Broken>",
+                    "if (i.name == \"\") Err(LineError.Empty) else Ok(check(i)?): Result<Line, Broken>",
+                    "i: Item",
+                    "i.count: number",
+                    "1: number",
+                    "i.count == 1: boolean",
+                    "Late: Broken",
+                    "Err(Late): Result<Line, Broken>",
+                    "i: Item",
+                    "check(i): Result<Line, LineError>",
+                    "check(i)?: Line",
+                    "later(check(i)?): Result<Line, Broken>",
+                    "later(check(i)?)?: Line",
+                    "Ok(later(check(i)?)?): Result<Line, Broken>",
+                    "if (i.count == 1) Err(Late) else Ok(later(check(i)?)?): Result<Line, Broken>",
+                    "if (i.count == 0) (if (i.name == \"\") Err(LineError.Empty) else Ok(check(i)?)) else if (i.count == 1) Err(Late) else Ok(later(check(i)?)?): Result<Line, Broken>",
+                    "(Item i) => if (i.count == 0) (if (i.name == \"\") Err(LineError.Empty) else Ok(check(i)?)) else if (i.count == 1) Err(Late) else Ok(later(check(i)?)?): (Item) => Result<Line, Broken>",
+                    "items.map((Item i) => if (i.count == 0) (if (i.name == \"\") Err(LineError.Empty) else Ok(check(i)?)) else if (i.count == 1) Err(Late) else Ok(later(check(i)?)?)): List<Result<Line, Broken>>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "items.map((Item i) => Ok(«send(check(i)?)?»))",
+                vec![
+                    T019::ErrMismatch {
+                        found: "SendError",
+                        expected: "LineError",
+                    }
+                    .into(),
+                ],
+            ),
+            (
+                "items.map((Item i) => if (i.count == 0) Ok(check(i)?) else Ok(«send(Line { text: i.name, count: 1 })?»))",
+                vec![
+                    T019::ErrMismatch {
+                        found: "SendError",
+                        expected: "LineError",
+                    }
+                    .into(),
+                ],
+            ),
+            // A bare case is one of the union itself, never of its member.
+            (
+                "items.map((Item i) => if (i.count == 0) (if (i.name == \"\") Err(«Empty») else Ok(check(i)?)) else if (i.count == 1) Err(Late) else Ok(later(check(i)?)?))",
+                vec![
+                    T012::CaseOfAMember {
+                        case: "Empty",
+                        member: "LineError",
+                        found: "Broken",
+                        right: "LineError.Empty",
+                    }
+                    .into(),
+                ],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_try_leaves_the_lambda_it_stands_in_and_not_the_one_around_it() {
+    assert_rows(
+        OF_A_LIST,
+        &[
+            (
+                "items.map((Item i) => items.map((Item other) => Ok(check(other)?)))",
+                &[
+                    "items: List<Item>",
+                    "items: List<Item>",
+                    "other: Item",
+                    "check(other): Result<Line, LineError>",
+                    "check(other)?: Line",
+                    "Ok(check(other)?): Result<Line, LineError>",
+                    "(Item other) => Ok(check(other)?): (Item) => Result<Line, LineError>",
+                    "items.map((Item other) => Ok(check(other)?)): List<Result<Line, LineError>>",
+                    "(Item i) => items.map((Item other) => Ok(check(other)?)): (Item) => List<Result<Line, LineError>>",
+                    "items.map((Item i) => items.map((Item other) => Ok(check(other)?))): List<List<Result<Line, LineError>>>",
+                ],
+            ),
+            (
+                "items.map((Item i) => items.map((Item other) => Ok(check(other)?)).length)",
+                &[
+                    "items: List<Item>",
+                    "items: List<Item>",
+                    "other: Item",
+                    "check(other): Result<Line, LineError>",
+                    "check(other)?: Line",
+                    "Ok(check(other)?): Result<Line, LineError>",
+                    "(Item other) => Ok(check(other)?): (Item) => Result<Line, LineError>",
+                    "items.map((Item other) => Ok(check(other)?)): List<Result<Line, LineError>>",
+                    "items.map((Item other) => Ok(check(other)?)).length: number",
+                    "(Item i) => items.map((Item other) => Ok(check(other)?)).length: (Item) => number",
+                    "items.map((Item i) => items.map((Item other) => Ok(check(other)?)).length): List<number>",
+                ],
+            ),
+        ],
+        vec![(
+            "items.map(«(Item i) => items.map((Item other) => Ok(check(other)?)).length + check(i)?.count»)",
+            vec![T019::LambdaMixedResult { ok: "number" }.into()],
+        )],
+    );
+}

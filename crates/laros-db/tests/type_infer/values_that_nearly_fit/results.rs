@@ -31,6 +31,11 @@ function Result<number, CountError> count(number n, CountError why, boolean read
             ("return «1»", missing_ok()),
             ("return «n + 1»", missing_ok()),
             ("return if (ready) «n» else Err(Missing)", missing_ok()),
+            // The type that needs a `?` for it is the one in the `Ok`.
+            (
+                "return «null»",
+                says(T010::NullNotTaken { expected: "number" }),
+            ),
             ("return «Missing»", missing_err()),
             ("return «why»", missing_err()),
             (
