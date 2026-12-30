@@ -60,9 +60,9 @@ impl<'a> Reader<'a> {
             let mut ty = is_type.then(|| self.named(name, Vec::new()));
             if let Some(DeclaredType::Alias(it)) = file.types.get(&**name)
                 && it.type_parameters.is_some()
-                && matches!(&ty, Some(JsType::Named { name: other, .. }) if other != name)
+                && !matches!(&ty, Some(JsType::Named { name: own, .. }) if own == name)
             {
-                // `Rows<T> = Row<T>[]` depends on what it's given where it's used, which isn't read yet.
+                // `Maybe<T> = T | null` depends on what it's given where it's used, which isn't read yet.
                 ty = Some(JsType::Unread);
             }
             let value = file.values.get(&**name);
