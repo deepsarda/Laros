@@ -16,7 +16,7 @@ use crate::std_lib::{CurrencyId, StdId};
 
 use super::ctx::{Enclosing, ResolveCtx};
 use super::init_order::PathUse;
-use super::kept::{kept_as, kept_params};
+use super::kept::{kept_args, kept_params};
 use super::lookup::{Namespace, Next, Place};
 use super::member::MemberAt;
 use super::{Resolution, ResolveAnchor};
@@ -227,9 +227,9 @@ impl ResolveCtx<'_> {
     /// `action(…)`: it's a value there, as it is in a list, and runs later.
     fn resolve_call_args(&mut self, callee: ExprId, args: &[CallArg]) {
         let kept = kept_params(self.body, &self.out, callee);
-        for (place, arg) in args.iter().enumerate() {
+        for (arg, how) in kept_args(kept, args) {
             self.whole_value = Some(arg.value);
-            if kept_as(kept, place, arg).is_some() {
+            if how.is_some() {
                 self.resolve_expr(arg.value);
             } else {
                 self.resolve_run(arg.value, Next::Other, self.enclosing);

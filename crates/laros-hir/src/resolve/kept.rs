@@ -28,11 +28,19 @@ pub(super) fn kept_params(
     }
 }
 
-/// How the argument `arg` at `place` is kept by a call that keeps `params`.
-pub(super) fn kept_as(params: &[KeptParam], place: usize, arg: &CallArg) -> Option<KeptAs> {
-    let name = arg.name.as_ref().map(Name::as_str);
-    let param = params.iter().find(|param| param.takes(place, name))?;
-    Some(param.kept_as)
+/// Each of the arguments `args`, with how it's kept by a call that keeps `params`. The place of one without a name is
+/// that among those without one.
+pub(super) fn kept_args<'a>(
+    params: &'a [KeptParam],
+    args: &'a [CallArg],
+) -> impl Iterator<Item = (&'a CallArg, Option<KeptAs>)> {
+    let mut place = 0;
+    args.iter().map(move |arg| {
+        let name = arg.name.as_ref().map(Name::as_str);
+        let param = params.iter().find(|param| param.takes(place, name));
+        place += usize::from(name.is_none());
+        (arg, param.map(|param| param.kept_as))
+    })
 }
 
 /// The inner bodies a built-in keeps, each with how: every lambda written as such an argument,
@@ -55,8 +63,8 @@ pub(crate) fn kept_bodies(
             continue;
         };
         let params = kept_params(body, resolution, *callee);
-        for (place, arg) in args.iter().enumerate() {
-            let Some(how) = kept_as(params, place, arg) else {
+        for (arg, how) in kept_args(params, args) {
+            let Some(how) = how else {
                 continue;
             };
             let function = if let Expr::Lambda(lambda) = &body.exprs[arg.value] {

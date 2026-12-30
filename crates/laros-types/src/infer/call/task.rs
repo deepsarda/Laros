@@ -14,7 +14,7 @@ use crate::library::declared_as;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::args::{AskedParam, params_of};
+use super::args::{AskedParam, misplaced, params_of};
 use super::function::Receiver;
 
 /// What a run of a task takes, what it gives, its own errors and the progress it reports.
@@ -101,6 +101,9 @@ impl InferCtx<'_> {
         };
         let mut options = args.to_vec();
         let task_arg = options.remove(at).value;
+        if misplaced(&params, args, &of).is_some() {
+            self.emit_expr(task_arg, T015::PositionalBehindNamed {});
+        }
         let wanted = expected.map(|expected| self.unifier.resolve_deep(expected));
         let wanted = wanted.as_ref().and_then(Task::of);
         let Some(task) = self.check_task(expr_id, helper, task_arg, wanted.as_ref()) else {

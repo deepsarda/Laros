@@ -55,6 +55,21 @@ pub(super) fn params_of(params: &[AskedParam], args: &[CallArg]) -> Vec<Option<u
     args.iter().map(param_of).collect()
 }
 
+/// The first argument without a name behind one with a name, where it can't stand (Language specification → Expressions →
+/// Calls, rule 1). One that's for an option only lacks its name. `of` is what [`params_of`] gives.
+pub(super) fn misplaced(
+    params: &[AskedParam],
+    args: &[CallArg],
+    of: &[Option<usize>],
+) -> Option<usize> {
+    let mut args = args.iter().zip(of).enumerate();
+    args.find(|(_, (arg, _))| arg.name.is_some())?;
+    let found = args.find(|(_, (arg, param))| {
+        arg.name.is_none() && param.is_some_and(|it| !params[it].is_option)
+    });
+    found.map(|(place, _)| place)
+}
+
 /// Each argument that has a parameter, with the type of it.
 pub(super) fn with_param_types(params: &[AskedParam], args: &[CallArg]) -> Vec<(ExprId, Ty)> {
     let of = params_of(params, args).into_iter();
@@ -111,6 +126,8 @@ impl InferCtx<'_> {
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
         let without_arg = without_arg.map(|(_, param)| (param.name.clone(), param.is_option));
         let without_arg: Vec<(Name, bool)> = without_arg.collect();
+        let is_known = !has_too_many && !has_lost_param;
+        let misplaced = misplaced(params, args, &of).filter(|_| is_known);
 
         for (place, (arg, param)) in args.iter().zip(of).enumerate() {
             let mut wanted = &Ty::Unknown;
@@ -118,9 +135,13 @@ impl InferCtx<'_> {
             if let Some(param) = param {
                 let it = &params[param];
                 let name = it.name.clone();
-                if std::mem::replace(&mut provided[param], true) {
+                let is_second = std::mem::replace(&mut provided[param], true);
+                if misplaced == Some(place) {
+                    self.emit_expr(arg.value, T015::PositionalBehindNamed {});
+                    wanted = &it.ty;
+                } else if is_second {
                     self.emit_expr(arg.value, T015::GivenTwice { name, callee });
-                } else if it.is_option && arg.name.is_none() && !has_too_many && !has_lost_param {
+                } else if it.is_option && arg.name.is_none() && is_known {
                     self.emit_without_name(expr_id, called, params, args, (place, param));
                 } else {
                     wanted = &it.ty;
@@ -149,8 +170,8 @@ impl InferCtx<'_> {
             return open;
         }
 
-        // A name that's unknown may be meant for the parameter that's missing.
-        if has_unknown_name {
+        // A name that's unknown may be meant for the parameter that's missing, and so may a value in the wrong place.
+        if has_unknown_name || misplaced.is_some() {
             return open;
         }
         for (param, was_provided) in params.iter().zip(provided) {

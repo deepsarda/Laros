@@ -175,10 +175,9 @@ pub fn is_attribute(name: &Name) -> bool {
 pub fn params_of_attribute(attr: &Name, args: &[CallArg]) -> Vec<Option<&'static AttributeParam>> {
     let mut attributes = ATTRIBUTES.all.iter();
     let attribute = attributes.find(|it| it.name == attr.as_str());
-    let param = |(position, arg): (usize, &CallArg)| {
-        attribute?.param(position, arg.name.as_ref().map(Name::as_str))
-    };
-    args.iter().enumerate().map(param).collect()
+    let mut place = 0;
+    let param = |arg: &CallArg| attribute?.param(&mut place, arg.name.as_ref().map(Name::as_str));
+    args.iter().map(param).collect()
 }
 
 impl Attribute {
@@ -192,13 +191,15 @@ impl Attribute {
         }
     }
 
-    /// The parameter for the argument at `position`, or for the one called `name`.
-    fn param(&self, position: usize, name: Option<&str>) -> Option<&AttributeParam> {
+    /// The parameter for the argument called `name`, or for the one without a name at `place` among those without one,
+    /// which goes on to the next then.
+    fn param(&self, place: &mut usize, name: Option<&str>) -> Option<&AttributeParam> {
         let mut params = self.params.iter();
-        match name {
-            Some(name) => params.find(|it| it.name.as_str() == name),
-            None => params.find(|it| it.is_many || it.index == position),
+        if let Some(name) = name {
+            return params.find(|it| it.name.as_str() == name);
         }
+        let at = std::mem::replace(place, *place + 1);
+        params.find(|it| it.is_many || it.index == at)
     }
 }
 
@@ -332,9 +333,10 @@ fn check_attribute(
 /// The name in `@allow(…)` that no warning has, and its place.
 fn unknown_lint(written: &ast::Attribute, attribute: &Attribute) -> Option<(String, TextRange)> {
     let args = written.attr_arg_list()?;
-    args.args().enumerate().find_map(|(position, arg)| {
+    let mut place = 0;
+    args.args().find_map(|arg| {
         let name = arg.name_ref().and_then(|it| it.syntax().first_token());
-        let param = attribute.param(position, name.as_ref().map(SyntaxToken::text))?;
+        let param = attribute.param(&mut place, name.as_ref().map(SyntaxToken::text))?;
         let ast::Expr::PathExpr(lint) = arg.expr()? else {
             return None;
         };
@@ -359,10 +361,11 @@ fn check_arguments(
         return None; // the parser reported it
     }
     let mut given = vec![false; attribute.params.len()];
-    for (position, arg) in args.iter().enumerate() {
+    let mut place = 0;
+    for (at, arg) in args.iter().enumerate() {
         let name = arg.name_ref().and_then(|it| it.syntax().first_token());
         let name = name.as_ref();
-        if let Some(param) = attribute.param(position, name.map(SyntaxToken::text)) {
+        if let Some(param) = attribute.param(&mut place, name.map(SyntaxToken::text)) {
             if param.is_option && name.is_none() {
                 let could_be = |it: &&AttributeParam| {
                     it.is_option && it.takes == param.takes && !given[it.index]
@@ -370,6 +373,10 @@ fn check_arguments(
                 let names = attribute.params.iter().filter(could_be).map(|it| it.name);
                 let (at, names) = (anchor(arg.syntax().text_range()), names.collect::<Vec<_>>());
                 return Some(Diagnostic::without_name(at, &callee, &names, false));
+            }
+            if name.is_none() && place <= at {
+                let at = arg.syntax().text_range();
+                return Some(error(T015::PositionalBehindNamed {}.into(), at));
             }
             let is_second = std::mem::replace(&mut given[param.index], true);
             if is_second && !param.is_many {

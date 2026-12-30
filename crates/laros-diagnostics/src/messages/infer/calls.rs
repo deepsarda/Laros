@@ -135,6 +135,11 @@ messages! {
             text: "`«callee»` takes its values by name: «names»",
             help: ["Write the one that you mean in front of the value."],
         }
+        PositionalBehindNamed {
+            holes: [],
+            text: "An argument without a name goes in front of the ones with a name",
+            help: ["Move it to the front, or give it its name too, for example: `greet(name: \"Asha\", greeting: \"Hi\")`."],
+        }
         GivenTwice {
             holes: [name, callee],
             text: "`«callee»` gets `«name»` twice here",
