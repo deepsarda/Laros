@@ -673,6 +673,21 @@ messages! {
             text: "`«record»` has a field called `«field»`, and a «what» has a `«field»` of its own",
             help: ["Rename the field. The names that a «what» has itself are «own»."],
         }
+        NoFieldOfCase {
+            holes: [case, field, record, near],
+            text: "`«case»` puts its message on the field `«field»`, and `«record»`, which this form fills in, has none",
+            help: ["In front of `«case»`, name a field that `«record»` has, for example: `@field(«near», …)`."],
+        }
+        ItemOfNoList {
+            holes: [field],
+            text: "`«field»` isn't a list, so there's no item of it to point at",
+            help: ["Write only `field: «field»`, and the message."],
+        }
+        ItemFieldWithoutItem {
+            holes: [],
+            text: "`itemField:` names a field of one item, and nothing here says which item",
+            help: ["Say which one with `item:`. The first item is `item: 0`."],
+        }
         LocalTaskExclusivity {
             holes: [name],
             text: "A local task function can be passed to `action` or `formFor` only once",

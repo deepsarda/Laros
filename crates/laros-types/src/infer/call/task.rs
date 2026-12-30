@@ -94,6 +94,7 @@ impl InferCtx<'_> {
         };
         if helper == StdId::FORM_FOR {
             self.check_form_fields(first.value, &task.takes, FormOf::Page);
+            self.check_fields_of_cases(first.value, &task.takes, &task.error);
         }
         let on = Receiver {
             expr: first.value,
