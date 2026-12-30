@@ -48,7 +48,7 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
 5. **Snapshot Discipline**:
    - Never accept `insta` snapshots blindly. Inspect every line of every snapshot diff as carefully as production code. Ask whether the output is right, not only whether it changed: a snapshot can hold a bug.
    - Never commit a `*.snap.new` file.
-   - CI and verification runs MUST use `INSTA_UPDATE=no cargo test --workspace`.
+   - A run that checks something MUST use `INSTA_UPDATE=no`, on GitHub and here. Which tests run where is in Section 5.
 6. **Reuse Upstream Conformance Suites**:
    - When integrating or porting reused specifications/components, wire their upstream conformance tests (`html5lib-tests`, CommonMark, Biome a11y, WPT URLs, idiomorph).
 7. **Self-Describing Test Names**:
@@ -85,9 +85,9 @@ Before marking any non-trivial implementation task complete, run independent rev
 
 The coordinating (main) agent plans, delegates, integrates, and verifies; it does **not** write production code or tests itself.
 
-**Delegate by default**: investigations, word lists, designs and reviews also go to subagents, not only code and tests. The coordinating agent keeps the briefs, the order in which work lands, the full checks, the commits and the answers to the user.
+**Delegate by default**: investigations, word lists, designs and reviews also go to subagents, not only code and tests. The coordinating agent keeps the briefs, the order in which work lands, the commits, the pushes, GitHub's runs and the answers to the user.
 
-1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, existing tests pass). Across multiple review-and-fix rounds on the same crates, reuse the existing implementation subagent (via `send_message`) so it retains context.
+1. **Implementation agents** — Separate subagents write all production code (compiler crates, xtask, runtime). Each receives a precise brief: the files it owns, the invariants it must uphold, and what "done" means (builds, clippy-clean, the tests that the change touches pass). Across multiple review-and-fix rounds on the same crates, reuse the existing implementation subagent (via `send_message`) so it retains context.
 2. **Test-writer agent** — A dedicated, separate subagent whose only job is writing tests. It works from the spec (`docs/design.md`) and public APIs, never from the implementer's assumptions, and must follow Section 2 in full (complete-structure assertions, exact diagnostics, regression tests for every fixed bug, Salsa firewall tests). It never edits production code; when a test exposes a bug, it reports the failing input and expected behavior back to the coordinator, who routes the fix to an implementation agent. Reuse the existing test-writer subagent across rounds on the same crates.
 3. **Review agents** — The logic, quality and test reviewers from Section 3 run after implementation and tests land, independently of both the implementer and the test writer (always fresh per review round). The design reviewer runs when Section 3 says so.
 4. **No self-grading**: The agent that wrote a piece of code never writes or approves its own tests, and never weakens a test to make it pass. A test is changed only when it contradicts the spec's intent, and the change must be justified to the coordinator.
@@ -107,9 +107,22 @@ In December 2026, phase 1 went on for days without results, although this file a
 
 - Format check: `cargo fmt --all -- --check`
 - Lint check: `cargo clippy --workspace --all-targets -- -D warnings`
-- Full test suite: `INSTA_UPDATE=no cargo test --workspace`
+- Tests of a change: `INSTA_UPDATE=no cargo test -p <crate> --test <target> <name>`
+- Full test suite, on GitHub only: `INSTA_UPDATE=no cargo test --workspace`
 - Line endings: Keep LF (`\n`) on all source, test, and snapshot files (enforced by `.gitattributes`).
 - On Windows, Rust binaries live in `%USERPROFILE%\.cargo\bin` if not already on `PATH`.
+
+### Tests and Pushes
+
+These hold for the coordinating agent and for every subagent, so each brief says them too.
+
+1. **Full test runs belong on GitHub.** `ci.yml` and `random-programs.yml` run on every push, to any branch. Don't run the whole workspace's tests, the random programs or the test programs of other areas on this machine, not before a push either.
+2. **Here, run only** the format check, Clippy, and the tests that the change touches, by name or module. After a move onto a newer commit, it only has to build. Don't run anything twice to be safe.
+3. **A red run on GitHub is fine.** Mend it before new work starts. It's no reason to run everything here the next time.
+4. **Commit and push each finished piece without asking**, on the branch you work on. Finished work doesn't pile up or wait for other pieces.
+5. **A commit message says what changed** in the language or the compiler. It never names the process, like "review round 1" or "phase 2".
+6. **A hand-in says what wasn't run**, so nobody takes it for tested.
+7. **One build folder per agent**, deleted as soon as its job ends, together with its copies of the repository.
 
 ---
 

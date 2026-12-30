@@ -45,8 +45,9 @@ Laros follows an extremely high bar for test rigor. Every compiler stage is test
 ## Running & Reviewing Snapshots
 
 ```bash
-# Standard test run (strict — fails on any snapshot mismatch, writes .snap.new)
-INSTA_UPDATE=no cargo test --workspace
+# The tests that your change touches (strict: fails on any snapshot mismatch). The full run is GitHub's, on every push
+# (AGENTS.md, Section 5).
+INSTA_UPDATE=no cargo test -p <crate> --test <target> <name>
 
 # Inspect and review snapshot changes interactively
 cargo insta review
