@@ -112,7 +112,7 @@ fn state_that_was_tested_in_a_function_may_be_null_again_in_each_place_that_need
             ended("sure"),
             "function void f() {\n  boolean? now = sure\n  if (now == null || now) { greet(\"you\") }\n}",
         ),
-        // The list of a loop, and an entry that's set.
+        // The list of a loop, and an entry and a field that are set.
         (
             "function void f() { if (list != null) { for (number x of «list») { n = x } } }",
             ended("list"),
@@ -122,6 +122,11 @@ fn state_that_was_tested_in_a_function_may_be_null_again_in_each_place_that_need
             "function void f() { if (ages != null) { «ages[\"a\"]» = 1 } }",
             ended("ages"),
             "function void f() {\n  mut Map<string, number>? own = ages\n  if (own != null) { own[\"a\"] = 1 }\n}",
+        ),
+        (
+            "function void f() { if (odd != null) { «odd.age» = 1 } }",
+            ended("odd"),
+            "function void f() {\n  mut Odd? own = odd\n  if (own != null) { own.age = 1 }\n}",
         ),
         // In a text, and in markup that a function gives.
         (

@@ -15,6 +15,7 @@ const MAIL: &str = r#"
 export interface Address { name: string; mail: string }
 export interface Mail { to: string; body: string; from?: Address; copies?: Address[]; urgent?: boolean }
 export interface Page<T> { items: T[]; next?: string }
+export interface Letter { to: string; kind: "plain" | "html"; headers?: { [name: string]: string } }
 export function send(mail: Mail): void {}
 export function sendAll(mails: Mail[]): void {}
 export function print(page: Page<Address>): void {}
@@ -41,7 +42,7 @@ const MAILS: InProject<'static> = InProject {
     path: "lib/work.server.lr",
     item: "work",
     before: "\
-import { Mail, Address, Page, send, sendAll, print } from \"~/bindings/mail.ts\"
+import { Mail, Address, Page, Letter, send, sendAll, print } from \"~/bindings/mail.ts\"
 import { Price, Box, Figure, pay, charge, swap, OrderCreated, OrderPaid, Event, take } from \"~/bindings/mail.ts\"
 import Stripe from \"stripe\"
 import Chart from \"chart-kit\"
@@ -140,6 +141,17 @@ fn an_object_has_the_same_types_with_the_name_of_its_type_and_without_it() {
                 "[]: List<Address>",
                 "null: string?",
                 "§Page { items: [], next: null }: Page<Address>",
+            ],
+        ),
+        // A field that takes any names is a map.
+        (
+            "function Letter work() { return §Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } } }",
+            &[
+                "\"a\": string",
+                "\"html\": \"plain\" | \"html\"",
+                "\"b\": string",
+                "{ replyTo: \"b\" }: Map<string, string>",
+                "§Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } }: Letter",
             ],
         ),
         // Of packages with a saved file.
@@ -292,6 +304,12 @@ fn a_wrong_field_is_the_same_mistake_with_the_name_of_the_type_and_without_it() 
                 misses("Mail", "body"),
                 mail,
             ),
+            // The name of the type doesn't say which of the two texts it is.
+            (
+                "function Letter work() { return «§Letter { to: \"a\" }» }",
+                misses("Letter", "kind"),
+                "function Letter work() { return §Letter { to: \"a\", kind: \"html\" } }",
+            ),
             (
                 "function Mail work(User who) { return §Mail { to: «5», body: \"Hi\" } }",
                 does_not_fit("number", "string"),
@@ -436,6 +454,12 @@ fn the_name_of_an_object_with_a_tag_stands_for_its_tag() {
             "function OrderCreated work() { return «{ id: \"a\" }» }",
             misses("OrderCreated", "type").into(),
             "function OrderCreated work() { return OrderCreated { id: \"a\" } }",
+        ),
+        // The name of the union doesn't say it either.
+        (
+            "function Event work() { return «Event { id: \"a\" }» }",
+            misses("OrderCreated", "type").into(),
+            "function Event work() { return OrderCreated { id: \"a\" } }",
         ),
         // Its other fields are checked.
         (

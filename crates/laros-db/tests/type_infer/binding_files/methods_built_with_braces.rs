@@ -14,6 +14,7 @@ export interface Shelf { size: number; read(id: string): string | null; save(id:
 export interface Named { handlers: Handlers }
 export interface Opener { onOpen(): void; onFail?(): void }
 export interface Door extends Opener { onShut(): void }
+export interface Call { onEnd(code: number, why?: string): void }
 export function listen(url: string, handlers: Handlers): void {}
 export function keep(shelf: Shelf): void {}
 export function open(opener: Opener): void {}
@@ -25,6 +26,7 @@ export interface Shelf { size: number; read: (id: string) => string | null; save
 export interface Named { handlers: Handlers }
 export interface Opener { onOpen: () => void; onFail?: () => void }
 export interface Door extends Opener { onShut: () => void }
+export interface Call { onEnd: (code: number, why?: string) => void }
 export function listen(url: string, handlers: Handlers): void {}
 export function keep(shelf: Shelf): void {}
 export function open(opener: Opener): void {}
@@ -36,7 +38,7 @@ const fn with(sockets: &'static [(&'static str, &'static str)]) -> InProject<'st
         path: "lib/work.lr",
         item: "work",
         before: "\
-import { Handlers, Shelf, Named, Door, listen, keep, open } from \"~/bindings/sockets.ts\"
+import { Handlers, Shelf, Named, Door, Call, listen, keep, open } from \"~/bindings/sockets.ts\"
 function void greet(string name) { log.info(\"hello\", name: name) }
 function boolean isLong(string id, number value) { return id.length > value }",
         after: "",
@@ -90,8 +92,26 @@ fn braces_give_each_method_as_a_function() {
             "function Result<void, JsError> work() { Handlers them = { onOpen: () => {}, onMessage: greet }\n return listen(\"ws://x\", them) }",
             "function Result<void, JsError> work() { return listen(\"ws://x\", Handlers { onOpen: () => {}, onMessage: greet }) }",
             "function Named work() { return { handlers: { onOpen: () => {}, onMessage: greet } } }",
+            // A parameter that a caller may leave out may be `null`, and a function need not take it.
+            "function Call work() { return { onEnd: (number code, string? why) => log.info(\"over\", code: code, why: why) } }",
+            "function Call work() { return { onEnd: (number code) => log.info(\"over\", code: code) } }",
         ]);
     }
+}
+
+/// Of several ways to call a method, a function that fits one is enough.
+#[test]
+fn a_function_stands_for_a_method_with_several_ways_to_call_it() {
+    let reads = "export interface Reads { read(id: string): string; read(id: number): string }\n";
+    InProject {
+        before: "import { Reads } from \"~/bindings/reads.ts\"",
+        beside: &[("bindings/reads.ts", reads)],
+        ..with(&[])
+    }
+    .assert_right(&[
+        "function Reads work() { return { read: (string id) => id } }",
+        "function Reads work() { return { read: (number id) => \"@{id}\" } }",
+    ]);
 }
 
 #[test]

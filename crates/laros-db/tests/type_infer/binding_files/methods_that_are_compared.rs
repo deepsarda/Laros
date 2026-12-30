@@ -20,6 +20,8 @@ export interface Store<T> { get(): T; set(value: T): void }
 export interface UserRepo { find(id: string): User; remove(id: string): void }
 export interface PostRepo { find(id: string): Post; remove(id: string): void }
 export interface BossRepo { find(id: string): Boss; remove(id: string): void }
+export interface UserDrafts { remove(id: string): void; find(id: string): User }
+export interface PostDrafts { remove(id: string): void; find(id: string): Post }
 
 export interface TakesUsers { add(one: User): void }
 export interface TakesBosses { add(one: Boss): void }
@@ -78,7 +80,7 @@ const WORK: InProject<'static> = InProject {
     path: "lib/work.lr",
     item: "work",
     before: "\
-import { User, Post, Boss, Cache, Store, UserRepo, PostRepo, BossRepo, store, cached } from \"~/bindings/stores.ts\"
+import { User, Post, Boss, Cache, Store, UserRepo, PostRepo, BossRepo, UserDrafts, PostDrafts, store, cached } from \"~/bindings/stores.ts\"
 import { TakesUsers, TakesBosses, TakesPosts, OfOne, OfTwo, OfMaybeTwo, OfNone, Gives, GivesNothing } from \"~/bindings/stores.ts\"
 import { Maps, AlsoMaps, Opens, OpensAny, OpensDates, WritesMany, WritesOne, Closes, OnlyCloses } from \"~/bindings/stores.ts\"
 import { Sock, Arrow, OpensByField, OpensByMethod, MayClose, MayCloseWithText, ClosesWithText } from \"~/bindings/stores.ts\"
@@ -153,6 +155,8 @@ fn a_method_has_to_give_what_the_other_one_gives() {
             ("UserRepo", "PostRepo"),
             ("PostRepo", "UserRepo"),
             ("UserRepo", "BossRepo"),
+            // Only the second method differs.
+            ("UserDrafts", "PostDrafts"),
             ("GivesNothing", "Gives"),
         ],
     );
