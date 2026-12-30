@@ -19,7 +19,7 @@ page TicketPage(TicketId id) requires Staff {
   <label><input type="checkbox" field=@{secret} /> Only for the desk</label>
   <button on:click=@{() => { add.run(NewNote { id: random.uuid(), ticket: id, text: text, secret: secret }); text = "" }}>Add</button>
   match (add.status) {
-    Failed(e)             => <Failure error=@{e} again=@{() => add.retry()} />
+    Failed(e)             => <Failure error=@{e} on:again=@{() => add.retry()} />
     null | Pending | Done => nothing
   }
 }

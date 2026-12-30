@@ -21,8 +21,8 @@ component A(Todo todo, List<Todo> todos, number a, number b, string name) {
       count += 1
       open = a < b
     }} disabled=@{a < b || count > 3}>x -> y</button>
-    <B todo=@{Todo { title: "a", done: true }} on=@{() => count = 2} max=@{if (a > b) a else b} />
-    <B todo=@{made} on=@{() => {}} max=@{a - 1} />
+    <B todo=@{Todo { title: "a", done: true }} on:changed=@{() => count = 2} max=@{if (a > b) a else b} />
+    <B todo=@{made} on:changed=@{() => {}} max=@{a - 1} />
     @if (a > b) { <p>a > b</p> } else if (a < b && b > 1) { <p>b</p> } else { <p>c = d</p> }
     @for (Todo t of todos; key t.title) { <p>@t.title @{if (t.done && a > b) "x" else "y"} and not in new</p> }
     <p>@{if (todos.filter((Todo t) => t.done).length > 1) "many" else "few"} @{if (a > b) "more" else "less"} @{count -1}</p>
@@ -35,8 +35,8 @@ component A(Todo todo, List<Todo> todos, number a, number b, string name) {
         (
             "components/B.component.lr",
             r#"record Todo { string title, boolean done }
-component B(Todo todo, (() => void) on, number max) {
-  <p on:click=@{on}>@todo.title @max</p>
+component B(Todo todo, (() => void) changed, number max) {
+  <p on:click=@{changed}>@todo.title @max</p>
 }
 "#,
         ),

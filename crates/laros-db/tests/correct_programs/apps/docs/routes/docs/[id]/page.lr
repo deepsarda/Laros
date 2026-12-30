@@ -74,7 +74,7 @@ component Talk(DocId doc, UserId me, List<Comment> all) {
   }
 
   <h2>@{countOf(all)} comments</h2>
-  <Thread all=@{all} reply=@{(string id) => to = id} />
+  <Thread all=@{all} on:reply=@{(string id) => to = id} />
   <form on:submit=@{(dom.SubmitEvent e) => { e.preventDefault(); post() }}>
     <textarea field=@{text} aria-label="Your comment"></textarea>
     <button>@{if (to == null) "Comment" else "Reply"}</button>
@@ -87,7 +87,7 @@ component Thread(List<Comment> all, void reply(string id)) {
       <li>
         <Markdown text=@{c.text} />
         <button on:click=@{() => reply(c.id)}>Reply</button>
-        @if (!c.replies.isEmpty) { <Thread all=@{c.replies} reply=@{reply} /> }
+        @if (!c.replies.isEmpty) { <Thread all=@{c.replies} on:reply=@{reply} /> }
       </li>
     }
   </ul>

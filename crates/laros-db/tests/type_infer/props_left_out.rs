@@ -16,8 +16,8 @@ component Card(string title, Markup children, Markup? footer) {
 component Note(Markup? children) { <p>@{children ?? nothing}</p> }
 component Frame(Markup children = <b>Empty</b>) { <div>@{children}</div> }
 component Dialog(Markup title, Markup children) { <div><h2>@{title}</h2>@{children}</div> }
-component Step(string label, string? hint, number size = 1, () => void onNext) {
-  <button title=@{hint} data-size=@{size} on:click=@{onNext}>@{label}</button>
+component Step(string label, string? hint, number size = 1, () => void next) {
+  <button title=@{hint} data-size=@{size} on:click=@{next}>@{label}</button>
 }
 component Show(boolean shown) {
   <div>",
@@ -139,7 +139,7 @@ fn an_event_a_nullable_prop_and_one_with_a_default_may_be_left_out() {
         &[
             ("<Step label=\"a\" />", &[]),
             (
-                "<Step label=\"a\" hint=@{null} size=@{2} onNext=@{() => {}} />",
+                "<Step label=\"a\" hint=@{null} size=@{2} on:next=@{() => {}} />",
                 &[
                     "null: string?",
                     "2: number",
@@ -151,7 +151,7 @@ fn an_event_a_nullable_prop_and_one_with_a_default_may_be_left_out() {
         vec![
             ("<«Step» />", vec![no_prop("Step", "label")]),
             (
-                "<«Step» onNext=@{() => {}} hint=\"b\" size=@{2} />",
+                "<«Step» on:next=@{() => {}} hint=\"b\" size=@{2} />",
                 vec![no_prop("Step", "label")],
             ),
             // Two that are missing, each with its error.
