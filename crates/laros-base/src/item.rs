@@ -248,6 +248,13 @@ impl ItemKey {
             container: None,
         })
     }
+
+    /// Whether this is the layout around every page, which may write the outer two elements of the document (Language
+    /// specification → Markup → Tags, rule 11).
+    #[must_use]
+    pub fn is_root_layout(&self) -> bool {
+        self.kind == ItemKind::Layout && self.file.as_str() == "routes/layout.lr"
+    }
 }
 
 /// The identity of an `import` declaration: its file and the path it imports, written as it

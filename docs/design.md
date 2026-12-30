@@ -18828,7 +18828,9 @@ layout RootLayout(Markup children) {
 ```
 
 ```
-error: only the root layout may write <html> and <body>, and this is routes/(app)/layout.lr.
+error: `<html>` only works in the layout around every page, `routes/layout.lr`.
+       - Laros writes it by itself, so take this one out.
+       - To give it an attribute, write it in that layout, for example: `<html data-theme=@{theme}>`.
 error: lang on <html> is written from locales { default } in app.config.lr. Remove it here.
 ```
 

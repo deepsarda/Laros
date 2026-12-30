@@ -1326,6 +1326,14 @@ messages! {
             text: "Markup can't hold a stylesheet `<link>`",
             help: ["Import the CSS in this file, for example: `import \"leaflet/dist/leaflet.css\"`."],
         }
+        OnlyInTheRootLayout {
+            holes: [tag],
+            text: "`<«tag»>` only works in the layout around every page, `routes/layout.lr`",
+            help: [
+                "Laros writes it by itself, so take this one out.",
+                "To give it an attribute, write it in that layout, for example: `<«tag» data-theme=@{theme}>`.",
+            ],
+        }
         NoSuchEvent {
             holes: [event, near],
             text: "There's no event called `«event»`",

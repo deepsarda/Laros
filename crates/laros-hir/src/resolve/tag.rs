@@ -70,6 +70,10 @@ impl ResolveCtx<'_> {
             "script" => self.report(T029::Script {}, at),
             "style" => self.report(T029::Style {}, at),
             "link" if is_stylesheet(element) => self.report(T029::Stylesheet {}, at),
+            "html" | "body" if !self.at.item.is_root_layout() => {
+                let tag = element.tag.clone();
+                self.report(T029::OnlyInTheRootLayout { tag }, at);
+            }
             name if name.contains('-') || is_element(name) => {}
             name => {
                 let tag = element.tag.clone();
