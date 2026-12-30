@@ -3,7 +3,7 @@
 //! when no export's type changed".
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
-use laros_db::{ItemId, LarosDb, file_items, infer, package_exports};
+use laros_db::{ItemId, LarosDb, file_items, front_end_diagnostics, infer, package_exports};
 use laros_diagnostics::Code;
 
 use crate::{Keys, SCOPE, executed_queries, forget_executed_queries, fp, queries, scope_errors};
@@ -141,6 +141,73 @@ fn a_new_export_of_a_package_changes_its_exports() {
         &format!(r#"{count}, "Again": {{ "type": {{ "named": {{ "name": "Chart" }} }} }}"#),
     );
     assert!(!same_exports);
+}
+
+/// "A name that isn't in it is a compile error at its import" (API reference → 7.3 npm packages and JavaScript → `laros
+/// add`'s translation, binding files and checks), until `laros add` saves it. "The scope of each file that imports the
+/// package" runs again for the error, and of the bodies those that call an export of it, since a new one came. `titled`
+/// and `plain` call none.
+#[test]
+fn a_name_added_to_a_saved_file_takes_its_errors_away_and_checks_what_uses_it() {
+    const USE: &str = "\
+import { Chart, count, total } from \"charts\"
+import * as all from \"charts\"
+function string titled(Chart chart) { return chart.title }
+function Result<number, JsError> counted() { return count() }
+function Result<number, JsError> summed() { return total() }
+function Result<number, JsError> added() { return all.total() }
+function number plain() { return 1 }
+";
+    let mut db = LarosDb::with_event_logging();
+    db.set_file(fp(SAVED), CHARTS);
+    db.set_file(fp(USING), USE);
+    let codes = |db: &LarosDb| {
+        check(db);
+        let file = db.laros_file(&fp(USING)).expect("a Laros file");
+        let errors = front_end_diagnostics(db, file);
+        errors.iter().map(|e| e.code()).collect::<Vec<_>>()
+    };
+    // At the import, and behind the dot.
+    assert_eq!(codes(&db), [Code::F028, Code::F028]);
+    let mut keys = Keys::files(&db, &[SAVED, USING]).items(&db, USING);
+    keys = items_of_the_package(&db, keys);
+    for (kind, name, label) in [
+        (ItemKind::Interface, "total", "typeof total"),
+        (ItemKind::Function, "total", "total()"),
+        (ItemKind::Interface, "npm:charts", "all"),
+    ] {
+        keys = keys.item(ItemId::new(&db, of_the_package(kind, name)), label);
+    }
+    forget_executed_queries(&db);
+
+    let count = r#""count": { "value": { "named": { "name": "count" } } }"#;
+    let calls = r#""count": { "calls": [{ "params": [], "returns": "number" }] }"#;
+    let with_total = |it: &str| format!("{it}, {}", it.replace("count", "total"));
+    let saved = CHARTS
+        .replace(count, &with_total(count))
+        .replace(calls, &with_total(calls));
+    db.set_file(fp(SAVED), saved.as_str());
+    assert_eq!(codes(&db), []);
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (SAVED, &["package_types", "package_exports"]),
+            (USING, SCOPE),
+            (USING, &["front_end_diagnostics"]),
+            ("Chart", &["type_decl"]),
+            ("typeof count", &["type_decl"]),
+            ("typeof total", &["type_decl"]),
+            ("all", &["type_decl"]),
+            ("count()", &["signature"]),
+            ("total()", &["signature"]),
+            // It names a type of the package, which comes out equal.
+            ("titled", &["signature"]),
+            ("counted", &["infer"]),
+            ("summed", &["infer"]),
+            // What `all.total` means has changed too.
+            ("added", &["body_kinds", "body_resolution", "infer"]),
+        ])
+    );
 }
 
 /// "The scope of each file that imports the package", whose error is gone, and "`infer` of each body that calls an
