@@ -15,12 +15,12 @@ pub(super) use units::currency_of;
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
+use laros_hir::{Expr, ExprId, Literal, Resolution, StdKind, StrPart};
 
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
 };
-use crate::library::{provided_type, type_of_module};
+use crate::library::{provided_type, type_of_module, type_params_of};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -230,6 +230,14 @@ impl InferCtx<'_> {
                 }
                 let record = self.library_record(std_id);
                 let ty = record.or_else(|| type_of_module(self.db, std_id));
+                // In front of a `.`, the library's names have errors of their own.
+                if ty.is_none()
+                    && (std_id.kind() == StdKind::Type || type_params_of(std_id).is_some())
+                    && !expected.is_some_and(Ty::contains_unknown)
+                    && self.name_behind(expr_id).is_none()
+                {
+                    return self.type_of_a_types_name(expr_id, &TypeDefId::Std(std_id));
+                }
                 ty.unwrap_or(Ty::Unknown)
             }
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,

@@ -83,6 +83,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `req.cookies` in a raw route doesn't say that cookies are declared, as the design does. Its place is a row in the table of members.
 - `f.input` has no error where the input holds a `Password`, though it's dropped when the run ends.
 - `ref="box"`, in quotes, has no error.
+- The name of a component, a page or a theme as a value has no error, as in `Markup m = Card`.
 - `==`, `json.stringify` and `log.info` don't look into a type with more than 10,000 parts, so a function that far inside has no error.
 - A generic type that holds itself with a longer type argument each time is compared with a package's type only five levels deep. A mistake further inside has no error.
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.

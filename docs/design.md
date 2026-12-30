@@ -10428,7 +10428,7 @@ A type name can stand where a value is expected. What follows it decides what it
 | `Chart.register(BarController)` | A **static member of a class imported from an npm package**, as the package's types declare it | No |
 | `Viewer.userId`, `Theme.toggle()`, `match (Viewer)` | **The one provided value** of that type in scope | Yes |
 
-- The first eight are told apart by what's written and by what the name is: a call, a `{`, a record with no fields, a union before the dot, a member the standard library declares, or a class from an npm package. Everything else is the provided value.
+- The first eight are told apart by what's written and by what the name is: a call, a `{`, a record with no fields, a union before the dot, a member the standard library declares, or a class from an npm package. Everything else is the provided value. **A type that nothing provides is no value**, so with a `record Admin { string name }`, `Admin a = Admin` is a compile error.
 - **A dotted name whose first part is an import from a package, or `dom`, is that package's type**, like `Stripe.Checkout.Session` or `dom.HTMLCanvasElement`, and not a union case. The compiler tells the two apart by what the first name is: a union of yours, or a name an import brought in.
 - Among Laros's own types, only built-in ones have members of their own. `impl` adds methods to values of your types, never to the type's name.
 - **A provided type is your own**, never a built-in one, so its name as a value means one thing: see **Effects and contexts**, under **Provided values**.

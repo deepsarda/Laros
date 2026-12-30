@@ -212,6 +212,33 @@ messages! {
             ],
             quick_fix: 0 => "writes `Currency.«name»`",
         }
+        RecordForAValue {
+            holes: [name],
+            text: "`«name»` is a type, and a value goes here",
+            help: [
+                "To make one, write its fields in braces: `«name» { … }`.",
+                "To ask whether a value is one, write `is «name»`.",
+                "To get one from a provider, a function needs `uses «name»` behind its parameters.",
+            ],
+        }
+        NewtypeForAValue {
+            holes: [name],
+            text: "`«name»` is a type, and a value goes here",
+            help: [
+                "To make one, write what it holds in parentheses: `«name»(…)`.",
+                "To ask whether a value is one, write `is «name»`.",
+            ],
+        }
+        UnionForAValue {
+            holes: [name, cases],
+            text: "`«name»` is a type, and a value goes here",
+            help: ["Write one of its cases. It has «cases»."],
+        }
+        TypeForAValue {
+            holes: [name],
+            text: "`«name»` is a type, and a value goes here",
+            help: ["Write a value of this type, for example a variable that holds one."],
+        }
         BareKey {
             holes: [name],
             text: "`«name»` is only a name here, and a map's key has to be a value",

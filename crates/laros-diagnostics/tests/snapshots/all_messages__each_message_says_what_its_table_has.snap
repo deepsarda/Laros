@@ -1529,6 +1529,17 @@ T010.currency-not-expected: `«name»` is a currency only where one is expected,
     - For the currency, write `Currency.«name»`.
       laros fix writes `Currency.«name»`
     - For a case of a union of your own, write that union's name in front of it.
+T010.record-for-a-value: `«name»` is a type, and a value goes here
+    - To make one, write its fields in braces: `«name» { … }`.
+    - To ask whether a value is one, write `is «name»`.
+    - To get one from a provider, a function needs `uses «name»` behind its parameters.
+T010.newtype-for-a-value: `«name»` is a type, and a value goes here
+    - To make one, write what it holds in parentheses: `«name»(…)`.
+    - To ask whether a value is one, write `is «name»`.
+T010.union-for-a-value: `«name»` is a type, and a value goes here
+    - Write one of its cases. It has «cases».
+T010.type-for-a-value: `«name»` is a type, and a value goes here
+    - Write a value of this type, for example a variable that holds one.
 T010.bare-key: `«name»` is only a name here, and a map's key has to be a value
     - For the text, put it in quotes: `"«name»"`.
     - For what's in your variable `«name»`, put it in parentheses: `(«name»)`.

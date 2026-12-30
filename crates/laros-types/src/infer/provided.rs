@@ -2,9 +2,11 @@
 //! contexts → Clauses).
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_diagnostics::{Message, messages::T033};
-use laros_hir::ExprId;
+use laros_diagnostics::messages::{T010, T033};
+use laros_diagnostics::{Arg, Message, NoteId};
+use laros_hir::{Expr, ExprId};
 
+use crate::cases::Union;
 use crate::decl::{DeclDb, Provided, TypeDeclKind, clause_with, may_use, shown_as};
 use crate::ty::{Ty, TypeDefId};
 
@@ -22,25 +24,35 @@ impl InferCtx<'_> {
 
     /// The type `def`, whose value `expr_id` reads by its name. If it's a store or has a provider, the declaration needs
     /// a clause for it, and a page, a layout or a component never reads who is signed in. Where the clause or the
-    /// lack of one has an error, the type is unknown, so that nothing else is said about the value.
+    /// lack of one has an error, the type is unknown, so that nothing else is said about the value. The name of a type
+    /// that nothing provides is no value, except for a record without fields.
     pub(super) fn type_of_provided(&mut self, expr_id: ExprId, def: &TypeDefId) -> Ty {
         let ty = Ty::adt(def.clone(), []);
         let shown_as = shown_as(self.item.kind);
+        let is_it = |ty: &Ty| matches!(ty.behind_null(), Ty::Adt(adt) if adt.def == *def);
+        let signature = self.db.signature(self.item);
+        let (requires, uses) = signature.requires_and_uses();
+        let provided = Provided::of(self.db, def);
+        // Where a clause names it, or it has nothing of the name behind it, that's the error.
+        if provided.is_none()
+            && !requires.iter().chain(uses).any(is_it)
+            && (def.key()).is_some_and(|it| it.kind.is_type() && !self.is_built_by_its_name(it))
+            && (self.name_behind(expr_id)).is_none_or(|name| self.has_member(&ty, None, name))
+        {
+            return self.type_of_a_types_name(expr_id, def);
+        }
         // A test provides its values itself, and nothing has a clause for its own name.
         let is_code = matches!(self.item.kind, ItemKind::Function | ItemKind::Store);
         if (!is_code && shown_as.is_none()) || def.key() == Some(self.item) {
             return ty;
         }
-        let is_it = |ty: &Ty| matches!(ty.behind_null(), Ty::Adt(adt) if adt.def == *def);
-        let signature = self.db.signature(self.item);
-        let (requires, uses) = signature.requires_and_uses();
         // The `requires` of a page or a layout only decides who may see it.
         let is_required = shown_as.is_none() && requires.iter().any(is_it);
         if is_required {
             return ty;
         }
         let used = uses.iter().find(|ty| is_it(ty)).cloned();
-        let Some(provided) = Provided::of(self.db, def) else {
+        let Some(provided) = provided else {
             return used.unwrap_or(ty);
         };
         if let Some(used) = used {
@@ -100,6 +112,35 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, error);
         }
         Ty::Unknown
+    }
+
+    /// Says at `expr_id` that the name of the type `def` stands where a value goes, as in `Admin a = Admin`, and how
+    /// code makes one (Language specification → Expressions → Type names as values). The type is unknown, so that
+    /// nothing else is said about it.
+    pub(super) fn type_of_a_types_name(&mut self, expr_id: ExprId, def: &TypeDefId) -> Ty {
+        let name = def.name();
+        let error: Message = if let Some(union) = Union::of(self.db, &Ty::adt(def.clone(), [])) {
+            let cases = Arg::names(NoteId::Names, union.cases().map(|case| case.name));
+            T010::UnionForAValue { name, cases }.into()
+        } else {
+            match def.as_item().map(|key| key.kind) {
+                Some(ItemKind::Record) => T010::RecordForAValue { name }.into(),
+                Some(ItemKind::Newtype) => T010::NewtypeForAValue { name }.into(),
+                _ => T010::TypeForAValue { name }.into(),
+            }
+        };
+        self.emit_expr(expr_id, error);
+        Ty::Unknown
+    }
+
+    /// What stands behind the `.` after `expr_id`: `name` in `Admin.name`.
+    pub(super) fn name_behind(&self, expr_id: ExprId) -> Option<&Name> {
+        self.body.exprs.iter().find_map(|(_, it)| {
+            let Expr::Field { base, name, .. } = it else {
+                return None;
+            };
+            (*base == expr_id).then_some(name)
+        })
     }
 
     /// Whether the name of `key` alone makes one: a record without fields, like `NotFound`.
