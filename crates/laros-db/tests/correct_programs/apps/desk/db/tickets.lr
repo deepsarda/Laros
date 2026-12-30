@@ -8,10 +8,10 @@ tag Notes(TicketId ticket)
 record Note { @uuid string id; UserId by; string text; Bytes? sealed = null }
 
 @reads(Board)
-function List<Ticket> board(boolean open = true) { return all(env.databaseUrl, open)?.map((string t) => readTicket(t)) }
+function List<Ticket> board(boolean open = true) { return all(env.databaseUrl, open).map((string t) => readTicket(t))? }
 
 @reads(Tickets(owner: owner))
-function List<Ticket> of(UserId owner) { return all(env.databaseUrl, false)?.map((string t) => readTicket(t)).filter((Ticket t) => t.assigned == owner) }
+function List<Ticket> of(UserId owner) { return all(env.databaseUrl, false).map((string t) => readTicket(t)).filter((Ticket t) => t.assigned == owner)? }
 
 @reads(Board)
 function Ticket? byId(TicketId id) {

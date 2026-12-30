@@ -184,7 +184,7 @@ fn several_components_tables_and_server_functions_may_stand_in_their_file() {
         "@public\n",
         "expose function List<Todo> listTodos(string listId) { return db.todos.ofList(listId)? }\n",
         "export function number countFor(string listId) { return size(listId) }\n",
-        "function number size(string listId) { return db.todos.ofList(listId)?.length }\n",
+        "function number size(string listId) { return db.todos.ofList(listId).length? }\n",
     );
     let components = concat!(
         "import { Todo } from \"~/db/todos\"\n",

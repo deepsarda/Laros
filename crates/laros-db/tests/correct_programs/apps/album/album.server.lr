@@ -46,7 +46,7 @@ expose function void saveClip(AlbumId album, Ticket ticket, Duration length) {
 }
 
 function Dimensions? sizeOf(Upload photo) {
-  Bytes start = photo.bytes().orBug("it came whole")?.take(24)
+  Bytes start = photo.bytes().orBug("it came whole").take(24)?
   if (start.size < 24B || string.from(start.take(4).skip(1)) != "PNG") { return null }
   return Dimensions { width: big(start, at: 16), height: big(start, at: 20) }
 }

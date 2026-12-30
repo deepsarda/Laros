@@ -23,4 +23,4 @@ function void saveDevice(UserId owner, PushSubscription device) { store.saveDevi
 function void forget(UserId owner, string endpoint) { store.forget(owner.value, endpoint)? }
 
 @reads(Devices)
-function List<UserId> ownersOfDevices() { return store.owners()?.map((string id) => UserId(id)) }
+function List<UserId> ownersOfDevices() { return store.owners().map((string id) => UserId(id))? }

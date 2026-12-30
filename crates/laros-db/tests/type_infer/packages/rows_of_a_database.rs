@@ -90,16 +90,17 @@ fn a_row_is_read_into_the_types_of_your_record() {
         ),
         // "Nothing expects a type before the `.`", so the rows are read where the function gives them back.
         (
-            "function List<Customer> load() { return store.customers()?.filter((Store.Customer c) => c.balance > 0) }",
+            "function List<Customer> load() { return store.customers().filter((Store.Customer c) => c.balance > 0)? }",
             &[
                 "store: Store",
-                "store.customers(): Result<List<Store.Customer>, JsError>",
+                "store.customers(): List<Store.Customer>",
                 "c: Store.Customer",
                 "c.balance: number",
                 "0: number",
                 "c.balance > 0: boolean",
                 "(Store.Customer c) => c.balance > 0: (Store.Customer) => boolean",
-                "store.customers()?.filter((Store.Customer c) => c.balance > 0): List<Store.Customer>",
+                "store.customers().filter((Store.Customer c) => c.balance > 0): Result<List<Store.Customer>, JsError>",
+                "store.customers().filter((Store.Customer c) => c.balance > 0)?: List<Store.Customer>",
             ],
         ),
         // Held as the package's own type, nothing is read.

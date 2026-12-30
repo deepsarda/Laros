@@ -1835,6 +1835,14 @@ T019.in-test: A `test` returns nothing, so its `?` has nowhere to pass the error
 T019.on-async: `?` can't pass this failure up, because an `Async` fails later, when its answer comes
     - To wait for the value, use `await` in a `derived` instead of the `?`.
     - To handle the failure, use `match`, with a `Failed(e)` arm.
+T019.goes-on-behind: `?.` is only for a value that may be `null`, and nothing can follow a `?` that passes an error up
+    - To pass the error up and go on with the value, write parentheses, for example: `(getUser(id)?).name`.
+    - Or give the value a name first, for example: `User user = getUser(id)?`.
+    - Where a call to the database, a package or the server is in front, write the `?` at the end, for example: `db.habits.of(owner).count()?`.
+T019.never-null: `?.` is only for a value that may be `null`, and this is a `«found»`
+    - Write a `.` instead.
+      laros fix writes `.`
+    - If the call in front can fail, its `?` goes at the end, for example: `db.habits.of(owner).count()?`.
 T019.in-settled: `Async.settled` keeps every failure in its list, and this `?` would leave at the first one
     - Remove the `?`. A call that fails is an `Err` in the list.
 T019.behind-all: `Async.all` doesn't fail itself, only the calls in it do

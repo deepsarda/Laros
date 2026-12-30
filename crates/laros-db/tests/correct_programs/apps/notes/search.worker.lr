@@ -20,5 +20,5 @@ export function Result<List<Found>, JsError> search(WorkerValue<MiniSearch> inde
 }
 
 export function string shortened(string body) {
-  return model(body.take(longest)).orBug("the model takes any text")?.first?.summary_text ?? body.take(140)
+  return model(body.take(longest)).orBug("the model takes any text").first?.summary_text ?? body.take(140)
 }

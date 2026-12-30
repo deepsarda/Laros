@@ -210,7 +210,7 @@ fn nothing_else_looks_inside_a_value() {
         ),
         // A lambda's parameter isn't a place that decodes: the list is, before it.
         (
-            "function Result<List<string>, JsError> draw(Chart chart) { return Ok(chart.points()?.map((Point «point») => point.name)) }",
+            "function Result<List<string>, JsError> draw(Chart chart) { return Ok(chart.points().map((Point «point») => point.name)?) }",
             T010::LambdaParam {
                 name: "point",
                 written: "Point",

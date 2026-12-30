@@ -14,7 +14,7 @@ function Page<Person> list(string? after, string q) {
 
 @reads(People)
 function Role? roleOf(PersonId id) {
-  return sql.unsafe<Role>("select role from people where id = $1", [id.value])?.first
+  return sql.unsafe<Role>("select role from people where id = $1", [id.value]).first?
 }
 
 @writes(People)
@@ -26,12 +26,12 @@ function void setRole(PersonId id, Role role) {
 function number addAll(List<Person> people) {
   mut number added = 0
   for (Person p of people) {
-    added += sql.unsafe("insert into people values ($1, $2) on conflict do nothing", [p.id.value, json.stringify(p)])?.count
+    added += sql.unsafe("insert into people values ($1, $2) on conflict do nothing", [p.id.value, json.stringify(p)]).count?
   }
   return added
 }
 
 @reads(Invites(token: token))
 function PersonId? invited(string token) {
-  return sql.unsafe<PersonId>("select person from invites where hash = $1", [crypto.hash(token).toHex()])?.first
+  return sql.unsafe<PersonId>("select person from invites where hash = $1", [crypto.hash(token).toHex()]).first?
 }

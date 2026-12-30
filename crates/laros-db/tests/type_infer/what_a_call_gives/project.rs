@@ -58,7 +58,10 @@ expose function Result<Note, NoteError> saveNote(string text) {
 }
 
 @public
-expose function Note newestNote() { return db.notes.all()?.first.orBug("there's always one") }
+expose function Note newestNote() {
+  Note? newest = db.notes.all().first?
+  return newest.orBug("there's always one")
+}
 
 @public
 expose function Result<Note, Conflict> addNote(Note note) { return db.notes.add(note) }

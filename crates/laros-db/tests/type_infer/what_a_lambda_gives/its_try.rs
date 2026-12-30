@@ -421,7 +421,7 @@ fn a_try_leaves_the_lambda_it_stands_in_and_not_the_one_around_it() {
             ),
         ],
         vec![(
-            "items.map(«(Item i) => items.map((Item other) => Ok(check(other)?)).length + check(i)?.count»)",
+            "items.map(«(Item i) => items.map((Item other) => Ok(check(other)?)).length + (check(i)?).count»)",
             vec![T019::LambdaMixedResult { ok: "number" }.into()],
         )],
     );

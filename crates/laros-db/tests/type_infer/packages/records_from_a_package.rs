@@ -129,20 +129,21 @@ fn a_field_is_found_by_its_name_outside_the_code() {
 /// "A list that comes out of a package is compared item by item instead: it's made anew on its way."
 #[test]
 fn a_list_goes_item_by_item() {
-    const LISTED: [&str; 4] = [
+    const LISTED: [&str; 5] = [
         "stripe: Stripe",
         "stripe.customers: Stripe.CustomersResource",
-        "stripe.customers.list(): Result<Stripe.ApiList<Stripe.Customer>, JsError>",
-        "stripe.customers.list()?.data: List<Stripe.Customer>",
+        "stripe.customers.list(): Stripe.ApiList<Stripe.Customer>",
+        "stripe.customers.list().data: Result<List<Stripe.Customer>, JsError>",
+        "stripe.customers.list().data?: List<Stripe.Customer>",
     ];
     let listed = |rest: &[&'static str]| [&LISTED[..], rest].concat();
     BILLING.assert_types(&[
         (
-            "function Result<List<Customer>, JsError> bill() { return Ok(stripe.customers.list()?.data) }",
-            &listed(&["Ok(stripe.customers.list()?.data): Result<List<Customer>, JsError>"]),
+            "function Result<List<Customer>, JsError> bill() { return Ok(stripe.customers.list().data?) }",
+            &listed(&["Ok(stripe.customers.list().data?): Result<List<Customer>, JsError>"]),
         ),
         (
-            "function Result<number, JsError> bill() { List<Customer> all = stripe.customers.list()?.data\n return Ok(all.length) }",
+            "function Result<number, JsError> bill() { List<Customer> all = stripe.customers.list().data?\n return Ok(all.length) }",
             &listed(&[
                 "all: List<Customer>",
                 "all.length: number",
@@ -150,7 +151,7 @@ fn a_list_goes_item_by_item() {
             ]),
         ),
         (
-            "function Result<number, JsError> bill() { mut number sum = 0\n for (Customer customer of stripe.customers.list()?.data) { sum += owed(customer) }\n return Ok(sum) }",
+            "function Result<number, JsError> bill() { mut number sum = 0\n for (Customer customer of stripe.customers.list().data?) { sum += owed(customer) }\n return Ok(sum) }",
             &[
                 &["0: number"],
                 &LISTED[..],
@@ -275,9 +276,9 @@ fn a_field_that_does_not_fit_is_named_with_both_of_its_types() {
         ),
         // In a list, and in the place where the call stands.
         (
-            "function Result<List<Named>, JsError> bill() { return Ok(«stripe.customers.list()?.data») }",
+            "function Result<List<Named>, JsError> bill() { return Ok(«stripe.customers.list().data?») }",
             differs((of_customer, "name", "string?"), ("Named", "string")),
-            "function Result<List<Contact>, JsError> bill() { return Ok(stripe.customers.list()?.data) }",
+            "function Result<List<Contact>, JsError> bill() { return Ok(stripe.customers.list().data?) }",
         ),
         (
             "function Result<void, JsError> bill() { Named named = «stripe.customers.create({})?»\n log.info(\"made\", name: named.name)\n return Ok() }",

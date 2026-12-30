@@ -26,7 +26,7 @@ function List<Visit> soon(DoctorId doctor, Duration within) {
 
 @writes(Visits(doctor: v.doctor))
 function boolean add(Visit v) {
-  return database.prepare("insert into visits values (?, ?, ?, ?) on conflict do nothing").run(v.id.value, v.doctor.value, v.patient.value, v.starts.text)?.changes == 1
+  return database.prepare("insert into visits values (?, ?, ?, ?) on conflict do nothing").run(v.id.value, v.doctor.value, v.patient.value, v.starts.text).changes? == 1
 }
 
 @reads(Devices(of: of))

@@ -11,7 +11,7 @@ postgres.Sql sql = postgres(env.databaseUrl, { max: 5 })
 function List<Doc> of(UserId editor) { return sql.unsafe<Doc>("select * from docs where $1 = any(editors)", [editor.value])? }
 
 @reads(OneDoc(id: id))
-function Doc? byId(DocId id) { return sql.unsafe<Doc>("select * from docs where id = $1", [id.value])?.first }
+function Doc? byId(DocId id) { return sql.unsafe<Doc>("select * from docs where id = $1", [id.value]).first? }
 
 @writes(Docs(editor: editor), OneDoc(id: doc.id))
 function Doc? save(UserId editor, Doc doc) {
@@ -19,7 +19,7 @@ function Doc? save(UserId editor, Doc doc) {
     update docs set title = $3, body = $4, version = version + 1
     where id = $1 and version = $2
     returning *
-    """, [doc.id.value, doc.version, doc.title, doc.body])?.first
+    """, [doc.id.value, doc.version, doc.title, doc.body]).first?
 }
 
 @reads(Comments(doc: doc))

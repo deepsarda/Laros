@@ -14,7 +14,7 @@ function Response calendar(Request req, DoctorId doctor, PlainDate? from, boolea
   PlainDate day = from ?? time.now().in(TimeZone.utc).date
   mut List<List<string>> rows = [["start", "minutes", "kind"]]
   for (number n of List.range(0, 7)) {
-    rows.appendAll(db.visits.ofDay(doctor, day.plus(days: n))?.map((Visit v) => rowOf(v)))
+    rows.appendAll(db.visits.ofDay(doctor, day.plus(days: n)).map((Visit v) => rowOf(v))?)
   }
   string file = text.csv(rows, forSpreadsheet: spreadsheet)
   return Response(200, body: file, type: "text/csv", headers: { "x-from": day.text }, download: "visits-@{day.text}.csv")

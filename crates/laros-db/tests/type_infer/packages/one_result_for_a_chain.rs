@@ -115,31 +115,45 @@ fn the_end_of_a_chain_is_a_result_like_any_other() {
     ]);
 }
 
-/// What's behind the `?` is no longer a part of the chain, and begins a new one where it's a call.
+/// What's behind the parentheses is no longer a part of the chain, and begins a new one where it's a call.
 #[test]
 fn a_question_mark_ends_a_chain() {
     DRAW.assert_types(&[
         (
-            "function Result<number, JsError> draw(Chart chart) { return Ok(chart.bar(1)?.value) }",
+            "function Result<number, JsError> draw(Chart chart) { return Ok((chart.bar(1)?).value) }",
             &[
                 "chart: Chart",
                 "1: number",
                 "chart.bar(1): Result<Chart.Bar, JsError>",
-                "chart.bar(1)?.value: number",
-                "Ok(chart.bar(1)?.value): Result<number, JsError>",
+                "chart.bar(1)?: Chart.Bar",
+                "(chart.bar(1)?): Chart.Bar",
+                "(chart.bar(1)?).value: number",
+                "Ok((chart.bar(1)?).value): Result<number, JsError>",
             ],
         ),
         (
-            "function Result<Chart.Bar, JsError> draw(Chart chart) { return chart.bar(1)?.color(\"red\") }",
+            "function Result<Chart.Bar, JsError> draw(Chart chart) { return (chart.bar(1)?).color(\"red\") }",
             &[
                 "chart: Chart",
                 "1: number",
                 "chart.bar(1): Result<Chart.Bar, JsError>",
+                "chart.bar(1)?: Chart.Bar",
+                "(chart.bar(1)?): Chart.Bar",
                 "\"red\": string",
-                "chart.bar(1)?.color(\"red\"): Result<Chart.Bar, JsError>",
+                "(chart.bar(1)?).color(\"red\"): Result<Chart.Bar, JsError>",
             ],
         ),
     ]);
+}
+
+/// "A `?.` in it is about a `null`, as everywhere": `bar` never gives one, and its throw goes up at the end.
+#[test]
+fn a_question_mark_with_a_dot_hands_no_throw_on() {
+    DRAW.assert_mistakes(vec![(
+        "function Result<number, JsError> draw(Chart chart) { return Ok(chart.bar(1)«?.»value) }",
+        T019::NeverNull { found: "Chart.Bar" }.into(),
+        "function Result<number, JsError> draw(Chart chart) { return Ok(chart.bar(1).value?) }",
+    )]);
 }
 
 /// `find` and `next` may give `null`, and `?.` reads on where they don't.

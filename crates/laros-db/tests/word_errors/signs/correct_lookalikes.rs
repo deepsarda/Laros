@@ -162,17 +162,17 @@ fn the_operators_that_look_like_those_of_another_language_are_correct() {
     ]);
 }
 
-/// A `?` behind a call passes its failure up, and then the value goes on as any other.
+/// A `?` behind a call passes its failure up and ends the chain, so the value goes on behind parentheses.
 #[test]
 fn what_stands_behind_a_question_mark_is_correct() {
     let file = "function Result<User, string> load() { return Ok(user) }\nfunction Result<List<number>, string> all() { return Ok(counts) }\nfunction Result<string, string> go() {\n  §\n  return Ok(\"a\")\n}\n";
     assert_all(|wrong| {
         for code in [
-            "string a = load()?.name",
-            "number a = load()?.name.length",
-            "number? a = all()?[0]",
+            "string a = (load()?).name",
+            "number a = (load()?).name.length",
+            "number? a = (all()?)[0]",
             "boolean a = load()? == user",
-            "boolean a = !all()?.has(1)",
+            "boolean a = !(all()?).has(1)",
             "log.info(\"a\", b: load()?, c: all()?)",
             "log.info(\"a\", b: [load()?], c: { \"d\": load()? })",
         ] {

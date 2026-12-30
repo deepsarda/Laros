@@ -1,6 +1,6 @@
 import Stripe from "stripe"
 import { Viewer, UserId } from "~/identity.server"
-import { Line } from "./catalog"
+import { Line, Product } from "./catalog"
 import { Order, OrderId } from "~/db/orders"
 
 Stripe stripe = Stripe(env.stripeKey)
@@ -23,7 +23,8 @@ expose function List<Order> myOrders() requires Viewer { return db.orders.ofPers
 expose function Result<Link, PayError> checkout(PlaceOrder p) requires Viewer {
   Duration started = time.elapsed()
   for (Line l of p.lines) {
-    if (db.products.byId(l.product)?.price != l.price) { return Err(PriceChanged) }
+    Product? now = db.products.byId(l.product)?
+    if (now?.price != l.price) { return Err(PriceChanged) }
     if (!db.products.take(l.product, l.count)?) { return Err(SoldOut(l.name)) }
   }
   Order order = db.orders.place(Viewer.userId, p.id, p.lines)?

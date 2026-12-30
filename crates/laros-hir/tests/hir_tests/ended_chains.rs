@@ -1,7 +1,8 @@
 //! "Parentheses end the chain. In `(a?.b).c`, the value in the parentheses may be `null`, so `.c`
 //! on it is an error" (Language specification → Expressions → Member access and indexing, rule
 //! 2), while in `a?.b.c` nothing after the `?.` runs when `a` is `null`. The two are different
-//! code, so their bodies differ. Parentheses that end no chain change nothing.
+//! code, so their bodies differ. "A `?` ends its chain" too, and only behind parentheses does its value
+//! go on (Errors → The ? operator, rule 9). Parentheses that end no chain change nothing.
 
 use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
@@ -70,6 +71,11 @@ fn a_chain_that_goes_on_after_parentheses_is_other_code_than_one_without_them() 
         ("(a?.b).c.d", "a?.b.c.d"),
         ("(a?.b.c).d", "(a?.b).c.d"),
         ("(n.a?.b).c", "n.a?.b.c"),
+        ("(n()?).c", "n()?.c"),
+        ("(n()?).c", "n()? .c"),
+        ("(n()?)[0]", "n()?[0]"),
+        ("(n()?)(1)", "n()?(1)"),
+        ("(n().b?).c", "n().b? .c"),
     ] {
         assert_ne!(body_of(ended), body_of(whole), "{ended} and {whole}");
     }
@@ -99,6 +105,9 @@ fn parentheses_that_end_no_chain_leave_no_trace() {
         ("(a)?.b.c", "a?.b.c"),
         ("(a.b).c", "a.b.c"),
         ("(a.b)()", "a.b()"),
+        ("(n()).c", "n().c"),
+        ("(n()?)", "n()?"),
+        ("(n()?) == n", "n()? == n"),
         ("(a[0]).c", "a[0].c"),
         ("(a.b)?.c.d", "a.b?.c.d"),
         ("(a.b(n?.c)).d", "a.b(n?.c).d"),

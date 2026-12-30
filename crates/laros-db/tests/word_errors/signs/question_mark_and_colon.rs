@@ -144,7 +144,7 @@ fn a_choice_with_a_second_mistake_is_still_one_error() {
 /// Every `?` and `:` that Laros has, with the two of them on one line where that's correct.
 #[test]
 fn a_question_mark_and_a_colon_of_laros_are_correct() {
-    let declared = "union Lost = Gone | Late\nfunction Result<User, Lost> load(number id) { return Ok(user) }\n";
+    let declared = "union Lost = Gone | Late\nfunction Result<User, Lost> load(number id) { return Ok(user) }\nfunction User? lookUp(number id) { return maybe }\n";
     let in_a_function = |code: &str| {
         (
             LR,
@@ -159,16 +159,16 @@ fn a_question_mark_and_a_colon_of_laros_are_correct() {
         "load(1) ?\n  log.info(\"a\", b: 1)",
         "User a = load(1)?\n  log.info(\"a\", b: a)",
         "log.info(\"a\", b: load(1)?, c: 1)",
-        "log.info(\"a\", b: load(1)?.name, c: load(2)?.age)",
-        "string a = load(1)?.greet()\n  log.info(a)",
+        "log.info(\"a\", b: lookUp(1)?.name, c: lookUp(2)?.age)",
+        "string a = (load(1)?).greet()\n  log.info(a)",
         "Map<string, User> a = { \"a\": load(1)?, \"b\": load(2)? }\n  log.info(\"a\", b: a)",
         "List<User> a = [load(1)?, load(2)?]\n  log.info(\"a\", b: a)",
-        "User a = User { name: load(1)?.name, age: load(2)?.age }\n  log.info(\"a\", b: a)",
+        "User a = User { name: (load(1)?).name, age: (load(2)?).age }\n  log.info(\"a\", b: a)",
         "User a = if (open) load(1)? else load(2)?\n  log.info(\"a\", b: a)",
-        "if (load(1)?.age > 1) { save() }",
+        "if ((load(1)?).age > 1) { save() }",
         "for (number n of counts) { log.info(\"a\", b: load(n)?) }",
-        "match (load(1)?.age) {\n    1 => log.info(\"a\", b: load(1)?)\n    _ => save()\n  }",
-        "log.info(\"@{load(1)?.name}: @{load(2)?.name}\")",
+        "match (lookUp(1)?.age) {\n    1 => log.info(\"a\", b: load(1)?)\n    _ => save()\n  }",
+        "log.info(\"@{(load(1)?).name}: @{(load(2)?).name}\")",
         "string? a = maybe?.name\n  log.info(\"a\", b: a, c: maybe?.greet() ?? \"b\")",
         "User? a = if (open) user else null\n  log.info(\"a\", b: a?.name)",
         "(number?) => number a = (number? n) => n ?? 1\n  log.info(\"a\", b: a(1))",

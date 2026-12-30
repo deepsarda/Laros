@@ -61,14 +61,15 @@ fn a_question_mark_hands_the_error_to_the_runtime() {
             ],
         ),
         (
-            "function boolean load() { return store.run(\"delete\")?.changes == 1 }",
+            "function boolean load() { return store.run(\"delete\").changes? == 1 }",
             &[
                 "store: Store",
                 "\"delete\": string",
-                "store.run(\"delete\"): Result<Store.Done, JsError>",
-                "store.run(\"delete\")?.changes: number",
+                "store.run(\"delete\"): Store.Done",
+                "store.run(\"delete\").changes: Result<number, JsError>",
+                "store.run(\"delete\").changes?: number",
                 "1: number",
-                "store.run(\"delete\")?.changes == 1: boolean",
+                "store.run(\"delete\").changes? == 1: boolean",
             ],
         ),
         // In a function that has a `Result`, for an error of its own, the `?` does the same.

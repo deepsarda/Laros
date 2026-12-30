@@ -34,7 +34,7 @@ expose function List<Doctor> listDoctors() { return db.visits.doctors()? }
 
 @public
 expose function Result<Day, BookingError> dayOf(DoctorId doctor, PlainDate date) {
-  Doctor found = db.visits.doctors()?.find((Doctor d) => d.id == doctor).orError(NoSuchDoctor)?
+  Doctor found = db.visits.doctors().find((Doctor d) => d.id == doctor).orError(NoSuchDoctor)?
   return Ok(Day { doctor: found, date: date, free: freeTimes(found, date, db.visits.ofDay(doctor, date)?, now: time.now()) })
 }
 

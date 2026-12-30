@@ -34,7 +34,7 @@ function void remind() {
   PlainDate today = time.now().in(TimeZone("Asia/Kolkata")).date
   for (UserId id of db.habits.ownersOfDevices()?) {
     Owned<UserId> owner = id.asOwner("each person asked for reminders of their own habits")
-    number left = db.habits.of(owner)?.count((Habit h) => h.isDue(today) && !h.done.has(today))
+    number left = db.habits.of(owner).count((Habit h) => h.isDue(today) && !h.done.has(today))?
     if (left == 0) { continue }
     PushNotification message = PushNotification { title: "Habits", body: "@{left} left for today", open: Link("/") }
     for (PushSubscription d of db.habits.devices(owner)?) {
