@@ -275,16 +275,16 @@ fn an_import_that_is_exported_again() {
              export type { Row };
              export type { Row as Line };",
             "\
-export Line type \"./rows\".Row value unread
-export Row type \"./rows\".Row value unread
+export Line type \"./rows\".Row
+export Row type \"./rows\".Row
 ",
         ),
         (
             "import postgres, { sql as query } from \"postgres\";
              export { postgres, query as default };",
             "\
-export default type \"postgres\".sql value unread
-export postgres type \"postgres\".default value unread
+export default type \"postgres\".sql value value of \"postgres\".sql
+export postgres type \"postgres\".default value value of \"postgres\".default
 ",
         ),
     ]);
@@ -295,9 +295,8 @@ fn the_exports_of_another_file_are_only_known_to_be_there() {
     check(&[
         ("export * from \"./all\";", "export … from\n"),
         ("export * as all from \"./all\";", "export … from\n"),
-        ("export { all as one } from \"./all\";", "export … from\n"),
         (
-            "export type { Row } from \"./all\";
+            "export * from \"./all\";
              export const size: number = 5;",
             "\
 export size value number
@@ -306,6 +305,90 @@ export … from
         ),
         // An import alone exports nothing.
         ("import { all } from \"./all\";\nimport \"./all\";", ""),
+    ]);
+}
+
+/// "An export of something from elsewhere, `export { find } from \"./search\"` …, is what that binding file or package
+/// exports, a type, a value or both" (Compiler → 11. Type checking → At a package's and a binding file's boundary). The
+/// file has no others then.
+#[test]
+fn an_export_from_another_file_under_its_own_name_or_another() {
+    check(&[
+        (
+            "export { find, Row as Line } from \"./rows\";
+             export { default as Basket, default } from \"cart-kit\";
+             export const size: number = 5;",
+            "\
+export Basket type \"cart-kit\".default value value of \"cart-kit\".default
+export Line type \"./rows\".Row value value of \"./rows\".Row
+export default type \"cart-kit\".default value value of \"cart-kit\".default
+export find type \"./rows\".find value value of \"./rows\".find
+export size value number
+",
+        ),
+        // Only the type.
+        (
+            "export type { Row } from \"./rows\";
+             export { type Line, find } from \"./rows\";",
+            "\
+export Line type \"./rows\".Line
+export Row type \"./rows\".Row
+export find type \"./rows\".find value value of \"./rows\".find
+",
+        ),
+    ]);
+}
+
+/// The file has no such value when it runs. A name beside it in the same list keeps its own.
+#[test]
+fn an_export_of_a_type_alone_has_no_value() {
+    check(&[
+        // Nothing says how one is made then.
+        (
+            "class Shelf { size: number = 1 }
+             export type { Shelf };",
+            "\
+export Shelf type Shelf
+Shelf
+  size: number
+",
+        ),
+        (
+            "class Shelf { size: number = 1 }
+             export { type Shelf as Rack, Shelf };",
+            "\
+export Rack type Shelf
+export Shelf type Shelf value `typeof Shelf`
+Shelf
+  size: number
+`typeof Shelf`
+  new (): Shelf
+",
+        ),
+        // The import has said it already.
+        (
+            "import type { Row } from \"./rows\";
+             import { type Line, find } from \"./rows\";
+             import type Cart from \"./cart\";
+             export { Row, Line, find, Cart };",
+            "\
+export Cart type \"./cart\".default
+export Line type \"./rows\".Line
+export Row type \"./rows\".Row
+export find type \"./rows\".find value value of \"./rows\".find
+",
+        ),
+        // Or the list does.
+        (
+            "import { Row, Line, find } from \"./rows\";
+             export { Row, type Line };
+             export type { find };",
+            "\
+export Line type \"./rows\".Line
+export Row type \"./rows\".Row value value of \"./rows\".Row
+export find type \"./rows\".find
+",
+        ),
     ]);
 }
 

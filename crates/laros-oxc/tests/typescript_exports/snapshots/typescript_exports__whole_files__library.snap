@@ -3,7 +3,7 @@ source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
 expression: exports_of(LIBRARY)
 ---
 export BookRow type BookRow
-export Branch type "./branches".Branch value unread
+export Branch type "./branches".Branch
 export Database type "postgres".Sql
 export Page type Page<unknown, (string | null)>
 export Shelf type Shelf<BookRow>

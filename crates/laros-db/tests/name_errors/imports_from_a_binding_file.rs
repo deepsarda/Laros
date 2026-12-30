@@ -376,6 +376,61 @@ function draftOf(id: string): PostRow { return { id }; }
     assert_imported("{ remove }", &format!("{posts}export * from \"./more\";\n"));
 }
 
+/// "An export of something from elsewhere … is what that binding file … exports", so the file that declares it is the one
+/// to change. All the names of a file that only has such exports are known.
+#[test]
+fn an_export_from_another_file_has_its_error_in_the_file_that_declares_it() {
+    let goods = "bindings/goods.ts";
+    let declares = |rest: &str| {
+        format!(
+            "type Row = {{ id: string }};\nexport function find(id: string){rest} {{ throw id; }}\n"
+        )
+    };
+    for posts in [
+        "export { find } from \"./goods\";\n",
+        "import { find } from \"./goods\";\nexport { find };\n",
+    ] {
+        println!("{posts}");
+        let using = "import { «find» } from \"~/bindings/posts.ts\"\n";
+        for (rest, says) in [
+            (
+                "",
+                error(F063::NoType {
+                    file: goods,
+                    name: "find",
+                }),
+            ),
+            (": Partial<Row>", worked_out(goods, "find", "Partial<Row>")),
+        ] {
+            assert_errors(
+                &[
+                    ("lib/a.lr", using),
+                    (POSTS, posts),
+                    (goods, &declares(rest)),
+                ],
+                &[says],
+            );
+        }
+        let right = declares(": Row");
+        assert_no_errors(&[
+            ("lib/a.lr", &using.replace(['«', '»'], "")),
+            (POSTS, posts),
+            (goods, &right),
+        ]);
+        assert_errors(
+            &[
+                (
+                    "lib/a.lr",
+                    "import { «remove» } from \"~/bindings/posts.ts\"\n",
+                ),
+                (POSTS, posts),
+                (goods, &right),
+            ],
+            &[not_exported("remove")],
+        );
+    }
+}
+
 /// The one error says where the file stops being TypeScript, and nothing is said of its names.
 #[test]
 fn a_file_that_is_not_typescript_has_an_error_with_its_line_at_each_import() {

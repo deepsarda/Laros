@@ -56,6 +56,13 @@ function string shown() { return if (limit != null) limit else \"\" }
 function number plain() { return 1 }
 ";
 
+/// A body that calls the one function of the file, and one that doesn't.
+const SRC_OF_ONE: &str = "\
+import { count } from \"~/bindings/store.ts\"
+function Result<number, JsError> counted() { return count() }
+function number plain() { return 1 }
+";
+
 fn check(db: &LarosDb) -> Vec<Code> {
     let file = db.laros_file(&fp(USING)).expect("a Laros file");
     for item in file_items(db, file).all_items() {
@@ -265,5 +272,53 @@ fn a_constant_that_becomes_an_export_let_checks_the_bodies_that_test_it() {
     assert_eq!(
         after("export const limit", "export let limit"),
         (vec![], queries(&[read_again, scope, ("shown", &["infer"])]))
+    );
+}
+
+/// `lib/use.lr` imports from a file that only has `export { … } from` another one. That one's edit reaches the body, and
+/// not one inside of a function.
+#[test]
+fn an_edit_of_a_file_whose_exports_another_one_hands_on() {
+    let after = |old, new| {
+        let mut db = LarosDb::with_event_logging();
+        let handed_on = "export { count } from \"./rows\";\n";
+        let counts = "export function count(): number {\n  return 1;\n}\n";
+        db.set_file(fp(STORE), handed_on);
+        db.set_file(fp(ROWS), counts);
+        db.set_file(fp(USING), SRC_OF_ONE);
+        assert_eq!(check(&db), []);
+        let keys = Keys::files(&db, &[STORE, ROWS, USING]).items(&db, USING);
+        let named = |kind| ItemKey {
+            file: fp(ROWS),
+            kind,
+            name: ItemName::Ident(Name::new("count")),
+            nth: 0,
+            container: None,
+        };
+        let keys = keys
+            .item(ItemId::new(&db, named(ItemKind::Interface)), "typeof count")
+            .item(ItemId::new(&db, named(ItemKind::Function)), "count()");
+        forget_executed_queries(&db);
+        assert_eq!(counts.matches(old).count(), 1, "{old}");
+        db.set_file(fp(ROWS), counts.replace(old, new).as_str());
+        (check(&db), executed_queries(&db, &keys))
+    };
+    assert_eq!(
+        after("return 1;", "return Math.max(1, 2);"),
+        (vec![], queries(&[(ROWS, &["binding_exports"])]))
+    );
+    assert_eq!(
+        after("number", "string"),
+        (
+            vec![],
+            queries(&[
+                (ROWS, &["binding_exports", "package_types"]),
+                (STORE, &["package_types"]),
+                (USING, &["file_scope_with_errors"]),
+                ("typeof count", &["type_decl"]),
+                ("count()", &["signature"]),
+                ("counted", &["infer"]),
+            ])
+        )
     );
 }
