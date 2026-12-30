@@ -10,7 +10,7 @@ fn assert_outline(files: &[(&str, &str)], expected: &str) {
 
 #[test]
 fn a_component_with_everything_that_markup_can_hold() {
-    let panel = "component Panel(string title, Markup? children = null, Markup? footer = null) {
+    let panel = "component Panel(string title, Markup children, Markup? footer = null) {
   <h2>@{title}</h2>
   children
   if (footer != null) { footer }

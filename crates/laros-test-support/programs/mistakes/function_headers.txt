@@ -139,12 +139,12 @@ One error for its parentheses, and the quick fix swaps them all.
 --- wrong, ui/panel.component.lr
 component Panel(«title: string», price?: number, onSave: () => void) {
 !! S104.variable  right: string title
-  <h2>@{title} @{price}</h2>
+  <h2>@{title} @{price ?? nothing}</h2>
   <button on:click=@{onSave}>Save</button>
 }
 --- after the quick fix
 component Panel(string title, number? price, () => void onSave) {
-  <h2>@{title} @{price}</h2>
+  <h2>@{title} @{price ?? nothing}</h2>
   <button on:click=@{onSave}>Save</button>
 }
 --- lookalike

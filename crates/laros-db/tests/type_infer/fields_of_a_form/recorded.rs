@@ -23,7 +23,7 @@ component Edit(Draft<Input> draft) {
   derived boolean edited = form.day.edited
   <TextField field=@{form.title} />
   <TextField field=@{draft.title} />
-  <p>@{draft.day}</p>
+  <p>@{draft.day?.year ?? nothing}</p>
   <button on:click=@{() => form.day = null}>No day</button>
 }
 ";
@@ -82,6 +82,7 @@ fn each_field_is_one_of_its_record_and_is_marked_where_its_value_is_read() {
             "draft.title: a field of Input, number 0",
             "draft.day: a field of Input, number 1",
             "draft.day: its value is read",
+            "draft.day?.year: a member of PlainDate, number 0",
             // What's assigned has the type of the value, too.
             "form.day: a field of Input, number 1",
             "form.day: its value is read",

@@ -231,7 +231,7 @@ component First(boolean open) {
     if (!open) { return }
     log.info("saved")
   }
-  <button on:click=@{save}>@{hint()}</button>
+  <button on:click=@{save}>@{hint() ?? nothing}</button>
 }
 
 === `return` of one of two

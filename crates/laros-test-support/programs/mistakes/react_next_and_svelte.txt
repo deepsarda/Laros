@@ -134,7 +134,7 @@ component Hint(boolean shown) {
     if (!shown) { return null }
     return <p>Press Enter</p>
   }
-  <div>@{hint()}</div>
+  <div>@{hint() ?? nothing}</div>
 }
 
 === `useState`

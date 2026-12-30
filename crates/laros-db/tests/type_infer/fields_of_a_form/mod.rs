@@ -45,11 +45,11 @@ const FIELDS: &str = "\
 component TextField(Field<string> field) { <input field=@{field} /> }
 component DayField(Field<PlainDate> field) { <input type=\"date\" field=@{field} /> }
 component PasswordField(Field<Password> field) { <input type=\"password\" field=@{field} /> }
-component MaybeField(Field<string>? field) { <p>@{field}</p> }
+component MaybeField(Field<string>? field) { <p>@{field ?? nothing}</p> }
 component Checked<T>(Field<T> field, FieldCheck? check) { <p>@{if (check != null) \"Look again\" else \"\"}</p> }
 component Words(string text) { <p>@{text}</p> }
 component Day(PlainDate day) { <p>@{day.year}</p> }
-component MaybeDay(PlainDate? day) { <p>@{day?.year}</p> }
+component MaybeDay(PlainDate? day) { <p>@{day?.year ?? nothing}</p> }
 ";
 
 const BESIDE: &[(&str, &str)] = &[

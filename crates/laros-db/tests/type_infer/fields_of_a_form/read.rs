@@ -103,7 +103,7 @@ fn a_field_gives_a_value_of_its_type_or_null_where_an_empty_control_has_none() {
         (
             "<p>@{«form.day.year»}</p>",
             may_be_null("PlainDate", "year"),
-            "<p>@{form.day?.year}</p>",
+            "<p>@{form.day?.year ?? nothing}</p>",
         ),
     ]);
 }
@@ -269,7 +269,7 @@ fn a_slip_in_the_name_of_a_field_or_of_its_member() {
         (
             "<p>@{«form.colour»}</p>",
             no_member("Form<Profile, Saved>", "colour"),
-            "<p>@{form.nick}</p>",
+            "<p>@{form.nick ?? nothing}</p>",
         ),
         (
             "derived FieldCheck? check = «form.title.chek»",

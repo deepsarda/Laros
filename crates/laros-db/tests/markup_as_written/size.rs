@@ -95,7 +95,7 @@ fn a_body_reports_its_first_hundred_misfits_the_same_ones_each_time() {
     }
     // The hundred are those of a body, and not of each template in it.
     let markup = format!("<Card>\n{}</Card>\n{}", mistakes(70), mistakes(60));
-    let card = "component Card(Markup? children = null) {\n  children\n}\n";
+    let card = "component Card(Markup children) {\n  children\n}\n";
     let source = format!("{card}\n{}", component(&markup));
     let found = misfits_in(&[("components/shown.component.lr", &source)]);
     assert_eq!(found, [self::found(60), self::found(40)].concat());

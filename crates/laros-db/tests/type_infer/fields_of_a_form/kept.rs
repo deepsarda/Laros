@@ -77,7 +77,7 @@ fn a_components_prop_is_a_field_and_a_variable_keeps_its_value() {
         ),
         (
             COMPONENT,
-            "component Taken(string label, Field<string>? title) { <p>@{label}: @{title}</p> }\n",
+            "component Taken(string label, Field<string>? title) { <p>@{label}: @{title ?? nothing}</p> }\n",
         ),
         (
             COMPONENT,
