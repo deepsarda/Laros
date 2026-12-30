@@ -4,42 +4,24 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T016;
 use laros_hir::{CallArg, ExprId, Resolution};
 
-use crate::fits::is_std_named;
+use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::assign::{Refused, steps};
-
-const LIVE: [&str; 5] = ["Action", "Async", "Draft", "Form", "Stream"];
-
-/// What only the owner of a live value may call.
-const STEERS: [&str; 9] = [
-    "cancel",
-    "discard",
-    "keepMine",
-    "refresh",
-    "reset",
-    "retry",
-    "run",
-    "submit",
-    "takeServer",
-];
 
 impl InferCtx<'_> {
     /// Checks the call of `method` on `value`: this code may not steer a live value that a parent or a store made,
     /// and may not change one in `run.optimistic(todos, …)` either.
     pub(super) fn check_steering(&mut self, value: ExprId, method: &Name, args: &[CallArg]) {
         let changed = args.first().filter(|_| method.as_str() == "optimistic");
-        if changed.is_none() && !STEERS.contains(&method.as_str()) {
-            return;
-        }
         let value = changed.map_or(value, |arg| arg.value);
         let ty = self.types.expr_ty.get(value);
         let ty = ty.map(|ty| self.unifier.resolve_deep(ty));
-        let is = |name: &&str| {
-            ty.as_ref()
-                .is_some_and(|ty| is_std_named(ty.behind_null(), name))
+        let Some(Ty::Adt(adt)) = ty.as_ref().map(Ty::behind_null) else {
+            return;
         };
-        if !LIVE.iter().any(is) {
+        let TypeDefId::Std(id) = adt.def else { return };
+        if !(id.is_steered_by(method.as_str()) || changed.is_some() && id.is_live()) {
             return;
         }
         let Some(refused) = self.made_elsewhere(value) else {

@@ -14,6 +14,7 @@ mod marks;
 mod names_of_other_languages;
 mod options_and_fields;
 mod types;
+mod what_each_type_can_do;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

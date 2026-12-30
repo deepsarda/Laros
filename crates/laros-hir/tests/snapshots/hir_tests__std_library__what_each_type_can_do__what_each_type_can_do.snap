@@ -1,0 +1,157 @@
+---
+source: crates/laros-hir/tests/hir_tests/std_library/what_each_type_can_do.rs
+expression: text
+---
+Action: is live, has no `==`, has no JSON form
+  run: for its owner
+  for: for everybody
+  retry: for its owner
+  cancel: for its owner
+AfterSubmit: is plain data
+Allow: is plain data
+AppUpdate: has no `==`, has no JSON form
+AriaRole: is plain data
+Async: is live, has no `==`, has no JSON form
+  debounce: for everybody
+  poll: for everybody
+  refresh: for its owner
+  retry: for its owner
+BoundaryContext: is plain data
+BrowserTab: has no `==`, has no JSON form
+BugKind: may end with `_`
+Bytes: is plain data
+Caching: is plain data
+Comparable: is plain data
+Conflict: is plain data
+Counter: has no `==`, has no JSON form
+Currency: may end with `_`
+CurrencyMismatch: is plain data
+DateStyle: is plain data
+DateUnit: is plain data
+DecodeError: is plain data
+Denial: may end with `_`
+Destination: is plain data
+Dimensions: is plain data
+Draft: is live, has no `==`, has no JSON form
+  submit: for its owner
+  discard: for its owner
+  keepMine: for its owner
+  takeServer: for its owner
+DraftConflict: is plain data
+Duration: is plain data
+DurationStyle: is plain data
+ElementBox: is plain data
+ErrorRef: is plain data
+FailureGroup: may end with `_`
+FallbackPlace: is plain data
+Field: is plain data
+FieldCheck: is plain data
+FieldError: is plain data
+FieldName: is plain data
+FileAsset: is plain data
+Form: is live, has no `==`, has no JSON form
+  submit: for its owner
+  reset: for its owner
+  retry: for its owner
+  optimistic: for everybody
+Freshness: may end with `_`
+Gauge: has no `==`, has no JSON form
+GiveUp: may end with `_`
+Gone: is plain data
+HashAlgorithm: is plain data
+Histogram: has no `==`, has no JSON form
+HtmlProfile: is plain data
+HttpError: is plain data
+HttpMethod: is plain data
+HttpResponse: has no `==`, has no JSON form
+Idempotency: is plain data
+ImageAsset: is plain data
+ImageLoading: is plain data
+InstallPrompt: has no `==`, has no JSON form
+InstallState: is plain data
+InstallSteps: is plain data
+Instant: is plain data
+JsError: is plain data
+JsValue: is plain data
+Json: is plain data
+Link: is plain data
+LinkRel: is plain data
+List: is plain data
+ListEnd: is plain data
+ListKind: is plain data
+Live: is plain data
+Location: is plain data
+Locator: has no `==`, has no JSON form
+LogLevel: is plain data
+Map: is plain data
+MapEntry: is plain data
+MarkdownText: is plain data
+Markup: has no `==`, has no JSON form
+Money: is plain data
+MoneyDisplay: is plain data
+NormalForm: is plain data
+NotFound: is plain data
+Notation: is plain data
+Numeric: is plain data
+Optimistic: is plain data
+Outbox: is plain data
+OutboxEntry: is plain data
+OutboxState: is plain data
+Owned: is plain data
+PageWait: is plain data
+Panic: is plain data
+Password: has no JSON form
+Percent: is plain data
+Pii: is plain data
+Place: is plain data
+PlainDate: is plain data
+PlainDateTime: is plain data
+PlainTime: is plain data
+PushNotification: is plain data
+PushRefusal: is plain data
+PushStatus: is plain data
+PushSubscription: is plain data
+PushUrgency: is plain data
+Rate: is plain data
+RateKey: is plain data
+RedirectStatus: is plain data
+Regex: has no `==`, has no JSON form
+RegexMatch: is plain data
+Request: has no `==`, has no JSON form
+RequestError: may end with `_`
+Response: has no `==`, has no JSON form
+Result: is plain data
+Rounding: is plain data
+Run: has no `==`, has no JSON form
+SafeHtml: is plain data
+Screen: is plain data
+ScrollPosition: is plain data
+SentPush: is plain data
+Set: is plain data
+Size: is plain data
+Stream: is live, has no `==`, has no JSON form
+  debounce: for everybody
+  keepLast: for everybody
+  refresh: for its owner
+  retry: for its owner
+  cancel: for its owner
+  mapError: for everybody
+TimeStyle: is plain data
+TimeZone: is plain data
+Timer: has no `==`, has no JSON form
+Unprocessable: is plain data
+Upload: has no JSON form
+UploadProgress: is plain data
+Url: is plain data
+VercelPlan: is plain data
+WaitFor: is plain data
+WaitReason: may end with `_`
+WaitingRuns: is plain data
+Weekday: is plain data
+WorkerValue: has no `==`, has no JSON form
+ZonedDateTime: is plain data
+boolean: is plain data
+never: is plain data
+number: is plain data
+string: is plain data
+void: is plain data

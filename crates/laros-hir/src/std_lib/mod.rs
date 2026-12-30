@@ -228,6 +228,24 @@ impl StdId {
         LIVE.contains(&self)
     }
 
+    /// Whether only the owner of a live value of this type may call its `function`: it steers the value, as the `run`
+    /// of an `Action` does (Language specification → Types → Live types, rules 1 and 6).
+    #[must_use]
+    pub fn is_steered_by(self, function: &str) -> bool {
+        const STEERS: [&str; 9] = [
+            "cancel",
+            "discard",
+            "keepMine",
+            "refresh",
+            "reset",
+            "retry",
+            "run",
+            "submit",
+            "takeServer",
+        ];
+        self.is_live() && STEERS.contains(&function)
+    }
+
     /// Whether it's a union that a `_` may end after an arm that names a case, since catching the rest is its
     /// job there: a new case of the platform comes with a major version, and `Currency` is a list from a
     /// standard (Language specification → Patterns → Name every case). What the `App` of a `RequestError`
