@@ -15,6 +15,7 @@ use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
 };
+use crate::library::type_of_module;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -205,11 +206,9 @@ impl InferCtx<'_> {
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),
+            Resolution::Std(std_id) => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
             Resolution::External(binding) => self.type_of_import(&binding),
-            Resolution::Std(_)
-            | Resolution::TypeParam(_)
-            | Resolution::SelfType
-            | Resolution::Unknown => Ty::Unknown,
+            Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }
     }
 

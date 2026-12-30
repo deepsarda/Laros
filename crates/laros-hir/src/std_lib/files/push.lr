@@ -1,0 +1,5 @@
+<!-- `push` (API reference → 15.5, and 19.3 for `sent`). `send` calls a service, so it can fail like an `http` call. -->
+function Result<PushSubscription, PushRefusal> subscribe() {}
+function void unsubscribe() {}
+function Async<void, Gone> send(PushSubscription to, PushNotification message, PushUrgency urgency = Normal, Duration ttl = 28d, string? topic = null) {}
+function List<SentPush> sent() {}

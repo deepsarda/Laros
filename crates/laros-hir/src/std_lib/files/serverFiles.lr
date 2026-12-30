@@ -1,0 +1,2 @@
+<!-- `serverFiles` (API reference → 17.5). -->
+function string path(string name) {}

@@ -15,7 +15,9 @@
 //! 5. A type that isn't in the library's table, like the `PendingFacts` of an `Async`, is known
 //!    in its own file only: no code can write its name. `Cookie` and `Collection` have a file for such a
 //!    type: it's what a declaration of the project is where code uses its name. In the file of a module, one
-//!    has the functions of what stands behind the module's name: those of `http.browser`.
+//!    has the functions of what stands behind the module's name: those of `http.browser`. One with a type parameter
+//!    is the module's name itself: the `Session` of `session` is about the record of the project's `session T`, and
+//!    an `Identity` about what its `@identity` provider gives.
 //! 6. `where T is HttpResponse` names a type and no interface, so it's the form for that type in `< >`:
 //!    `http.get<HttpResponse>(url)`. The form for every other type comes after it.
 //!
@@ -118,7 +120,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 84] = sources! {
+static SOURCES: [Source; 94] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -131,27 +133,37 @@ static SOURCES: [Source; 84] = sources! {
         "Cookie": LibraryOwner::Declaration("Cookie"),
         "any": LibraryOwner::AnyValue,
         "attributes": LibraryOwner::Attributes,
-        "browser": LibraryOwner::Types("browser"),
+        "browser": LibraryOwner::Std(StdId::must("browser")),
+        "clock": LibraryOwner::Std(StdId::must("clock")),
         "components": LibraryOwner::Types("components"),
         "config": LibraryOwner::Types("config"),
         "crypto": LibraryOwner::Std(StdId::must("crypto")),
+        "device": LibraryOwner::Std(StdId::must("device")),
         "everywhere": LibraryOwner::Everywhere,
         "failures": LibraryOwner::Types("failures"),
         "format": LibraryOwner::Std(StdId::must("format")),
         "forms": LibraryOwner::Types("forms"),
         "html": LibraryOwner::Std(StdId::must("html")),
         "http": LibraryOwner::Std(StdId::must("http")),
+        "identity": LibraryOwner::Std(StdId::must("identity")),
         "json": LibraryOwner::Std(StdId::must("json")),
         "live": LibraryOwner::Types("live"),
         "log": LibraryOwner::Std(StdId::must("log")),
         "math": LibraryOwner::Std(StdId::must("math")),
         "modules": LibraryOwner::Types("modules"),
+        "network": LibraryOwner::Std(StdId::must("network")),
         "nullable": LibraryOwner::Nullable,
         "number": LibraryOwner::Std(StdId::must("number")),
+        "outbox": LibraryOwner::Std(StdId::must("outbox")),
         "pages": LibraryOwner::Types("pages"),
         "platform": LibraryOwner::Types("platform"),
+        "privacy": LibraryOwner::Std(StdId::must("privacy")),
+        "push": LibraryOwner::Std(StdId::must("push")),
         "random": LibraryOwner::Std(StdId::must("random")),
         "server": LibraryOwner::Types("server"),
+        "serverFiles": LibraryOwner::Std(StdId::must("serverFiles")),
+        "session": LibraryOwner::Std(StdId::must("session")),
+        "sources": LibraryOwner::Std(StdId::must("sources")),
         "string": LibraryOwner::Std(StdId::must("string")),
         "tests": LibraryOwner::Types("tests"),
         "text": LibraryOwner::Std(StdId::must("text")),

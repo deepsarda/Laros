@@ -38,8 +38,8 @@ pub use queries::{
     destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind, files_in,
     files_with_name, impls_of, infer, inhabited, match_report, package_exports, placed_diagnostics,
     project_and_route_diagnostics, project_modules, provided, shown_diagnostics, signature,
-    signature_body, signature_body_source_map, signature_resolution, style_css, suppress_allowed,
-    type_decl,
+    signature_body, signature_body_source_map, signature_resolution, signed_in, style_css,
+    suppress_allowed, type_decl,
 };
 
 /// Execution event recorded by [`LarosDb::with_event_logging`] for Salsa firewall tests.

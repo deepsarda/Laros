@@ -135,6 +135,23 @@ pub(crate) fn declared_as(name: &'static str, of: Ty) -> Ty {
     Ty::adt(TypeDefId::Item(declared.key.clone()), [of])
 }
 
+/// The type of the name of `module`, where its functions are about a type of the project: `session` is a
+/// `Session<SessionData>`. `None` for every other module, whose name has none.
+#[must_use]
+pub(crate) fn type_of_module(db: &dyn DeclDb, module: StdId) -> Option<Ty> {
+    let file = LibraryFile::of(LibraryOwner::Std(module))?;
+    let (declared, of) = if let Some(session) = file.type_named("Session") {
+        (session, db.signed_in().session.clone())
+    } else {
+        (
+            file.type_named("Identity")?,
+            db.signed_in().identity.clone(),
+        )
+    };
+    let of = of.unwrap_or(Ty::Unknown);
+    Some(Ty::adt(TypeDefId::Item(declared.key.clone()), [of]))
+}
+
 /// What `f` holds in the `Failed(e, f)` of a run that started with `input`, where `status` is the state of the
 /// run: the record `FailedRun` in the file of its type.
 #[must_use]

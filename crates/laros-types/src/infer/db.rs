@@ -10,7 +10,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile};
 
-use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, Provided, TypeDecl};
+use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
 use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
 
@@ -104,5 +104,9 @@ impl DeclDb for TrackingInferDb<'_> {
 
     fn provided(&self, def: &TypeDefId) -> Option<Provided> {
         self.inner.provided(def)
+    }
+
+    fn signed_in(&self) -> Arc<SignedIn> {
+        self.inner.signed_in()
     }
 }

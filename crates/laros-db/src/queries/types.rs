@@ -12,9 +12,9 @@ use laros_hir::{
 };
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, PackageExports,
-    PackageTypes, Provided, ReadBody, TypeDecl, TypeDefId, check_matches, compute_decl_checks,
-    compute_impls_of, compute_inhabited, compute_signature, compute_store_decl, compute_type_decl,
-    infer_body, is_saved_file, provided_by, saved_file_of,
+    PackageTypes, Provided, ReadBody, SignedIn, TypeDecl, TypeDefId, check_matches,
+    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
+    compute_store_decl, compute_type_decl, infer_body, is_saved_file, provided_by, saved_file_of,
 };
 
 use crate::Db;
@@ -94,6 +94,10 @@ impl DeclDb for DbDecl<'_> {
 
     fn provided(&self, def: &TypeDefId) -> Option<Provided> {
         provided(self.db, TypeDefKeyId::new(self.db, def.clone()))
+    }
+
+    fn signed_in(&self) -> Arc<SignedIn> {
+        signed_in(self.db)
     }
 }
 
@@ -208,19 +212,38 @@ pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided
 /// signatures of the providers alone.
 #[salsa::tracked(returns(clone))]
 fn providers(db: &dyn Db) -> Arc<BTreeMap<TypeDefId, Provided>> {
-    let is_server = |file: &laros::LarosFile| {
-        classify_file_kind(file.source().path(db)).kind == FileKind::Server
-    };
     let decls = DbDecl { db };
     let mut all = BTreeMap::new();
-    for file in laros::laros_files(db).filter(is_server) {
-        for item in &laros::file_items(db, file).items {
+    for items in items_of_server_files(db) {
+        for item in &items.items {
             if let Some((def, provided)) = provided_by(&decls, item) {
                 all.entry(def).or_insert(provided);
             }
         }
     }
     Arc::new(all)
+}
+
+/// The project's session, and what its `@identity` provider gives. Comes out equal when anything else in a
+/// server file changes.
+#[salsa::tracked(returns(clone))]
+pub fn signed_in(db: &dyn Db) -> Arc<SignedIn> {
+    let decls = DbDecl { db };
+    let mut found = SignedIn::default();
+    for items in items_of_server_files(db) {
+        for item in &items.items {
+            found.add(&decls, item);
+        }
+    }
+    Arc::new(found)
+}
+
+fn items_of_server_files(db: &dyn Db) -> impl Iterator<Item = Arc<ItemTree>> {
+    let is_server = |file: &laros::LarosFile| {
+        classify_file_kind(file.source().path(db)).kind == FileKind::Server
+    };
+    let files = laros::laros_files(db).filter(is_server);
+    files.map(|file| laros::file_items(db, file))
 }
 
 /// Declaration-level checks for `item` (strictly never reads block bodies or `body_resolution`).

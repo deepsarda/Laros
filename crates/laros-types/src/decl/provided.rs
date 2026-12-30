@@ -66,6 +66,30 @@ pub(crate) fn without_failure(returned: &Ty) -> &Ty {
     as_result_ty(returned).map_or(returned, |(value, _)| value)
 }
 
+/// Who is signed in, as a project declares it. `None` for what it doesn't declare.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SignedIn {
+    /// The record that its `session T` holds.
+    pub session: Option<Ty>,
+    /// What its `@identity` provider gives.
+    pub identity: Option<Ty>,
+}
+
+impl SignedIn {
+    /// Takes in the declaration `item` of a server file. The first of each kind counts.
+    pub fn add(&mut self, db: &dyn DeclDb, item: &Item) {
+        if item.kind() == ItemKind::Session {
+            if let ItemSignatureKind::Session { ty } = &db.signature(&item.key).kind {
+                self.session.get_or_insert_with(|| ty.clone());
+            }
+        } else if item.attrs.iter().any(|attr| attr.as_str() == "identity")
+            && let Some((def, _)) = provided_by(db, item)
+        {
+            self.identity.get_or_insert_with(|| Ty::adt(def, []));
+        }
+    }
+}
+
 /// What a page, a layout or a component is called. They never read who is signed in.
 pub(crate) fn shown_as(kind: ItemKind) -> Option<&'static str> {
     let names = [

@@ -1,0 +1,6 @@
+<!-- `session` (API reference → 6.1). What stands behind its name is about the record of the project's `session T`. -->
+record Session<T> {}
+
+function T start<T>(Session<T> session, T data) {}
+function T update<T>(Session<T> session, T data) {}
+function T? clear<T>(Session<T> session) {}

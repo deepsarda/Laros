@@ -9,7 +9,9 @@ use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId
 
 use crate::cases::Union;
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::library::{functions_of, is_of_library, is_written_with_braces, members_of};
+use crate::library::{
+    functions_of, is_of_library, is_written_with_braces, members_of, type_of_module,
+};
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -85,7 +87,7 @@ impl InferCtx<'_> {
 
     /// Says at `expr_id` that the type or module `base` of the library has no `name` behind its own name:
     /// `Map.fromEntries(pairs)`, `List.rang(0, 5)`. A library file without functions doesn't say what there is, so
-    /// nothing is said there.
+    /// nothing is said there. Where the name has a type, like `session`, its members are that type's.
     pub(in crate::infer) fn report_on_library_name(
         &mut self,
         expr_id: ExprId,
@@ -97,7 +99,8 @@ impl InferCtx<'_> {
         };
         let owner = LibraryOwner::Std(id);
         let file = LibraryFile::of(owner);
-        if name.is_missing() || file.is_none_or(|file| file.functions().is_empty()) {
+        let has_none = file.is_none_or(|file| file.functions().is_empty());
+        if name.is_missing() || has_none || type_of_module(self.db, id).is_some() {
             return;
         }
         if let Some(laros) = member_word(id.name(), name.as_str()) {

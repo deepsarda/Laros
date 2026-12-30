@@ -1,4 +1,11 @@
-<!-- Push messages, and installing the app. -->
+<!-- What the page finds around it, push messages, and installing the app. -->
+
+<!-- 12.3 Sources -->
+record Dimensions { number width; number height }
+union ElementBox = Content | Border
+record ScrollPosition { number x; number y }
+record PageWait { WaitFor what; boolean slow; WaitReason why }
+union WaitFor = NextPage(Link to) | Opening
 
 <!-- 15.5 Web push -->
 union PushStatus = Unsupported | NeedsInstall | Off | Refused | On(PushSubscription subscription)

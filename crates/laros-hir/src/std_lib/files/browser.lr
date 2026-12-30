@@ -1,7 +1,2 @@
-<!-- What the sources of a browser give and take (12.3 Sources). -->
-
-record Dimensions { number width; number height }
-union ElementBox = Content | Border
-record ScrollPosition { number x; number y }
-record PageWait { WaitFor what; boolean slow; WaitReason why }
-union WaitFor = NextPage(Link to) | Opening
+<!-- `browser` (API reference → 19.4). -->
+function BrowserTab open(Link path) {}

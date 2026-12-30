@@ -10,7 +10,7 @@ use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree};
 use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
 
-use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, TypeDecl};
+use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
 
 /// Narrow read-only view for declaration-level queries (`signature`, `type_decl`, `impls_of`,
 /// `inhabited`, `decl_checks`).
@@ -53,4 +53,7 @@ pub trait DeclDb {
 
     /// Returns what the project's provider of `def` gives. `None` if there's none.
     fn provided(&self, def: &TypeDefId) -> Option<Provided>;
+
+    /// Returns what the project says about who is signed in.
+    fn signed_in(&self) -> Arc<SignedIn>;
 }

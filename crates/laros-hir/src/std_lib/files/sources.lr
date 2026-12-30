@@ -1,0 +1,15 @@
+<!-- `sources` (API reference → 12.3). -->
+function Dimensions windowSize() {}
+function Dimensions? elementSize(dom.Element? element, ElementBox box = Content) {}
+function ScrollPosition windowScroll() {}
+function ScrollPosition? elementScroll(dom.Element? element) {}
+function boolean inView(dom.Element? element, number margin = 0) {}
+function boolean mediaQuery(string query) {}
+function boolean tabVisible() {}
+function boolean online() {}
+function Instant clock(Duration every) {}
+function PageWait? waiting() {}
+function Outbox outbox() {}
+function AppUpdate? appUpdate() {}
+function InstallState install() {}
+function PushStatus pushStatus() {}

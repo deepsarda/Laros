@@ -1,0 +1,2 @@
+<!-- `outbox` (API reference → 19.3). -->
+function List<OutboxEntry> entries() {}

@@ -1,0 +1,4 @@
+<!-- `privacy` (API reference → 19.4). What stands behind its name is about what the `@identity` provider gives. -->
+record Identity<T> {}
+
+function void compare<T>(Identity<T> identity, T first, T second, List<Link> paths) {}

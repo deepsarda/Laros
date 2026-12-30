@@ -1,0 +1,3 @@
+<!-- `clock` (API reference → 19.3). -->
+function void advance(Duration d) {}
+function void setTo(Instant t) {}

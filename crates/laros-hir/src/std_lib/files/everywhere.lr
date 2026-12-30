@@ -21,3 +21,10 @@ function void meta(string name, string content) {}
 function void meta(string property, string content) {}
 function void link(LinkRel rel, Link href, string? type = null, string? sizes = null, string? title = null) {}
 function void link(LinkRel rel, ImageAsset href, string? type = null, string? sizes = null, string? title = null) {}
+
+<!-- 11.3 Drafts -->
+function Async<Draft<T>, E> draftOf<T, E>(Async<T, E> read) {}
+
+<!-- 19.1 Tests, and 19.2 Component tests -->
+function HttpResponse request<B>(Link to, HttpMethod method = Get, B? body = null, Map<string, string>? form = null, Map<string, string> headers = {}) {}
+function Screen render(Markup markup, Link path = "/") {}

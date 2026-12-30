@@ -134,7 +134,8 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey, ItemName};
 use laros_db::{
     DbLocate, ItemId, LarosDb, TypeDefKeyId, file_exports, file_items, impls_of, infer, inhabited,
-    package_exports, provided, signature, signature_body, signature_resolution, type_decl,
+    package_exports, provided, signature, signature_body, signature_resolution, signed_in,
+    type_decl,
 };
 use laros_diagnostics::{Code, Diagnostic, Locate, Message, NoSource};
 use laros_hir::{
@@ -142,7 +143,7 @@ use laros_hir::{
 };
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MemberRef, PackageExports,
-    Provided, Ty, TypeDecl, TypeDefId, saved_file_of,
+    Provided, SignedIn, Ty, TypeDecl, TypeDefId, saved_file_of,
 };
 
 pub fn fp(s: &str) -> FilePath {
@@ -291,6 +292,10 @@ impl DeclDb for TestDeclDb<'_> {
 
     fn provided(&self, def: &TypeDefId) -> Option<Provided> {
         provided(self.0, TypeDefKeyId::new(self.0, def.clone()))
+    }
+
+    fn signed_in(&self) -> Arc<SignedIn> {
+        signed_in(self.0)
     }
 }
 
