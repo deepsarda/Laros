@@ -1,7 +1,7 @@
 //! Member access resolution & typing: fields, narrowed union case fields, `impl` methods, the
 //! library's functions, names of other languages, and nullable receiver diagnostics.
 
-mod special;
+mod project;
 mod unknown;
 
 pub(in crate::infer) use unknown::written_path;

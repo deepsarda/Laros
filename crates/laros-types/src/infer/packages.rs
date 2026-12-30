@@ -4,15 +4,15 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::messages::{T015, T018, T019};
+use laros_diagnostics::messages::{T018, T019};
+use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
-use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
     MapKey, classify_file_kind,
 };
 
-use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
 use crate::packages::is_of_a_package;
@@ -21,7 +21,6 @@ use crate::ty::Ty;
 use super::InferCtx;
 use super::assign::Code;
 use super::member::written_path;
-use super::near_names::{left_of, name_in};
 
 impl InferCtx<'_> {
     /// The type of the value that `binding` imports: of a file by its kind (API reference → 13.3 → Imported
@@ -289,57 +288,5 @@ impl InferCtx<'_> {
             }
         }
         object.clone()
-    }
-
-    /// Checks the fields that braces give an `object` which declares `declared`: that each is one of them and fits,
-    /// and that none is missing. What `read` has is typed already, and a name of an object that `has_lost_part` may
-    /// be the lost one.
-    pub(super) fn check_fields(
-        &mut self,
-        expr_id: ExprId,
-        object: &Ty,
-        declared: &[FieldDecl],
-        written: &[(Name, ExprId)],
-        read: &BTreeMap<ExprId, Ty>,
-        has_lost_part: bool,
-    ) {
-        let args: &[Ty] = if let Ty::Adt(adt) = object {
-            &adt.args
-        } else {
-            &[]
-        };
-        let field_of = |name: &Name| declared.iter().find(|field| field.name == *name);
-        let names = || written.iter().map(|(name, _)| name);
-        let left = left_of(declared.iter().map(|field| &field.name), names());
-        // The fields that the written names mean, also where one is misspelled.
-        let mut meant = Vec::new();
-        for (at, (name, value)) in written.iter().enumerate() {
-            let mut name = name.clone();
-            if field_of(&name).is_none() && !name.is_missing() && !has_lost_part {
-                let near = self.emit_no_field(name_in(expr_id, at), object, &name, &left);
-                name = near.unwrap_or(name);
-            }
-            if let Some(field) = field_of(&name) {
-                self.check_value(*value, &field.ty.subst_params(args), read);
-            } else {
-                let _ = self.type_expr(*value, None);
-            }
-            meant.push(name);
-        }
-        if names().any(Name::is_missing) {
-            return;
-        }
-        for field in declared {
-            let is_written = meant.contains(&field.name);
-            if !is_written && !field.has_default && !field.name.is_missing() {
-                self.emit_expr(
-                    expr_id,
-                    T015::MissingField {
-                        record: Arg::Ty(self.print_ty(object)),
-                        field: field.name.clone(),
-                    },
-                );
-            }
-        }
     }
 }

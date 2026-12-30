@@ -1,6 +1,8 @@
 //! Whether a value fits where it goes, and the error of one that doesn't. What a package takes and gives is in
-//! [`crossing`](crate::infer::crossing), and a value that's wrong by one step only in
-//! [`nearly`](crate::infer::nearly).
+//! [`crossing`], and a value that's wrong by one step only in [`nearly`].
+
+mod crossing;
+mod nearly;
 
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{Arg, BodyNode, Message};
@@ -12,10 +14,11 @@ use crate::fits::{
 };
 use crate::ty::Ty;
 
-use super::super::InferCtx;
-use super::super::nearly::step_to;
-use super::super::result::Conversion;
-use super::super::text::written_as_text;
+use super::InferCtx;
+use super::result::Conversion;
+use super::text::written_as_text;
+
+pub(in crate::infer) use nearly::step_to;
 
 impl InferCtx<'_> {
     pub(in crate::infer) fn check_fit_and_record(

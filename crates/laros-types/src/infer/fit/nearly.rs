@@ -11,11 +11,11 @@ use crate::fits::{FitSite, as_async_ty, as_result_ty, fits, needed_of};
 use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
-use super::InferCtx;
-use super::expr::currency_of;
+use super::super::InferCtx;
+use super::super::expr::currency_of;
 
 /// What makes a value of the library's type `found` an `expected`, if it's one step away.
-pub(super) fn step_to(found: &Ty, expected: &Ty) -> Option<Step> {
+pub(in crate::infer) fn step_to(found: &Ty, expected: &Ty) -> Option<Step> {
     let name = |ty: &Ty| match members_of(ty)?.0 {
         TypeDefId::Std(id) => Some(id.name()),
         TypeDefId::Item(_) | TypeDefId::Currency(_) => None,
@@ -26,7 +26,7 @@ pub(super) fn step_to(found: &Ty, expected: &Ty) -> Option<Step> {
 impl InferCtx<'_> {
     /// Gives `expr`, of the type `found`, the error `otherwise`, or a better one if what it holds is what's wanted.
     /// `does` says whether that would do there.
-    pub(super) fn emit_unless_inside(
+    pub(in crate::infer) fn emit_unless_inside(
         &mut self,
         expr: ExprId,
         found: &Ty,
@@ -39,7 +39,7 @@ impl InferCtx<'_> {
 
     /// The error for a value of the type `found` that may be `null`, or is an `Async` or a `Result`, where what it
     /// holds is wanted. `does` says whether that would do.
-    pub(super) fn held_inside(
+    pub(in crate::infer) fn held_inside(
         &self,
         found: &Ty,
         does: impl FnOnce(&Self, &Ty) -> bool,
@@ -52,7 +52,7 @@ impl InferCtx<'_> {
     }
 
     /// The same for an `Async` or a `Result` only.
-    pub(super) fn still_closed(
+    pub(in crate::infer) fn still_closed(
         &self,
         found: &Ty,
         does: impl FnOnce(&Self, &Ty) -> bool,
@@ -71,7 +71,7 @@ impl InferCtx<'_> {
     }
 
     /// Gives `left`, which may be `null`, the error of `left || right`, which is `expr`: `??` gives another value.
-    pub(super) fn emit_or_for_null(&mut self, expr: ExprId, left: ExprId, found: &Ty) {
+    pub(in crate::infer) fn emit_or_for_null(&mut self, expr: ExprId, left: ExprId, found: &Ty) {
         let found = Arg::Ty(self.print_ty(found));
         let [at, sign] = [
             BodyNode::Expr(left.into_raw()),
@@ -87,7 +87,7 @@ impl InferCtx<'_> {
     }
 
     /// The error for a `null` where an `expected` goes.
-    pub(super) fn null_for(&self, expected: &Ty) -> Message {
+    pub(in crate::infer) fn null_for(&self, expected: &Ty) -> Message {
         let value = as_result_ty(expected).map(|(value, _)| value);
         let wanted = value.unwrap_or(expected);
         let print = |ty: &Ty| Arg::Ty(self.print_ty(ty));
@@ -104,7 +104,7 @@ impl InferCtx<'_> {
 
     /// Gives the text `expr` its error where an `expected` goes that a text can be made into. Gives whether it is
     /// one.
-    pub(super) fn emit_text_for(&mut self, expr: ExprId, expected: &Ty) -> bool {
+    pub(in crate::infer) fn emit_text_for(&mut self, expr: ExprId, expected: &Ty) -> bool {
         if *expected.behind_null() == Ty::NUMBER {
             self.emit_expr(expr, T010::TextForNumber {});
             return true;
@@ -119,7 +119,7 @@ impl InferCtx<'_> {
     }
 
     /// The error of a `literal` at `node` that writes a case of `expected` as a text: `"Free"`.
-    pub(super) fn case_as_text(
+    pub(in crate::infer) fn case_as_text(
         &self,
         literal: &Literal,
         expected: &Ty,
@@ -141,7 +141,10 @@ impl InferCtx<'_> {
 
     /// The error of a value that a `Result` is expected of, and that's only what goes in its `Ok( )` or its
     /// `Err( )`. `fits` says whether the value fits a type.
-    pub(super) fn missing_ok(expected: &Ty, fits: impl Fn(&Ty) -> bool) -> Option<Message> {
+    pub(in crate::infer) fn missing_ok(
+        expected: &Ty,
+        fits: impl Fn(&Ty) -> bool,
+    ) -> Option<Message> {
         let (value, error) = as_result_ty(expected.behind_null())?;
         if fits(value) {
             Some(T010::MissingOk {}.into())
@@ -151,7 +154,11 @@ impl InferCtx<'_> {
     }
 
     /// The same of the bare case `name`.
-    pub(super) fn missing_ok_of_case(&self, name: &str, expected: &Ty) -> Option<Message> {
+    pub(in crate::infer) fn missing_ok_of_case(
+        &self,
+        name: &str,
+        expected: &Ty,
+    ) -> Option<Message> {
         Self::missing_ok(expected, |ty| {
             let union = Union::of(self.db, ty.behind_null());
             union.is_some_and(|union| union.case_named(name).is_some())
@@ -159,7 +166,13 @@ impl InferCtx<'_> {
     }
 
     /// Gives `expr`, of the type `found`, the error of a value that doesn't fit where an `expected` goes.
-    pub(super) fn emit_mismatch(&mut self, expr: ExprId, found: &Ty, expected: &Ty, site: FitSite) {
+    pub(in crate::infer) fn emit_mismatch(
+        &mut self,
+        expr: ExprId,
+        found: &Ty,
+        expected: &Ty,
+        site: FitSite,
+    ) {
         if self.emit_field_by_name(expr, expected) {
             return;
         }
@@ -239,7 +252,7 @@ impl InferCtx<'_> {
 
     /// Gives `left op right`, which is `expr`, its error. `compares` says whether two types can be compared: the
     /// error is at the side that's one step away from that, or else at the whole.
-    pub(super) fn emit_comparison(
+    pub(in crate::infer) fn emit_comparison(
         &mut self,
         expr: ExprId,
         op: BinaryOp,

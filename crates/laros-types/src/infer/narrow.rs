@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ItemKey, ItemKind, Name};
+use laros_diagnostics::messages::T016;
 use laros_hir::visit::{BodyVisitor, walk_expr, walk_stmt};
 use laros_hir::{
     BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LibraryFile, LocalId, Resolution,
@@ -378,6 +379,39 @@ impl InferCtx<'_> {
         assigned.visit_block(self.body, block);
         self.narrow.forget_in_loop(&assigned.changed);
         self.assigned.extend(assigned.changed);
+    }
+
+    /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.
+    pub(super) fn leave_branch(&mut self, assigned: BTreeSet<ChangedPlace>, diverges: bool) {
+        if diverges {
+            return;
+        }
+        for changed in &assigned {
+            self.narrow.forget(changed);
+        }
+        self.assigned.extend(assigned);
+    }
+
+    /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when a test said something about
+    /// `base` that doesn't hold here any more. Only for where that's what's missing, so that `s?.length` and
+    /// `shape.area()`, which the wider type has too, are no error.
+    pub(super) fn check_narrowing_ended_diagnostic(
+        &mut self,
+        expr_id: ExprId,
+        base: ExprId,
+    ) -> bool {
+        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) {
+            let name = place.text(self.body);
+            if self.narrow.ended_by_loop(&place).is_some() {
+                self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
+                return true;
+            }
+            if self.narrow.ended_by_handler(&place).is_some() {
+                self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
+                return true;
+            }
+        }
+        false
     }
 }
 

@@ -12,18 +12,18 @@ use crate::fits::{
 };
 use crate::ty::Ty;
 
-use super::InferCtx;
-use super::member::written_path;
+use super::super::InferCtx;
+use super::super::member::written_path;
 
 impl InferCtx<'_> {
     /// Whether `value` is given to a package or to another service, which get no label.
-    pub(super) fn goes_out(&self, value: ExprId) -> bool {
+    pub(in crate::infer) fn goes_out(&self, value: ExprId) -> bool {
         self.joined.contains(&value) || self.sent.contains(&value)
     }
 
     /// Notes that `args` are passed on by a call that may have the text of a `Password`, also in an object that's
     /// written right there (API reference → 4.2 `Password`).
-    pub(super) fn pass_on(&mut self, args: &[CallArg]) {
+    pub(in crate::infer) fn pass_on(&mut self, args: &[CallArg]) {
         let mut left: Vec<ExprId> = args.iter().map(|arg| arg.value).collect();
         while let Some(value) = left.pop() {
             self.passed_on.insert(value);
@@ -35,7 +35,7 @@ impl InferCtx<'_> {
     }
 
     /// Checks that the text which `call` takes out of a `password` is passed straight on.
-    pub(super) fn check_passed_on(&mut self, call: ExprId, password: Option<ExprId>) {
+    pub(in crate::infer) fn check_passed_on(&mut self, call: ExprId, password: Option<ExprId>) {
         if self.passed_on.contains(&call) {
             return;
         }
@@ -45,7 +45,11 @@ impl InferCtx<'_> {
     }
 
     /// The error for a `value` of the type `ty` that is a `Password` or holds one, and goes out.
-    pub(super) fn password_that_goes_out(&self, value: ExprId, ty: &Ty) -> Option<Message> {
+    pub(in crate::infer) fn password_that_goes_out(
+        &self,
+        value: ExprId,
+        ty: &Ty,
+    ) -> Option<Message> {
         if !self.goes_out(value) {
             return None;
         }
@@ -69,7 +73,7 @@ impl InferCtx<'_> {
     }
 
     /// Where the `value`, of the type `from`, crosses if a `to` is expected of it.
-    pub(super) fn border_of(&self, value: ExprId, from: &Ty, to: &Ty) -> Border {
+    pub(in crate::infer) fn border_of(&self, value: ExprId, from: &Ty, to: &Ty) -> Border {
         if self.goes_to_the_database(value) {
             return Border::IntoDatabase;
         }
@@ -82,7 +86,7 @@ impl InferCtx<'_> {
     }
 
     /// Where a `from` crosses if a `to` is expected. A plain type may be one that a call into a package gives.
-    pub(super) fn border_between(&self, from: &Ty, to: &Ty, is_given: bool) -> Border {
+    pub(in crate::infer) fn border_between(&self, from: &Ty, to: &Ty, is_given: bool) -> Border {
         let is_received = (is_given || is_of_javascript(from)) && !is_of_javascript(to);
         if is_received && self.is_in_db() {
             Border::FromDatabase
@@ -92,14 +96,26 @@ impl InferCtx<'_> {
     }
 
     /// Whether the `value`, of the type `ty`, can be used where an `expected` is.
-    pub(super) fn is_taken(&self, value: ExprId, ty: &Ty, expected: &Ty, site: FitSite) -> bool {
+    pub(in crate::infer) fn is_taken(
+        &self,
+        value: ExprId,
+        ty: &Ty,
+        expected: &Ty,
+        site: FitSite,
+    ) -> bool {
         let border = self.border_of(value, ty, expected);
         fits(self.db, ty, expected, site).is_ok() || across(self.db, ty, expected, border).is_ok()
     }
 
     /// Checks the `items` of a `for`, a `many`, that aren't what it `declares`. Each is made one on its way out of a
     /// package, as where a variable holds the whole list.
-    pub(super) fn check_items(&mut self, items: ExprId, many: &Ty, item: &Ty, declares: &Ty) {
+    pub(in crate::infer) fn check_items(
+        &mut self,
+        items: ExprId,
+        many: &Ty,
+        item: &Ty,
+        declares: &Ty,
+    ) {
         let held = many_of(many, declares);
         let border = self.border_of(items, many, &held);
         let mistake = match across(self.db, many, &held, border) {
@@ -119,7 +135,7 @@ impl InferCtx<'_> {
     }
 
     /// The error for a value that can't cross. `None` where it isn't about a field, so the two types say it all.
-    pub(super) fn mistake_of_crossing(&self, misfit: Misfit) -> Option<Message> {
+    pub(in crate::infer) fn mistake_of_crossing(&self, misfit: Misfit) -> Option<Message> {
         if misfit == Misfit::TooLarge {
             return Some(T045 {}.into());
         }
@@ -154,7 +170,7 @@ impl InferCtx<'_> {
     }
 
     /// Gives the error of a value that leaves Laros with a label in it. `false` where it has none.
-    pub(super) fn emit_label_that_leaves(
+    pub(in crate::infer) fn emit_label_that_leaves(
         &mut self,
         expr_id: ExprId,
         ty: &Ty,

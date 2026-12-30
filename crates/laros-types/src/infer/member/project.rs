@@ -1,7 +1,6 @@
-//! What the names of a project's declarations and modules are as values, and the errors for a narrowing that ended.
+//! What the names of a project's declarations and modules are as values.
 
 use laros_base::{ItemKey, Name};
-use laros_diagnostics::messages::T016;
 use laros_hir::{ExprId, ProjectMember};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
@@ -9,7 +8,6 @@ use crate::library::declared_as;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
-use super::super::narrow::NarrowEnv;
 
 impl InferCtx<'_> {
     /// The type of `db.trips`, `content.Recipe` or `env.KEY` at `expr_id`.
@@ -67,27 +65,5 @@ impl InferCtx<'_> {
                 self.type_of_provided(expr_id, &TypeDefId::Item(key.clone()))
             }
         }
-    }
-
-    /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when a test said something about
-    /// `base` that doesn't hold here any more. Only for where that's what's missing, so that `s?.length` and
-    /// `shape.area()`, which the wider type has too, are no error.
-    pub(in crate::infer) fn check_narrowing_ended_diagnostic(
-        &mut self,
-        expr_id: ExprId,
-        base: ExprId,
-    ) -> bool {
-        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) {
-            let name = place.text(self.body);
-            if self.narrow.ended_by_loop(&place).is_some() {
-                self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
-                return true;
-            }
-            if self.narrow.ended_by_handler(&place).is_some() {
-                self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
-                return true;
-            }
-        }
-        false
     }
 }

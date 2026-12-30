@@ -2,17 +2,18 @@
 //! declaration body (Compiler → 11. Type checking).
 
 mod assign;
+mod body;
 mod call;
 mod case_pat;
 mod case_value;
 mod constraints;
-mod crossing;
 mod db;
 mod declare;
 mod expr;
 mod field;
 mod field_name;
 mod finalize;
+mod fit;
 mod given;
 mod kept;
 mod keys;
@@ -23,12 +24,12 @@ mod mock;
 mod named_functions;
 mod narrow;
 mod near_names;
-mod nearly;
 mod packages;
 mod pat;
 mod provided;
 mod real_type;
 mod result;
+mod scope;
 mod shown;
 mod signature;
 mod stale;
@@ -43,17 +44,12 @@ use std::rc::Rc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
-use laros_hir::{
-    Body, BodyKind, BodyKinds, BodyResolution, Container, ExprId, InnerBodyId, LocalId, StdId,
-    TypeRefId,
-};
+use laros_hir::{Body, BodyKinds, BodyResolution, ExprId, InnerBodyId, LocalId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
-use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_known};
 
-use call::Together;
-
+pub use body::{ReadBody, infer_body};
 pub use db::InferDb;
 pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
 pub use result::{
@@ -64,245 +60,11 @@ use assign::{Code, RunningCode, StepUse};
 use call::InnerFunction;
 use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
-use expr::OfLambda;
 use field::record_of_fields;
-use markup::AddressOf;
 use named_functions::NamedFunctions;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
+use scope::ScopeState;
 use unify::Unifier;
-
-/// One of a declaration's two bodies, as the front end read it.
-#[derive(Debug, Clone, Copy)]
-pub struct ReadBody<'a> {
-    pub body: &'a Body,
-    pub resolution: &'a BodyResolution,
-    pub kinds: &'a BodyKinds,
-}
-
-/// Runs bidirectional type inference for the two bodies of one declaration and returns a position-free,
-/// deterministic [`InferenceResult`] containing zero [`Ty::Var`]s. A signature without code has no body to read.
-///
-/// Compile-time firewall: receives a [`ReadBody`] ONLY for `item` itself.
-/// Every cross-item read goes through [`TrackingInferDb`], which records `compiled_against`.
-#[must_use]
-pub fn infer_body(
-    raw_db: &dyn InferDb,
-    item: &ItemKey,
-    block: ReadBody<'_>,
-    signature: Option<ReadBody<'_>>,
-) -> InferenceResult {
-    let db = TrackingInferDb::new(raw_db);
-    let body = block.body;
-
-    let sig = db.signature(item);
-    let (expected_ret, sig_params, is_component) = match &sig.kind {
-        ItemSignatureKind::Function(fn_sig) => (
-            Some(fn_sig.return_ty.clone()),
-            fn_sig.params.as_slice(),
-            false,
-        ),
-        ItemSignatureKind::Component(c)
-        | ItemSignatureKind::Page(c)
-        | ItemSignatureKind::Layout(c) => (None, c.params.as_slice(), true),
-        ItemSignatureKind::Tag { params } => (None, params.as_slice(), false),
-        ItemSignatureKind::Constant { ty } => (Some(ty.clone()), &[][..], false),
-        ItemSignatureKind::Record { .. }
-        | ItemSignatureKind::Union { .. }
-        | ItemSignatureKind::Newtype
-        | ItemSignatureKind::Interface
-        | ItemSignatureKind::Collection
-        | ItemSignatureKind::Impl { .. }
-        | ItemSignatureKind::Cookie { .. }
-        | ItemSignatureKind::Metric { .. }
-        | ItemSignatureKind::Session { .. }
-        | ItemSignatureKind::Store
-        | ItemSignatureKind::Config { .. }
-        | ItemSignatureKind::Tokens
-        | ItemSignatureKind::Theme
-        | ItemSignatureKind::Test
-        | ItemSignatureKind::Setup
-        | ItemSignatureKind::Missing => (None, &[][..], false),
-    };
-
-    // The body of a function that sends chunks is checked as if it returned a `Result<void, E>`
-    // (Types → Streams, rule 5).
-    let sends = expected_ret
-        .as_ref()
-        .filter(|_| item.kind == ItemKind::Function)
-        .and_then(as_stream_ty);
-    let failing = sends.map(|(_, error)| std_adt_named("Result", [Ty::Void, error.clone()]));
-
-    let self_ty = item.first_impl().and_then(|of| {
-        if let ItemSignatureKind::Impl { target, .. } = &db.signature(&of).kind {
-            Some(target.clone()).filter(|target| !target.is_unknown())
-        } else {
-            None
-        }
-    });
-
-    let in_component = is_component || matches!(item.kind, ItemKind::Store);
-    let param_types = |body: &Body| {
-        let types = sig_params.iter().map(|param| param.ty.clone());
-        let types = types.chain(std::iter::repeat(Ty::Unknown));
-        body.params.iter().copied().zip(types).collect()
-    };
-
-    let signature = signature.map(|signature| {
-        let params = param_types(signature.body);
-        let part = BodyPart::Signature;
-        let mut ctx = InferCtx::new(&db, item, part, signature, self_ty.clone(), params);
-        ctx.check_signature();
-        let (types, _, diagnostics) = ctx.into_result();
-        (types, diagnostics)
-    });
-    let (signature, mut diagnostics) = signature.unwrap_or_default();
-
-    let mut ctx = InferCtx::new(
-        &db,
-        item,
-        BodyPart::Block,
-        block,
-        self_ty,
-        param_types(body),
-    );
-    ctx.scope.sends = sends.map(|(chunk, _)| chunk.clone());
-    if let ItemSignatureKind::Function(function) = &sig.kind {
-        ctx.scope.reports = function.reports.first().cloned();
-    }
-    ctx.scope.expected_ret = failing.or(expected_ret);
-    ctx.scope.in_component = in_component;
-    if is_component {
-        for &prop in &body.params {
-            ctx.local_lifetime.insert(prop, NarrowLifetime::Reactive);
-        }
-    }
-
-    // Only infer executable/value bodies (type declarations and bodyless interface methods have
-    // no runtime body).
-    match item.kind {
-        ItemKind::Function if matches!(item.container, Some(Container::Interface(_))) => {}
-        ItemKind::Function | ItemKind::Constant => {
-            let ret_expected = ctx.scope.expected_ret.clone();
-            let ret_expected = ret_expected.filter(|_| ctx.scope.sends.is_none());
-            let block_ty = ctx.check_block(body.root, ret_expected.as_ref());
-            if let Some(ret) = ret_expected
-                && !ctx.check_end(body.root, &block_ty, &ret)
-                && item.kind == ItemKind::Function
-            {
-                ctx.emit_item_missing_return(&ret);
-            }
-        }
-        ItemKind::Component
-        | ItemKind::Page
-        | ItemKind::Layout
-        | ItemKind::Store
-        | ItemKind::Config
-        | ItemKind::Test => {
-            let _ = ctx.check_block(body.root, None);
-        }
-        ItemKind::Setup => {
-            ctx.check_setup_block(body.root);
-        }
-        ItemKind::Record
-        | ItemKind::Union
-        | ItemKind::Newtype
-        | ItemKind::Interface
-        | ItemKind::Impl
-        | ItemKind::Collection
-        | ItemKind::Tag
-        | ItemKind::Session
-        | ItemKind::Cookie
-        | ItemKind::Metric
-        | ItemKind::Tokens
-        | ItemKind::Theme => {}
-    }
-
-    ctx.check_written_keys();
-    ctx.check_named_functions();
-
-    let (block, catch_blocks, of_block) = ctx.into_result();
-    diagnostics.extend(of_block);
-    InferenceResult {
-        block,
-        signature,
-        catch_blocks,
-        compiled_against: db.into_compiled_against(),
-        diagnostics,
-    }
-}
-
-/// Control-flow and reactive context saved/restored atomically across closures, nested functions,
-/// timers, and `mount`/`effect` blocks.
-#[derive(Debug, Clone)]
-pub(in crate::infer) struct ScopeState {
-    pub(in crate::infer) running: RunningCode,
-    pub(in crate::infer) kind: BodyKind,
-    /// Whether a call in it may fail for reasons of the platform.
-    pub(in crate::infer) may_fail: bool,
-    pub(in crate::infer) expected_ret: Option<Ty>,
-    /// The type of the chunks, where it's a function's that sends some. It may end, and `return` stand alone,
-    /// without a value.
-    pub(in crate::infer) sends: Option<Ty>,
-    /// The type of the progress that its function reports, by its `reports` clause.
-    pub(in crate::infer) reports: Option<Ty>,
-    pub(in crate::infer) in_loop: usize,
-    /// Whether a `raise` on its own has a failure to pass on: that of the `Failed` arm around it.
-    pub(in crate::infer) in_failed_arm: bool,
-    pub(in crate::infer) in_derived_init: bool,
-    pub(in crate::infer) in_component: bool,
-    /// Whether nobody could do anything about a throw of a package there, so that it's a bug.
-    pub(in crate::infer) throws_are_bugs: bool,
-    /// What a `mount` keeps, where that's what is read.
-    pub(in crate::infer) mount_value: Option<ExprId>,
-    pub(in crate::infer) of_lambda: OfLambda,
-    /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
-    pub(in crate::infer) address: Option<AddressOf>,
-    /// What starts this code together with other code, if anything does.
-    pub(in crate::infer) together: Option<Together>,
-    /// What a `?` leaves, where that's the code around this lambda and not the lambda.
-    pub(in crate::infer) left_by_try: Option<LeftByTry>,
-}
-
-impl ScopeState {
-    /// The start of the code `running` in a body of the `kind`.
-    const fn new(running: RunningCode, kind: BodyKind) -> Self {
-        Self {
-            running,
-            kind,
-            may_fail: false,
-            expected_ret: None,
-            sends: None,
-            reports: None,
-            in_loop: 0,
-            in_failed_arm: false,
-            in_derived_init: false,
-            in_component: false,
-            throws_are_bugs: false,
-            mount_value: None,
-            of_lambda: OfLambda::new(),
-            address: None,
-            together: None,
-            left_by_try: None,
-        }
-    }
-
-    /// Whether it's the code of a component, a page, a layout or a store itself, and not of a function, a lambda or
-    /// an effect in it. A `mut` there is state.
-    pub(in crate::infer) const fn holds_state(&self) -> bool {
-        self.in_component && matches!(self.running.code, Code::Item)
-    }
-
-    pub(in crate::infer) const fn is_of_a_lambda(&self) -> bool {
-        matches!(self.running.code, Code::Lambda)
-    }
-}
-
-/// The function or the lambda that a `?` leaves.
-#[derive(Debug, Clone)]
-pub(in crate::infer) struct LeftByTry {
-    pub(in crate::infer) is_lambda: bool,
-    pub(in crate::infer) returns: Option<Ty>,
-}
 
 pub(in crate::infer) struct InferCtx<'a> {
     db: &'a TrackingInferDb<'a>,
@@ -430,68 +192,6 @@ impl<'a> InferCtx<'a> {
 }
 
 impl InferCtx<'_> {
-    /// Atomically swaps in a closure/nested scope (`ScopeState` + `NarrowEnv::for_closure`), runs
-    /// `f`, and returns `(output, inner_scope)` after restoring both outer states cleanly.
-    fn with_closure_scope<R>(
-        &mut self,
-        code: Code,
-        expected_ret: Option<Ty>,
-        f: impl FnOnce(&mut Self) -> R,
-    ) -> (R, ScopeState) {
-        let next_narrow = self.narrow.for_closure(|place| self.lifetime_of(place));
-        let throws_are_bugs = matches!(code, Code::Effect | Code::Block);
-        let running = RunningCode {
-            code,
-            depth: self.scope.running.depth + 1,
-        };
-        let next_scope = ScopeState {
-            expected_ret,
-            in_component: self.scope.in_component,
-            throws_are_bugs: self.scope.throws_are_bugs
-                || (throws_are_bugs && self.scope.kind == BodyKind::Lifetime),
-            ..ScopeState::new(running, self.scope.kind)
-        };
-        let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
-        let saved_scope = std::mem::replace(&mut self.scope, next_scope);
-        let saved_assigned = std::mem::take(&mut self.assigned);
-        let out = f(self);
-        self.assigned = saved_assigned;
-        let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
-        self.narrow = saved_narrow;
-        (out, inner_scope)
-    }
-
-    /// What a `?` here leaves: the function or the lambda it stands in, except in the lambda that `Async.all` or
-    /// `Async.settled` takes over a list (Errors → The ? operator, rule 6).
-    pub(in crate::infer) fn left_by_try(&self) -> LeftByTry {
-        self.scope.left_by_try.clone().unwrap_or_else(|| LeftByTry {
-            is_lambda: self.scope.is_of_a_lambda(),
-            returns: self.scope.expected_ret.clone(),
-        })
-    }
-
-    /// Says that what's read from here on, up to the end of the closure, is in the body `inner`.
-    fn enter(&mut self, inner: InnerBodyId) {
-        self.scope.kind = self.body_kinds.inner[&inner];
-        self.scope.throws_are_bugs = self.scope.kind == BodyKind::Lifetime
-            && (self.scope.throws_are_bugs || self.is_run_for_what_it_does(inner));
-    }
-
-    /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.
-    pub(in crate::infer) fn leave_branch(
-        &mut self,
-        assigned: BTreeSet<ChangedPlace>,
-        diverges: bool,
-    ) {
-        if diverges {
-            return;
-        }
-        for changed in &assigned {
-            self.narrow.forget(changed);
-        }
-        self.assigned.extend(assigned);
-    }
-
     pub(in crate::infer) fn lower_type_ref(&mut self, ty_id: TypeRefId) -> Ty {
         lower_body_type_ref(
             self.db,

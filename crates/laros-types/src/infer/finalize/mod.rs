@@ -1,8 +1,7 @@
-//! What the walk through a body found out, once every type is known. Giving an error its place, and checking that a
-//! value fits, are in files of their own.
+//! What the walk through a body found out, once every type is known. Giving an error its place is in a file
+//! of its own.
 
 mod emit;
-mod fit;
 
 use laros_diagnostics::Diagnostic;
 use laros_diagnostics::messages::T045;

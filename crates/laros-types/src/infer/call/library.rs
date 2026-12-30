@@ -19,9 +19,9 @@ use crate::packages::is_saved_file;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::fit::step_to;
 use super::super::member::written_path;
 use super::super::near_names::left_of;
-use super::super::nearly::step_to;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
