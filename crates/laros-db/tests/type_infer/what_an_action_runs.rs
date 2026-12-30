@@ -2,7 +2,7 @@
 //! errors, and the progress that it `reports`.
 
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T015};
+use laros_diagnostics::messages::{T010, T012, T014, T015};
 
 use crate::programs::{Around, Says, assert_rows, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -167,6 +167,89 @@ fn its_status_is_an_async_or_a_stream_with_the_same_types() {
             ],
         ),
     ]);
+}
+
+/// "It has no `.value`; `is` on it never narrows; only `match` unpacks it" (API reference → 9.1). The status may be `null`
+/// too, and with a `?.` there would be no such member either.
+#[test]
+fn only_a_match_gets_the_value_out_of_a_status() {
+    let not_on = |r#type, name| -> Says { T014::FieldNotOnLive { r#type, name }.into() };
+    let action = "Action<string, number, SaveError, Progress> save = action(importTodos)\nderived boolean x =";
+    let form = "Form<NewTodo, Todo, SaveError> save = formFor(addTodo)\nderived boolean x =";
+    let of_the_action = "Async<number, SaveError, Progress>";
+    let of_the_form = "Async<Todo, SaveError>";
+    let in_a_match =
+        "match (save.status) { Done(value) => HERE; null | Pending | Failed => false }";
+    for (save, r#type, wrong, name, value) in [
+        (
+            action,
+            of_the_action,
+            "save.status is Done && «save.status.value» == 1",
+            "value",
+            "value == 1",
+        ),
+        (
+            action,
+            of_the_action,
+            "«save.status?.value» == 1",
+            "value",
+            "value == 1",
+        ),
+        (
+            action,
+            of_the_action,
+            "«save.status.valeu» == 1",
+            "valeu",
+            "value == 1",
+        ),
+        (
+            form,
+            of_the_form,
+            "save.status is Done && «save.status.value».id == \"a\"",
+            "value",
+            "value.id == \"a\"",
+        ),
+        (
+            form,
+            of_the_form,
+            "«save.status?.value».id == \"a\"",
+            "value",
+            "value.id == \"a\"",
+        ),
+    ] {
+        IN_A_COMPONENT.assert_mistakes(vec![(
+            &format!("{save} {wrong}"),
+            not_on(r#type, name),
+            &format!("{save} {}", in_a_match.replace("HERE", value)),
+        )]);
+    }
+    // What it does have is there behind a `?.`.
+    let (inner, name) = ("Draft<Todo>", "edited");
+    IN_A_COMPONENT.assert_mistakes(vec![(
+        "function boolean isNew(Draft<Todo>? kept) { return «kept.edited» }",
+        T014::NullableReceiver { inner, name }.into(),
+        "function boolean isNew(Draft<Todo>? kept) { return kept?.edited ?? false }",
+    )]);
+}
+
+/// What `is` can ask about is the `status`, and not the action or the form that has it.
+#[test]
+fn a_test_with_is_asks_about_the_status() {
+    for (ty, made) in [
+        ("Action<NewTodo, Todo, SaveError>", "action(addTodo)"),
+        ("Form<NewTodo, Todo, SaveError>", "formFor(addTodo)"),
+    ] {
+        let line = |test| format!("{ty} save = {made}\nif ({test}) {{ <p>Saved</p> }}");
+        let says = T012::NotItsStatus {
+            found: ty,
+            value: "save",
+        };
+        IN_A_COMPONENT.assert_mistakes(vec![(
+            &line("«save is Done»"),
+            says.into(),
+            &line("save.status is Done"),
+        )]);
+    }
 }
 
 /// "`f` is an exposed function …, taking one parameter at most."

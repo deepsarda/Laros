@@ -107,11 +107,12 @@ fn a_result_in_front_of_two_question_marks_is_no_null() {
         item: "total",
         before: "\
 union TotalError = type DecodeError | type CurrencyMismatch
-function Result<void, TotalError> total(List<Money<Currency>> amounts, string text, string? word) {
+function Result<void, TotalError> total(List<Money<Currency>> amounts, string text, string? word, Result<number, DecodeError>? last) {
   ",
         after: "\n  return Ok()\n}\n",
     };
     let still_in_result = |value| says(T019::StillInResult { value });
+    let neither_fits = |first, second| says(T010::BranchJoinMismatch { first, second });
     assert_rows(
         TOTAL,
         &[],
@@ -134,8 +135,34 @@ function Result<void, TotalError> total(List<Money<Currency>> amounts, string te
                 "number n = json.parse<number>(text).orBug(\"we wrote it ourselves\")",
                 vec![],
             ),
+            // Where nothing says which type is wanted.
+            (
+                "log.info(\"seen\", sum: «amounts.sumIn(Usd)» ?? Money(0, Usd))",
+                still_in_result("Money<Currency>"),
+            ),
+            (
+                "log.info(\"seen\", n: «json.parse<number>(text)» ?? 0)",
+                still_in_result("number"),
+            ),
+            (
+                "log.info(\"seen\", sum: amounts.sumIn(Usd)?, n: json.parse<number>(text)?)",
+                vec![],
+            ),
+            (
+                "log.info(\"seen\", n: match (json.parse<number>(text)) { Ok(value) => value; Err(e) => 0 })",
+                vec![],
+            ),
             // One that may be `null`, and is of another type.
             ("number n = «word» ?? 0", far_off("string?", "number?")),
+            (
+                "log.info(\"seen\", n: «word ?? 1»)",
+                neither_fits("string", "number"),
+            ),
+            (
+                "log.info(\"seen\", n: «last ?? 0»)",
+                neither_fits("Result<number, DecodeError>", "number"),
+            ),
+            ("log.info(\"seen\", ok: (last ?? Ok(0)) is Ok)", vec![]),
         ],
     );
 }
