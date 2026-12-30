@@ -9,6 +9,7 @@ mod time;
 use laros_diagnostics::{Message, messages::T040};
 use laros_hir::{Literal, StrPart};
 
+use crate::fits::peel_pii;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 pub(super) use pattern::mistake_in_regex;
@@ -31,11 +32,7 @@ const WRITTEN_AS_TEXT: [(&str, &str); 12] = [
 
 /// The name of the library's type that `ty` is, or may be `null` or labeled, if its values are written as texts.
 pub(super) fn written_as_text(ty: &Ty) -> Option<&'static str> {
-    let ty = if let Ty::Nullable(inner) | Ty::Pii(inner) = ty {
-        inner
-    } else {
-        ty
-    };
+    let (ty, _) = peel_pii(ty.behind_null());
     let Ty::Adt(adt) = ty else {
         return None;
     };

@@ -15,16 +15,17 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::call::TypeParams;
 use super::super::near_names::{left_of, name_in};
+use super::super::pat::Matched;
 use super::said_by;
 
 impl InferCtx<'_> {
     /// The type of an item where the list `expected` is wanted, if it's one or unknown.
     pub(in crate::infer) fn expected_item(&self, expected: Option<&Ty>) -> Option<Ty> {
-        let list = self.unifier.resolve_deep(expected?);
+        let list = self.expected_of_written(expected)?;
         if list.is_unknown() {
             return Some(list);
         }
-        as_list_ty(list.behind_null()).cloned()
+        as_list_ty(&list).cloned()
     }
 
     pub(in crate::infer::expr) fn type_list(
@@ -40,16 +41,8 @@ impl InferCtx<'_> {
                 return std_adt_named("List", [elem]);
             }
             if let Some(exp) = expected {
-                let mut r = self.unifier.resolve_deep(exp);
-                // Peel `Nullable` / `Pii` / `Owned` wrappers to check if a `List` fits.
-                while let Ty::Nullable(inner) | Ty::Pii(inner) | Ty::Owned(inner) = r {
-                    r = inner.as_ref().clone();
-                }
-                if let Some(elem) = as_list_ty(&r).cloned() {
-                    return std_adt_named("List", [elem]);
-                }
-                if !r.contains_unknown() && !matches!(r, Ty::Var(_)) {
-                    let orig = self.unifier.resolve_deep(exp);
+                let orig = self.unifier.resolve_deep(exp);
+                if !orig.contains_unknown() && !matches!(Matched::of(&orig).ty, Ty::Var(_)) {
                     self.emit_expr(
                         expr_id,
                         T010::Mismatch {
@@ -98,7 +91,7 @@ impl InferCtx<'_> {
         if let Some(object) = object.and_then(|ty| self.object_of_braces(ty, entries)) {
             return self.build_object(expr_id, entries, &object);
         }
-        let (key_exp, val_exp) = match expected.as_ref().map(Ty::behind_null) {
+        let (key_exp, val_exp) = match self.expected_of_written(expected.as_ref()) {
             Some(Ty::Adt(adt)) if adt.def.is_std_named("Map") && adt.args.len() == 2 => {
                 (Some(adt.args[0].clone()), Some(adt.args[1].clone()))
             }
@@ -177,10 +170,7 @@ impl InferCtx<'_> {
 
     /// Whether `{}` is a value where `expected` is: a map, or a package's object.
     pub(in crate::infer) fn takes_braces(&self, expected: &Ty) -> bool {
-        let mut ty = self.unifier.resolve_deep(expected);
-        while let Ty::Nullable(inner) | Ty::Pii(inner) | Ty::Owned(inner) = ty {
-            ty = inner.as_ref().clone();
-        }
+        let ty = Matched::of(&self.unifier.resolve_deep(expected)).ty;
         matches!(&ty, Ty::Adt(adt) if adt.def.is_std_named("Map"))
             || self.object_of_braces(&ty, &[]).is_some()
             || ty.contains_unknown()

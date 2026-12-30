@@ -155,7 +155,7 @@ impl InferCtx<'_> {
     /// The case of the `expected` union that the library's name `id` means there: a standard error, or one of the
     /// union's own, like the `Draft` of `union PostState = Draft | Published` (Types → Unions, rules 3 and 4).
     pub(super) fn case_named_like(&self, id: StdId, expected: Option<&Ty>) -> Option<NamedCase> {
-        let wanted = Matched::of(&self.unifier.resolve_deep(expected?)).ty;
+        let wanted = self.expected_of_written(expected)?;
         let case = self.case_named(&wanted, &Name::new(id.name()))?;
         let is_own = case.ty == wanted;
         (is_own || self.library_record(id).is_some()).then_some(case)

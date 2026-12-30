@@ -53,6 +53,12 @@ impl InferCtx<'_> {
         }
     }
 
+    /// What's `expected` of a value that's written out, like `[Low]`, or a `Low` on its own. It needs no label to go
+    /// where one is expected, and it isn't `null`.
+    pub(super) fn expected_of_written(&self, expected: Option<&Ty>) -> Option<Ty> {
+        Some(Matched::of(&self.unifier.resolve_deep(expected?)).ty)
+    }
+
     /// Synthesizes (or checks using optional `expected` context) the type of `expr_id`.
     pub(super) fn type_expr(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
         if let Some(expected) = expected
@@ -219,7 +225,7 @@ impl InferCtx<'_> {
                 self.type_of_place(expr_id, declared)
             }
             Resolution::Item(key) => {
-                let wanted = expected.map(|it| Matched::of(&self.unifier.resolve_deep(it)).ty);
+                let wanted = self.expected_of_written(expected);
                 let means = self.res.expr_resolutions.get(expr_id);
                 if let Some(message) =
                     wanted.and_then(|wanted| self.names_two_things(path, means, &wanted))
