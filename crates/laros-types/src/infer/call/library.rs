@@ -220,9 +220,12 @@ impl InferCtx<'_> {
         let mut forms: Vec<Form> = forms.map(|it| self.form(it)).collect();
         let fields = forms.iter().flat_map(Form::params).map(|it| &it.name);
         if !fields.clone().any(|it| *it == field) {
-            let left = left_of(fields, written.iter());
-            let node = BodyNode::HeadField(value.into_raw());
-            self.emit_no_parameter(node, "head", &field, &left);
+            // One without a value, like the `g:` of a half-typed line, has its syntax error.
+            if !matches!(self.body.exprs[value], Expr::Missing) {
+                let left = left_of(fields, written.iter());
+                let node = BodyNode::HeadField(value.into_raw());
+                self.emit_no_parameter(node, "head", &field, &left);
+            }
             let _ = self.type_expr(value, Some(&Ty::Unknown));
             return;
         }
