@@ -269,6 +269,8 @@ This was written before the work began, and it doesn't move.
 - Salsa fixed-point iteration for mutually recursive summaries.
 - Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
 - Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
+- **First of all, where each library function runs, as data.** Only the names table of the design says so, in its column "Runs", and the graph asks it of every function. `http` and `redirect` have a check of their own today.
+- A library function that sends data away needs the mark `@leaves`, and nothing notices when it's missing. A column in the names table would let a test compare the two.
 - A mistake that nothing notices until this phase, so it gets a test of its own: an `effect` that writes state, as `useEffect` does in React.
 - Two more like it: a write called straight from a handler, `on:click=@{() => addTodo(input)}` (Reads and writes, rule 1), and a read started in markup, `match (getReviews(id))` (Contexts, rule 8).
 - Two pages that answer one address, like `pricing/page.lr` in two route groups (API reference → 13.3 Files, folders and routes), reported by the route table.
@@ -276,6 +278,7 @@ This was written before the work began, and it doesn't move.
 - A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
 - A component with `uses Toasts` and no `<Toasts>` above it, which has no error yet.
 - A method of an own `impl` that logs, saves or sends, called on a labeled value like a `Pii<Basket>` (Labels, rule 1).
+- Providers that need each other in a circle (requires, rule 6), and an `@identity` function that calls one which names a provided value (Provided values, rule 7).
 - The four warnings about failed writes: `sources.outbox()` never shown, `Failed => nothing`, a `Failed` arm that raises `GaveUp`, and `add.run(f.input)` in a `Failed` arm (Guide → Writing data).
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
