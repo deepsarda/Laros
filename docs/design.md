@@ -8174,9 +8174,9 @@ User older = asha.with(age: 22)
 9. **A record must be a type some finite value can have.** A record that always holds another value of its own type could never be finished, so it's a compile error. A field that can end the chain makes it valid: a nullable, or a list.
 
 ```
-record Category {
+record Category {              <!-- error: every Category would need another Category -->
   string name
-  Category parent              <!-- error: every Category would need another Category -->
+  Category parent
 }
 
 record Category {
@@ -25411,7 +25411,7 @@ Every placement error in Laros is the same error: **two pieces of code are joine
 *Example first.* A newsletter's server code sends a welcome email through an npm package:
 
 ```
-mailer.send(to: user.email)
+mailer.send(to: user.email)?
 ```
 
 ```
@@ -26188,8 +26188,8 @@ The Awaited fact is the set of awaited reads a value waits for. It travels along
 *Example first.* The newsletter of **Errors: one rule**, and its fix:
 
 ```
-mailer.send(to: user.email)                                              <!-- error: user.email is a Pii -->
-mailer.send(to: user.email.reveal("the welcome goes to this address"))   <!-- compiles; laros inspect lists it -->
+mailer.send(to: user.email)?                                              <!-- error: user.email is a Pii -->
+mailer.send(to: user.email.reveal("the welcome goes to this address"))?   <!-- compiles; laros inspect lists it -->
 ```
 
 The compiler can follow `user.email` through your code. It can't follow it into the package, or into the mail service behind it. So the value needs a written reason where it leaves.
@@ -29620,7 +29620,7 @@ The rules are Language specification → **Declarations**, under **Scope**. They
 ```
 component Basket(List<Line> lines) {
   mut boolean open = false
-  number count = lines.length
+  derived number count = lines.length
   <button on:click=@{() => toggle()}>Basket (@{count})</button>   <!-- error: toggle doesn't exist yet on this line -->
   function void toggle() { open = !open }
   if (open) {
@@ -30536,7 +30536,7 @@ A boundary's fallback is code whose types depend on facts: `err` is a `RequestEr
 ```
 page OrderPage(OrderId id) {
   derived Order o = await getOrder(id)            <!-- getOrder raises OrderError -->
-  <h1>Order @{o.number}</h1>
+  <h1>Order @{o.id}</h1>
   <Boundary>
     <Comments order=@{id} />                     <!-- Comments raises CommentError -->
     @catch (err, ctx) {

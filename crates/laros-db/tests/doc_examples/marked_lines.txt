@@ -101,10 +101,7 @@ function void work() {
 }
 
 === Records
-?? none
-   types: the document marks the field, and the error stands at the record's name
-?+ T008.record  name: Category
-   types: the document marks the field, and the error stands at the record's name
+!! T008.record  name: Category
 --- lib/a.lr
 «example 1-4»
 
@@ -175,7 +172,7 @@ function void work(Pii<string> email) {
 
 === Constants
 ?? none
-   types: a constant at the top of a file whose value needs itself
+   graph: a constant at the top of a file whose value needs itself
 --- pricing.lr
 «example»
 
@@ -403,10 +400,7 @@ Action<NewComment, void> send = action(addComment, by: (NewComment c) => c.id)
 }
 
 === Labels 3
-?? T017.dropped-result
-   design: `mailer.send` gives a `Result`, so a `?` is missing here, and that error hides the one about the `Pii`
-?+ T017.dropped-result
-   design: the same `?` is missing on the line below
+!! T010.label-needs-reveal  inner: string
 --- .laros/npm/mailer.json
 {
   "name": "mailer",
@@ -416,8 +410,9 @@ Action<NewComment, void> send = action(addComment, by: (NewComment c) => c.id)
 --- lib/a.server.lr
 import mailer from "mailer"
 record User { Pii<string> email }
-function void work(User user) {
+function Result<void, JsError> work(User user) {
 «example»
+return Ok()
 }
 
 === 3. Unknown quiets follow-on errors
@@ -438,8 +433,6 @@ return Ok(title)
 
 === Scopes inside a body
 !! F006  line: 6, name: toggle
-?+ T032.goes-stale  line: number count, name: count, read: lines
-   design: `count` reads a prop, so it has to be `derived`
 --- ui/a.component.lr
 record Line { string id; string name }
 «example»
@@ -463,14 +456,12 @@ record User { string name }
 === A `@catch`, in two queries of its own
 ?? none
    graph: what the content of a boundary can raise
-?+ T014.no-such-member  name: number, ty: Order
-   design: a record can't have a field `number`, since that's a reserved word
 --- lib/a.server.lr
 newtype OrderId(string)
-record Order { string name }
+record Order { string id }
 union OrderError = Expired(Instant at) | Lost
 union CommentError = Hidden | Closed
-@public expose function Result<Order, OrderError> getOrder(OrderId id) { return Ok(Order { name: "a" }) }
+@public expose function Result<Order, OrderError> getOrder(OrderId id) { return Ok(Order { id: "a" }) }
 @public expose function Result<string, CommentError> getComments(OrderId id) { return Ok("a") }
 --- ui/comments.component.lr
 import { OrderId, getComments } from "~/lib/a.server"
