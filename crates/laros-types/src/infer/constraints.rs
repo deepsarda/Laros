@@ -128,8 +128,12 @@ impl InferCtx<'_> {
         else {
             return None;
         };
-        let by = Name::new(&format!("{name}By"));
-        LibraryFile::forms(LibraryFile::at(&key.file)?.owner(), &by, true).first()?;
+        let owner = LibraryFile::at(&key.file)?.owner();
+        let with = |ending| {
+            let other = Name::new(&format!("{name}{ending}"));
+            (!LibraryFile::forms(owner, &other, true).is_empty()).then_some(other)
+        };
+        let by = with("By")?;
         let declared = self.db.type_decl(members_of(ty)?.0.key()?)?;
         let TypeDeclKind::Record { fields, .. } = &declared.kind else {
             return None;
@@ -139,14 +143,15 @@ impl InferCtx<'_> {
         let field = fields.iter().find(has_order)?.name.clone();
         let ty = self.print_ty(ty);
         let item = ty.chars().next()?.to_lowercase().to_string();
-        let error = T013::NoOrder {
-            callee: name.clone(),
-            ty: Arg::Ty(ty),
-            by,
-            item,
-            field,
+        let (callee, ty) = (name.clone(), Arg::Ty(ty));
+        // `min` and `max` have no form that compares two items.
+        #[rustfmt::skip]
+        let error = if with("With").is_some() {
+            T013::NoOrder { callee, ty, by, item, field }.into()
+        } else {
+            T013::NoOrderToPick { callee, ty, by, item, field }.into()
         };
-        Some(error.into())
+        Some(error)
     }
 
     /// The `impl` of `interface` that `ty` has here, where a type parameter has those that the `where` around it

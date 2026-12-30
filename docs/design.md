@@ -13698,6 +13698,7 @@ The callbacks of `map`, `filter`, `forEach`, `count`, `any`, `all`, `find` and `
 ```
 error: `sorted` needs items that have an order, and a `User` has none
        Say what to go by, for example: `sortedBy((User u) => u.username)`.
+       Or say which of two comes first, for example: `sortedWith((User a, User b) => a.username.compare(b.username))`.
        Or give a `User` an order of its own, with `impl Comparable for User`.
 ```
 

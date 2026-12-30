@@ -48,6 +48,16 @@ messages! {
             text: "`«callee»` needs items that have an order, and a `«ty»` has none",
             help: [
                 "Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.",
+                "Or say which of two comes first, for example: `«callee»With((«ty» a, «ty» b) => a.«field».compare(b.«field»))`.",
+                "Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.",
+            ],
+        }
+        // `min` and `max`, which have no form for two items.
+        NoOrderToPick {
+            holes: [callee, ty, by, item, field],
+            text: "`«callee»` needs items that have an order, and a `«ty»` has none",
+            help: [
+                "Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.",
                 "Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.",
             ],
         }
@@ -265,6 +275,13 @@ messages! {
             holes: [name, task, count],
             text: "`«name»` takes a function with one parameter at most, and «task» takes «count»",
             help: ["Make «task» take one record that holds them all."],
+        }
+        // `scores.sorted((number a, number b) => b - a)`.
+        FunctionForAnother {
+            holes: [callee, other, count],
+            text: "A function of «count» goes to `«other»`, not to `«callee»`",
+            help: ["Write `«other»` instead of `«callee»`."],
+            quick_fix: 0 => "writes `«other»`",
         }
         ReduceOrder {
             holes: [],

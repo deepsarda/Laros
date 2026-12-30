@@ -6,8 +6,8 @@ use std::iter;
 use std::sync::Arc;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::BodyNode;
 use laros_diagnostics::messages::T015;
+use laros_diagnostics::{BodyNode, Diagnostic, Edit};
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
     Resolution, StdId, TypeRefId, classify_file_kind,
@@ -176,6 +176,16 @@ impl InferCtx<'_> {
             self.read_args(args);
             return Some(Ty::Unknown);
         }
+        let mut read = BTreeMap::new();
+        if on.is_some()
+            && !is_of_package
+            && let Some((other, functions)) =
+                self.meant_for_a_function(callee, name, &forms, args, &mut read)
+        {
+            return self.call_library(
+                expr_id, callee, &other, functions, on, type_args, args, expected,
+            );
+        }
         let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
         let self_ty = on.as_ref().map(|on| on.ty.clone());
         let written: Vec<Option<StdId>> = type_args
@@ -186,7 +196,7 @@ impl InferCtx<'_> {
             })
             .collect();
         narrow(&mut forms, |form| form.is_for(&written));
-        let read = self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args);
+        read.extend(self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args));
         let form = forms.first()?;
         if form.function.marks.is_for_tests && !self.is_in_a_test() {
             let function = written_path(self.body, callee);
@@ -228,6 +238,64 @@ impl InferCtx<'_> {
             self.check_read(expr_id, callee, &form.function, form.sig());
         }
         Some(if updates { Ty::Void } else { ret })
+    }
+
+    /// The function of the library that `callee`, called `name`, should be, since it takes the function passed first:
+    /// `sortedWith` for `scores.sorted((number a, number b) => b - a)`. One that ends in `By` takes a function of one
+    /// item, and one that ends in `With` takes one of two. Its type is in `read` then.
+    fn meant_for_a_function(
+        &mut self,
+        callee: ExprId,
+        name: &Name,
+        called: &[Form],
+        args: &[CallArg],
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) -> Option<(Name, Vec<LibraryFunction>)> {
+        let passed = args.first().filter(|arg| arg.name.is_none())?.value;
+        let owner = LibraryFile::at(&called.first()?.function.key.file)?.owner();
+        let stem = name.as_str().strip_suffix("By").unwrap_or(name.as_str());
+        let with = |ending| {
+            let other = Name::new(&format!("{stem}{ending}"));
+            let functions = LibraryFile::forms(owner, &other, true);
+            (!functions.is_empty()).then_some((other, functions))
+        };
+        let by = with("By")?;
+        let takes = if let Expr::Lambda(lambda) = self.body.exprs[passed] {
+            self.body.inner[lambda].params.len()
+        } else if matches!(self.body.exprs[passed], Expr::Path(_) | Expr::Field { .. }) {
+            let ty = self.type_expr(passed, None);
+            read.insert(passed, ty.clone());
+            let Ty::Fn(function) = self.unifier.resolve_deep(&ty) else {
+                return None;
+            };
+            function.params.len()
+        } else {
+            return None;
+        };
+        let (count, meant) = match takes {
+            1 => ("one item", by),
+            2 => ("two items", with("With")?),
+            _ => return None,
+        };
+        if meant.0 == *name {
+            return None;
+        }
+        let at = self.anchor_at(BodyNode::ExprName {
+            expr: callee.into_raw(),
+            name: 0,
+        });
+        let edit = Edit::unsafe_replace(at.clone(), meant.0.as_str());
+        let (callee, other) = (name.clone(), meant.0.clone());
+        let error = Diagnostic::new(
+            T015::FunctionForAnother {
+                callee,
+                other,
+                count,
+            },
+            at,
+        );
+        self.diagnostics.push(error.with_edit(edit));
+        Some(meant)
     }
 
     /// Whether the code here is a test, or helps one.

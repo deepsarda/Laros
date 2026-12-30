@@ -1718,6 +1718,10 @@ T013.result-for-value: A `«ty»` can be an error, so it doesn't implement `«in
     - Say what counts when it fails, for example: `«example»`.
 T013.no-order: `«callee»` needs items that have an order, and a `«ty»` has none
     - Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.
+    - Or say which of two comes first, for example: `«callee»With((«ty» a, «ty» b) => a.«field».compare(b.«field»))`.
+    - Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.
+T013.no-order-to-pick: `«callee»` needs items that have an order, and a `«ty»` has none
+    - Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.
     - Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.
 T013.amounts-without-order: These amounts may be in different currencies, so nothing says which is larger
     - If they're all in one, say which, for example: `List<Money<Inr>>`.
@@ -1848,6 +1852,9 @@ T015.invalid-task-arg: `«name»` takes a task function: a local function or an 
     - Pass a function declared in this file or an exposed server function.
 T015.task-takes-one: `«name»` takes a function with one parameter at most, and «task» takes «count»
     - Make «task» take one record that holds them all.
+T015.function-for-another: A function of «count» goes to `«other»`, not to `«callee»`
+    - Write `«other»` instead of `«callee»`.
+      laros fix writes `«other»`
 T015.reduce-order: `reduce` takes the start first, and then the function
     - Write it like this: `items.reduce(0, (number sum, number item) => sum + item)`.
 T015.own-name-of-form: `«record»` has a field called `«field»`, and a «what» has a `«field»` of its own
