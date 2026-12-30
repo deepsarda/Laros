@@ -415,20 +415,17 @@ impl InferCtx<'_> {
 
     /// What the tests in front say of `value`, a `ty`, if it's a name or a field path that one of them saw. A test of
     /// `visitor?.plan` counts the `null` of a missing `visitor` too. Where there is a `visitor`, its `plan` is declared
-    /// without a `?`, so that `null` is gone. Of a value whose type nobody knows, no test says anything.
+    /// without a `?`, so that `null` is gone.
     pub(super) fn tested(&self, value: ExprId, ty: &Ty) -> Option<Narrowed> {
         let place = NarrowEnv::expr_place(self.body, self.res, value)?;
         let tested = self.narrow.get(&place)?;
-        let ty = self.unifier.resolve_deep(ty);
-        if ty == Ty::Unknown {
-            None
-        } else if matches!(tested.ty, Ty::Nullable(_))
-            && !matches!(ty, Ty::Nullable(_) | Ty::Var(_))
-        {
-            Some(tested.with(self.db, &[VALUE]))
+        let may_be_null = |ty: &Ty| matches!(ty, Ty::Nullable(_));
+        let is_there = may_be_null(&tested.ty) && !may_be_null(&self.unifier.resolve_deep(ty));
+        Some(if is_there {
+            tested.with(self.db, &[VALUE])
         } else {
-            Some(tested.clone())
-        }
+            tested.clone()
+        })
     }
 
     /// Which cases the tests in front have left of `value`, where code works on a `ty`: its own type, or the one behind
