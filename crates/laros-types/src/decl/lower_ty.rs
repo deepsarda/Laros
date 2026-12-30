@@ -95,13 +95,28 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         };
         let names = first.into_iter().chain(&segments[1..]).map(Name::as_str);
-        let name = names.collect::<Vec<_>>().join(".");
-        if exports.get(path, &name).is_none()
-            && let (Some((front, last)), [of @ .., _]) = (name.rsplit_once('.'), segments)
-            && exports.names_in(path, front).next().is_some()
-        {
-            let ty = Arg::Ty(join_segments(of).into());
-            self.report_no_type(ty_id, ty, Name::new(last), exports.names_in(path, front));
+        let names: Vec<&str> = names.collect();
+        let name = names.join(".");
+        if exports.get(path, &name).is_none() {
+            // The first of them that isn't in the one before it. The import has its own error for the very first.
+            let missing = (1..names.len()).find(|&at| {
+                let front = names[..at].join(".");
+                let mut inside = exports.names_in(path, &front);
+                at + 1 == names.len() || !inside.any(|it| it == names[at])
+            });
+            if let Some(at) = missing {
+                let front = names[..at].join(".");
+                let inside: Vec<&str> = exports.names_in(path, &front).collect();
+                // Nothing is known about what's in a type that couldn't be read.
+                let front = exports.get(path, &front).and_then(|it| it.ty.as_ref());
+                if !inside.is_empty() || front.is_some_and(|ty| !ty.is_unknown()) {
+                    let of = &segments[..segments.len() - names.len() + at];
+                    let ty = Arg::Ty(join_segments(of).into());
+                    // One that only holds types is no type itself.
+                    let others = inside.into_iter().filter(|it| *it != names[at]);
+                    self.report_no_type(ty_id, ty, Name::new(names[at]), others);
+                }
+            }
         }
         exports.type_with(path, &name, args)
     }

@@ -13,16 +13,18 @@ use crate::decl::DeclDb;
 
 use super::binding_file_at;
 
-/// What's wrong with importing `name` from `target`, and the name that's meant if another one is near.
+/// What's wrong with importing `name` from `target`, and the name that's meant if another one is near. The import calls it
+/// `local`, which is `None` for a name behind an `import * as`.
 #[must_use]
 pub fn error_of_import(
     db: &dyn DeclDb,
     target: &ImportTarget,
     name: &Name,
+    local: Option<&Name>,
 ) -> Option<(Message, Option<Name>)> {
     match target {
         ImportTarget::BindingFile(file) => error_in_binding_file(db, file, name),
-        ImportTarget::Package(path) => error_in_package(db, path, name),
+        ImportTarget::Package(path) => error_in_package(db, path, name, local),
         ImportTarget::LarosFile { .. }
         | ImportTarget::Asset(..)
         | ImportTarget::PackageStylesheet(_) => None,
@@ -30,24 +32,41 @@ pub fn error_of_import(
 }
 
 /// The error where the entry point `path` of a saved package exports no `name`.
-fn error_in_package(db: &dyn DeclDb, path: &str, name: &Name) -> Option<(Message, Option<Name>)> {
+fn error_in_package(
+    db: &dyn DeclDb,
+    path: &str,
+    name: &Name,
+    local: Option<&Name>,
+) -> Option<(Message, Option<Name>)> {
     let exports = db.package_exports(path)?;
     let names: Vec<&Name> = exports.names(path)?.collect();
-    let named = || names.iter().filter(|it| it.as_str() != "default");
-    if names.contains(&name) || named().next().is_none() {
+    if names.contains(&name) {
         return None;
     }
+    let named = || names.iter().filter(|it| it.as_str() != "default");
+    // `import { Stripe } from "stripe"`: without the braces, a name of your own stands for the default export.
+    let has_default = named().count() < names.len();
+    let local = local.filter(|_| has_default).cloned();
     if name.as_str() == "default" {
         let name = (*named().next()?).clone();
         return Some((F028::NoDefaultInPackage { path, name }.into(), None));
     }
     let near = nearest_name(name.as_str(), named().map(|it| it.as_str())).map(Name::new);
     let (file, name) = (Arg::Ty(path.into()), name.clone());
-    let message = if let Some(near) = near.clone() {
-        F028::Near { file, name, near }.into()
-    } else {
-        let names = Arg::names(NoteId::Names, named().map(|it| (*it).clone()));
-        F028::OtherNames { file, name, names }.into()
+    let names = Arg::names(NoteId::Names, named().map(|it| (*it).clone()));
+    let has_names = named().next().is_some();
+    let message = match (near.clone(), local) {
+        (Some(near), _) => F028::Near { file, name, near }.into(),
+        (None, Some(local)) if has_names => F028::DefaultAndOthers {
+            path,
+            name,
+            local,
+            names,
+        }
+        .into(),
+        (None, Some(local)) => F028::OnlyDefault { path, name, local }.into(),
+        (None, None) if has_names => F028::OtherNames { file, name, names }.into(),
+        (None, None) => return None,
     };
     Some((message, near))
 }

@@ -181,12 +181,13 @@ pub trait ProjectView {
         None
     }
 
-    /// What's wrong with importing `name` from the binding file or the package `target`, and the name that's meant, if
-    /// another is near.
+    /// What's wrong with importing `name` from the binding file or the package `target`, which this file calls `local`,
+    /// and the name that's meant, if another is near.
     fn error_of_import(
         &self,
         _target: &ImportTarget,
         _name: &Name,
+        _local: &Name,
     ) -> Option<(Message, Option<Name>)> {
         None
     }

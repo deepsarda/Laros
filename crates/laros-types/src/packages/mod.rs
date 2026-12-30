@@ -131,12 +131,12 @@ impl PackageExports {
         Some(names.filter(|name| name.as_str() != WHOLE && !name.as_str().contains('.')))
     }
 
-    /// The names of the types that are in the type `name`: `Session` for `Stripe.Checkout`.
+    /// The names that stand behind `name` and a dot: `Session` for `Stripe.Checkout`, and `Checkout` for `Stripe`.
     pub(crate) fn names_in(&self, path: &str, name: &str) -> impl Iterator<Item = &str> {
         let exports = self.entry(path).into_iter().flatten();
         exports.filter_map(move |(it, _)| {
-            let last = it.as_str().strip_prefix(name)?.strip_prefix('.')?;
-            Some(last).filter(|last| !last.contains('.'))
+            let behind = it.as_str().strip_prefix(name)?.strip_prefix('.')?;
+            behind.split('.').next()
         })
     }
 

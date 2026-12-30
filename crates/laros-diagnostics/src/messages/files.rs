@@ -241,6 +241,19 @@ messages! {
             text: "`«path»` has no default export",
             help: ["Write what you need from it in braces, for example: `import { «name» } from \"«path»\"`."],
         }
+        OnlyDefault {
+            holes: [path, name, local],
+            text: "`«path»` has no export called `«name»`, but it has a default one",
+            help: ["If that's the one you mean, write it without braces: `import «local» from \"«path»\"`."],
+        }
+        DefaultAndOthers {
+            holes: [path, name, local, names],
+            text: "`«path»` has no export called `«name»`, but it has a default one",
+            help: [
+                "If that's the one you mean, write it without braces: `import «local» from \"«path»\"`.",
+                "If it isn't, these are the names you can use from there: «names».",
+            ],
+        }
     }
     F063 {
         WorkedOut {

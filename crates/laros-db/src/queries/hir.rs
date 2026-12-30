@@ -195,8 +195,9 @@ impl ProjectView for DbProject<'_> {
         &self,
         target: &ImportTarget,
         name: &Name,
+        local: &Name,
     ) -> Option<(Message, Option<Name>)> {
-        error_of_import(&DbDecl { db: self.db }, target, name)
+        error_of_import(&DbDecl { db: self.db }, target, name, Some(local))
     }
 }
 
@@ -228,7 +229,7 @@ impl ProjectNames for ProjectOf<'_> {
         target: &ImportTarget,
         name: &Name,
     ) -> Option<(Message, Option<Name>)> {
-        DbProject { db: self.db }.error_of_import(target, name)
+        error_of_import(&DbDecl { db: self.db }, target, name, None)
     }
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {

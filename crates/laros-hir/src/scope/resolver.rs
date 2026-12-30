@@ -270,7 +270,8 @@ impl<'a> ScopeResolver<'a> {
             ImportKind::Named(specs) => {
                 self.bind_named_specs(specs, index, |this, spec_idx, spec| {
                     let name = &spec.imported;
-                    if let Some((message, near)) = this.project.error_of_import(&target, name) {
+                    let error = this.project.error_of_import(&target, name, &spec.local);
+                    if let Some((message, near)) = error {
                         this.report_imported_name(index, spec_idx, message, near.as_ref());
                     }
                     FileBinding::PackageImport {
@@ -280,7 +281,9 @@ impl<'a> ScopeResolver<'a> {
                 });
             }
             ImportKind::Default(local) => {
-                let error = self.project.error_of_import(&target, &Name::new("default"));
+                let error = self
+                    .project
+                    .error_of_import(&target, &Name::new("default"), local);
                 if let Some((message, _)) = error {
                     self.report_at_specifier(index, 0, message);
                 }
@@ -332,7 +335,8 @@ impl<'a> ScopeResolver<'a> {
             ImportKind::Named(specs) => {
                 self.bind_named_specs(specs, index, |this, spec_idx, spec| {
                     let name = &spec.imported;
-                    if let Some((message, near)) = this.project.error_of_import(&target, name) {
+                    let error = this.project.error_of_import(&target, name, &spec.local);
+                    if let Some((message, near)) = error {
                         this.report_imported_name(index, spec_idx, message, near.as_ref());
                     }
                     FileBinding::BindingFileExport {
@@ -351,7 +355,7 @@ impl<'a> ScopeResolver<'a> {
             }
             ImportKind::Default(local) => {
                 let name = Name::new("default");
-                let error = self.project.error_of_import(&target, &name);
+                let error = self.project.error_of_import(&target, &name, local);
                 if let Some((message, _)) = error {
                     self.report_at_specifier(index, 0, message);
                 }
