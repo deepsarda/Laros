@@ -61,8 +61,19 @@ const BACK_IN_TIME: &str = "To go back in time, write a `-`, for example: `time.
 const RIGHT_NOW: &str = "To get the current time, write `time.now()`";
 const TWO_DATES: &str = "Compare two dates with `<`, `<=` and so on, for example: `start <= end`";
 
+const IN_THE_MARKUP: &str =
+    "Put a `SafeHtml` into the markup, for example: `<div>@{post.body}</div>`";
+const TO_ANOTHER_PAGE: &str =
+    "To go to another page, use `navigate`, for example: `navigate(\"/settings\")`";
+const ON_THE_SERVER: &str = "Declare the cookie in a server file, for example: `cookie Currency currency`. The server reads and sets it";
+const A_PICKED_FILE: &str =
+    "A picked file is an `Upload`, so read it with `upload.text()` or `upload.bytes()`";
+const ASKS_TOO: &str = "Use `push.subscribe()`, which asks for the permission too";
+const GOES_THERE: &str = "<button on:click=@{() => navigate(\"/settings\")}>Settings</button>";
+
 /// The type, its words, what Laros has for them, and a line that has one of them for `WORD`. The same line
-/// is right with the name that Laros has.
+/// is right with the name that Laros has. A word with an ` =` is a field that only an assignment is left out of, so the
+/// line has the field's name itself.
 type Row = (&'static str, &'static [&'static str], Laros, &'static str);
 
 #[rustfmt::skip]
@@ -115,6 +126,21 @@ const ROWS: &[Row] = &[
     ("crypto", &["randomUUID"], Instead("Write `random.uuid()`", "log.info(\"v\", v: random.uuid())"), "log.info(\"v\", v: «crypto.WORD»())"),
     ("crypto", &["subtle"], Instead(A_DIGEST, "log.info(\"v\", v: crypto.hash(word).toHex())"), "log.info(\"v\", v: «crypto.WORD».digest(\"SHA-256\", word))"),
     ("crypto", &["timingSafeEqual"], Called("safeEqual"), "log.info(\"v\", v: «crypto.WORD»(word, \"tea\"))"),
+    ("dom.Document", &["cookie"], Instead(ON_THE_SERVER, "<button on:click=@{() => log.info(\"v\", v: dom.document.title)}>a</button>"), "<button on:click=@{() => log.info(\"v\", v: «dom.document.WORD»)}>a</button>"),
+    ("dom.Document", &["location ="], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => { «dom.document.location» = \"/settings\" }}>a</button>"),
+    ("dom.Document", &["write", "writeln"], Instead(IN_THE_MARKUP, "<div>@{body}</div>"), "<button on:click=@{() => «dom.document.WORD»(\"<b>a</b>\")}>a</button>"),
+    ("dom.Element", &["insertAdjacentHTML"], Instead(IN_THE_MARKUP, "<div>@{body}</div>"), "function void draw(dom.Element box) { «box.WORD»(\"beforeend\", \"<b>a</b>\") }"),
+    ("dom.Element", &["innerHTML ="], Instead(IN_THE_MARKUP, "<div>@{body}</div>"), "function void draw(dom.Element box) { «box.innerHTML» = \"<b>a</b>\" }"),
+    ("dom.Element", &["outerHTML ="], Instead(IN_THE_MARKUP, "<div>@{body}</div>"), "function void draw(dom.Element box) { «box.outerHTML» = \"<b>a</b>\" }"),
+    ("dom.History", &["pushState", "replaceState"], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => «dom.history.WORD»(null, \"\", \"/settings\")}>a</button>"),
+    ("dom.Location", &["assign", "replace"], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => «dom.location.WORD»(\"/settings\")}>a</button>"),
+    ("dom.Location", &["href ="], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => { «dom.location.href» = \"/settings\" }}>a</button>"),
+    ("dom.Navigation", &["navigate"], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => «dom.navigation.WORD»(\"/settings\")}>a</button>"),
+    ("dom.PushManager", &["subscribe"], Instead(ASKS_TOO, "Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())"), "function void ask(dom.PushManager manager) { «manager.WORD»() }"),
+    ("dom.ShadowRoot", &["innerHTML ="], Instead(IN_THE_MARKUP, "<div>@{body}</div>"), "function void draw(dom.ShadowRoot root) { «root.innerHTML» = \"<b>a</b>\" }"),
+    ("dom.Window", &["FileReader"], Instead(A_PICKED_FILE, "Action<void, string, JsError> read = action(() => file.text())"), "<button on:click=@{() => «dom.WORD»()}>a</button>"),
+    ("dom.Window", &["location ="], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => { «dom.location» = \"/settings\" }}>a</button>"),
+    ("typeof dom.Notification", &["requestPermission"], Instead(ASKS_TOO, "Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())"), "<button on:click=@{() => «dom.Notification.WORD»()}>a</button>"),
     ("Stream", &["poll"], Instead(ALREADY_SENDS, "<div>@match (answer) { Pending(p) => <p>@{p.partial.length}</p>; Done | Failed => nothing }</div>"), "<button on:click=@{() => «answer.WORD»(5s)}>Ask again</button>"),
     ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
     ("number", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{size}\")"), "log.info(\"v\", v: «size.WORD»())"),
@@ -132,16 +158,16 @@ const ROWS: &[Row] = &[
     ("ZonedDateTime", &["toPlainDate"], Called("date"), "log.info(\"v\", v: «ZonedDateTime(\"2026-03-28T09:00+00:00[Europe/London]\").WORD»)"),
 ];
 
-/// The errors in a component with `line`, for the types that only a component or a page has, and in a function with
-/// it for all others.
+/// The errors in a component with `line`, for the types that only a component or a page has and those of the browser, and
+/// in a function with it for all others.
 fn errors(ty: &str, line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
-    if IN_A_COMPONENT.contains(&ty) {
+    if IN_A_COMPONENT.contains(&ty) || ty.contains("dom.") {
         let marked = format!(
             "record SignUp {{ string email }}
 record SignUpError {{}}
 component Fields(
   Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email, Stream<string, SignUpError> answer,
-  Async<string, SignUpError> note, Action<string, string, SignUpError> save,
+  Async<string, SignUpError> note, Action<string, string, SignUpError> save, SafeHtml body, Upload file,
 ) {{
   <input field=@{{email}} />
   {line}
@@ -182,6 +208,8 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
             "Cookie" => COOKIE,
             "FailedFacts" | "FailedRun" => "f",
             "PendingFacts" => "p",
+            // What the window has stands behind the module's name.
+            "dom.Window" => "dom",
             ty => ty,
         };
         for &foreign in words {
