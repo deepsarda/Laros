@@ -247,8 +247,8 @@ pub(super) const ROWS: &[WordRow] = &[
         "Anything else, check for `null` first, for example: `if (save != null) { save() }`.",
     ]),
     behind(&["?.["], ONLY_A_NAME, Null, &[
-        "Check for `null` first, for example: `if (names != null) { … }`.",
-    ]),
+        "Take it out, for example: `names[0]`. That's `null` too when there's no list.",
+    ]).swap(""),
     // Marked at the `!` alone. `println!(…)` has the row of its name. No quick fix: without the `!`, a value that may
     // be `null` has the next error.
     behind(&["!(", "!["], "Laros doesn't have a `!` there", Null, &[

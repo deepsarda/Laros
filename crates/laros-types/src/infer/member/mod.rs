@@ -168,9 +168,9 @@ impl InferCtx<'_> {
         self.record_expr_ty(expr_id, ty)
     }
 
-    /// What a step behind `base` works on, and whether a `null` skips the step. One does behind `?.`, and in the
-    /// rest of its chain: `a?.b.c` is `null` as a whole where `a` is, so `.c` works on the `b` of an `a` that's
-    /// there (Language specification → Expressions → Member access and indexing, rule 2).
+    /// What a step behind `base` works on, and whether a `null` skips the step. One does behind `?.`, at an index
+    /// that's read, and in the rest of a chain: `a?.b.c` is `null` as a whole where `a` is, so `.c` works on the `b`
+    /// of an `a` that's there (Language specification → Expressions → Member access and indexing, rules 2 and 3).
     pub(super) fn start_of_step(&self, base: ExprId, ty: Ty, optional: bool) -> (Ty, bool) {
         if let Ty::Nullable(inner) = &ty
             && (optional || self.nulls_of_chain.contains(&base))

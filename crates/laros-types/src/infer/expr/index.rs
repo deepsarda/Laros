@@ -18,7 +18,9 @@ impl InferCtx<'_> {
         let base_ty = self.type_expr(base, None);
         let base_r = self.unifier.resolve_deep(&base_ty);
         let base_r = self.go_on_with_chain(expr_id, base, base_r, Self::can_index);
-        let (base_r, _) = self.start_of_step(base, base_r, false);
+        // A list or a map that isn't there has nothing at the index either. An assignment needs one to change.
+        let step_use = self.target_steps.get(&expr_id).copied();
+        let (base_r, _) = self.start_of_step(base, base_r, step_use.is_none());
         // An item has the label of its list.
         let (items, is_labeled) = peel_pii(&base_r);
         if let Ty::Adt(adt) = items
@@ -27,7 +29,6 @@ impl InferCtx<'_> {
         {
             return self.type_entry(expr_id, index, [key, value], is_labeled);
         }
-        let step_use = self.target_steps.get(&expr_id).copied();
         let idx_ty = self.type_expr(index, Some(&Ty::Prim(Prim::Number)));
         let idx_r = self.unifier.resolve_deep(&idx_ty);
 

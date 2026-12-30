@@ -188,13 +188,11 @@ messages! {
             text: "There may be no `«entry»` yet, and so no map to change",
             help: ["Say what to start with, for example: `«entry» = («entry» ?? {}).with(key, value)`."],
         }
+        // `prices[name] = 1`
         MaybeNull {
             holes: [found],
-            text: "This is a `«found»`, so it may be `null`, and `[ ]` needs a value that's there",
-            help: [
-                "Test it first, for example: `if (prices != null) { … }`. An entry like `tags[name]` goes into a variable for that.",
-                "Or say what counts instead of `null`, for example: `(tags[name] ?? [])[0]`.",
-            ],
+            text: "This is a `«found»`, so it may be `null`, and then there's nothing to change",
+            help: ["Test it first, for example: `if (prices != null) { prices[name] = 1 }`."],
         }
         NotIndexable {
             holes: [found],

@@ -1444,7 +1444,8 @@ the word stands:
 
   ?.[ (null)
     `?.` only works in front of a name.
-    - Check for `null` first, for example: `if (names != null) { … }`.
+    - Take it out, for example: `names[0]`. That's `null` too when there's no list.
+    Quick fix: takes it out
 
   !(, ![ (null)
     Laros doesn't have a `!` there.

@@ -651,6 +651,8 @@ number? age = ages["Meera"]    <!-- null -->
 string? third = names[2]       <!-- null -->
 ```
 
+It's the same one step further. In a list of lists, `grid[9][0]` is `null` when there's no row 9.
+
 - There are **no tuples**. To return several values, return a record. See **Records, unions and match**.
 - `==` compares values, so two lists with the same items in the same order are equal.
 
@@ -7968,7 +7970,8 @@ error: Laros doesn't have a single `&`.
 | `a <> b`, `a ~= b`, and `a =! b` in a condition | `a != b` |
 | `user->name`, `user?->name` | `user.name`, `user?.name`. The `->` touches a name on each side: any other is a lambda's, as in `n -> n + 1` |
 | `save(&todo)`, `save(&mut todo)`, as in Rust | `save(todo)`. A function can't change what you give it, so one that did gives back the new value |
-| `user!.name`, `items?.[0]`, `save?.()` | A test for `null` first, or `user.orBug("signed in above").name`, which says why it's there |
+| `items?.[0]` | `items[0]`, which is `null` too when there's no list |
+| `user!.name`, `save?.()` | A test for `null` first, or `user.orBug("signed in above").name`, which says why it's there |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
 | `new Todo { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:` |
@@ -10165,7 +10168,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 
 1. `a.b` reads a field, a method, or a member of a module.
 2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way. **`?.` never passes an error up.** It's only for a value whose type has a `?`, and behind any other it's a compile error. After a test for `null` it does no harm, and stays right. Where `getUser(id)` gives a `Result`, write `(getUser(id)?).name`, or give the call a line of its own: `User user = getUser(id)?`. **`.orBug` and `.orError` look at the value of the whole chain**: `user?.name.orBug("nobody is signed in")` panics when `user` is `null` too.
-3. `list[i]` returns `T?`: `null` when `i` is out of range. **`map[key]` returns `V?`**: `null` when there's no entry for the key. That's the one way to read an entry, and there's no `.get()`.
+3. `list[i]` returns `T?`: `null` when `i` is out of range. **`map[key]` returns `V?`**: `null` when there's no entry for the key. That's the one way to read an entry, and there's no `.get()`. **Where the list or the map isn't there itself, there's nothing at the index either**, so `[ ]` on a value that may be `null` gives `null` too: `grid[row][column]`, and `prices[shop][item] ?? 0`. That holds for reading. An assignment needs something to change (**Assignment**).
 4. The name after `.` or `?.` may be a reserved word, as in `done.for(todo.id)`. In the grammar, `reserved_keyword` is any word on the reserved list. See **Lexical structure**, under **Keywords**.
 
 ### Literals

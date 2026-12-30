@@ -2066,9 +2066,8 @@ T024.part-of-a-list: There may be no `«entry»` yet, and so no list to change
     - Say what to start with, for example: `«entry» = («entry» ?? []).appended(item)`.
 T024.part-of-a-map: There may be no `«entry»` yet, and so no map to change
     - Say what to start with, for example: `«entry» = («entry» ?? {}).with(key, value)`.
-T024.maybe-null: This is a `«found»`, so it may be `null`, and `[ ]` needs a value that's there
-    - Test it first, for example: `if (prices != null) { … }`. An entry like `tags[name]` goes into a variable for that.
-    - Or say what counts instead of `null`, for example: `(tags[name] ?? [])[0]`.
+T024.maybe-null: This is a `«found»`, so it may be `null`, and then there's nothing to change
+    - Test it first, for example: `if (prices != null) { prices[name] = 1 }`.
 T024.not-indexable: Can't index a `«found»` with `[ ]`
     - Use `[ ]` only on a `List` or a `Map`.
 T024.index-not-number: A list index must be a `number`, and this is a `«found»`
