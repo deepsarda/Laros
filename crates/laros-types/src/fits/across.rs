@@ -30,6 +30,8 @@ pub(crate) enum Border {
 pub(crate) enum Misfit {
     /// The two types don't go together, or neither is one of JavaScript.
     Types,
+    /// They have more parts than anybody can compare, so nothing says whether they go together.
+    TooLarge,
     /// The `field` of two objects, the innermost ones.
     Field {
         field: Name,
@@ -96,6 +98,9 @@ struct Walk<'a> {
 
 impl Walk<'_> {
     fn value(&mut self, from: &Ty, to: &Ty) -> Result<(), Misfit> {
+        if from.is_too_large() || to.is_too_large() {
+            return Err(Misfit::TooLarge);
+        }
         if fits(self.db, from, to, FitSite::Normal).is_ok() {
             return Ok(());
         }
@@ -128,9 +133,11 @@ impl Walk<'_> {
             }
         });
         let around = self.open.iter().filter(|it| **it == declared).count();
-        let is_growing = around >= MOST_AROUND && declared != [None, None];
-        if is_growing || self.known.len() >= MOST_TYPES {
+        if around >= MOST_AROUND && declared != [None, None] {
             return Ok(());
+        }
+        if self.known.len() >= MOST_TYPES {
+            return Err(Misfit::TooLarge);
         }
         self.known.insert(both.clone(), Ok(()));
         self.open.push(declared);

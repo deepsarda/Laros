@@ -2,7 +2,7 @@
 //! Building a package's object, and receiving into your types).
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T010, T020};
+use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId};
 
@@ -62,6 +62,9 @@ impl InferCtx<'_> {
 
     /// The error for a value that can't cross. `None` where it isn't about a field, so the two types say it all.
     pub(super) fn mistake_of_crossing(&self, misfit: Misfit) -> Option<Message> {
+        if misfit == Misfit::TooLarge {
+            return Some(T045 {}.into());
+        }
         let Misfit::Field {
             field,
             from,

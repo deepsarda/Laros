@@ -31,8 +31,9 @@ pub(crate) use parts::Part;
 pub use text::{has_text_form, is_text_value};
 pub(crate) use written::{FormOf, KeptAs, WrittenIn, without_json_form, without_text_form};
 
-/// A walk through types asks about this many, and lets the rest pass. Only generic types get there that have each other
-/// inside with two different type arguments, so that each level has twice as many types.
+/// A walk through types asks about this many. In [`across`] more are an error, and elsewhere the rest passes. Two unions
+/// with a hundred records each get there, and generic types that have each other inside with two different type
+/// arguments, so that each level has twice as many.
 const MOST_TYPES: usize = 10_000;
 
 /// Where a [`fits`] check takes place.
