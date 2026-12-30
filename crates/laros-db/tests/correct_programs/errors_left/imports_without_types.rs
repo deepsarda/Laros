@@ -1,12 +1,16 @@
 //! The packages and the binding files that correct programs import and whose types the compiler doesn't
-//! know. What they export is `Unknown`, so no mistake with it has an error, and the list of the errors
-//! left can't show that something's missing. This one does: `imports_without_types.txt`.
+//! know, and the programs that use the browser's own types, `dom`, while it doesn't know those. What they
+//! export is `Unknown`, so no mistake with it has an error, and the list of the errors left can't show that
+//! something's missing. This one does: `imports_without_types.txt`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use laros_db::{LarosDb, LarosFile, file_scope, package_exports};
-use laros_hir::{FileBinding, ImportTarget};
+use laros_db::{
+    ItemId, LarosDb, LarosFile, body_resolution, file_items, file_scope, package_exports,
+    signature_resolution,
+};
+use laros_hir::{FileBinding, ImportTarget, Resolution, StdId};
 use laros_test_support::programs;
 use laros_types::{package_of, saved_file_of};
 
@@ -31,8 +35,23 @@ fn has_types(db: &LarosDb, path: &str) -> bool {
     file.is_some_and(|file| package_exports(db, file).is_some())
 }
 
+/// Whether something in `file` names `dom`.
+fn uses_dom(db: &LarosDb, file: LarosFile) -> bool {
+    let dom = Resolution::Std(StdId::DOM);
+    file_items(db, file).all_items().any(|item| {
+        let item = ItemId::new(db, item.key.clone());
+        let names = [body_resolution(db, item), signature_resolution(db, item)];
+        names.iter().any(|names| {
+            let values = names.expr_resolutions.values();
+            let mut all = values.chain(names.type_resolutions.values());
+            all.any(|name| *name == dom)
+        })
+    })
+}
+
 /// Those that `file` imports: a package by its name, and a binding file by its path behind the name of
-/// the `program`, since each program has files of its own.
+/// the `program`, since each program has files of its own. `dom` stands behind that name too, although
+/// nobody imports it, so that the list says how many programs wait for its types.
 pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<String> {
     let scope = file_scope(db, file);
     let of_binding = |binding: &FileBinding| match binding {
@@ -50,5 +69,9 @@ pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<
         | FileBinding::Asset { .. }
         | FileBinding::ImportError => None,
     };
-    scope.bindings.values().filter_map(of_binding).collect()
+    let mut found: BTreeSet<_> = scope.bindings.values().filter_map(of_binding).collect();
+    if !has_types(db, "dom") && uses_dom(db, file) {
+        found.insert(format!("{program}: dom"));
+    }
+    found
 }

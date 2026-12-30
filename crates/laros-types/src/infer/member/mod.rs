@@ -377,7 +377,7 @@ impl InferCtx<'_> {
 
     /// The member `name` that the declaration of the type `def` gives it: a field, a fact, `.with(…)`,
     /// `.value`, or a function of a store.
-    fn declared_member(
+    pub(in crate::infer) fn declared_member(
         &self,
         def: &TypeDefId,
         args: &[Ty],

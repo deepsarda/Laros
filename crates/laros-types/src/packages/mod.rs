@@ -18,6 +18,9 @@ use crate::ty::Ty;
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";
 
+/// The path by which the types of the browser are looked up, as those of a package are.
+pub(crate) const DOM: &str = "dom";
+
 /// The types of one package.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PackageTypes {

@@ -1,7 +1,6 @@
 //! `on:` takes a function with no parameter, or with the event. What it gives is dropped, unless it's a `Result`.
 //! Which `dom` type an event has isn't checked here.
 
-use laros_diagnostics::Code;
 use laros_diagnostics::messages::{T010, T017, T026};
 
 use crate::programs::{Around, Program, Says, assert_rows_alone, wrong_errors};
@@ -65,6 +64,15 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                 "<Window on:online=@{() => save()} />",
                 &["save(): void", "() => save(): () => void"],
             ),
+            // Which event they get is unknown while nobody has saved the types of `dom`.
+            (
+                "<button on:click=@{add}>a</button>",
+                &["add: (number) => void"],
+            ),
+            (
+                "<input on:input=@{(string typed) => save()} />",
+                &["save(): void", "(string typed) => save(): (string) => void"],
+            ),
         ],
         vec![
             // Runs while the page is drawn, and not on the click.
@@ -90,16 +98,6 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                     }
                     .into(),
                 ],
-            ),
-            // Neither a number nor what was typed.
-            (
-                "<button on:click=@{«add»}>a</button>",
-                other_function("(number) => void"),
-            ),
-            // The sentence names the event's type, and those of `dom` don't print as they're written yet.
-            (
-                "<input on:input=@{(string «typed») => save()} />",
-                vec![Says::Something(Code::T010)],
             ),
         ],
     );

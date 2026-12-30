@@ -5,10 +5,13 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T026;
 use laros_hir::{AttrValue, Expr, ExprId, Stmt};
 
+use crate::decl::DeclDb;
 use crate::fits::FitSite;
+use crate::packages::DOM;
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::member::Member;
 use super::attribute::At;
 
 impl InferCtx<'_> {
@@ -23,16 +26,30 @@ impl InferCtx<'_> {
         } else {
             false
         };
-        // Which of the browser's events it is comes with the types of `dom`.
-        let event = [Ty::JsValue];
+        let event = [self.event_named(&at.attr.name)];
         let mut expected = Ty::func(event[..usize::from(takes_event)].to_vec(), Ty::Void);
         let ty = self.type_expr(value, Some(&expected));
         if let Ty::Fn(function) = self.unifier.resolve_deep(&ty)
-            && function.params[..] == event
+            && function.params.len() == 1
         {
             expected = Ty::func(event, Ty::Void);
         }
         self.check_function(value, &at.attr.name, &ty, &expected);
+    }
+
+    /// The event that `on:name` gives, as the browser's own list of them says.
+    fn event_named(&self, name: &Name) -> Ty {
+        let exports = self.db.package_exports(DOM);
+        let events = exports.as_ref();
+        let events = events.and_then(|them| them.get(DOM, "HTMLElementEventMap")?.ty.as_ref());
+        if let Some(Ty::Adt(events)) = events
+            && let Some(Member::Value { ty, .. }) =
+                self.declared_member(&events.def, &events.args, None, name, false)
+        {
+            ty
+        } else {
+            Ty::Unknown
+        }
     }
 
     /// Checks the function `value`, of type `ty`, that the event `name` of an element or a component runs. It's

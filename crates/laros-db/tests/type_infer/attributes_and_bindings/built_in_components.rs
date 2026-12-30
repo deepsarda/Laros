@@ -413,6 +413,11 @@ fn the_window_and_the_document_take_events_and_nothing_else() {
             "<Document on:visibilitychange=@{done} />",
             &["done: () => void"],
         ),
+        // Which event it gets is unknown while nobody has saved the types of `dom`.
+        (
+            "<Window on:keydown=@{(string key) => done()} />",
+            &["done(): void", "(string key) => done(): (string) => void"],
+        ),
     ]);
     PAGE.assert_mistakes(vec![
         (
@@ -444,12 +449,6 @@ fn the_window_and_the_document_take_events_and_nothing_else() {
             }
             .into(),
             "<Window on:keydown=@{() => done()} />",
-        ),
-        // The sentence names the event's type, and those of `dom` don't print as they're written yet.
-        (
-            "<Window on:keydown=@{(string «key») => done()} />",
-            Says::Something(Code::T010),
-            "<Window on:keydown=@{(dom.KeyboardEvent key) => done()} />",
         ),
     ]);
 }

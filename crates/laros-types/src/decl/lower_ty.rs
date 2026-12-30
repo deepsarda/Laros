@@ -13,6 +13,7 @@ use laros_hir::{
 };
 
 use crate::library::{is_written_with_braces, left_off, type_params_of};
+use crate::packages::DOM;
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -119,6 +120,10 @@ impl TyLowerCtx<'_> {
                 }
                 Ty::adt(TypeDefId::Currency(*currency), [])
             }
+            // `dom.HTMLCanvasElement`
+            Resolution::Std(StdId::DOM) if segments.len() > 1 => {
+                self.lower_import(DOM, &segments[1..], args)
+            }
             Resolution::Std(std_id) => self.lower_std(ty_id, *std_id, segments, args),
             Resolution::Item(item_key) => self.lower_item(ty_id, item_key, segments, args),
             Resolution::External(ext) => {
@@ -190,13 +195,9 @@ impl TyLowerCtx<'_> {
         segments: &[Name],
         args: &[TypeRefId],
     ) -> Ty {
-        // Dotted `dom.HTMLCanvasElement` and `content.Recipe` resolve to module `StdId` at head.
-        if (std_id == StdId::DOM || std_id == StdId::CONTENT) && segments.len() > 1 {
-            return if std_id == StdId::DOM {
-                Ty::JsValue
-            } else {
-                Ty::Unknown
-            };
+        // Dotted `content.Recipe` resolves to module `StdId` at head.
+        if std_id == StdId::CONTENT && segments.len() > 1 {
+            return Ty::Unknown;
         }
         let name = std_id.name();
         // The language's own types, which nothing declares.
