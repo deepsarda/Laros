@@ -1,8 +1,8 @@
 //! A type parameter that's passed on twice, as in `Next<Two<T, T>>`, gives a type twice as many parts at each step.
 //! Past 10,000 parts, a type is refused once, and nothing else is said about it.
 
-use laros_diagnostics::Message;
 use laros_diagnostics::messages::T045;
+use laros_diagnostics::{Code, Message};
 
 use crate::rows_in_a_project::assert_files;
 use crate::{infer_diags_rendered, make_db};
@@ -130,37 +130,80 @@ expose function Tree<string> sent(string value) {{ return Tree {{ value: value, 
     }
 }
 
-/// `kit` has a record for each step, and its last one an `it` that's a text.
-fn kit(count: usize) -> String {
-    let steps: String = (0..count)
-        .map(|i| {
-            format!(
-                r#""Row{i}": {{"fields": [{{"name": "next", "type": {{"named": {{"name": "Row{}"}}}}}}]}}, "#,
-                i + 1
-            )
-        })
-        .collect();
-    let last = format!(r#""Row{count}": {{"fields": [{{"name": "it", "type": "string"}}]}}"#);
+/// `kit` has a record for each step, which has the next one in each of `fields`, and its last one an `it` that's a
+/// text.
+fn kit(count: usize, fields: &[&str]) -> String {
+    let mut records: Vec<String> = Vec::new();
+    for i in 0..count {
+        let next = format!(r#"{{"named": {{"name": "Row{}"}}}}"#, i + 1);
+        let fields: Vec<String> = fields
+            .iter()
+            .map(|field| format!(r#"{{"name": "{field}", "type": {next}}}"#))
+            .collect();
+        records.push(format!(
+            r#""Row{i}": {{"fields": [{}]}}"#,
+            fields.join(", ")
+        ));
+    }
+    records.push(format!(
+        r#""Row{count}": {{"fields": [{{"name": "it", "type": "string"}}]}}"#
+    ));
     let exports = r#"{".": {"Row0": {"type": {"named": {"name": "Row0"}}}}}"#;
-    format!(r#"{{"exports": {exports}, "types": {{{steps}{last}}}}}"#)
+    let records = records.join(", ");
+    format!(r#"{{"exports": {exports}, "types": {{{records}}}}}"#)
 }
 
-/// What's inside isn't known anymore where it has too many parts. That's no reason to take a text for a `Two`.
+/// The errors at `given`, the value of a function with this `header`, beside these `records` and the `kit`.
+fn codes_at(given: &str, header: &str, records: &str, kit: &str) -> Vec<Code> {
+    let text = format!(
+        "import {{ Row0 }} from \"kit\"\n{records}function {header} {{ return {given} }}\n"
+    );
+    let db = make_db(&[(PATH, &text), (".laros/npm/kit.json", kit)]);
+    let errors = infer_diags_rendered(&db, PATH, "f");
+    let places: Vec<&str> = errors.iter().filter_map(|e| e.text.as_deref()).collect();
+    assert_eq!(places, vec![given; errors.len()], "{errors:#?}");
+    errors.iter().map(|error| error.code).collect()
+}
+
+const FROM_THE_PACKAGE: &str = "P0<string> f(Row0 row)";
+const FOR_THE_PACKAGE: &str = "Row0 f(P0<string> own)";
+
+/// Past the limit, what's inside isn't known anymore. So a comparison ends there, also where the rest would fit.
 #[test]
-fn a_packages_record_never_fits_by_a_part_that_is_too_large() {
-    for (count, end, is_right) in [
-        (3, "string it", true),
-        (3, "T it", false),
-        (40, "string it", true),
+fn a_packages_record_is_compared_up_to_the_part_that_is_too_large() {
+    let too_many = MOST_STEPS + 1;
+    for (count, end, codes) in [
+        (3, "string it", vec![]),
+        (3, "T it", vec![Code::T010]),
+        (MOST_STEPS, "string it", vec![]),
+        (MOST_STEPS, "T it", vec![Code::T010]),
+        (too_many, "string it", vec![Code::T045]),
+        (too_many, "T it", vec![Code::T045]),
+        (40, "string it", vec![Code::T045]),
+        (40, "T it", vec![Code::T045]),
     ] {
-        let text = format!(
-            "import {{ Row0 }} from \"kit\"\n{}function P0<string> f(Row0 row) {{ return row }}\n",
-            steps(count, end)
-        );
-        let db = make_db(&[(PATH, &text), (".laros/npm/kit.json", &kit(count))]);
-        let errors = infer_diags_rendered(&db, PATH, "f");
-        let places: Vec<&str> = errors.iter().filter_map(|e| e.text.as_deref()).collect();
-        let expected: &[&str] = if is_right { &[] } else { &["row"] };
-        assert_eq!(places, expected, "{count} steps to `{end}`: {errors:#?}");
+        let (records, kit) = (steps(count, end), kit(count, &["next"]));
+        for (given, header) in [("row", FROM_THE_PACKAGE), ("own", FOR_THE_PACKAGE)] {
+            let found = codes_at(given, header, &records, &kit);
+            assert_eq!(found, codes, "`{given}`, {count} steps to `{end}`");
+        }
+    }
+}
+
+/// Each type here is small, but each step has two types where the one before it had one.
+#[test]
+fn a_comparison_of_too_many_types_is_refused() {
+    let records = |count: usize| {
+        let mut text = "record Left<T> { T it }\nrecord Right<T> { T it }\n".to_owned();
+        for i in 0..count {
+            let next = i + 1;
+            text += &format!("record P{i}<T> {{ P{next}<Left<T>> a; P{next}<Right<T>> b }}\n");
+        }
+        text + &format!("record P{count}<T> {{ string it }}\n")
+    };
+    for (count, codes) in [(3, vec![]), (40, vec![Code::T045])] {
+        let kit = kit(count, &["a", "b"]);
+        let found = codes_at("row", FROM_THE_PACKAGE, &records(count), &kit);
+        assert_eq!(found, codes, "{count} steps");
     }
 }
