@@ -7,7 +7,7 @@ use laros_diagnostics::messages::T010;
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
-use super::STRIPE;
+use super::{STRIPE, mismatch};
 
 /// Each record has some of the fields that Stripe's customer has.
 const BILLING: InProject<'static> = InProject {
@@ -311,4 +311,40 @@ fn a_required_field_that_the_package_does_not_have_is_named() {
             "function Visited bill(Stripe.Customer customer) { return Visited { contact: customer } }",
         ),
     ]);
+}
+
+/// A message holds its thread, and the thread its latest message, so whether one fits asks about itself. `Thread` would
+/// fit `NumberedThread` if `Message` fitted `Numbered`, which it doesn't: its `id` is a text. So it doesn't fit `Named`
+/// either, which has the right `id` and the same thread.
+#[test]
+fn records_that_hold_each_other_fit_only_if_each_of_them_does() {
+    let kit = r#"{"exports": {".": {"Message": {"type": {"named": {"name": "Message"}}}}}, "types": {
+        "Message": {"fields": [{"name": "thread", "type": {"named": {"name": "Thread"}}}, {"name": "id", "type": "string"}]},
+        "Thread": {"fields": [{"name": "latest", "type": {"named": {"name": "Message"}}}]}}}"#;
+    let chat = InProject {
+        path: "lib/chat.lr",
+        item: "received",
+        before: "\
+import { Message } from \"chat-kit\"
+record Numbered { NumberedThread thread; number id }
+record NumberedThread { Numbered? latest }
+record Named { NumberedThread thread; string id }
+record Mine { MyThread thread; string id }
+record MyThread { Mine? latest }
+record Counted { MyThread thread; number id }
+union Misread = type Numbered | type Named
+union Read = type Counted | type Mine",
+        after: "",
+        beside: &[(".laros/npm/chat-kit.json", kit)],
+        without_a_type: &[],
+    };
+    chat.assert_types(&[(
+        "function Read received(Message message) { return message }",
+        &["message: Message"],
+    )]);
+    chat.assert_mistakes(vec![(
+        "function Misread received(Message message) { return «message» }",
+        mismatch("Message", "Misread"),
+        "function Read received(Message message) { return message }",
+    )]);
 }
