@@ -32,9 +32,6 @@ pub use written_out::error_of_binding_import;
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";
 
-/// The path by which the types of the browser are looked up, as those of a package are.
-pub(crate) const DOM: &str = "dom";
-
 /// The name of what `import * as …` brings in: everything that a binding file exports.
 pub(crate) const WHOLE: &str = "*";
 

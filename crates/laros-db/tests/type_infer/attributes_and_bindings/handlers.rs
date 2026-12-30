@@ -78,10 +78,12 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                 "<Window on:online=@{() => save()} />",
                 &["save(): void", "() => save(): () => void"],
             ),
-            // Which event it gets is unknown while nobody has saved the types of `dom`.
             (
-                "<input on:input=@{(string typed) => save()} />",
-                &["save(): void", "(string typed) => save(): (string) => void"],
+                "<input on:input=@{(dom.InputEvent typed) => save()} />",
+                &[
+                    "save(): void",
+                    "(dom.InputEvent typed) => save(): (dom.InputEvent) => void",
+                ],
             ),
         ],
         vec![

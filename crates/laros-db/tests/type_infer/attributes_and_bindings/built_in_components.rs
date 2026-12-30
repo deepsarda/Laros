@@ -507,10 +507,12 @@ fn the_window_and_the_document_take_events_and_nothing_else() {
             "<Document on:visibilitychange=@{done} />",
             &["done: () => void"],
         ),
-        // Which event it gets is unknown while nobody has saved the types of `dom`.
         (
-            "<Window on:keydown=@{(string key) => done()} />",
-            &["done(): void", "(string key) => done(): (string) => void"],
+            "<Window on:keydown=@{(dom.KeyboardEvent key) => done()} />",
+            &[
+                "done(): void",
+                "(dom.KeyboardEvent key) => done(): (dom.KeyboardEvent) => void",
+            ],
         ),
     ]);
     // They have no prop at all, so what the help says of the others' props doesn't fit.

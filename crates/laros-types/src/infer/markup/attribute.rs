@@ -13,7 +13,8 @@ use laros_hir::{
 
 use crate::decl::DeclDb;
 use crate::fits::{
-    FitSite, as_list_ty, fits, has_text_form, is_std_named, is_text_value, std_adt_named,
+    Border, FitSite, across, as_list_ty, fits, has_text_form, is_std_named, is_text_value,
+    std_adt_named,
 };
 use crate::ty::{Prim, Ty};
 
@@ -43,6 +44,7 @@ pub(super) struct At<'a> {
     pub(super) element: ElementId,
     pub(super) index: usize,
     pub(super) attr: &'a Attr,
+    pub(super) tag: &'a str,
 }
 
 impl InferCtx<'_> {
@@ -54,6 +56,7 @@ impl InferCtx<'_> {
             element,
             index,
             attr,
+            tag,
         };
         // What `field` names says what a `value` beside it chooses, wherever the two stand.
         let field = elem.attrs.iter().enumerate().map(at);
@@ -131,6 +134,27 @@ impl InferCtx<'_> {
         };
         if !is_right {
             self.emit_at(at, T026::NotARef {});
+        } else if let AttrValue::Value(value) = at.attr.value {
+            self.check_type_of_ref(value, at.tag);
+        }
+    }
+
+    /// Checks that the `ref` that `value` names has the type of its element, `tag`, or a wider one.
+    fn check_type_of_ref(&mut self, value: ExprId, tag: &str) {
+        let Some(Resolution::Local(local)) = self.res.expr_resolutions.get(value) else {
+            return;
+        };
+        let Some(written) = self.types.local_ty.get(*local).cloned() else {
+            return;
+        };
+        let elements = self.elements_of_tag(tag);
+        let takes = |element| across(self.db, element, &written, Border::Anywhere).is_ok();
+        if let Some(element) = elements.first()
+            && !written.contains_unknown()
+            && !elements.iter().any(takes)
+        {
+            let [found, expected] = [element, &written].map(|ty| Arg::Ty(self.print_ty(ty)));
+            self.emit_expr(value, T010::Mismatch { found, expected });
         }
     }
 

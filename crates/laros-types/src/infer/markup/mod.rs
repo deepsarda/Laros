@@ -151,6 +151,7 @@ impl InferCtx<'_> {
                 element: elem_id,
                 index: attr_idx,
                 attr,
+                tag: elem.tag.as_str(),
             };
             // It's no prop: a new value starts the component over.
             if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
