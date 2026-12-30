@@ -30701,7 +30701,7 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 | One literal as a value: a text, a number, `true` or `false` | Any longer value without a written type, like `[1, 2]`, `a + b` and `load()` |
 | Every form API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**, translates, written directly: `string`, `number`, `boolean`, `null`, `undefined`, literal types, unions, `Date`, `Uint8Array`, `ArrayBuffer`, `Buffer`, `Blob`, `File`, an async iterable, `Promise<T>`, a tuple | `typeof x` and `keyof T` |
 | `void`, as a return type, and in `Promise<void>` | Indexed access, `T["id"]` |
-| Object types, with optional members, and index signatures (`{ [key: string]: number }`) | Conditional types, `T extends U ? A : B` |
+| Object types, with optional members, and index signatures (`{ [key: string]: number }`). `A & B` of object types, interfaces or classes has the fields of both, and of two with one name the last counts | Conditional types, `T extends U ? A : B` |
 | Arrays, `T[]` and `Array<T>` | Mapped types, `{ [K in keyof T]: … }` |
 | Function types, for a parameter that takes a callback | Template literal types, `` `id_${string}` `` |
 | `unknown`, `any`, `{}` and `object`: a `JsValue`, decoded whole where it's held as a type of yours (7.3, **Receiving**) | TypeScript's utility types, like `Partial`, `Pick`, `Omit` and `Record` (Language specification → **Modules**, under **Binding files**, rule 1) |

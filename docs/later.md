@@ -94,7 +94,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - A generic type that holds itself with a longer type argument each time is compared with a package's type only five levels deep. A mistake further inside has no error.
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.
 - `dom.URL` is refused, since Laros has a `Url` of its own. So there's no way to `URL.createObjectURL(…)`, and the design says nothing about it.
-- In a binding file, a tuple with any number of items (`[string, ...number[]]`), an enum, a namespace, `A & B`, `export … from "…"` and an alias like `Maybe<T> = T | null` that another file exports aren't read. What uses them isn't checked and has no error.
+- In a binding file, a tuple with any number of items (`[string, ...number[]]`), an enum, a namespace, an `A & B` of anything but object types, `export … from "…"` and an alias like `Maybe<T> = T | null` that another file exports aren't read. What uses them isn't checked and has no error.
 - A class of a binding file that extends one of another file, without a constructor of its own, takes any arguments: `SlugTaken(5)` has no error. Nor has a name that isn't on the class itself, like `SlugTaken.nope`, where the class extends any other.
 - `[if (a) account else if (b) user else Banned]` has an error at `Banned`, a case of `Account`, where `User` is a member of it. With `user` in front of `account`, it's right.
 - `dom.window.innerWidth = 3` has no error, though TypeScript calls it read-only: `types.txt` doesn't keep that.

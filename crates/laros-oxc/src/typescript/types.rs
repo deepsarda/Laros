@@ -8,7 +8,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::{GetSpan, Span};
 
-use super::members::{has_no_names, members_of};
+use super::members::{has_no_names, is_plain, members_of};
 use super::{DeclaredType, DeclaredValue, File, TsFile};
 use crate::js::{JsExport, JsObject, JsSignature, JsType};
 
@@ -91,8 +91,13 @@ impl<'a> Reader<'a> {
                     self.object(it.type_parameters.as_deref(), &it.extends, &it.body.body)
                 }
                 Some(DeclaredType::Alias(it)) => {
-                    let members = members_of(&it.type_annotation).unwrap_or_default();
-                    self.object(it.type_parameters.as_deref(), &[], members)
+                    let mut meanings = Vec::new();
+                    let type_params =
+                        self.type_params(it.type_parameters.as_deref(), &mut meanings);
+                    JsObject {
+                        type_params,
+                        ..self.members_of_type(&it.type_annotation, &meanings)
+                    }
                 }
                 Some(DeclaredType::Class(it)) => self.class(it),
                 Some(DeclaredType::Unread) | None => continue,
@@ -221,6 +226,16 @@ impl<'a> Reader<'a> {
                     Some(_) | None => JsType::Unread,
                 }
             }
+            TSType::TSIntersectionType(it) => {
+                if self.is_of_objects(ty) {
+                    return self.object_without_name(it.span, meanings, |this, inside| {
+                        this.members_of_type(ty, inside)
+                    });
+                }
+                let mut parts = it.types.iter().map(|part| self.ty(part, meanings));
+                let worked_out = parts.find(|part| matches!(part, JsType::WorkedOut(_)));
+                worked_out.unwrap_or(JsType::Unread)
+            }
             TSType::TSUnionType(it) => {
                 let mut members = Vec::new();
                 for member in &it.types {
@@ -275,7 +290,6 @@ impl<'a> Reader<'a> {
             | TSType::TSTypeQuery(_) => JsType::WorkedOut(self.text_of(ty.span())),
             TSType::TSConstructorType(_)
             | TSType::TSImportType(_)
-            | TSType::TSIntersectionType(_)
             | TSType::TSIntrinsicKeyword(_)
             | TSType::TSNamedTupleMember(_)
             | TSType::TSNeverKeyword(_)
@@ -379,6 +393,7 @@ impl<'a> Reader<'a> {
         }
         self.inside.push(own);
         let same = match declared {
+            DeclaredType::Alias(it) if self.is_of_objects(&it.type_annotation) => None,
             DeclaredType::Alias(it) => match members_of(&it.type_annotation) {
                 None | Some([]) => Some(self.ty(&it.type_annotation, &given)),
                 Some(members) => self.without_names(members, &given),
@@ -401,6 +416,40 @@ impl<'a> Reader<'a> {
             name: own.to_owned(),
             args: given.into_iter().map(|(_, arg)| arg).collect(),
         }
+    }
+
+    /// Whether `ty` is an `A & B` of object types, which has the fields of both.
+    fn is_of_objects(&mut self, ty: &TSType<'a>) -> bool {
+        matches!(ty, TSType::TSIntersectionType(_)) && self.is_object(ty)
+    }
+
+    fn is_object(&mut self, ty: &TSType<'a>) -> bool {
+        if self.left == 0 || self.depth == DEEPEST {
+            return false;
+        }
+        self.left -= 1;
+        self.depth += 1;
+        let is_object = if let TSType::TSIntersectionType(it) = ty {
+            it.types.iter().all(|part| self.is_object(part))
+        } else if let TSType::TSParenthesizedType(it) = ty {
+            self.is_object(&it.type_annotation)
+        } else if let TSType::TSTypeLiteral(it) = ty {
+            is_plain(&it.members)
+        } else if let TSType::TSTypeReference(it) = ty {
+            let name = it.type_name.to_string();
+            let head = name.split('.').next().unwrap_or_default();
+            match self.file.types.get(&*name) {
+                Some(DeclaredType::Class(_)) => true,
+                Some(DeclaredType::Interface(it)) => is_plain(&it.body.body),
+                Some(DeclaredType::Alias(it)) => self.is_object(&it.type_annotation),
+                Some(DeclaredType::Unread) => false,
+                None => name == "Error" || self.file.imports.contains_key(head),
+            }
+        } else {
+            false
+        };
+        self.depth -= 1;
+        is_object
     }
 
     /// The code at `span` in one line, without its comments.

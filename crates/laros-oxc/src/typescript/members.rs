@@ -118,6 +118,23 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// What the object type `ty` has: its own members, or those of each part of an `A & B`.
+    pub(super) fn members_of_type(
+        &mut self,
+        ty: &'a TSType<'a>,
+        meanings: &Meanings<'a>,
+    ) -> JsObject {
+        let TSType::TSIntersectionType(it) = ty else {
+            return self.members(members_of(ty).unwrap_or_default(), meanings);
+        };
+        // Of two fields with one name, the last is the one that says more: `Row & { kind: "a" }`.
+        let parts = it.types.iter().rev().map(|part| self.ty(part, meanings));
+        JsObject {
+            parents: parts.collect(),
+            ..JsObject::default()
+        }
+    }
+
     pub(super) fn members(
         &mut self,
         members: &'a [TSSignature<'a>],
@@ -275,6 +292,17 @@ pub(super) fn members_of<'a>(ty: &'a TSType<'a>) -> Option<&'a [TSSignature<'a>]
 pub(super) fn has_no_names(members: &[TSSignature<'_>]) -> bool {
     let mut members = members.iter();
     members.all(|member| matches!(member, TSSignature::TSIndexSignature(_)))
+}
+
+/// Whether an object type has nothing but fields and methods.
+pub(super) fn is_plain(members: &[TSSignature<'_>]) -> bool {
+    let mut members = members.iter();
+    members.all(|member| {
+        matches!(
+            member,
+            TSSignature::TSPropertySignature(_) | TSSignature::TSMethodSignature(_)
+        )
+    })
 }
 
 /// Adds a field to `object`, unless Laros can't name it, like `[Symbol.toStringTag]` and `#code`.

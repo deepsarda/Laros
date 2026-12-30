@@ -133,7 +133,7 @@ pub enum JsType {
     /// Only this text: `"open"`.
     Text(String),
     Function(Box<JsSignature>),
-    /// One that isn't read yet, like `A & B` and `[string, number]`: nothing is known of it.
+    /// One that isn't read yet, like an enum and `[string, ...number[]]`: nothing is known of it.
     Unread,
     /// One that only TypeScript can work out, as the file writes it: `Partial<Row>`. The text is empty where the file
     /// writes no type at all.
