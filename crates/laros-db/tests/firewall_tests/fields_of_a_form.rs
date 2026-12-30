@@ -27,7 +27,7 @@ import { NewTodo, Todo, addTodo } from \"~/routes/todos.server\"
 component Add() {
   Form<NewTodo, Todo, never> form = formFor(addTodo)
   derived PlainDate? day = form.day
-  <button on:click=@{() => form.title = \"\"}>@{day?.year}</button>
+  <button on:click=@{() => form.title = \"\"}>@{day?.year ?? nothing}</button>
 }
 ";
 
