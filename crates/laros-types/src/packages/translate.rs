@@ -2,6 +2,7 @@
 //! is a [`Ty::JsValue`], and never an error.
 
 use std::collections::BTreeMap;
+use std::mem;
 use std::sync::Arc;
 
 use laros_base::{Container, FilePath, ItemKey, ItemKind, ItemName, Name};
@@ -9,30 +10,40 @@ use laros_hir::LibraryFunction;
 use laros_oxc::js::{JsExport, JsField, JsObject, JsSignature, JsType, JsTypeParam, SavedPackage};
 
 use crate::decl::{
-    FieldDecl, FnSig, ItemSignature, ItemSignatureKind, ParamSig, Runs, TypeDecl, TypeDeclKind,
-    TypeParamSig, UnionMemberDecl, UnionMemberKind,
+    DeclDb, FieldDecl, FnSig, ItemSignature, ItemSignatureKind, ParamSig, Runs, TypeDecl,
+    TypeDeclKind, TypeParamSig, UnionMemberDecl, UnionMemberKind,
 };
 use crate::fits::std_adt_named;
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId, print_ty};
 
-use super::{PackageExport, PackageTypes};
+use super::{PackageExport, PackageTypes, binding_file_at, with_args};
 
 /// The type parameters that a type may name, in the order of their numbers.
 type InScope<'a> = [&'a JsTypeParam];
 
 struct Translator<'a> {
     file: &'a FilePath,
-    saved: &'a SavedPackage,
+    types: &'a BTreeMap<String, JsObject>,
+    /// Where a binding file's imports are looked up. A saved file has none.
+    imports: Option<&'a dyn DeclDb>,
+    /// What the names are that other binding files export, as far as they were asked for.
+    imported: BTreeMap<(FilePath, String), Ty>,
     signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
     /// Each union that has more than one type besides `null`. It has no name, so it goes by its text.
     unions: BTreeMap<Name, Arc<TypeDecl>>,
 }
 
-/// Reads the package `saved`, whose types are declared in `file`.
-pub(super) fn translate(file: &FilePath, saved: &SavedPackage) -> PackageTypes {
+/// Reads the package `saved`, whose types are declared in `file`, or a binding file with its `imports`.
+pub(super) fn translate(
+    file: &FilePath,
+    saved: &SavedPackage,
+    imports: Option<&dyn DeclDb>,
+) -> PackageTypes {
     let mut it = Translator {
         file,
-        saved,
+        types: &saved.types,
+        imports,
+        imported: BTreeMap::new(),
         signatures: BTreeMap::new(),
         unions: BTreeMap::new(),
     };
@@ -62,7 +73,7 @@ impl Translator<'_> {
             let Some(JsType::Named { name, .. }) = &export.value else {
                 return None;
             };
-            Some(&self.saved.types.get(name)?.news.first()?.returns)
+            Some(&self.types.get(name)?.news.first()?.returns)
         };
         let ty = export.ty.as_ref().or_else(made);
         PackageExport {
@@ -151,6 +162,7 @@ impl Translator<'_> {
         let kind = ItemSignatureKind::Function(FnSig {
             runs: Runs::Foreign {
                 waits: promised.is_some(),
+                throws: !signature.nothrow,
             },
             type_params,
             params,
@@ -233,13 +245,57 @@ impl Translator<'_> {
             }
             JsType::Union(members) => self.union(members, in_scope),
             JsType::Named { name, args } => self.named(name, args, in_scope),
-            JsType::Imported { .. } | JsType::Unread | JsType::WorkedOut(_) => Ty::Unknown,
+            JsType::Imported { path, name, args } => {
+                let args = args.iter().map(|arg| self.ty(arg, in_scope)).collect();
+                self.imported(path, name, args)
+            }
+            JsType::Unread | JsType::WorkedOut(_) => Ty::Unknown,
         })
+    }
+
+    /// The type that the module `path` exports as `name`, with the type arguments `args`.
+    fn imported(&mut self, path: &str, name: &str, args: Vec<Ty>) -> Ty {
+        let Some(db) = self.imports else {
+            return Ty::Unknown;
+        };
+        if let Some(file) = binding_file_at(self.file, path) {
+            let ty = self.exported_by(db, file, name);
+            ty.map_or(Ty::Unknown, |ty| with_args(&ty, args))
+        } else {
+            let exports = db.package_exports(path);
+            exports.map_or(Ty::Unknown, |them| them.type_with(path, name, args))
+        }
+    }
+
+    /// The type that the binding file `file` exports as `name`. It's read out of what the file writes and not out of
+    /// its [`PackageTypes`], so that two files can import from each other.
+    fn exported_by(&mut self, db: &dyn DeclDb, file: FilePath, name: &str) -> Option<Ty> {
+        let place = (file, name.to_owned());
+        if let Some(ty) = self.imported.get(&place) {
+            return Some(ty.clone());
+        }
+        let read = db.binding_exports(&place.0)?;
+        let export = read.exports.get(name)?;
+        // One that leads back to itself is nothing.
+        self.imported.insert(place.clone(), Ty::Unknown);
+        let mut there = Translator {
+            file: &place.0,
+            types: &read.types,
+            imports: Some(db),
+            imported: mem::take(&mut self.imported),
+            signatures: BTreeMap::new(),
+            unions: BTreeMap::new(),
+        };
+        let ty = there.export(export).ty;
+        self.imported = there.imported;
+        let ty = ty?;
+        self.imported.insert(place, ty.clone());
+        Some(ty)
     }
 
     fn named(&mut self, name: &str, args: &[JsType], in_scope: &InScope<'_>) -> Ty {
         let mut args: Vec<Ty> = args.iter().map(|arg| self.ty(arg, in_scope)).collect();
-        if let Some(object) = self.saved.types.get(name) {
+        if let Some(object) = self.types.get(name) {
             args.resize(object.type_params.len(), Ty::JsValue);
             return Ty::adt(self.declared(name), args);
         }
@@ -247,18 +303,28 @@ impl Translator<'_> {
             ("Array" | "ReadonlyArray", 1) => std_adt_named("List", args),
             ("Date", 0) => std_adt_named("Instant", []),
             ("Buffer" | "Uint8Array" | "ArrayBuffer", _) => std_adt_named("Bytes", []),
+            ("Blob" | "File", 0) => std_adt_named("Upload", []),
+            ("AsyncIterable" | "AsyncIterableIterator" | "AsyncGenerator", 1..) => {
+                args.truncate(1);
+                args.push(std_adt_named("JsError", []));
+                std_adt_named("Stream", args)
+            }
             _ => Ty::JsValue,
         }
     }
 
     fn union(&mut self, members: &[JsType], in_scope: &InScope<'_>) -> Ty {
-        let is_null = |member: &JsType| matches!(member, JsType::Null | JsType::Undefined);
+        let is_null =
+            |member: &JsType| matches!(member, JsType::Null | JsType::Undefined | JsType::Void);
         let mut tys: Vec<Ty> = Vec::new();
         for member in members.iter().filter(|member| !is_null(member)) {
             let ty = self.ty(member, in_scope);
             if !tys.contains(&ty) {
                 tys.push(ty);
             }
+        }
+        if tys.contains(&Ty::Unknown) {
+            return Ty::Unknown;
         }
         let has_no_shape = |ty: &Ty| *ty == Ty::JsValue || ty.contains_param();
         let value = match &tys[..] {

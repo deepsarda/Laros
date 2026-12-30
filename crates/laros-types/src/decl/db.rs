@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item};
+use laros_oxc::TsFile;
 
 use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
@@ -41,8 +42,14 @@ pub trait DeclDb {
     /// Returns the cached `impls_of` for `def` (local to `def`'s file).
     fn impls_of(&self, def: &TypeDefId) -> Arc<ImplsOf>;
 
-    /// What the npm package in the import path `path` exports, or `None` where nobody has saved its types.
+    /// What the npm package in the import path `path` exports, or `None` where nobody has saved its types. A binding
+    /// file goes by its [`path_of_binding_file`](crate::packages::path_of_binding_file).
     fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>>;
+
+    /// What the binding file `file` exports, in JavaScript's types as it writes them. `None` where it can't be read.
+    fn binding_exports(&self, _file: &FilePath) -> Option<Arc<TsFile>> {
+        None
+    }
 
     /// Returns the cached `inhabited` DNF antichain for `def`.
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn;

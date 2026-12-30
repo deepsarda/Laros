@@ -124,7 +124,7 @@ impl InferCtx<'_> {
             self.note_failing(call);
         }
         match runs {
-            Runs::Foreign { waits } => self.type_given_by_package(call, ty, waits),
+            Runs::Foreign { waits, throws } => self.type_given_by_package(call, ty, waits, throws),
             Runs::Exposed | Runs::Server | Runs::Worker | Runs::Caller | Runs::Library => ty,
         }
     }

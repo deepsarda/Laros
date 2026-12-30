@@ -10,7 +10,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::fits::is_std_named;
-use crate::packages::is_saved_file;
+use crate::packages::has_foreign_types;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -91,7 +91,7 @@ impl InferCtx<'_> {
     fn is_through_with_its_lambdas(&self, call: ExprId, callee: ExprId) -> bool {
         let is_of_library = matches!(
             self.types.members.get(&callee),
-            Some(MemberRef::StdMember { key, .. }) if !is_saved_file(&key.file)
+            Some(MemberRef::StdMember { key, .. }) if !has_foreign_types(&key.file)
         );
         let given = self.types.expr_ty.get(call);
         let gives_data = given.is_some_and(|ty| !ty.is_live() && !matches!(ty, Ty::Fn(_)));

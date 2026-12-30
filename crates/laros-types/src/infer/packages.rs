@@ -8,14 +8,14 @@ use laros_diagnostics::messages::{T018, T019};
 use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
 use laros_hir::{
-    AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
-    MapKey, classify_file_kind,
+    AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, ImportTarget, InnerBodyId,
+    Literal, MapKey, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
-use crate::packages::is_of_a_package;
+use crate::packages::{WHOLE, is_of_a_package, path_of_binding_file};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -26,11 +26,20 @@ impl InferCtx<'_> {
     /// The type of the value that `binding` imports: of a file by its kind (API reference → 13.3 → Imported
     /// files, and their types). Nothing is known of a package's value whose types nobody has saved.
     pub(super) fn type_of_import(&self, binding: &FileBinding) -> Ty {
-        let (package, export_name) = match binding {
+        let (path, name) = match binding {
             FileBinding::PackageImport {
                 package,
                 export_name,
-            } => (package, export_name),
+            } => {
+                let name = export_name.as_ref().map_or("default", Name::as_str);
+                (package.clone(), name)
+            }
+            FileBinding::BindingFileExport { file, export_name } => {
+                (path_of_binding_file(file), export_name.as_str())
+            }
+            FileBinding::ImportedNamespace {
+                target: ImportTarget::BindingFile(file),
+            } => (path_of_binding_file(file), WHOLE),
             FileBinding::Asset { kind, .. } => {
                 return match kind {
                     AssetKind::Image => std_adt_named("ImageAsset", []),
@@ -42,12 +51,10 @@ impl InferCtx<'_> {
             FileBinding::LocalItem(_)
             | FileBinding::ImportedItem(_)
             | FileBinding::ImportedNamespace { .. }
-            | FileBinding::BindingFileExport { .. }
             | FileBinding::ImportError => return Ty::Unknown,
         };
-        let exports = self.db.package_exports(package);
-        let name = export_name.as_ref().map_or("default", Name::as_str);
-        let export = exports.as_ref().and_then(|them| them.get(package, name));
+        let exports = self.db.package_exports(&path);
+        let export = exports.as_ref().and_then(|them| them.get(&path, name));
         let value = export.and_then(|export| export.value.clone());
         value.unwrap_or(Ty::Unknown)
     }
@@ -92,8 +99,14 @@ impl InferCtx<'_> {
     }
 
     /// What `call` into a package gives, which returns a `value`, or with `waits` a promise of one. The code decides
-    /// about a throw, unless it couldn't do anything about it (rule 3).
-    pub(super) fn type_given_by_package(&mut self, call: ExprId, value: Ty, waits: bool) -> Ty {
+    /// about what it `throws`, unless it couldn't do anything about it (rule 3).
+    pub(super) fn type_given_by_package(
+        &mut self,
+        call: ExprId,
+        value: Ty,
+        waits: bool,
+        throws: bool,
+    ) -> Ty {
         let is_at_the_top = self.scope.running.code == Code::Item;
         let has_a_lifetime = self.scope.kind == BodyKind::Lifetime;
         let is_setup = is_at_the_top && self.item.kind == ItemKind::Setup;
@@ -116,7 +129,7 @@ impl InferCtx<'_> {
             }
             return Ty::Unknown;
         }
-        if !nobody_decides {
+        if throws && !nobody_decides {
             self.may_throw.insert(call);
         }
         value

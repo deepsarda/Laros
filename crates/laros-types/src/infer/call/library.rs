@@ -15,7 +15,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
 use crate::fits::{FitSite, as_list_ty, for_a_labeled, with_labeled_answer};
-use crate::packages::is_saved_file;
+use crate::packages::has_foreign_types;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -59,7 +59,7 @@ impl Form {
             None => at,
         };
         let param = params.get(at)?;
-        if param.has_default && arg.name.is_none() && !is_saved_file(&self.function.key.file) {
+        if param.has_default && arg.name.is_none() && !has_foreign_types(&self.function.key.file) {
             return None;
         }
         let item = as_list_ty(&param.ty).filter(|_| takes_many && at == last);
@@ -158,7 +158,7 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Option<Ty> {
         let mut forms: Vec<Form> = forms.into_iter().map(|it| self.form(it)).collect();
-        let is_of_package = is_saved_file(&forms.first()?.function.key.file);
+        let is_of_package = has_foreign_types(&forms.first()?.function.key.file);
         if is_of_package {
             self.join_args(args);
             self.pass_on(args);

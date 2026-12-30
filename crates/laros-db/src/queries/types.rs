@@ -11,10 +11,11 @@ use laros_hir::{
     compute_body_kinds,
 };
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, PackageExports,
-    PackageTypes, Provided, ReadBody, SignedIn, TypeDecl, TypeDefId, check_matches,
-    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
-    compute_store_decl, compute_type_decl, infer_body, is_saved_file, provided_by, saved_file_of,
+    Broken, DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport,
+    PackageExports, PackageTypes, Provided, ReadBody, SignedIn, TsFile, TypeDecl, TypeDefId,
+    check_matches, compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
+    compute_store_decl, compute_type_decl, has_foreign_types, infer_body, is_binding_file,
+    provided_by, read_typescript, saved_file_of,
 };
 
 use crate::Db;
@@ -87,6 +88,11 @@ impl DeclDb for DbDecl<'_> {
         package_exports(self.db, file_at(self.db, FilePathId::new(self.db, file))?)
     }
 
+    fn binding_exports(&self, file: &FilePath) -> Option<Arc<TsFile>> {
+        let file = is_binding_file(file).then(|| file.clone())?;
+        binding_exports(self.db, file_at(self.db, FilePathId::new(self.db, file))?).ok()
+    }
+
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
         inhabited(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
@@ -100,13 +106,29 @@ impl DeclDb for DbDecl<'_> {
     }
 }
 
-/// The types of the package whose saved file is `file`. `None` for a file that can't be read as one.
+/// What the binding file `file` exports, with the types that it writes.
+///
+/// Firewall: comes out equal unless an export or a written type changes, so an edit inside a function stops here.
 #[salsa::tracked(returns(clone))]
-fn package_types(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageTypes>> {
-    PackageTypes::read(file.path(db), &file.text(db)).map(Arc::new)
+pub fn binding_exports(db: &dyn Db, file: SourceFile) -> Result<Arc<TsFile>, Broken> {
+    read_typescript(&file.text(db)).map(Arc::new)
 }
 
-/// What the package whose saved file is `file` exports.
+/// The types of the package whose saved file is `file`, or of a binding file. `None` for a file that can't be read as
+/// one.
+#[salsa::tracked(returns(clone))]
+fn package_types(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageTypes>> {
+    let path = file.path(db);
+    let types = if is_binding_file(path) {
+        let exports = binding_exports(db, file).ok()?;
+        PackageTypes::of_binding_file(&DbDecl { db }, path, &exports)
+    } else {
+        PackageTypes::read(path, &file.text(db))?
+    };
+    Some(Arc::new(types))
+}
+
+/// What the package whose saved file is `file` exports, or a binding file.
 ///
 /// Firewall: it names types and doesn't say what they have, so a new field in one doesn't change it.
 #[salsa::tracked(returns(clone))]
@@ -116,7 +138,7 @@ pub fn package_exports(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageExpor
 
 /// The types of the package that declares `key`, if a package does.
 fn package_of_key(db: &dyn Db, key: &ItemKey) -> Option<Arc<PackageTypes>> {
-    let file = is_saved_file(&key.file).then(|| key.file.clone())?;
+    let file = has_foreign_types(&key.file).then(|| key.file.clone())?;
     package_types(db, file_at(db, FilePathId::new(db, file))?)
 }
 

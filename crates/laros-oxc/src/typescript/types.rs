@@ -58,7 +58,14 @@ impl<'a> Reader<'a> {
         let mut exports = BTreeMap::new();
         for (exported, name) in &file.exports {
             let is_type = file.types.contains_key(&**name) || file.imports.contains_key(&**name);
-            let ty = is_type.then(|| self.named(name, Vec::new()));
+            let mut ty = is_type.then(|| self.named(name, Vec::new()));
+            if let Some(DeclaredType::Alias(it)) = file.types.get(&**name)
+                && it.type_parameters.is_some()
+                && matches!(&ty, Some(JsType::Named { name: other, .. }) if other != name)
+            {
+                // `Rows<T> = Row<T>[]` depends on what it's given where it's used, which isn't read yet.
+                ty = Some(JsType::Unread);
+            }
             let value = file.values.get(&**name);
             let value = value.map(|value| self.value(name, value));
             let is_import = file.imports.contains_key(&**name);
@@ -441,12 +448,11 @@ impl<'a> Reader<'a> {
         let mut args = args.into_iter();
         let mut given: Vec<(&'a str, JsType)> = Vec::new();
         for param in params.iter().flat_map(|it| &it.params) {
-            // A type argument may be left off where the parameter has a default.
-            let arg = match (args.next(), &param.default) {
-                (Some(arg), _) => arg,
-                (None, Some(default)) => self.ty(default, &given),
-                (None, None) => JsType::Unknown,
-            };
+            // One that's left off is the parameter's default, or its limit where it has none.
+            let left_off = param.default.as_ref().or(param.constraint.as_ref());
+            let arg = args
+                .next()
+                .unwrap_or_else(|| left_off.map_or(JsType::Unknown, |ty| self.ty(ty, &given)));
             given.push((param.name.name.as_str(), arg));
         }
         if let DeclaredType::Alias(alias) = declared {

@@ -3,6 +3,9 @@
 //! `laros add` saves JavaScript's types of a package in one file ([`SavedPackage`](laros_oxc::js::SavedPackage)), and one translator makes declarations
 //! of them ([`translate`]) that are asked for as any others are: a [`TypeDecl`] for each class, interface and union,
 //! and an [`ItemSignature`] for each way to call a function. The file of their keys is the saved file.
+//!
+//! A binding file's types are read the same way. Its exports are looked up by the path [`path_of_binding_file`], as if
+//! the project were a package called `~`, and the file of their keys is the binding file itself.
 
 mod translate;
 
@@ -10,8 +13,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, Name};
+use laros_hir::{is_local_path, path_in_project};
+use laros_oxc::TsFile;
+use laros_oxc::js::{JsExport, JsField, JsObject, JsType, SavedPackage};
 
-use crate::decl::{ItemSignature, TypeDecl};
+use crate::decl::{DeclDb, ItemSignature, TypeDecl};
 use crate::ty::{Ty, TypeDefId};
 
 /// Where the saved files are.
@@ -19,6 +25,9 @@ const FOLDER: &str = ".laros/npm/";
 
 /// The path by which the types of the browser are looked up, as those of a package are.
 pub(crate) const DOM: &str = "dom";
+
+/// The name of what `import * as …` brings in: everything that a binding file exports.
+pub(crate) const WHOLE: &str = "*";
 
 /// The types of one package.
 #[derive(Debug, PartialEq, Eq)]
@@ -45,7 +54,31 @@ impl PackageTypes {
     #[must_use]
     pub fn read(file: &FilePath, text: &str) -> Option<Self> {
         let saved = serde_json::from_str(text).ok()?;
-        Some(translate::translate(file, &saved))
+        Some(translate::translate(file, &saved, None))
+    }
+
+    /// The types of the binding file `file`, of which `read` was read. What it imports is looked up in `db`.
+    #[must_use]
+    pub fn of_binding_file(db: &dyn DeclDb, file: &FilePath, read: &TsFile) -> Self {
+        let (mut exports, mut types) = (read.exports.clone(), read.types.clone());
+        if !read.exports_more {
+            let name = file.as_str().to_owned();
+            let mut whole = JsObject::default();
+            for (name, export) in &exports {
+                whole.fields.extend(export.value.clone().map(|ty| JsField {
+                    name: name.clone(),
+                    ty,
+                    optional: false,
+                }));
+            }
+            types.insert(name.clone(), whole);
+            let args = Vec::new();
+            let value = Some(JsType::Named { name, args });
+            exports.insert(WHOLE.to_owned(), JsExport { ty: None, value });
+        }
+        let entry = format!("./{}", file.as_str());
+        let exports = BTreeMap::from([(entry, exports)]);
+        translate::translate(file, &SavedPackage { exports, types }, Some(db))
     }
 
     #[must_use]
@@ -74,6 +107,23 @@ impl PackageExports {
         let entry = path.strip_prefix(package_of(path))?;
         self.0.get(&format!(".{entry}"))?.get(name)
     }
+
+    /// The type that [`Self::get`] finds, with the type arguments `args` that are written behind it.
+    pub(crate) fn type_with(&self, path: &str, name: &str, args: Vec<Ty>) -> Ty {
+        let ty = self.get(path, name).and_then(|export| export.ty.as_ref());
+        ty.map_or(Ty::Unknown, |ty| with_args(ty, args))
+    }
+}
+
+/// The exported type `ty` with `args` for its first type parameters. The others keep what they are by default.
+fn with_args(ty: &Ty, args: Vec<Ty>) -> Ty {
+    if let Ty::Adt(adt) = ty
+        && let Some(by_default) = adt.args.get(args.len()..)
+    {
+        let args: Vec<Ty> = args.iter().chain(by_default).cloned().collect();
+        return Ty::adt(adt.def.clone(), args);
+    }
+    ty.clone()
 }
 
 /// The package that an import's path is in: `@scope/name` for `@scope/name/part`.
@@ -84,19 +134,45 @@ pub fn package_of(path: &str) -> &str {
     end.map_or(path, |(at, _)| &path[..at])
 }
 
-/// The saved file of the package that an import's path is in.
+/// The file with the types of what an import's path names: the saved file of its package, or the binding file itself.
 #[must_use]
 pub fn saved_file_of(path: &str) -> Option<FilePath> {
-    FilePath::new(&format!("{FOLDER}{}.json", package_of(path))).ok()
+    match path.strip_prefix("~/") {
+        Some(own) => FilePath::new(own).ok(),
+        None => FilePath::new(&format!("{FOLDER}{}.json", package_of(path))).ok(),
+    }
 }
 
-/// Whether `file` is a package's saved file.
+/// The path by which the exports of the binding file `file` are looked up.
+pub(crate) fn path_of_binding_file(file: &FilePath) -> String {
+    format!("~/{}", file.as_str())
+}
+
+/// The binding file that the path of an import in the binding file `importer` names. TypeScript takes one without
+/// its ending too, and with the `.js` that the file becomes.
+fn binding_file_at(importer: &FilePath, path: &str) -> Option<FilePath> {
+    if !is_local_path(path) {
+        return None;
+    }
+    let ending = [".ts", ".js"];
+    let stem = ending.iter().find_map(|ending| path.strip_suffix(ending));
+    path_in_project(importer, &format!("{}.ts", stem.unwrap_or(path)))
+}
+
 #[must_use]
-pub fn is_saved_file(file: &FilePath) -> bool {
-    file.as_str().starts_with(FOLDER)
+pub fn is_binding_file(file: &FilePath) -> bool {
+    let name = file.as_str().strip_prefix("bindings/");
+    let ending = name.and_then(|name| name.rsplit_once('.'));
+    ending.is_some_and(|(_, ending)| ending.eq_ignore_ascii_case("ts"))
 }
 
-/// Whether `def` is a type of a package.
+/// Whether the types of `file` are JavaScript's: those of a package's saved file or of a binding file.
+#[must_use]
+pub fn has_foreign_types(file: &FilePath) -> bool {
+    file.as_str().starts_with(FOLDER) || is_binding_file(file)
+}
+
+/// Whether `def` is a type of a package. A binding file counts as the packages that it uses.
 pub(crate) fn is_of_a_package(def: &TypeDefId) -> bool {
-    def.key().is_some_and(|key| is_saved_file(&key.file))
+    def.key().is_some_and(|key| has_foreign_types(&key.file))
 }

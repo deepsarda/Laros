@@ -13,7 +13,7 @@ use laros_hir::{
 };
 
 use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
-use crate::packages::DOM;
+use crate::packages::{DOM, path_of_binding_file};
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -71,14 +71,9 @@ impl TyLowerCtx<'_> {
         let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
         let names: Vec<&str> = names.into_iter().map(Name::as_str).collect();
         let exports = self.db.package_exports(path);
-        let export = exports.as_ref();
-        let export = export.and_then(|exports| exports.get(path, &names.join(".")));
-        match export.and_then(|export| export.ty.as_ref()) {
-            Some(Ty::Adt(adt)) if !args.is_empty() && adt.args.len() == args.len() => {
-                Ty::adt(adt.def.clone(), args)
-            }
-            ty => ty.cloned().unwrap_or(Ty::Unknown),
-        }
+        exports.map_or(Ty::Unknown, |them| {
+            them.type_with(path, &names.join("."), args)
+        })
     }
 
     fn lower_inner(&mut self, ty_id: TypeRefId) -> Ty {
@@ -169,11 +164,16 @@ impl TyLowerCtx<'_> {
                     FileBinding::ImportedNamespace {
                         target: ImportTarget::Package(package),
                     } => self.lower_import(package, &segments[1..], args),
-                    // No binding file's types are read yet.
+                    FileBinding::BindingFileExport { file, export_name } => {
+                        let names = iter::once(export_name).chain(&segments[1..]);
+                        self.lower_import(&path_of_binding_file(file), names, args)
+                    }
+                    FileBinding::ImportedNamespace {
+                        target: ImportTarget::BindingFile(file),
+                    } => self.lower_import(&path_of_binding_file(file), &segments[1..], args),
                     FileBinding::LocalItem(_)
                     | FileBinding::ImportedItem(_)
                     | FileBinding::ImportedNamespace { .. }
-                    | FileBinding::BindingFileExport { .. }
                     | FileBinding::ImportError => Ty::Unknown,
                 }
             }

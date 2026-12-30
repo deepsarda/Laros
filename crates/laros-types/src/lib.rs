@@ -34,9 +34,12 @@ pub use infer::{
     BodyTypes, CatchBlockInfo, Conversion, InferDb, InferenceResult, Instantiation, MemberRef,
     Narrowed, Narrowing, Place, PlaceRoot, PlainTrySite, ReadBody, infer_body,
 };
+/// What the text of a binding file holds, for the query that keeps it.
+pub use laros_oxc::{Broken, TsFile, read_typescript};
 pub use match_check::{MatchReport, check_matches};
 pub use packages::{
-    PackageExport, PackageExports, PackageTypes, is_saved_file, package_of, saved_file_of,
+    PackageExport, PackageExports, PackageTypes, has_foreign_types, is_binding_file, package_of,
+    saved_file_of,
 };
 pub use ty::{
     AdtTy, CatchId, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with,

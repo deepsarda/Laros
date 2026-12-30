@@ -12,7 +12,9 @@ use super::{AssetKind, ProjectModules, ProjectView};
 use crate::database_name::reached_as;
 use crate::file_kind::{classify_file_kind, is_kind_ending};
 
-pub(super) fn is_local_path(raw: &str) -> bool {
+/// Whether the import path `raw` names a file of the project, and not a package.
+#[must_use]
+pub fn is_local_path(raw: &str) -> bool {
     raw.starts_with("./") || raw.starts_with("../") || raw.starts_with("~/")
 }
 
@@ -143,7 +145,8 @@ pub(super) enum LocalLookup {
 
 /// The path in the project that `raw`, a local import's in `importer`, leads to, or `None` when it climbs
 /// above the project's root.
-fn path_in_project(importer: &FilePath, raw: &str) -> Option<FilePath> {
+#[must_use]
+pub fn path_in_project(importer: &FilePath, raw: &str) -> Option<FilePath> {
     // A path from the root is one from the importer's folder that first climbs to the root, so a
     // `..` in the middle is read alike in both forms: it goes up one folder from where the path is
     // by then, and never above the root (Language specification → Modules → Imports, rule 2).

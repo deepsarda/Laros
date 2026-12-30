@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item, LibraryFile};
+use laros_oxc::TsFile;
 
 use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
 use crate::packages::PackageExports;
@@ -89,6 +90,10 @@ impl DeclDb for TrackingInferDb<'_> {
 
     fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>> {
         self.inner.package_exports(path)
+    }
+
+    fn binding_exports(&self, file: &FilePath) -> Option<Arc<TsFile>> {
+        self.inner.binding_exports(file)
     }
 
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {

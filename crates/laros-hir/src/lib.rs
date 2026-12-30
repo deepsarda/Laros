@@ -65,7 +65,8 @@ pub use resolve::{
 };
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,
-    ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, resolve_file_scope,
+    ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, is_local_path,
+    path_in_project, resolve_file_scope,
 };
 pub use settings::{
     ConfigCheck, Default as SettingDefault, SETTINGS, SettingRow, Status as SettingStatus, Takes,
