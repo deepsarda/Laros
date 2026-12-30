@@ -1,2 +1,2 @@
 <!-- What a value of any type has (API reference → 5.3). -->
-function Owned<T> asOwner<T>(T value, @plain string reason) {}
+function Owned<T> asOwner<T>(T value, @plain @written string reason) {}

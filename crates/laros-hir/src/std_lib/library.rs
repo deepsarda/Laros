@@ -25,7 +25,8 @@
 //! the `mut` it's called on, and gives nothing back. With `@many` in front of a function, its last
 //! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A parameter with `@plain` takes
 //! nothing with the label of personal data, because the value goes on to a log or to code of the project, and
-//! not into the result: the `reason` of `orBug`. With `@json` in front of a function, its arguments are
+//! not into the result: the `reason` of `orBug`. One with `@written` takes only a text written right in the call,
+//! with something in it: the `reason` of `reveal`. With `@json` in front of a function, its arguments are
 //! written as JSON, with `@body` its `body` is a request's or an answer's, and with `@form` its result is read
 //! from a form. One with `@test` is for tests only. A function's name can be a word of the language here, like the
 //! `number` of `format.number`. With `@events` in front of a component, its tag takes `on:` with every event of
@@ -44,7 +45,7 @@ use super::table::STD_TABLE;
 use super::{StdId, StdKind, find};
 use crate::body::{Body, BodyOwner, CallArg, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
-use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
+use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Param, Signature, lower_item_tree};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
 use crate::scope::{FileBinding, FileScope, ProjectModules};
@@ -96,6 +97,8 @@ pub struct LibraryFunction {
     /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`, and all of
     /// `redirect`'s.
     pub plain_params: Vec<Name>,
+    /// Its parameters that take only a text written right in the call: the `reason` of `reveal`.
+    pub written_params: Vec<Name>,
     /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
     /// reads JSON.
     pub data: Option<DataForm>,
@@ -325,6 +328,9 @@ impl LibraryFile {
                     updates: updates(&body),
                     takes_many: has_mark(&item.attrs, "many"),
                     plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
+                    written_params: params_with(&item.signature, |it| {
+                        has_mark(&it.attrs, "written")
+                    }),
                     data: data_form(&item.attrs),
                     is_for_tests: has_mark(&item.attrs, "test"),
                 });
@@ -442,12 +448,18 @@ fn works_out(owner: LibraryOwner) -> bool {
 
 /// The parameters with a `@plain`, and all of a function that takes no labels.
 fn plain_params(signature: &Signature, takes_labels: bool) -> Vec<Name> {
+    params_with(signature, |it| {
+        !takes_labels || has_mark(&it.attrs, "plain")
+    })
+}
+
+/// The names of the parameters that `is_one` takes.
+fn params_with(signature: &Signature, is_one: impl Fn(&Param) -> bool) -> Vec<Name> {
     let Signature::Function(function) = signature else {
         return Vec::new();
     };
-    let params = function.params.iter();
-    let plain = params.filter(|param| !takes_labels || has_mark(&param.attrs, "plain"));
-    plain.map(|param| param.name.clone()).collect()
+    let params = function.params.iter().filter(|it| is_one(it));
+    params.map(|it| it.name.clone()).collect()
 }
 
 fn data_form(attrs: &[Name]) -> Option<DataForm> {

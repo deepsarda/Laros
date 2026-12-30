@@ -486,6 +486,11 @@ messages! {
                 "To look for a text that's only known later, you don't need a pattern, for example: `title.includes(search)`.",
             ],
         }
+        ReasonNotWritten {
+            holes: [callee],
+            text: "`«callee»` needs a reason written right here, in quotes",
+            help: ["Say why it's fine here, for example: `\"only the owner sees this page\"`. It can't be empty or come from a variable, because `laros inspect` lists every reason in your app."],
+        }
         FlagNotWritten {
             holes: [name],
             text: "`«name»` needs `true` or `false` written right here",

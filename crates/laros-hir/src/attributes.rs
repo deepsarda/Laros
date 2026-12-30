@@ -28,7 +28,7 @@ struct Attribute {
 /// A parameter of an attribute.
 #[derive(Debug)]
 pub struct AttributeParam {
-    name: &'static Name,
+    pub name: &'static Name,
     has_default: bool,
     /// Its position among the attribute's parameters.
     pub index: usize,

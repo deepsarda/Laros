@@ -15324,7 +15324,7 @@ error: notifyAuthor uses asOwner, and listComments reaches it while answering a 
        To act for other users there, mark listComments @actsFor(UserId). To tell the author afterwards, call notifyAuthor in after response.
 error: exportTodos requires Admin, which reads the session, so a person is here: asOwner would act for anyone with no record.
        Mark exportTodos @actsFor(UserId), so the manifest records it.
-error: asOwner's reason is a string literal with something in it, so laros inspect can list it. Write the reason out.
+error: asOwner needs a reason written right here, in quotes. laros inspect lists every reason in your app, so it can't be empty or come from a variable.
 ```
 
 #### `@cors(allow:, headers:)`

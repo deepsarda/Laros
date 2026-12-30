@@ -252,6 +252,12 @@ impl InferCtx<'_> {
             self.check_made_keys(expr_id, &ret, from, expected);
         }
         has_mistake |= self.diagnostics.len() > errors_before;
+        let written = called.library.map_or(&[][..], |it| &it.written_params);
+        for (param, arg) in params_of(&asked, args).into_iter().zip(args) {
+            if !has_mistake && param.is_some_and(|it| written.contains(&asked[it].0)) {
+                self.check_reason(called.name, arg.value);
+            }
+        }
         self.pass_failures_on(expr_id, sig.runs, args);
 
         for ((targ, param), was_open) in targs.iter().zip(&sig.type_params).zip(open) {

@@ -114,7 +114,7 @@ union SameSite = Strict | None
 
 <!-- 16.3 Traces, and 20.3 Diagnostics -->
 @on(Functions) function void trace() {}
-@on(Declarations, Fields, TagParameters) function void allow(Lint lint, string reason) {}
+@on(Declarations, Fields, TagParameters) function void allow(Lint lint, @written string reason) {}
 
 <!-- 5.5 Scheduled work, 13.3 Files, folders and routes, and 20.3 Diagnostics: these ship later. -->
 @on(Functions) @later function void queue() {}

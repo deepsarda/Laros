@@ -4,4 +4,4 @@ union Result<T, E> = Ok(T value) | Err(E error)
 function Result<U, E> map<T, U, E>(Result<T, E> result, U f(T value)) {}
 function Result<T, F> mapError<T, E, F>(Result<T, E> result, F f(E error)) {}
 function T orBug<T, E>(Result<T, E> result, @plain string reason) {}
-function Result<T, never> orUnavailable<T, E>(Result<T, E> result, @plain string reason) {}
+function Result<T, never> orUnavailable<T, E>(Result<T, E> result, @plain @written string reason) {}

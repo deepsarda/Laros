@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
 use laros_diagnostics::{Arg, BodyNode};
-use laros_hir::{CallArg, Expr, ExprId};
+use laros_hir::{CallArg, Expr, ExprId, Literal};
 
 use crate::fits::FitSite;
 use crate::ty::Ty;
@@ -153,6 +153,17 @@ impl InferCtx<'_> {
         };
         let at = args.iter().position(|arg| arg.value == value);
         name_in(call, at.unwrap_or_default())
+    }
+
+    /// Checks `reason`, the one that `callee` asks for: a text that's written right there, with something in it.
+    pub(in crate::infer) fn check_reason(&mut self, callee: &str, reason: ExprId) {
+        let written = &self.body.exprs[reason];
+        let is_there =
+            matches!(written, Expr::Lit(Literal::String(text)) if !text.trim().is_empty());
+        if !is_there && !matches!(written, Expr::Missing) {
+            let callee = callee.to_owned();
+            self.emit_expr(reason, T015::ReasonNotWritten { callee });
+        }
     }
 
     /// Whether `value` can't be read before something says what `ty`, the type of its parameter, is.

@@ -3,8 +3,8 @@
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::BodyNode;
 use laros_hir::{
-    AttrArgs, CallArg, Expr, ExprId, LibraryFile, LibraryOwner, LocalId, Resolution,
-    params_of_attribute,
+    AttrArgs, CallArg, Expr, ExprId, LibraryFile, LibraryFunction, LibraryOwner, LocalId,
+    Resolution, params_of_attribute,
 };
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, without_failure};
@@ -64,7 +64,12 @@ impl InferCtx<'_> {
                 .iter()
                 .filter(|ty| matches!(ty, Ty::Fn(_)) == is_lambda);
             let ty = fitting.next().or(types.first()).unwrap_or(&Ty::Unknown);
+            let mistakes_before = self.mistakes_so_far();
             self.check_expr(arg.value, ty, FitSite::Normal);
+            let is_reason = |form: &LibraryFunction| form.written_params.contains(param.name);
+            if self.mistakes_so_far() == mistakes_before && forms.iter().any(is_reason) {
+                self.check_reason(&format!("@{attr}"), arg.value);
+            }
         }
     }
 
