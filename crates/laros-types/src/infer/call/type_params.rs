@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::T013;
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId, InnerBodyId};
+use laros_hir::{Expr, ExprId, InnerBodyId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeParamSig, lower_body_type_ref};
 use crate::fits::{FitSite, as_field_ty};
@@ -74,8 +74,15 @@ impl InferCtx<'_> {
         fresh.collect()
     }
 
-    /// A variable for each type parameter of the union `def`.
-    pub(in crate::infer) fn type_args_of_union(&mut self, def: &TypeDefId) -> Vec<Ty> {
+    /// The type arguments of the union `def`: those that are `written`, or a variable for each type parameter.
+    pub(in crate::infer) fn type_args_of_union(
+        &mut self,
+        def: &TypeDefId,
+        written: &[TypeRefId],
+    ) -> Vec<Ty> {
+        if !written.is_empty() {
+            return written.iter().map(|&ty| self.lower_type_ref(ty)).collect();
+        }
         let Some(key) = def.key() else {
             return Vec::new();
         };

@@ -1,4 +1,4 @@
-//! Bidirectional expression typing (`check_expr` / `type_expr`): literals, paths, bare cases,
+//! Bidirectional expression typing (`check_expr` / `type_expr`): literals, paths,
 //! `null`, `raise`/`notFound`, indexing, strings, and timers.
 
 mod collections;
@@ -9,10 +9,9 @@ mod units;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T018, T022, T024};
+use laros_diagnostics::messages::{T010, T011, T018, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 
-use crate::cases::Union;
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
 };
@@ -21,10 +20,8 @@ use crate::ty::{Prim, Ty, TypeDefId};
 use super::InferCtx;
 use super::assign::{Code, StepUse};
 use super::call::Called;
-use super::case_pat::{Written, null_of_another_language};
 use super::markup::AddressOf;
 use super::narrow::{NarrowLifetime, Place};
-use super::pat::Matched;
 use super::text::{mistake_in_text, text_of, type_of_text};
 
 impl InferCtx<'_> {
@@ -214,103 +211,6 @@ impl InferCtx<'_> {
             | Resolution::SelfType
             | Resolution::Unknown => Ty::Unknown,
         }
-    }
-
-    fn try_bare_case_on_expected(
-        &mut self,
-        expr_id: ExprId,
-        case_name: &str,
-        expected: &Ty,
-    ) -> Option<Ty> {
-        let resolved = self.unifier.resolve_deep(expected);
-        let base = match &resolved {
-            Ty::Nullable(inner) => inner.as_ref(),
-            other @ (Ty::Prim(_)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::JsValue
-            | Ty::SelfTy
-            | Ty::Param(_)
-            | Ty::Var(_)
-            | Ty::CatchErr(_)
-            | Ty::Adt(_)
-            | Ty::Fn(_)
-            | Ty::Pii(_)
-            | Ty::Owned(_)) => other,
-        };
-        if let Ty::Adt(adt) = base
-            && let Some((member_idx, case_ty, _)) =
-                self.lookup_union_member(&adt.def, &adt.args, case_name)
-        {
-            self.cases.insert(expr_id, (adt.def.clone(), member_idx));
-            return Some(case_ty);
-        }
-        None
-    }
-
-    fn type_bare_case(
-        &mut self,
-        expr_id: ExprId,
-        path: &laros_hir::Path,
-        expected: Option<&Ty>,
-    ) -> Ty {
-        let Some(case_name) = path.segments.last() else {
-            return Ty::Unknown;
-        };
-        if case_name.as_str() == "True" {
-            self.emit_expr(expr_id, T022::TrueCapitalized {});
-            return Ty::Prim(Prim::Boolean);
-        }
-        if let Some(exp) = expected {
-            if let Some(ty) = self.try_bare_case_on_expected(expr_id, case_name.as_str(), exp) {
-                return ty;
-            }
-            let resolved = self.unifier.resolve_deep(exp);
-            if resolved.contains_unknown()
-                || resolved.contains_var()
-                || self.has_lost_part(&resolved)
-            {
-                return Ty::Unknown;
-            }
-            if let Some(message) = null_of_another_language(case_name.as_str()) {
-                self.emit_expr(expr_id, message);
-                return Ty::Unknown;
-            }
-            let matched = Matched::of(&resolved).ty;
-            let better = Union::of(self.db, &matched)
-                .and_then(|union| {
-                    self.case_of_a_member(case_name.as_str(), &union, Written::AsAValue)
-                })
-                .or_else(|| self.misspelled_case(case_name.as_str(), &matched));
-            if let Some(message) = better {
-                self.emit_expr(expr_id, message);
-                return Ty::Unknown;
-            }
-            // Concrete non-matching expected type (e.g. `number x = Circle`).
-            self.emit_expr(
-                expr_id,
-                T010::Mismatch {
-                    found: Arg::Ty(case_name.as_str().into()),
-                    expected: Arg::Ty(self.print_ty(&resolved)),
-                },
-            );
-            return Ty::Unknown;
-        }
-        if let Some(message) = null_of_another_language(case_name.as_str()) {
-            self.emit_expr(expr_id, message);
-            return Ty::Unknown;
-        }
-        if self.uses_an_unknown_type() {
-            return Ty::Unknown;
-        }
-        self.emit_expr(
-            expr_id,
-            T010::UnreadableBareCase {
-                case: case_name.clone(),
-            },
-        );
-        Ty::Unknown
     }
 
     fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {

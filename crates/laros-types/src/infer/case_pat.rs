@@ -87,7 +87,7 @@ impl InferCtx<'_> {
     ) -> Message {
         let whole: Vec<&str> = path.segments.iter().map(Name::as_str).collect();
         let name = whole.last().copied().unwrap_or_default();
-        if let Some(message) = null_of_another_language(name) {
+        if let Some(message) = word_of_another_language(name) {
             return message;
         }
         let of_a_member = union
@@ -248,11 +248,13 @@ pub(super) enum Written<'a> {
     AsAValue,
 }
 
-/// What to say about `None` and `Some`, which other languages have where Laros has `null`.
-pub(super) fn null_of_another_language(case: &str) -> Option<Message> {
+/// What to say about a name that other languages have for something else of Laros's: `None` and `Some` for `null`, and
+/// `True`.
+pub(super) fn word_of_another_language(case: &str) -> Option<Message> {
     match case {
         "None" => Some(T022::NoneOnNullable {}.into()),
         "Some" => Some(T014::UseSomeNull {}.into()),
+        "True" => Some(T022::TrueCapitalized {}.into()),
         _ => None,
     }
 }

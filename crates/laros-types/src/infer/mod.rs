@@ -4,6 +4,7 @@
 mod assign;
 mod call;
 mod case_pat;
+mod case_value;
 mod constraints;
 mod db;
 mod declare;
@@ -31,15 +32,15 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
+use laros_base::{ArenaMap, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
-    Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ElementId, ExprId,
-    InnerBodyId, LocalId, PatId, StdId, TypeRefId,
+    Body, BodyKind, BodyKinds, BodyResolution, Container, ElementId, ExprId, InnerBodyId, LocalId,
+    PatId, StdId, TypeRefId,
 };
 
 use crate::cases::CasePath;
-use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
+use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
 use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_ty_with};
 
@@ -372,8 +373,6 @@ pub(in crate::infer) struct InferCtx<'a> {
     diagnostics: Vec<Diagnostic>,
 }
 
-pub(in crate::infer) type UnionMemberMatch = (usize, Ty, Vec<(Name, Ty)>);
-
 impl<'a> InferCtx<'a> {
     /// The start of the walk through `read`, the body `part` of `item`, whose parameters have the types `params`.
     fn new(
@@ -585,47 +584,6 @@ impl InferCtx<'_> {
         // No file declares the cases of `Currency`, only its facts.
         let is_union = def.is_std(StdId::CURRENCY) || def.key()?.kind == ItemKind::Union;
         is_union.then_some(def)
-    }
-
-    fn lookup_union_member(
-        &self,
-        union_def: &TypeDefId,
-        args: &[Ty],
-        name: &str,
-    ) -> Option<UnionMemberMatch> {
-        if union_def.is_std(StdId::CURRENCY) {
-            let currency = CurrencyId::of(name)?;
-            let ty = Ty::adt(TypeDefId::Currency(currency), []);
-            return Some((currency.index(), ty, Vec::new()));
-        }
-        let decl = self.db.type_decl(union_def.key()?)?;
-        let TypeDeclKind::Union { members, .. } = &decl.kind else {
-            return None;
-        };
-        for (idx, member) in members.iter().enumerate() {
-            match &member.kind {
-                UnionMemberKind::NewCase {
-                    name: cname,
-                    fields,
-                } if cname.as_str() == name => {
-                    let f_tys = fields
-                        .iter()
-                        .map(|f| (f.name.clone(), f.ty.subst_params(args)))
-                        .collect();
-                    return Some((idx, Ty::adt(union_def.clone(), args.to_vec()), f_tys));
-                }
-                UnionMemberKind::TypeCase { ty } => {
-                    if let Ty::Adt(adt) = ty
-                        && adt.def.name() == name
-                    {
-                        let instantiated = ty.subst_params(args);
-                        return Some((idx, instantiated, Vec::new()));
-                    }
-                }
-                UnionMemberKind::NewCase { .. } => {}
-            }
-        }
-        None
     }
 
     pub(in crate::infer) fn last_stmt_expr(&self, block_id: laros_hir::BlockId) -> Option<ExprId> {

@@ -77,24 +77,11 @@ impl InferCtx<'_> {
         // A case written with its union's name: `Shape.Circle`, `Weekday.Monday`.
         let union_def = self.union_named(base);
         if let Some(union_def) = &union_def {
-            let args = self.type_args_of_union(union_def);
-            if let Some((member_index, case_ty, fields)) =
-                self.lookup_union_member(union_def, &args, name.as_str())
-            {
-                let member = MemberRef::UnionCase {
-                    union_def: union_def.clone(),
-                    member_index,
-                };
-                self.members.insert(expr_id, member);
-                self.cases
-                    .insert(expr_id, (union_def.clone(), member_index));
-                let out_ty = if fields.is_empty() {
-                    case_ty
-                } else {
-                    let param_tys: Box<[Ty]> = fields.into_iter().map(|(_, t)| t).collect();
-                    Ty::func(param_tys, case_ty)
-                };
-                return self.record_expr_ty(expr_id, out_ty);
+            let union = Ty::adt(union_def.clone(), self.type_args_of_union(union_def, &[]));
+            if let Some(case) = self.case_named(&union, name) {
+                self.members.insert(expr_id, case.as_member());
+                let ty = self.type_named_case(expr_id, case);
+                return self.record_expr_ty(expr_id, ty);
             }
         }
 

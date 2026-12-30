@@ -54,27 +54,10 @@ impl InferCtx<'_> {
 
         // A case written with its union's name: `Shape.Circle(1)`, `Result.Ok(1)`.
         if let Some(union_def) = self.union_named(base) {
-            let targs: Vec<Ty> = if type_args.is_empty() {
-                self.type_args_of_union(&union_def)
-            } else {
-                type_args.iter().map(|&t| self.lower_type_ref(t)).collect()
-            };
-            if let Some((member_index, case_ty, fields)) =
-                self.lookup_union_member(&union_def, &targs, name.as_str())
-            {
-                self.cases
-                    .insert(expr_id, (union_def.clone(), member_index));
-                let member = MemberRef::UnionCase {
-                    union_def,
-                    member_index,
-                };
-                self.members.insert(callee, member);
-                if fields.is_empty() && args.is_empty() {
-                    self.emit_expr(expr_id, T015::FieldlessCaseCall { case: name.clone() });
-                } else {
-                    self.check_case(expr_id, name.as_str(), &case_ty, fields, args, expected);
-                }
-                return case_ty;
+            let type_args = self.type_args_of_union(&union_def, type_args);
+            if let Some(case) = self.case_named(&Ty::adt(union_def, type_args), name) {
+                self.members.insert(callee, case.as_member());
+                return self.call_named_case(expr_id, case, args, expected);
             }
         }
 
