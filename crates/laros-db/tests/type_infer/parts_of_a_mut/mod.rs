@@ -2,6 +2,7 @@
 //! (Language specification → Statements → Assignment).
 
 mod after_a_test_for_null;
+mod after_an_updating_call;
 mod by_its_owner;
 mod by_others;
 
