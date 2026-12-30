@@ -17551,7 +17551,18 @@ error: retry() resends a run to a server, and moveTodo is a browser function (bo
 | `Stream<C, F> mapError(f)` | On a `Stream<C, E>` that server code reads: turns the stream's own error into a different one, with `(E error) => F`. An error that already fits the function's error type needs none: the `?` in the `for` header passes it | server | Reads no chunk itself: the `for` does | `for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) { … }` | v1 |
 
 ```
-error: send sends a chunk of a Stream, and summarize returns a Summary. Return a Stream<string, E>, or return the value.
+error: `send` sends one chunk of a `Stream`, and `summarize` returns `Summary`
+       - To send many values over time, let `summarize` return a `Stream`, for example: `Stream<string, LoadError>`.
+       - To give back one value, write `return` instead of `send`.
+
+error: `send` only works right in the body of a server function that returns a `Stream`
+       - In a lambda, use a `for` instead, for example: `for (string word of words) { send(word) }`.
+       - On a page or in a component, call a server function that returns a `Stream`.
+
+error: `report` only works right in the body of a function that says what it `reports`
+       - Name the record for the progress behind the parameters, for example: `expose function void importAll() reports ImportProgress { … }`.
+       - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.
+
 error: chunks sent from calls started together would arrive in whatever order they finish. Send them after the Async.all.
 error: send here is the built-in that sends a chunk, and this file declares its own send. Rename yours.
 ```

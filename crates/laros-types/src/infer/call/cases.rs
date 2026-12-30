@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T014, T015, T018};
+use laros_diagnostics::messages::{T010, T014, T015};
 use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, std_adt_named};
-use crate::ty::{Prim, Ty};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
@@ -31,13 +31,11 @@ impl InferCtx<'_> {
         let name = std_id.name();
 
         if name == "send" {
-            if let Some(together) = &self.scope.together {
-                let callee = together.callee().to_owned();
-                self.emit_expr(expr_id, T018::SendTogether { callee });
-            }
-            // What it takes depends on the function that it's in, so no file of the library declares it.
-            self.read_args(args);
-            return Ty::Prim(Prim::Boolean);
+            return self.call_send(expr_id, args);
+        }
+
+        if name == "report" {
+            return self.call_report(expr_id, args);
         }
 
         if name == "Map" {

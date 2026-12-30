@@ -549,7 +549,8 @@ impl InferCtx<'_> {
                 }
             }
             (None, Some(exp))
-                if !self.scope.sends && !matches!(exp, Ty::Void | Ty::Unknown | Ty::Never) =>
+                if self.scope.sends.is_none()
+                    && !matches!(exp, Ty::Void | Ty::Unknown | Ty::Never) =>
             {
                 self.emit_stmt(
                     stmt_id,

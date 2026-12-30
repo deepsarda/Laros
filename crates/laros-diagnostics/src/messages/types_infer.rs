@@ -602,6 +602,30 @@ messages! {
             text: "`Async.all` can't run a function for each item here, because nothing waits in a component",
             help: ["Load the values for the whole list on the server, in one read."],
         }
+        SendWithoutStream {
+            holes: [function, returns],
+            text: "`send` sends one chunk of a `Stream`, and `«function»` returns `«returns»`",
+            help: [
+                "To send many values over time, let `«function»` return a `Stream`, for example: `Stream<string, LoadError>`.",
+                "To give back one value, write `return` instead of `send`.",
+            ],
+        }
+        SendOutsideStream {
+            holes: [],
+            text: "`send` only works right in the body of a server function that returns a `Stream`",
+            help: [
+                "In a lambda, use a `for` instead, for example: `for (string word of words) { send(word) }`.",
+                "On a page or in a component, call a server function that returns a `Stream`.",
+            ],
+        }
+        ReportWithoutClause {
+            holes: [],
+            text: "`report` only works right in the body of a function that says what it `reports`",
+            help: [
+                "Name the record for the progress behind the parameters, for example: `expose function void importAll() reports ImportProgress { … }`.",
+                "In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.",
+            ],
+        }
         SendTogether {
             holes: [callee],
             text: "Chunks sent from calls started together would arrive in whatever order they finish",

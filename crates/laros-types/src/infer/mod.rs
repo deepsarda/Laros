@@ -118,8 +118,8 @@ pub fn infer_body(
     let sends = expected_ret
         .as_ref()
         .filter(|_| item.kind == ItemKind::Function)
-        .and_then(as_stream_ty)
-        .map(|(_, error)| std_adt_named("Result", [Ty::Void, error.clone()]));
+        .and_then(as_stream_ty);
+    let failing = sends.map(|(_, error)| std_adt_named("Result", [Ty::Void, error.clone()]));
 
     // Resolve `self` inside `impl` methods from the enclosing `impl` declaration's signature.
     let self_ty = match &item.container {
@@ -173,8 +173,11 @@ pub fn infer_body(
         self_ty,
         param_types(body),
     );
-    ctx.scope.sends = sends.is_some();
-    ctx.scope.expected_ret = sends.or(expected_ret);
+    ctx.scope.sends = sends.map(|(chunk, _)| chunk.clone());
+    if let ItemSignatureKind::Function(function) = &sig.kind {
+        ctx.scope.reports = function.reports.first().cloned();
+    }
+    ctx.scope.expected_ret = failing.or(expected_ret);
     ctx.scope.in_component = in_component;
     ctx.scope.in_markup_or_init = in_component;
     if is_component {
@@ -189,7 +192,7 @@ pub fn infer_body(
         ItemKind::Function if matches!(item.container, Some(Container::Interface(_))) => {}
         ItemKind::Function | ItemKind::Constant => {
             let ret_expected = ctx.scope.expected_ret.clone();
-            let ret_expected = ret_expected.filter(|_| !ctx.scope.sends);
+            let ret_expected = ret_expected.filter(|_| ctx.scope.sends.is_none());
             let block_ty = ctx.check_block(body.root, ret_expected.as_ref());
             if let Some(ret) = ret_expected
                 && !ctx.check_end(body.root, &block_ty, &ret)
@@ -245,9 +248,11 @@ pub(in crate::infer) struct ScopeState {
     /// Whether a call in it may fail for reasons of the platform.
     pub(in crate::infer) may_fail: bool,
     pub(in crate::infer) expected_ret: Option<Ty>,
-    /// Whether it's a function's that sends chunks. It may end, and `return` stand alone, without a
-    /// value.
-    pub(in crate::infer) sends: bool,
+    /// The type of the chunks, where it's a function's that sends some. It may end, and `return` stand alone,
+    /// without a value.
+    pub(in crate::infer) sends: Option<Ty>,
+    /// The type of the progress that its function reports, by its `reports` clause.
+    pub(in crate::infer) reports: Option<Ty>,
     pub(in crate::infer) in_loop: usize,
     /// Whether a `raise` on its own has a failure to pass on: that of the `Failed` arm around it.
     pub(in crate::infer) in_failed_arm: bool,
@@ -406,7 +411,8 @@ impl<'a> InferCtx<'a> {
                 kind: read.kinds.root,
                 may_fail: false,
                 expected_ret: None,
-                sends: false,
+                sends: None,
+                reports: None,
                 in_loop: 0,
                 in_failed_arm: false,
                 in_derived_init: false,
@@ -455,7 +461,8 @@ impl InferCtx<'_> {
             kind: self.scope.kind,
             may_fail: false,
             expected_ret,
-            sends: false,
+            sends: None,
+            reports: None,
             in_loop: 0,
             in_failed_arm: false,
             in_derived_init: false,
