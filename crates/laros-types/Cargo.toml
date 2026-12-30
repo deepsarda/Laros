@@ -15,6 +15,7 @@ laros-workspace-features.workspace = true
 laros-base.workspace = true
 laros-diagnostics.workspace = true
 laros-hir.workspace = true
+laros-oxc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 smallvec = { workspace = true, features = ["const_new"] }

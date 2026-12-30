@@ -7,6 +7,7 @@ members = [
     "crates/laros-diagnostics",
     "crates/laros-docs",
     "crates/laros-hir",
+    "crates/laros-oxc",
     "crates/laros-parse-back",
     "crates/laros-syntax",
     "crates/laros-test-support",
@@ -29,6 +30,7 @@ laros-db = { path = "crates/laros-db" }
 laros-diagnostics = { path = "crates/laros-diagnostics" }
 laros-docs = { path = "crates/laros-docs" }
 laros-hir = { path = "crates/laros-hir" }
+laros-oxc = { path = "crates/laros-oxc" }
 laros-parse-back = { path = "crates/laros-parse-back" }
 laros-syntax = { path = "crates/laros-syntax" }
 laros-test-support = { path = "crates/laros-test-support" }
@@ -41,6 +43,10 @@ html5ever = "=0.40.1"
 insta = "=1.49.0"
 line-index = "=0.1.2"
 logos = "=0.16.2"
+oxc_allocator = "=0.162.0"
+oxc_ast = "=0.162.0"
+oxc_parser = { version = "=0.162.0", default-features = false }
+oxc_span = "=0.162.0"
 rowan = "=0.17.0"
 salsa = "=0.28.7"
 stacker = "=0.1.25"

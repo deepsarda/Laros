@@ -18,14 +18,19 @@ unused_dependencies = "allow"
 # `--workspace` (`cargo tree --workspace --target all -f "{p} {f}"`), in both tables of its platform.
 # Nothing else uses these libraries through this crate.
 [dependencies]
+allocator-api2 = "0.2"
 fastrand = "2"
+hashbrown = { version = "0.17", features = ["raw-entry"] }
 memchr = "2"
+phf = { version = "0.14", features = ["macros"] }
+phf_shared = "0.14"
 proc-macro2 = "1"
 quote = "1"
 regex-automata = { version = "0.4", features = ["dfa-build", "dfa-onepass", "dfa-search"] }
 regex-syntax = "0.8"
-smallvec = { workspace = true, features = ["const_generics", "const_new"] }
-syn = { version = "3", features = ["extra-traits", "full", "visit", "visit-mut"] }
+serde.workspace = true
+smallvec = { workspace = true, features = ["const_generics", "const_new", "serde", "union"] }
+syn = { version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [
@@ -42,14 +47,19 @@ rustix = { workspace = true, features = ["default", "fs"] }
 # The same again for what runs during the build, as macros do. Cargo reads these only for a crate with
 # a build script, so there is an empty one.
 [build-dependencies]
+allocator-api2 = "0.2"
 fastrand = "2"
+hashbrown = { version = "0.17", features = ["raw-entry"] }
 memchr = "2"
+phf = { version = "0.14", features = ["macros"] }
+phf_shared = "0.14"
 proc-macro2 = "1"
 quote = "1"
 regex-automata = { version = "0.4", features = ["dfa-build", "dfa-onepass", "dfa-search"] }
 regex-syntax = "0.8"
-smallvec = { workspace = true, features = ["const_generics", "const_new"] }
-syn = { version = "3", features = ["extra-traits", "full", "visit", "visit-mut"] }
+serde.workspace = true
+smallvec = { workspace = true, features = ["const_generics", "const_new", "serde", "union"] }
+syn = { version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
 
 [target.'cfg(windows)'.build-dependencies]
 windows-sys = { workspace = true, features = [

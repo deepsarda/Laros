@@ -1,0 +1,240 @@
+//! What a TypeScript file exports, with the types that it writes (Language specification → Modules → Binding files).
+//! Nothing is worked out: a type that only TypeScript knows is a [`WorkedOut`](crate::js::JsType::WorkedOut).
+
+mod types;
+
+use std::collections::BTreeMap;
+
+use oxc_allocator::Allocator;
+use oxc_ast::ast::{
+    Comment, Declaration, ExportDefaultDeclarationKind, Expression, Function,
+    ImportDeclarationSpecifier, Statement, TSInterfaceDeclaration, TSType, TSTypeAliasDeclaration,
+};
+use oxc_parser::Parser;
+use oxc_span::{GetSpan, SourceType};
+
+use crate::js::{JsExport, JsObject};
+use crate::roomy::with_room_for;
+
+/// What a TypeScript file exports. It changes only with an export or a type that one writes, never with the code
+/// inside a function.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TsFile {
+    /// Each export by its name, the default export as `default`.
+    pub exports: BTreeMap<String, JsExport>,
+    /// Whether an `export … from "…"` adds others, which aren't read yet.
+    pub exports_more: bool,
+    /// Each object type and function of the file that the exports reach. An object type without a name goes by its
+    /// text, and a function that shares its name with a type by `typeof name`.
+    pub types: BTreeMap<String, JsObject>,
+}
+
+/// A text that isn't TypeScript.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Broken {
+    /// The line at which the parser gave up, counted from 1.
+    pub line: u32,
+}
+
+/// Reads the `text` of a `.ts` file.
+///
+/// # Errors
+/// When the parser finds no way on after a mistake. Smaller ones are for TypeScript's own checker.
+pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
+    let read = with_room_for(text, || {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, text, SourceType::ts()).parse();
+        if parsed.fatal_error {
+            let error = parsed.diagnostics.errors().next();
+            let at = error.and_then(|error| Some(error.labels.first()?.offset()));
+            return Err(Broken {
+                line: line_of(text, at.unwrap_or(0)),
+            });
+        }
+        let program = &parsed.program;
+        let mut file = File {
+            text,
+            comments: &program.comments,
+            types: BTreeMap::new(),
+            values: BTreeMap::new(),
+            imports: BTreeMap::new(),
+            exports: Vec::new(),
+            exports_more: false,
+        };
+        for statement in &program.body {
+            file.note(statement);
+        }
+        Ok(types::Reader::new(&file).read())
+    });
+    read.unwrap_or(Err(Broken { line: 1 }))
+}
+
+fn line_of(text: &str, at: u32) -> u32 {
+    let before = text.bytes().take(at as usize);
+    before.filter(|&byte| byte == b'\n').count() as u32 + 1
+}
+
+/// The names of a file, before any type is read: which ones are exported, and where each is declared.
+struct File<'a> {
+    text: &'a str,
+    comments: &'a [Comment],
+    types: BTreeMap<&'a str, DeclaredType<'a>>,
+    values: BTreeMap<&'a str, DeclaredValue<'a>>,
+    /// The module and the name in it that an imported name stands for. No name is the whole module.
+    imports: BTreeMap<&'a str, (&'a str, Option<String>)>,
+    /// Each exported name, with the name it has in the file.
+    exports: Vec<(String, String)>,
+    exports_more: bool,
+}
+
+#[derive(Clone, Copy)]
+enum DeclaredType<'a> {
+    Alias(&'a TSTypeAliasDeclaration<'a>),
+    Interface(&'a TSInterfaceDeclaration<'a>),
+    /// A class, an enum, a namespace, or an interface in several parts.
+    Unread,
+}
+
+enum DeclaredValue<'a> {
+    /// A function, or each written form of an overloaded one, and whether it's marked `@nothrow`.
+    Function(Vec<(&'a Function<'a>, bool)>),
+    /// The type that's written behind a name, and the value.
+    Constant {
+        ty: Option<&'a TSType<'a>>,
+        value: Option<&'a Expression<'a>>,
+        nothrow: bool,
+    },
+    /// A class, an enum or a namespace.
+    Unread,
+}
+
+/// The name of the default export.
+const DEFAULT: &str = "default";
+
+impl<'a> File<'a> {
+    fn note(&mut self, statement: &'a Statement<'a>) {
+        let nothrow = self.is_marked_nothrow(statement.span().start);
+        if let Some(declaration) = statement.as_declaration() {
+            self.declare(declaration, nothrow);
+        } else if let Statement::ImportDeclaration(import) = statement {
+            let path = import.source.value.as_str().unwrap_or_default();
+            for specifier in import.specifiers.iter().flatten() {
+                let name = match specifier {
+                    ImportDeclarationSpecifier::ImportSpecifier(it) => {
+                        Some(it.imported.to_string())
+                    }
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => {
+                        Some(DEFAULT.to_owned())
+                    }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => None,
+                };
+                let local = specifier.name().as_str();
+                self.imports.insert(local, (path, name));
+            }
+        } else if let Statement::ExportDeclaration(export) = statement {
+            for name in self.declare(&export.declaration, nothrow) {
+                self.exports.push((name.to_owned(), name.to_owned()));
+            }
+        } else if let Statement::ExportNamedDeclaration(export) = statement {
+            for it in &export.specifiers {
+                let names = (it.exported.to_string(), it.local.to_string());
+                self.exports.push(names);
+            }
+        } else if let Statement::ExportDefaultDeclaration(export) = statement {
+            let name = self.declare_default(&export.declaration, nothrow);
+            self.exports.push((DEFAULT.to_owned(), name.to_owned()));
+        } else if matches!(
+            statement,
+            Statement::ExportFromDeclaration(_) | Statement::ExportAllDeclaration(_)
+        ) {
+            self.exports_more = true;
+        }
+    }
+
+    /// Notes the default export, and gives the name that it has in the file.
+    fn declare_default(
+        &mut self,
+        declaration: &'a ExportDefaultDeclarationKind<'a>,
+        nothrow: bool,
+    ) -> &'a str {
+        if let Some(value) = declaration.as_expression() {
+            if let Expression::Identifier(it) = value {
+                return it.name.as_str();
+            }
+            let value = DeclaredValue::Constant {
+                ty: None,
+                value: Some(value),
+                nothrow,
+            };
+            self.values.insert(DEFAULT, value);
+        } else if let ExportDefaultDeclarationKind::FunctionDeclaration(function) = declaration {
+            self.declare_function(DEFAULT, function, nothrow);
+        } else if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(it) = declaration {
+            self.types.insert(DEFAULT, DeclaredType::Interface(it));
+        } else {
+            self.types.insert(DEFAULT, DeclaredType::Unread);
+            self.values.insert(DEFAULT, DeclaredValue::Unread);
+        }
+        DEFAULT
+    }
+
+    /// Notes what `declaration` declares, and gives its names.
+    fn declare(&mut self, declaration: &'a Declaration<'a>, nothrow: bool) -> Vec<&'a str> {
+        if let Declaration::VariableDeclaration(variables) = declaration {
+            let mut names = Vec::new();
+            for variable in &variables.declarations {
+                // A name that's taken out of an object or a list can't have a type.
+                let own = variable.id.get_binding_identifier();
+                let ty = variable.type_annotation.as_deref();
+                for name in variable.id.get_binding_identifiers() {
+                    let value = DeclaredValue::Constant {
+                        ty: own.and(ty).map(|ty| &ty.type_annotation),
+                        value: own.and(variable.init.as_ref()),
+                        nothrow,
+                    };
+                    self.values.insert(name.name.as_str(), value);
+                    names.push(name.name.as_str());
+                }
+            }
+            return names;
+        }
+        let Some(name) = declaration.id().map(|id| id.name.as_str()) else {
+            return Vec::new();
+        };
+        if let Declaration::FunctionDeclaration(function) = declaration {
+            self.declare_function(name, function, nothrow);
+        } else if let Declaration::TSTypeAliasDeclaration(alias) = declaration {
+            self.types.insert(name, DeclaredType::Alias(alias));
+        } else if let Declaration::TSInterfaceDeclaration(interface) = declaration
+            && !self.types.contains_key(name)
+        {
+            self.types.insert(name, DeclaredType::Interface(interface));
+        } else {
+            self.types.insert(name, DeclaredType::Unread);
+            self.values.entry(name).or_insert(DeclaredValue::Unread);
+        }
+        vec![name]
+    }
+
+    /// Notes the function `name`. Of an overloaded one, only the forms without a body are for others.
+    fn declare_function(&mut self, name: &'a str, function: &'a Function<'a>, nothrow: bool) {
+        let form = (function, nothrow);
+        if let Some(DeclaredValue::Function(forms)) = self.values.get_mut(name) {
+            forms.extend(function.body.is_none().then_some(form));
+        } else {
+            let form = DeclaredValue::Function(vec![form]);
+            self.values.insert(name, form);
+        }
+    }
+
+    /// Whether a doc comment in front of the statement at `start` says `@nothrow`.
+    fn is_marked_nothrow(&self, start: u32) -> bool {
+        let first = self.comments.partition_point(|it| it.attached_to < start);
+        let of_it = self.comments[first..].iter();
+        let mut of_it = of_it.take_while(|it| it.attached_to == start);
+        of_it.any(|it| {
+            let mut words = it.content_span().source_text(self.text).split_whitespace();
+            it.is_jsdoc() && words.any(|word| word == "@nothrow")
+        })
+    }
+}

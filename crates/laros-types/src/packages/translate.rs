@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use laros_base::{Container, FilePath, ItemKey, ItemKind, ItemName, Name};
 use laros_hir::LibraryFunction;
+use laros_oxc::js::{JsExport, JsField, JsObject, JsSignature, JsType, JsTypeParam, SavedPackage};
 
 use crate::decl::{
     FieldDecl, FnSig, ItemSignature, ItemSignatureKind, ParamSig, Runs, TypeDecl, TypeDeclKind,
@@ -14,7 +15,6 @@ use crate::decl::{
 use crate::fits::std_adt_named;
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId, print_ty};
 
-use super::saved::{JsExport, JsField, JsObject, JsSignature, JsType, JsTypeParam, SavedPackage};
 use super::{PackageExport, PackageTypes};
 
 /// The type parameters that a type may name, in the order of their numbers.
@@ -231,6 +231,7 @@ impl Translator<'_> {
             }
             JsType::Union(members) => self.union(members, in_scope),
             JsType::Named { name, args } => self.named(name, args, in_scope),
+            JsType::Imported { .. } | JsType::Unread | JsType::WorkedOut(_) => Ty::Unknown,
         })
     }
 

@@ -1,10 +1,9 @@
 //! The types of npm packages, read as Laros's own (API reference → 7.3 npm packages and JavaScript).
 //!
-//! `laros add` saves JavaScript's types of a package in one file ([`saved`]), and one translator makes declarations
+//! `laros add` saves JavaScript's types of a package in one file ([`SavedPackage`](laros_oxc::js::SavedPackage)), and one translator makes declarations
 //! of them ([`translate`]) that are asked for as any others are: a [`TypeDecl`] for each class, interface and union,
 //! and an [`ItemSignature`] for each way to call a function. The file of their keys is the saved file.
 
-mod saved;
 mod translate;
 
 use std::collections::BTreeMap;
