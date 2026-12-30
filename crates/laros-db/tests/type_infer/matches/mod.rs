@@ -7,6 +7,7 @@ mod details_of_states;
 mod every_case_covered;
 mod every_case_named;
 mod in_defaults;
+mod labeled_values;
 mod live_values;
 mod names_of_patterns;
 mod null_inside_a_case;
