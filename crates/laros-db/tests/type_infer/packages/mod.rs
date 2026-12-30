@@ -17,6 +17,7 @@ mod classes_of_a_package;
 mod comparing_two_objects;
 mod components_of_a_package;
 mod dom;
+mod fields_typed_as_this;
 mod into_a_package_and_back;
 mod lambdas_given_to_a_package;
 mod names_inside_a_packages_type;

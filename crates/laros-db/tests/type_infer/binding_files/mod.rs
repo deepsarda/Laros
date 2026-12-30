@@ -14,6 +14,7 @@ mod classes_of_a_binding_file;
 mod classes_that_extend_others;
 mod constants_after_a_test;
 mod exports_from_another_file;
+mod fields_typed_as_this;
 mod functions_handed_on_by_their_name;
 mod functions_of_a_binding_file;
 pub(crate) mod functions_that_a_package_hands_out;
