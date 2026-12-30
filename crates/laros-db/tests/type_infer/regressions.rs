@@ -5,13 +5,18 @@
 //! - Chained nullish coalescing (`a ?? b ?? "default"` and `a ?? b`).
 //! - `join_with_unify` skipping leading `Ty::Never` (`match` arm returning early + `Ok`/`Err`).
 //! - Unary `-` on invalid operand suppresses cascading `T010::Mismatch`.
+//! - A lambda whose parameter has no name yet has the parser's error, and none about the parameter's type.
 
-use laros_db::{ItemId, body};
-use laros_diagnostics::messages::{T010, T011, T014};
+use laros_db::{ItemId, body, parse};
+use laros_diagnostics::messages::{S020, T010, T011, T014};
+use laros_diagnostics::{Message, NoSource};
 use laros_hir::{BinaryOp, Expr};
 use laros_types::{Conversion, Ty, TypeDefId};
 
-use crate::{RenderedDiag, infer_diags_rendered, infer_named, item_key, make_db, std_id};
+use crate::programs::unmarked;
+use crate::{
+    RenderedDiag, fp, infer_diags_rendered, infer_named, item_key, make_db, render_diags, std_id,
+};
 
 #[test]
 fn outer_constructor_mismatch_with_inner_infer_vars_emits_t010_mismatch() {
@@ -400,4 +405,68 @@ fn unary_negation_on_non_number_suppresses_cascading_t010_mismatch() {
             0,
         )]
     );
+}
+
+/// While somebody types `(string name) => …`, the name is missing for a moment. The error about the type stands at the
+/// name, so there's no place for it yet.
+#[test]
+fn a_lambda_whose_parameter_has_no_name_yet_has_the_parsers_error_only() {
+    const PATH: &str = "ui/a.component.lr";
+    let no_name = || Message::from(S020::NameAfterAType { kind: "parameter" });
+    let other_type = |name, written, given| {
+        Message::from(T010::LambdaParam {
+            name,
+            written,
+            given,
+        })
+    };
+    for (line, says) in [
+        ("<p>@{names.map((string«») => 1).length}</p>", no_name()),
+        ("<p>@{names.map((number«») => 1).length}</p>", no_name()),
+        (
+            "<p>@{names.map((number «n») => 1).length}</p>",
+            other_type("n", "number", "string"),
+        ),
+        (
+            "<p>@{names.map((string name, string«») => 1).length}</p>",
+            no_name(),
+        ),
+        (
+            "<p>@{names.map((string name, string «i») => 1).length}</p>",
+            other_type("i", "string", "number"),
+        ),
+        ("<Picker on:changed=@{(string«») => save()} />", no_name()),
+        (
+            "<Picker on:changed=@{(string «v») => save()} />",
+            other_type("v", "string", "number"),
+        ),
+        (
+            "<button on:click=@{(number«») => save()}>Save</button>",
+            no_name(),
+        ),
+    ] {
+        let (source, places) = unmarked(&format!(
+            "component Picker(void changed(number value)) {{ <p>Pick</p> }}
+component Show(List<string> names) {{
+  function void save() {{ log.info(\"saved\") }}
+  {line}
+}}
+"
+        ));
+        let db = make_db(&[(PATH, &source)]);
+        let file = db.laros_file(&fp(PATH)).expect("a Laros file");
+        let mut found = render_diags(&db, parse(&db, file).errors());
+        found.extend(infer_diags_rendered(&db, PATH, "Show"));
+
+        let place = places[0].clone();
+        let expected = RenderedDiag {
+            code: says.code(),
+            file: PATH.into(),
+            text: Some(source[place.start as usize..place.end as usize].into()),
+            range: Some(place),
+            message: says.text(&NoSource),
+            fix: says.help(&NoSource),
+        };
+        assert_eq!(found, [expected], "{line}");
+    }
 }
