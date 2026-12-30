@@ -47,7 +47,9 @@ use super::table::STD_TABLE;
 use super::{StdId, StdKind, find};
 use crate::body::{Body, BodyOwner, CallArg, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
-use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Param, Signature, lower_item_tree};
+use crate::item_tree::{
+    Item, ItemKey, ItemKind, ItemName, ItemTree, Param, Signature, lower_item_tree,
+};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
 use crate::scope::{FileBinding, FileScope, ProjectModules};
@@ -209,12 +211,14 @@ static SOURCES: [Source; 96] = sources! {
 
 impl Source {
     fn read(&self) -> &LibraryFile {
-        self.read.get_or_init(|| {
-            let path = FilePath::new(&format!("{}{}.lr", FilePath::LIBRARY, self.name))
-                .expect("a library file's path is relative");
-            LibraryFile::new(self.owner, &path, self.text)
-        })
+        self.read
+            .get_or_init(|| LibraryFile::new(self.owner, &path_of(self.name), self.text))
     }
+}
+
+fn path_of(name: &str) -> FilePath {
+    FilePath::new(&format!("{}{name}.lr", FilePath::LIBRARY))
+        .expect("a library file's path is relative")
 }
 
 impl LibraryFile {
@@ -276,6 +280,19 @@ impl LibraryFile {
                 && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
         };
         functions.iter().filter(is_called).cloned().collect()
+    }
+
+    /// The key of `name`, a function of the type `of` that its file can't declare, since what it takes and gives
+    /// depends on the body it's called in: `Async.all`, `Async.settled` and `Link.here`. It has no signature.
+    #[must_use]
+    pub fn key_of_undeclared(of: StdId, name: &Name) -> ItemKey {
+        ItemKey {
+            file: path_of(of.name()),
+            kind: ItemKind::Function,
+            name: ItemName::Ident(name.clone()),
+            nth: 0,
+            container: None,
+        }
     }
 
     /// Every name that [`forms`](Self::forms) finds a function by, in written order.

@@ -1,7 +1,7 @@
 //! Method calls and static member calls (`xs.map(...)`, `record.with(...)`, `log.info(...)`,
 //! `Shape.Circle(1)`, `number.parse(...)`).
 
-use laros_base::Name;
+use laros_base::{ItemKey, Name};
 use laros_diagnostics::messages::T015;
 use laros_hir::{
     CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, ProjectMember, Resolution, TypeRefId,
@@ -33,10 +33,10 @@ impl InferCtx<'_> {
     ) -> Ty {
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base)
             && std_id.name() == "log"
-            && !LibraryFile::forms(LibraryOwner::Std(std_id), name, false).is_empty()
+            && let [form, ..] = &LibraryFile::forms(LibraryOwner::Std(std_id), name, false)[..]
         {
+            self.record_library_function(callee, form.key.clone());
             self.call_log(expr_id, name, args);
-            self.types.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;
         }
 
@@ -69,10 +69,12 @@ impl InferCtx<'_> {
                 }
                 self.check_marked(expr_id, &format!("http.{name}"));
             }
-            if let Some(ty) = self.call_together(expr_id, std_id, name, args, expected) {
-                return ty;
-            }
-            if let Some(ty) = self.call_link_here(expr_id, std_id, name, args) {
+            let undeclared = self
+                .call_together(expr_id, std_id, name, args, expected)
+                .or_else(|| self.call_link_here(expr_id, std_id, name, args));
+            if let Some(ty) = undeclared {
+                let key = LibraryFile::key_of_undeclared(std_id, name);
+                self.record_library_function(callee, key);
                 return ty;
             }
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
@@ -205,6 +207,13 @@ impl InferCtx<'_> {
         }
 
         self.end_of_step(expr_id, ret, null_skips_it)
+    }
+
+    /// Hands on that `callee` means the library's function with the `key`.
+    fn record_library_function(&mut self, callee: ExprId, key: ItemKey) {
+        let updates = false;
+        let member = MemberRef::StdMember { key, updates };
+        self.types.members.insert(callee, member);
     }
 
     /// Reports the empty text right in a `split("")`, which gives the characters in JavaScript.

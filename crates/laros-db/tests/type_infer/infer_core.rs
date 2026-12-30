@@ -308,7 +308,7 @@ fn case_waiting_record_with_newtype_value_and_list_specials_assert_full_result()
             library_function("List", "map", 1, false),
             library_function("List", "appended", 0, true),
             library_function("List", "appended", 0, false),
-            MemberRef::ProjectMember,
+            library_function("log", "info", 0, false),
         ]
     );
 

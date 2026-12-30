@@ -248,6 +248,7 @@ pub fn make_db(files: &[(&str, &str)]) -> LarosDb {
 pub fn std_id(name: &str) -> StdId {
     StdId::of(name, StdKind::Type)
         .or_else(|| StdId::of(name, StdKind::Api))
+        .or_else(|| StdId::of(name, StdKind::Module))
         .unwrap_or_else(|| panic!("missing StdId `{name}`"))
 }
 

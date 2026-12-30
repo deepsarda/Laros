@@ -47,6 +47,7 @@ pub enum MemberRef {
     /// A function or a constant of the standard library, or a function of the package whose saved file its key names.
     StdMember {
         /// The constant, or the form that the call means. A table finds the function's inline code by it.
+        /// `Async.all`, `Async.settled` and `Link.here` have a key too, though no file of the library declares them.
         key: ItemKey,
         /// Whether it changes the `mut` it's called on: `append`, which `appended` declares.
         updates: bool,
@@ -148,7 +149,8 @@ pub struct BodyTypes {
     /// two for `User u` on an `Actor`. A pattern that takes the value itself, like `User u` on a
     /// `User?`, has none, and the name of a record without fields has one of no steps.
     pub pat_cases: BTreeMap<PatId, CasePath>,
-    /// Concrete resolved member for every field/method expression.
+    /// Concrete resolved member for every field/method expression. A call has none itself: its callee does, like the
+    /// `names.join` of `names.join(", ")`.
     pub members: BTreeMap<ExprId, MemberRef>,
     /// Each value that enters a union where it stands. The error that a `?` passes on and a tested name have
     /// maps of their own below, since in `Account a = load()?` the value enters one union and the error another.
