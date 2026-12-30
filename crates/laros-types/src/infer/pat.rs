@@ -3,7 +3,7 @@
 //! whole `match` stays silent about it.
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T002, T010, T025};
+use laros_diagnostics::messages::{T002, T010, T012, T025};
 use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{
     Expr, ExprId, Literal, LocalId, MatchArm, Pat, PatId, Path, Resolution, TypeRef, TypeRefId,
@@ -187,6 +187,11 @@ impl InferCtx<'_> {
                     return None;
                 }
                 let matched = Matched::of(scrutinee);
+                let means = self.res.pat_resolutions.get(pat_id);
+                let class = self.type_of_a_package(means, path);
+                if let Some(class) = class.filter(|class| self.is_class_of(class, &matched.ty)) {
+                    return self.type_class_pat(pat_id, class, args, &matched.ty);
+                }
                 if matched.is_unknown() {
                     self.check_inner_pats(args, []);
                     return None;
@@ -245,11 +250,7 @@ impl InferCtx<'_> {
         if ty.contains_unknown() || matched.ty.contains_unknown() {
             return None;
         }
-        // One of a package's classes, which fits by what it has.
-        if is_told_by_javascript(self.db, &matched.ty)
-            && class_of_a_package(self.db, &ty).is_some()
-            && across(self.db, &ty, &matched.ty, Border::Anywhere).is_ok()
-        {
+        if self.is_class_of(&ty, &matched.ty) {
             return Some(ty);
         }
         if matched.is_unknown() {
@@ -271,6 +272,42 @@ impl InferCtx<'_> {
             self.bind(local, Ty::Unknown);
         }
         is_member.then_some(ty)
+    }
+
+    /// Whether `ty` is a class of a package that an object of the type `matched` may be of. It fits by what it has.
+    fn is_class_of(&self, ty: &Ty, matched: &Ty) -> bool {
+        is_told_by_javascript(self.db, matched)
+            && class_of_a_package(self.db, ty).is_some()
+            && across(self.db, ty, matched, Border::Anywhere).is_ok()
+    }
+
+    /// `RateError(_)`: a `class` of a package, as in `RateError e`, where the object needs no name (rule 9). Nothing
+    /// else goes in the parentheses.
+    fn type_class_pat(
+        &mut self,
+        pat_id: PatId,
+        class: Ty,
+        args: &[PatId],
+        matched: &Ty,
+    ) -> Option<Ty> {
+        let body = self.body;
+        let is_right = matches!(args, [arg] if body.pats[*arg] == Pat::Wildcard);
+        self.check_inner_pats(args, is_right.then(|| class.clone()));
+        if is_right {
+            self.types.pat_cases.insert(pat_id, Vec::new());
+            return Some(class);
+        }
+        // `RateError(` broke off, so nobody knows what was going to be in it.
+        if !args.iter().any(|&arg| body.pats[arg] == Pat::Missing) {
+            let name = self.print_ty(&class);
+            let near = T012::NotMemberNear {
+                near: Name::new(&format!("{name} value")),
+                target: Arg::Ty(name),
+                found: Arg::Ty(self.print_ty(matched)),
+            };
+            self.emit_pat(pat_id, near);
+        }
+        None
     }
 
     /// The case that a pattern has as a type, with a name behind it, and how it's written there: `OrderError.Expired x`,

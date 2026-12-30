@@ -44,7 +44,10 @@ impl InferCtx<'_> {
         let found = found.and_then(|(union, name)| union.case_named(name.as_str()));
         // `Chart.Bar(b)`, where the package's type is a member.
         let imported = self.type_of_a_package(means, path);
-        let is_it = |case: &Case| matches!(&case.member, Some(Ty::Adt(it)) if Some(&it.def) == imported.as_ref());
+        let is_it = |case: &Case| {
+            let both = (&case.member, &imported);
+            matches!(both, (Some(Ty::Adt(of)), Some(Ty::Adt(is))) if of.def == is.def)
+        };
         let found = found.or_else(|| {
             let mut cases = union.as_ref()?.cases().enumerate();
             cases.find(|(_, case)| is_it(case))
@@ -55,8 +58,8 @@ impl InferCtx<'_> {
         }
         let Some((index, mut case)) = found else {
             self.check_inner_pats(args, []);
-            let named = written_in.as_ref().or(imported.as_ref());
-            if self.should_be_a_case(pat_id, named, matched) {
+            let is_known = written_in.is_some() || imported.is_some();
+            if self.should_be_a_case(pat_id, is_known, matched) {
                 let other = written_in.filter(|_| !is_its_own);
                 let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
@@ -86,13 +89,12 @@ impl InferCtx<'_> {
     }
 
     /// The type of a package that `path` names, whose first name `means` this: `Chart.Bar`.
-    fn type_of_a_package(&self, means: Option<&Resolution>, path: &Path) -> Option<TypeDefId> {
+    pub(super) fn type_of_a_package(&self, means: Option<&Resolution>, path: &Path) -> Option<Ty> {
         let Resolution::External(binding) = means? else {
             return None;
         };
         let ty = imported_type(self.db, binding, path.segments.iter().skip(1))?;
-        let Ty::Adt(adt) = ty else { return None };
-        Some(adt.def.clone())
+        (matches!(ty, Ty::Adt(_)) && !ty.contains_unknown()).then_some(ty)
     }
 
     /// What's wrong with `path` where a `ty` goes, if it's the bare name of a case of that package's union, and `means`
@@ -133,19 +135,13 @@ impl InferCtx<'_> {
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has
-    /// one already, when it's a package's and nobody knows what it has `named`, or when the union lost a case to an
-    /// error.
-    fn should_be_a_case(
-        &self,
-        pat_id: PatId,
-        named: Option<&TypeDefId>,
-        matched: &Matched,
-    ) -> bool {
-        let is_known = !matches!(
+    /// one already, when it's a package's and nobody knows a type for it, or when the union lost a case to an error.
+    fn should_be_a_case(&self, pat_id: PatId, is_known: bool, matched: &Matched) -> bool {
+        let is_the_projects = !matches!(
             self.res.pat_resolutions.get(pat_id),
             None | Some(Resolution::Unknown | Resolution::External(_))
         );
-        (is_known || named.is_some()) && !self.has_lost_part(&matched.ty)
+        (is_the_projects || is_known) && !self.has_lost_part(&matched.ty)
     }
 
     /// What's wrong with the pattern of `path` and `args`, which is no case of the matched union. `other` is

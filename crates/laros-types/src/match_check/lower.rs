@@ -66,9 +66,8 @@ impl<'a> Lowering<'a> {
         inferred: &'a BodyTypes,
         arms: &[MatchArm],
     ) -> Self {
-        let named = arms.iter().flat_map(|arm| pats_in(body, arm.pat));
-        let named = named.filter(|&pat| matches!(body.pats[pat], Pat::Typed { .. }));
-        let classes = named.filter_map(|pat| class_of_a_package(db, inferred.pat_ty.get(pat)?));
+        let pats = arms.iter().flat_map(|arm| pats_in(body, arm.pat));
+        let classes = pats.filter_map(|pat| class_of_a_package(db, inferred.pat_ty.get(pat)?));
         let classes = classes.collect();
         Self {
             db,
@@ -226,8 +225,9 @@ impl<'a> Lowering<'a> {
                 }),
                 Pat::Case { args, .. } => {
                     let Some(&(_, case)) = self.inferred.pat_cases.get(&pat)?.first() else {
-                        // A record without fields, like the `Gone` in `Err(Gone)`.
-                        return self.inside(number, &[], &mut |_, _| Some(Shape::Any));
+                        // A record without fields, like the `Gone` in `Err(Gone)`, or a class: `RateError(_)`.
+                        return self
+                            .inside(number, &[], &mut |this, number| this.instances(ty, number));
                     };
                     self.inside(number, &[], &mut |this, number| {
                         this.case(case, args, number)
