@@ -1,0 +1,75 @@
+//! "A member of a tagged union is built by its case name, `System { content: "Answer briefly." }`, and the compiler writes
+//! the tag" (API reference → 7.3 → Building a package's object). Only the expected type knows the name, so these rows
+//! read what people are shown, where name lookup has its say too.
+
+use laros_diagnostics::Message;
+use laros_diagnostics::messages::{F007, F034, T015};
+
+use crate::rows_in_a_project::assert_shown;
+
+/// Checks functions `work` of a file that imports the package's types.
+#[track_caller]
+fn assert_work(rows: Vec<(&str, Vec<Message>)>) {
+    let file =
+        |work| format!("import {{ Message, send }} from \"~/bindings/events.ts\"\n\n{work}\n");
+    let files: Vec<_> = rows
+        .into_iter()
+        .map(|(work, says)| (file(work), says))
+        .collect();
+    assert_shown(
+        &[("bindings/events.ts", include_str!("events.ts"))],
+        files
+            .iter()
+            .map(|(text, says)| ("lib/work.server.lr", text.as_str(), says.clone()))
+            .collect(),
+    );
+}
+
+#[test]
+fn a_case_stands_alone_in_front_of_braces_where_its_union_is_expected() {
+    let right = [
+        "function Message work(string q) { return System { content: q } }",
+        "function Message? work(string q) { Message? first = User { content: q, name: \"Asha\" }\n return first }",
+        "function Result<void, JsError> work(string q) { return send([System { content: \"Be brief.\" }, User { content: q }]) }",
+        "function List<Message> work(List<string> all, boolean asked) { return all.map((string it) => if (asked) User { content: it } else System { content: it }) }",
+        "function Message work(Message first = System { content: \"Be brief.\" }) { return first }",
+    ];
+    assert_work(right.map(|work| (work, vec![])).into());
+}
+
+/// Its name means nothing where no union has such a case.
+#[test]
+fn a_case_that_no_expected_union_has_is_an_unknown_type() {
+    let no_type = |name| vec![Message::from(F034::Unknown { name })];
+    assert_work(vec![
+        (
+            "function number work(string q) { return «System» { content: q } }",
+            no_type("System"),
+        ),
+        (
+            "function Message work(string q) { return «Sytem» { content: q } }",
+            no_type("Sytem"),
+        ),
+    ]);
+}
+
+#[test]
+fn the_braces_behind_a_case_alone_are_checked_as_behind_its_unions_name() {
+    assert_work(vec![
+        (
+            "function Message work(string q) { return System { «contnt»: q } }",
+            vec![
+                T015::NearField {
+                    record: "SystemMessage",
+                    field: "contnt",
+                    near: "content",
+                }
+                .into(),
+            ],
+        ),
+        (
+            "function Message work() { return System { content: «nope» } }",
+            vec![F007::UnknownOrAText { name: "nope" }.into()],
+        ),
+    ]);
+}
