@@ -44,6 +44,7 @@ mod signature_types;
 mod type_declarations;
 mod variables_of_env;
 mod what_a_file_holds;
+mod who_is_signed_in;
 mod words_of_other_languages;
 
 use std::collections::BTreeMap;
@@ -211,6 +212,7 @@ const KEYLESS: &[&str] = &[
     "declared_names",
     "project_and_route_diagnostics",
     "providers",
+    "signed_in",
 ];
 
 /// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
