@@ -1,0 +1,92 @@
+//! Which of the values written in a body an expression gives (Language specification → Statements → Blocks and
+//! their values).
+
+use super::model::{BinaryOp, BlockId, Body, ElseBranch, Expr, ExprId, MatchArmBody, Stmt};
+
+impl Body {
+    /// Each value that `value` may turn out to be, in written order: itself, or those that a choice or a block gives,
+    /// however deep. A branch that ends in something else, like `return`, gives none.
+    #[must_use]
+    pub fn values_of(&self, value: ExprId) -> Vec<ExprId> {
+        self.ends_of(vec![value])
+    }
+
+    /// Each value that `block` may give, as [`Self::values_of`] says it.
+    #[must_use]
+    pub fn values_of_block(&self, block: BlockId) -> Vec<ExprId> {
+        self.ends_of(self.given_by_block(block))
+    }
+
+    fn ends_of(&self, mut left: Vec<ExprId>) -> Vec<ExprId> {
+        let mut values = Vec::new();
+        left.reverse();
+        while let Some(value) = left.pop() {
+            match self.given_by(value) {
+                Some(given) => left.extend(given.into_iter().rev()),
+                None => values.push(value),
+            }
+        }
+        values
+    }
+
+    /// The values that `value` gives one of, if it's a choice or a block: the sides of a `??`, the branches of an `if`
+    /// or a `match`, and what a block ends in. A branch in braces gives what its block does. Each may be a choice again.
+    #[must_use]
+    pub fn given_by(&self, value: ExprId) -> Option<Vec<ExprId>> {
+        let of = |branch: ExprId| {
+            if let Expr::Block(block) = self.exprs[branch] {
+                self.given_by_block(block)
+            } else {
+                vec![branch]
+            }
+        };
+        let written = &self.exprs[value];
+        if let Expr::If {
+            then_expr: first,
+            else_expr: second,
+            ..
+        }
+        | Expr::Binary {
+            op: BinaryOp::Nullish,
+            lhs: first,
+            rhs: second,
+        } = written
+        {
+            Some([of(*first), of(*second)].concat())
+        } else if let Expr::Match { arms, .. } = written {
+            let given = arms.iter().flat_map(|arm| match arm.body {
+                MatchArmBody::Expr(value) => of(value),
+                MatchArmBody::Block(block) => self.given_by_block(block),
+            });
+            Some(given.collect())
+        } else if let Expr::Block(block) = written {
+            Some(self.given_by_block(*block))
+        } else {
+            None
+        }
+    }
+
+    /// The value on the last line of `block`, or those of each branch where that's an `if` with an `else`.
+    fn given_by_block(&self, block: BlockId) -> Vec<ExprId> {
+        let last_of = |block: BlockId| self.blocks[block].stmts.last().copied();
+        let mut given = Vec::new();
+        let mut left = Vec::from_iter(last_of(block));
+        while let Some(last) = left.pop() {
+            if let Stmt::Expr(value) = self.stmts[last] {
+                given.push(value);
+            } else if let Stmt::If {
+                then_block,
+                else_branch: Some(other),
+                ..
+            } = &self.stmts[last]
+            {
+                left.extend(match other {
+                    ElseBranch::Block(block) => last_of(*block),
+                    ElseBranch::ElseIf(next) => Some(*next),
+                });
+                left.extend(last_of(*then_block));
+            }
+        }
+        given
+    }
+}

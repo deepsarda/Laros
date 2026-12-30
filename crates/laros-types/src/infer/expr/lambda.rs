@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T019};
-use laros_hir::{BinaryOp, Expr, ExprId, InnerBodyId, Resolution};
+use laros_hir::{Expr, ExprId, InnerBodyId, Resolution};
 
 use crate::fits::{FitSite, as_result_ty, fits, peel_pii, std_adt_named, with_labeled_parts};
 use crate::library::input_of_start;
@@ -190,21 +190,11 @@ impl InferCtx<'_> {
         if expected.is_none() || read_by.map(|it| self.unifier.resolve_deep(it)) != expected {
             return false;
         }
-        let written = &self.body.exprs[value];
-        // The parts of these wait by themselves.
-        if matches!(
-            written,
-            Expr::If { .. }
-                | Expr::Match { .. }
-                | Expr::Block(_)
-                | Expr::Binary {
-                    op: BinaryOp::Nullish,
-                    ..
-                }
-        ) {
+        // The values of a choice or a block wait by themselves.
+        if self.body.given_by(value).is_some() {
             return false;
         }
-        if let Expr::Call { args, .. } = written
+        if let Expr::Call { args, .. } = &self.body.exprs[value]
             && args.iter().all(|arg| self.is_read_alone(arg.value))
         {
             let error = args.first().map(|arg| arg.value);
@@ -394,12 +384,7 @@ impl InferCtx<'_> {
 
     /// The name of each `Ok(…)` and `Err(…)` without its union that `value` gives, itself or in a branch.
     fn bare_results(&self, value: ExprId) -> Vec<(ExprId, Name)> {
-        let mut found = Vec::new();
-        let mut open = vec![value];
-        while let Some(value) = open.pop() {
-            found.extend(self.bare_result(value));
-            open.extend(self.given_by(value).into_iter().rev());
-        }
-        found
+        let values = self.body.values_of(value).into_iter();
+        values.filter_map(|it| self.bare_result(it)).collect()
     }
 }

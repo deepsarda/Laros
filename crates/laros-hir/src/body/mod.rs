@@ -20,6 +20,7 @@ mod lower_string;
 mod model;
 mod ops;
 mod owner;
+mod values;
 pub(crate) mod visit;
 
 use laros_base::Name;

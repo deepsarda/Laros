@@ -10,7 +10,7 @@ use laros_diagnostics::BodyNode;
 use laros_diagnostics::messages::T015;
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
-    MatchArmBody, Resolution, StdId, TypeRefId, classify_file_kind,
+    Resolution, StdId, TypeRefId, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -471,29 +471,14 @@ impl InferCtx<'_> {
     /// The text that `expr` is, if it's written right there. Of a choice between some, it's the first one:
     /// `if (isMain) "/a" else "/b"`.
     fn text_literal(&self, expr: ExprId) -> Option<&str> {
-        laros_base::maybe_grow(|| {
-            let written = &self.body.exprs[expr];
-            if let Expr::If {
-                then_expr,
-                else_expr,
-                ..
-            } = written
-            {
-                let first = self.text_literal(*then_expr)?;
-                self.text_literal(*else_expr).map(|_| first)
-            } else if let Expr::Match { arms, .. } = written {
-                let texts = arms.iter().map(|arm| match arm.body {
-                    MatchArmBody::Expr(it) => self.text_literal(it),
-                    MatchArmBody::Block(_) => None,
-                });
-                texts.collect::<Option<Vec<_>>>()?.first().copied()
-            } else if let Expr::Block(block) = written {
-                self.text_literal(self.last_stmt_expr(*block)?)
-            } else if let Expr::Lit(Literal::String(text)) = written {
+        let texts = self.body.values_of(expr).into_iter().map(|value| {
+            let written = &self.body.exprs[value];
+            if let Expr::Lit(Literal::String(text)) = written {
                 Some(text.as_str())
             } else {
                 matches!(written, Expr::Str { .. }).then_some("")
             }
-        })
+        });
+        texts.collect::<Option<Vec<_>>>()?.first().copied()
     }
 }

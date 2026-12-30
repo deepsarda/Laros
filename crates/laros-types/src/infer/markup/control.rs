@@ -3,7 +3,7 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T027;
-use laros_hir::{Attr, AttrValue, Body, Element, Expr, ExprId, Literal, MatchArmBody};
+use laros_hir::{Attr, AttrValue, Body, Element, Expr, ExprId, Literal};
 
 use crate::fits::{as_field_ty, as_list_ty, is_std_named, std_adt_named, without_wrappers};
 use crate::ty::{Prim, Ty};
@@ -259,29 +259,13 @@ fn given_by_input(only: &str) -> Gives {
 
 /// The texts that `value` can be, as it's written, with a `None` for any that only the running page knows.
 fn texts_of(body: &Body, value: ExprId) -> Vec<Option<String>> {
-    let mut texts = Vec::new();
-    let mut left = vec![value];
-    while let Some(value) = left.pop() {
-        let written = &body.exprs[value];
-        if let Expr::Lit(Literal::String(text)) = written {
-            texts.push(Some(text.to_ascii_lowercase()));
-        } else if let Expr::If {
-            then_expr,
-            else_expr,
-            ..
-        } = written
-        {
-            left.extend([*else_expr, *then_expr]);
-        } else if let Expr::Match { arms, .. } = written {
-            for arm in arms {
-                match arm.body {
-                    MatchArmBody::Expr(value) => left.push(value),
-                    MatchArmBody::Block(_) => texts.push(None),
-                }
-            }
+    let values = body.values_of(value).into_iter();
+    let texts = values.map(|value| {
+        if let Expr::Lit(Literal::String(text)) = &body.exprs[value] {
+            Some(text.to_ascii_lowercase())
         } else {
-            texts.push(None);
+            None
         }
-    }
-    texts
+    });
+    texts.collect()
 }

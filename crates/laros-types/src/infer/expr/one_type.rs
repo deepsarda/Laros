@@ -2,7 +2,7 @@
 //! can't say their own type take it from the others (Language specification → Types → The expected type, rule 3).
 
 use laros_base::Name;
-use laros_hir::{BinaryOp, Expr, ExprId, MatchArmBody, Resolution};
+use laros_hir::{BinaryOp, Expr, ExprId, Resolution};
 
 use crate::fits::{FitSite, as_list_ty, join_types};
 use crate::ty::Ty;
@@ -72,15 +72,16 @@ impl InferCtx<'_> {
                 let has_name = entries.iter().any(|(key, _)| key.is_name());
                 !has_name && entries.iter().any(|(_, value)| self.is_read_alone(*value))
             }
-            Expr::If { .. } | Expr::Match { .. } | Expr::Block(_) => {
-                let given = self.given_by(expr);
+            Expr::If { .. }
+            | Expr::Match { .. }
+            | Expr::Block(_)
+            | Expr::Binary {
+                op: BinaryOp::Nullish,
+                ..
+            } => {
+                let given = self.body.given_by(expr).unwrap_or_default();
                 given.is_empty() || is_any(&given)
             }
-            Expr::Binary {
-                op: BinaryOp::Nullish,
-                lhs,
-                rhs,
-            } => is_any(&[*lhs, *rhs]),
             Expr::Path(_) => {
                 let named = self.res.expr_resolutions.get(expr);
                 let is_waiting = matches!(
@@ -109,36 +110,6 @@ impl InferCtx<'_> {
             | Expr::NotFound
             | Expr::Nothing
             | Expr::SelfValue => true,
-        }
-    }
-
-    /// The values that `value` gives one of: those of the branches of an `if` or a `match`, and a block's last line. A
-    /// branch that ends in something else, like `return`, gives none.
-    pub(in crate::infer::expr) fn given_by(&self, value: ExprId) -> Vec<ExprId> {
-        let of = |branch: ExprId| {
-            if let Expr::Block(block) = self.body.exprs[branch] {
-                self.last_stmt_expr(block)
-            } else {
-                Some(branch)
-            }
-        };
-        if let Expr::If {
-            then_expr,
-            else_expr,
-            ..
-        } = self.body.exprs[value]
-        {
-            [then_expr, else_expr].into_iter().filter_map(of).collect()
-        } else if let Expr::Match { arms, .. } = &self.body.exprs[value] {
-            let given = arms.iter().filter_map(|arm| match arm.body {
-                MatchArmBody::Expr(value) => of(value),
-                MatchArmBody::Block(block) => self.last_stmt_expr(block),
-            });
-            given.collect()
-        } else if let Expr::Block(block) = self.body.exprs[value] {
-            self.last_stmt_expr(block).into_iter().collect()
-        } else {
-            Vec::new()
         }
     }
 

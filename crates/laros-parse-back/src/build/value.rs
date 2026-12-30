@@ -240,68 +240,23 @@ impl Builder<'_> {
     }
 
     pub(super) fn gives_markup(&self, block: BlockId) -> bool {
-        let returned = returned(self.body, block);
-        returned.iter().any(|&value| self.is_markup(value)) || self.ends_in_markup(block)
-    }
-
-    fn ends_in_markup(&self, block: BlockId) -> bool {
-        let body = self.body;
-        let last = body.blocks[block].stmts.last();
-        maybe_grow(|| match last.map(|&stmt| (stmt, &body.stmts[stmt])) {
-            Some((_, Stmt::Markup(_))) => true,
-            Some((_, Stmt::Expr(value))) => self.is_markup(*value),
-            Some((stmt, Stmt::If { .. })) => {
-                let mut blocks = blocks_of_if(body, stmt).into_iter();
-                blocks.any(|block| self.ends_in_markup(block))
-            }
-            _ => false,
-        })
+        let mut given = returned(self.body, block);
+        given.extend(self.body.values_of_block(block));
+        given.iter().any(|&value| self.is_markup(value))
     }
 
     /// Whether a value is markup, or a function that gives some.
     fn is_markup(&self, id: ExprId) -> bool {
-        maybe_grow(|| match &self.body.exprs[id] {
-            Expr::Element(_) => true,
-            Expr::If {
-                then_expr,
-                else_expr,
-                ..
+        let is_one = |value: &ExprId| {
+            let written = &self.body.exprs[*value];
+            if let Expr::Lambda(function) = written {
+                maybe_grow(|| self.gives_markup(self.body.inner[*function].block))
+            } else {
+                matches!(written, Expr::Element(_))
+                    || matches!(self.inserted.get(*value), Some(Inserted::Markup))
             }
-            | Expr::Binary {
-                op: BinaryOp::Nullish,
-                lhs: then_expr,
-                rhs: else_expr,
-            } => self.is_markup(*then_expr) || self.is_markup(*else_expr),
-            Expr::Match { arms, .. } => arms.iter().any(|arm| match arm.body {
-                MatchArmBody::Expr(value) => self.is_markup(value),
-                MatchArmBody::Block(block) => self.ends_in_markup(block),
-            }),
-            Expr::Block(block) => self.ends_in_markup(*block),
-            Expr::Lambda(function) => self.gives_markup(self.body.inner[*function].block),
-            Expr::Missing
-            | Expr::Refused { .. }
-            | Expr::Path(_)
-            | Expr::Lit(_)
-            | Expr::Call { .. }
-            | Expr::Field { .. }
-            | Expr::Index { .. }
-            | Expr::ChainEnd(_)
-            | Expr::Unary { .. }
-            | Expr::Binary { .. }
-            | Expr::Is { .. }
-            | Expr::Try(_)
-            | Expr::List(_)
-            | Expr::Map(_)
-            | Expr::EmptyBraces
-            | Expr::Record { .. }
-            | Expr::Str { .. }
-            | Expr::Timer { .. }
-            | Expr::Raise(_)
-            | Expr::NotFound
-            | Expr::Nothing
-            | Expr::Null
-            | Expr::SelfValue => matches!(self.inserted.get(id), Some(Inserted::Markup)),
-        })
+        };
+        self.body.values_of(id).iter().any(is_one)
     }
 }
 
