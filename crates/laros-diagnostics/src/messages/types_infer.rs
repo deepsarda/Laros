@@ -317,6 +317,11 @@ messages! {
                 "To see if two names hold the same function, use `same(a, b)`.",
             ],
         }
+        EqualsCase {
+            holes: [op, case, value, before, after],
+            text: "`«case»` holds a value, so `«op»` can't test for it",
+            help: ["Write `is`, for example: `«before»«value» is «case»«after»`."],
+        }
         MapKey {
             holes: [what],
             text: "A `Map` compares its keys with `==`, which can't compare «what»",

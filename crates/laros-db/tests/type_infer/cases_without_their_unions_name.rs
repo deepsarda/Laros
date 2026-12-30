@@ -131,9 +131,17 @@ fn a_word_of_another_language_is_a_case_only_where_the_union_has_it() {
 #[test]
 fn a_case_with_fields_is_no_value_before_its_called() {
     let not_called = |makes| mismatch(makes, "Shape");
-    let compared = || {
-        let (op, left, right) = ("==", "Shape", "(number) => Shape");
-        vec![T011::Comparison { op, left, right }.into()]
+    let compared = |case| -> Vec<Says> {
+        vec![
+            T011::EqualsCase {
+                op: "==",
+                case,
+                value: "shape",
+                before: "",
+                after: "",
+            }
+            .into(),
+        ]
     };
     assert_rows(
         IN_SHOW,
@@ -187,8 +195,11 @@ fn a_case_with_fields_is_no_value_before_its_called() {
                 "Drawing d = Drawing { shape: «Circle» }",
                 not_called("(number) => Shape"),
             ),
-            ("boolean same = «shape == Square»", compared()),
-            ("boolean same = «shape == Shape.Square»", compared()),
+            ("boolean same = «shape == Square»", compared("Square")),
+            (
+                "boolean same = «shape == Shape.Square»",
+                compared("Shape.Square"),
+            ),
         ],
     );
 }

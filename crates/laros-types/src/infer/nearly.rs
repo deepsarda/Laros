@@ -254,7 +254,21 @@ impl InferCtx<'_> {
         if is_right_literal {
             sides.reverse();
         }
-        for ((side, found), (_, other)) in sides {
+        for ((side, found), (beside, other)) in sides {
+            // `save.status == Done`, `shape != Circle`: a case that holds a value is a function by itself.
+            if matches!(found, Ty::Fn(_)) && self.cases.contains_key(&side) {
+                let is_not = op == BinaryOp::Ne;
+                let (before, after) = if is_not { ("!(", ")") } else { ("", "") };
+                let error = T011::EqualsCase {
+                    op: op.text(),
+                    case: self.quote(side),
+                    value: self.quote(beside),
+                    before,
+                    after,
+                };
+                self.emit_expr(expr, error);
+                return;
+            }
             let other = other.behind_null();
             let held = self.held_inside(found, |this, value| compares(this, value, other));
             if let Some(message) = held {

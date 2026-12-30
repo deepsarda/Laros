@@ -43,11 +43,15 @@ const ONLY_A_STREAM_OF_A_RUN: MemberWord =
 const NOTHING_REPORTED: MemberWord = MemberWord::Guidance(
     "It's there for a stream, and for a function that says how far it is with `reports`",
 );
+const IN_STATUS: MemberWord = MemberWord::Guidance(
+    "Use a `match` on its `status` to get what came out, with the cases `Done(value)` and `Failed(e)`",
+);
 
 /// The type, the names of other languages, and what Laros has for them. `partial` is a name of Laros, and is there
 /// for some calls only.
 #[rustfmt::skip]
 const ROWS: &[(&str, &[&str], MemberWord)] = &[
+    ("Action", &["value", "error"], IN_STATUS),
     ("Cookie", &["get"], MemberWord::Member("value")),
     ("Cookie", &["delete", "remove"], MemberWord::Member("clear")),
     ("Draft", &["isDirty"], MemberWord::Member("edited")),
@@ -63,6 +67,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Field", &["isDirty"], MemberWord::Member("edited")),
     ("Field", &["value"], IS_ITS_VALUE),
     ("Form", &["isDirty"], MemberWord::Member("edited")),
+    ("Form", &["value", "error"], IN_STATUS),
     ("Instant", &["subtract"], MemberWord::Guidance("To go back in time, write a `-`, for example: `time.now() - 30d`")),
     ("Link", &["path"], MemberWord::Member("text")),
     ("List", &["len", "size"], MemberWord::Member("length")),
