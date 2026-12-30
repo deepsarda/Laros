@@ -1,11 +1,12 @@
-//! The names in a tag: an element that no browser has, one that markup can't hold, and an event that no browser sends
-//! (Language specification → Markup → Tags, rules 1 and 8).
+//! The names in a tag: an element that no browser has, one that markup can't hold, a component that isn't written in
+//! Laros, and an event that no browser sends (Language specification → Markup → Tags, rules 1 and 8).
 
 use laros_base::Name;
 use laros_diagnostics::{Edit, messages::T029, nearest_name};
 
 use crate::body::{AttrPrefix, AttrValue, Element, ElementId};
 use crate::browser_names::{element_names, event_names, is_browser_event, is_element};
+use crate::scope::FileBinding;
 use crate::std_lib::LibraryFile;
 
 use super::ctx::ResolveCtx;
@@ -18,6 +19,7 @@ impl ResolveCtx<'_> {
         let element = &self.body.elements[id];
         let tag = element.tag.as_str();
         let takes_events = if element.is_component {
+            self.check_origin(id);
             let of = self.out.element_resolutions.get(id);
             let item = match of {
                 Some(Resolution::Std(id)) => LibraryFile::component(id.name()),
@@ -32,6 +34,26 @@ impl ResolveCtx<'_> {
         if takes_events {
             self.check_events(id);
         }
+    }
+
+    /// Reports a component out of a package or a binding file: React's and Vue's don't run in Laros (Language
+    /// specification → Modules → npm packages, rule 10).
+    fn check_origin(&mut self, id: ElementId) {
+        let Some(Resolution::External(binding)) = self.out.element_resolutions.get(id) else {
+            return;
+        };
+        let from = match binding {
+            FileBinding::PackageImport { package, .. } => package.clone(),
+            FileBinding::BindingFileExport { file, .. } => file.as_str().to_owned(),
+            FileBinding::ImportedNamespace { .. }
+            | FileBinding::Asset { .. }
+            | FileBinding::LocalItem(_)
+            | FileBinding::ImportedItem(_)
+            | FileBinding::ImportError => return,
+        };
+        let tag = self.body.elements[id].tag.clone();
+        let at = ResolveAnchor::ElementName(id);
+        self.report(T029::FromAPackage { tag, from }, at);
     }
 
     fn check_element_name(&mut self, id: ElementId) {

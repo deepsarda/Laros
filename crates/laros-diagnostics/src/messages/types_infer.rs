@@ -1223,6 +1223,14 @@ messages! {
             text: "There's no element called `<«tag»>`",
             help: ["An element of your own has a `-` in its name."],
         }
+        FromAPackage {
+            holes: [tag, from],
+            text: "`«tag»` comes from `«from»`, and a tag takes only a component written in Laros",
+            help: [
+                "Components of React and Vue don't run in Laros. Write one of your own instead, for example: `component «tag»() { … }`.",
+                "A plain JavaScript library does run, in a component of your own: `ref dom.HTMLCanvasElement canvas` is the element, `mount Chart chart = Chart(canvas, options)` makes the chart, and an `effect { … }` gives it new data.",
+            ],
+        }
         Script {
             holes: [],
             text: "Markup can't hold a `<script>`",

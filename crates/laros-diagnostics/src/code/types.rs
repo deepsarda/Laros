@@ -151,7 +151,7 @@ macro_rules! type_codes {
             T029 {
                 meaning: "element or event that a browser doesn't have, or that markup can't hold",
                 severity: Error,
-                explain: "A lowercase tag is an element of HTML, SVG or MathML, or one that a script defines, whose name has a `-` in it. A `<script>`, a `<style>` and a stylesheet `<link>` don't go in markup: code goes in a `mount`, an `effect` or a handler, and styles in a `style` block or an import.",
+                explain: "A lowercase tag is an element of HTML, SVG or MathML, or one that a script defines, whose name has a `-` in it. A tag with a capital letter is a component written in Laros. One out of a package, like a component of React or Vue, doesn't run there. A `<script>`, a `<style>` and a stylesheet `<link>` don't go in markup: code goes in a `mount`, an `effect` or a handler, and styles in a `style` block or an import.",
             }
             T032 {
                 meaning: "constant that reads what can change, like `number doubled = count * 2`",
