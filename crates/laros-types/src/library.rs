@@ -1,7 +1,7 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
 use laros_base::Name;
-use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId};
+use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::ty::{Prim, Ty, TypeDefId};
@@ -80,14 +80,23 @@ pub(crate) fn is_of_library(def: &TypeDefId) -> bool {
 }
 
 /// Where the functions are that the library gives a value of the type `def`: `add` of a `List` and of a
-/// `Counter`, `set` of a cookie.
+/// `Counter`, `set` of a cookie, `get` of `http.browser`.
 #[must_use]
 pub(crate) fn functions_of(def: &TypeDefId) -> Option<LibraryOwner> {
     match def {
         TypeDefId::Std(id) => Some(LibraryOwner::Std(*id)),
         TypeDefId::Item(key) => {
             let owner = LibraryFile::at(&key.file)?.owner();
-            matches!(owner, LibraryOwner::Declaration(name) if name == def.name()).then_some(owner)
+            let has_them = match owner {
+                LibraryOwner::Declaration(name) => name == def.name(),
+                LibraryOwner::Std(id) => id.kind() == StdKind::Module,
+                LibraryOwner::Nullable
+                | LibraryOwner::AnyValue
+                | LibraryOwner::Everywhere
+                | LibraryOwner::Attributes
+                | LibraryOwner::Types(_) => false,
+            };
+            has_them.then_some(owner)
         }
         TypeDefId::Currency(_) => None,
     }

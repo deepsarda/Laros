@@ -11,10 +11,11 @@ use laros_hir::{CallArg, ExprId, LibraryFunction, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer,
+    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, holds_label,
+    with_labeled_answer,
 };
 use crate::keys::has_open_key;
-use crate::ty::Ty;
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::TypeParams;
@@ -139,16 +140,22 @@ fn mentions(ty: &Ty, param: &TypeParamSig) -> bool {
     ty.any_node(&|part| matches!(part, Ty::Param(id) if *id == param.id))
 }
 
-/// Whether only options that a call with these `args` leaves out name the type parameter `param`, so that nothing of
-/// that type is there: the body in `Response(404)` (Language specification → Types → The expected type, rule 2).
+/// Whether only options name the type parameter `param`: the `B` of `http.post<T, B>(…, B? body = null)`, which
+/// `http.post<void>(url)` leaves off in `< >` (Language specification → Types → The expected type, rule 2).
+fn is_only_of_options(sig: &FnSig, param: &TypeParamSig) -> bool {
+    let mut naming = sig.params.iter().filter(|it| mentions(&it.ty, param));
+    !mentions(&sig.return_ty, param) && naming.all(|it| it.has_default)
+}
+
+/// Whether a call with these `args` leaves out each option that names `param`, which nothing else does. So nothing of
+/// that type is there: the body in `Response(404)` (rule 2 there).
 fn is_only_of_options_left_out(sig: &FnSig, args: &[CallArg], param: &TypeParamSig) -> bool {
     let is_left_out = |of: &ParamSig| {
         let is_given = |arg: &CallArg| arg.name.as_ref() == Some(&of.name);
-        of.has_default && !args.iter().any(is_given)
+        !mentions(&of.ty, param) || !args.iter().any(is_given)
     };
     let has_constraint = sig.constraints.iter().any(|it| it.param == param.id);
-    let mut naming = sig.params.iter().filter(|it| mentions(&it.ty, param));
-    !has_constraint && !mentions(&sig.return_ty, param) && naming.all(is_left_out)
+    !has_constraint && is_only_of_options(sig, param) && sig.params.iter().all(is_left_out)
 }
 
 impl InferCtx<'_> {
@@ -277,11 +284,16 @@ impl InferCtx<'_> {
                 self.unifier.bind(var, Ty::Unknown);
             }
         }
+        // A label follows the text that the library builds from a value of any type: `json.stringify(user)` (Types →
+        // Labels, rule 2).
+        let is_text = called.library.is_some() && sig.return_ty == Ty::Prim(Prim::String);
+        let mut built_from = targs.iter().map(|ty| self.unifier.resolve_deep(ty));
+        let is_labeled = is_text && built_from.any(|ty| holds_label(self.db, &ty));
         self.keep_generic_use(expr_id, sig, called.outer, targs);
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
-        apply_pii(self.unifier.resolve_deep(&ret), has_labeled)
+        apply_pii(self.unifier.resolve_deep(&ret), has_labeled || is_labeled)
     }
 
     /// Reads the arguments that may give their label to the result of `called`, and lets a labeled one be what's
@@ -423,11 +435,13 @@ impl InferCtx<'_> {
             return outer.chain(self.fresh_type_args(params)).collect();
         }
         let is_written = |param: &&TypeParamSig| !called.is_of_the_receiver(param);
-        let wanted = params.iter().filter(is_written).count();
-        if type_args.len() != wanted {
-            let expected = match wanted {
+        let wanted: Vec<&TypeParamSig> = params.iter().filter(is_written).collect();
+        let may_be_left_off = |param: &&&TypeParamSig| is_only_of_options(called.sig, param);
+        let needed = wanted.len() - wanted.iter().rev().take_while(may_be_left_off).count();
+        if !(needed..=wanted.len()).contains(&type_args.len()) {
+            let expected = match type_args.len().clamp(needed, wanted.len()) {
                 1 => "1 type".to_owned(),
-                _ => format!("{wanted} types"),
+                number => format!("{number} types"),
             };
             self.emit_expr(
                 expr_id,
@@ -439,11 +453,13 @@ impl InferCtx<'_> {
             );
         }
         let mut written = type_args.iter();
-        let own = params.iter().map(|param| match is_written(&param) {
-            false => Ty::Var(self.unifier.fresh()),
-            true => written
-                .next()
-                .map_or(Ty::Unknown, |&ty| self.lower_type_ref(ty)),
+        let own = params.iter().map(|param| {
+            let written = written.by_ref().take(usize::from(is_written(&param)));
+            match written.last() {
+                Some(&ty) => self.lower_type_ref(ty),
+                None if is_written(&param) && !is_only_of_options(called.sig, param) => Ty::Unknown,
+                None => Ty::Var(self.unifier.fresh()),
+            }
         });
         outer.chain(own).collect()
     }

@@ -14,7 +14,10 @@
 //!    `Async<Stats>` is an `Async<Stats, never, void>`.
 //! 5. A type that isn't in the library's table, like the `PendingFacts` of an `Async`, is known
 //!    in its own file only: no code can write its name. `Cookie` and `Collection` have a file for such a
-//!    type: it's what a declaration of the project is where code uses its name.
+//!    type: it's what a declaration of the project is where code uses its name. In the file of a module, one
+//!    has the functions of what stands behind the module's name: those of `http.browser`.
+//! 6. `where T is HttpResponse` names a type and no interface, so it's the form for that type in `< >`:
+//!    `http.get<HttpResponse>(url)`. The form for every other type comes after it.
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
 //! the `mut` it's called on, and gives nothing back. With `@many` in front of a function, its last
@@ -115,7 +118,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 76] = sources! {
+static SOURCES: [Source; 78] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -135,6 +138,8 @@ static SOURCES: [Source; 76] = sources! {
         "failures": LibraryOwner::Types("failures"),
         "format": LibraryOwner::Std(StdId::must("format")),
         "forms": LibraryOwner::Types("forms"),
+        "http": LibraryOwner::Std(StdId::must("http")),
+        "json": LibraryOwner::Std(StdId::must("json")),
         "live": LibraryOwner::Types("live"),
         "math": LibraryOwner::Std(StdId::must("math")),
         "modules": LibraryOwner::Types("modules"),
@@ -358,9 +363,10 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         return false;
     };
     match owner {
-        LibraryOwner::Std(id) => {
-            resolution.type_resolutions.get(first) == Some(&Resolution::Std(id))
-        }
+        LibraryOwner::Std(id) => match resolution.type_resolutions.get(first) {
+            Some(Resolution::Item(_)) => id.kind() == StdKind::Module,
+            found => found == Some(&Resolution::Std(id)),
+        },
         LibraryOwner::Declaration(name) => {
             let first = resolution.type_resolutions.get(first);
             matches!(first, Some(Resolution::Item(key)) if key.name.ident().is_some_and(|it| it.as_str() == name))
@@ -378,7 +384,11 @@ fn has_mark(attrs: &[Name], mark: &str) -> bool {
 /// Whether the functions of `owner` do nothing but work out a result, so that a label on what they take is on the
 /// result too. What any other module takes may leave the program, like the body of `http.post`.
 fn works_out(owner: LibraryOwner) -> bool {
-    const MODULES: [StdId; 2] = [StdId::must("format"), StdId::must("math")];
+    const MODULES: [StdId; 3] = [
+        StdId::must("format"),
+        StdId::must("json"),
+        StdId::must("math"),
+    ];
     matches!(owner, LibraryOwner::Std(id) if id.kind() == StdKind::Type || MODULES.contains(&id))
 }
 

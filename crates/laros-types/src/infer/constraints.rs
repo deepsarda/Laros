@@ -90,6 +90,10 @@ impl InferCtx<'_> {
         if ty.contains_unknown() {
             return None;
         }
+        // The form for one type, that of `http.get<HttpResponse>(…)`, asks for no interface.
+        if matches!(ty, Ty::Adt(adt) if adt.def == *interface) {
+            return None;
+        }
         let found = self.impl_of(ty, interface);
         if found.is_none() {
             let is_money = matches!(peel_pii(ty).0, Ty::Adt(adt) if adt.def.is_std(StdId::MONEY));

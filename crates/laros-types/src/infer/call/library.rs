@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use laros_base::Name;
 use laros_hir::{
-    CallArg, Expr, ExprId, LibraryFile, LibraryFunction, LibraryOwner, Literal, StdId, TypeRefId,
+    CallArg, Expr, ExprId, LibraryFile, LibraryFunction, LibraryOwner, Literal, Resolution, StdId,
+    TypeRefId,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -57,6 +58,15 @@ impl Form {
         }
         let item = as_list_ty(&param.ty).filter(|_| takes_many && at == last);
         Some(item.unwrap_or(&param.ty))
+    }
+
+    /// Whether its `where` leaves it to the types `written` in `< >`: a form may be for one type only.
+    fn is_for(&self, written: &[Option<StdId>]) -> bool {
+        self.sig().constraints.iter().all(|asked| {
+            let written = written.get(asked.param.0 as usize).copied().flatten();
+            let interface = asked.interface.as_ref();
+            written.is_some_and(|id| interface.is_some_and(|it| it.is_std(id)))
+        })
     }
 
     /// Whether it has a place for each argument, and each parameter without a default gets one.
@@ -143,6 +153,14 @@ impl InferCtx<'_> {
         }
         let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
         let self_ty = on.as_ref().map(|on| on.ty.clone());
+        let written: Vec<Option<StdId>> = type_args
+            .iter()
+            .map(|&ty| match self.res.type_resolutions.get(ty) {
+                Some(&Resolution::Std(id)) => Some(id),
+                _ => None,
+            })
+            .collect();
+        narrow(&mut forms, |form| form.is_for(&written));
         let read = self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args);
         let form = forms.first()?;
         let updates = form.function.updates.as_ref() == Some(name);

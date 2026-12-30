@@ -147,7 +147,7 @@ impl InferCtx<'_> {
     }
 
     /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, of the
-    /// collection `content.Recipe`, and of the `f` in `Failed(e, f)`.
+    /// collection `content.Recipe`, of `http.browser`, and of the `f` in `Failed(e, f)`.
     fn as_written(&self, base: ExprId, ty: &Ty) -> Option<String> {
         let (def, _) = members_of(ty)?;
         let has_no_name = matches!(def, TypeDefId::Item(_)) && is_of_library(&def);

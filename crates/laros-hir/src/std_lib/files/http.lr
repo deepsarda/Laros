@@ -1,0 +1,30 @@
+<!-- `http` (API reference → 7.1 and 7.2). A call that's waited for gives a `Result`, like that of a server function. -->
+BrowserHttp browser = BrowserHttp {}
+
+<!-- The whole answer, whatever its status: it has no error of its own. -->
+function Async<T, never> get<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+function Async<T, never> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+function Async<T, never> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+function Async<T, never> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+function Async<T, never> delete<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+
+function Async<T, HttpError> get<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+function Async<T, HttpError> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+function Async<T, HttpError> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+function Async<T, HttpError> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+function Async<T, HttpError> delete<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+
+<!-- `http.browser` -->
+record BrowserHttp {}
+
+function Async<T, never> get<T>(BrowserHttp browser, Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+function Async<T, never> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+function Async<T, never> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+function Async<T, never> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+function Async<T, never> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+
+function Async<T, HttpError> get<T>(BrowserHttp browser, Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+function Async<T, HttpError> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+function Async<T, HttpError> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+function Async<T, HttpError> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+function Async<T, HttpError> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
