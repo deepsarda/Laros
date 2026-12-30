@@ -22188,6 +22188,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `<Markdown>` | component | both | no | in the browser only: micromark 4.0.3 with GFM 3.0.0, 21.5 kB, and DOMPurify 3.5.1, 11.5 kB |  | 14.3 Built-in components |
 | `Markup` | api | both | no | nothing |  | 14.1 Markup types |
 | `@masked` | attribute | server | no |  |  | 4.3 `@masked` on an environment variable |
+| `markdownImageTitle` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
 | `math.abs` | api | both | yes | nothing |  | 3.1 `math` |
 | `math.acos` | api | both | yes | nothing |  | 3.1 `math` |
 | `math.asin` | api | both | yes | nothing |  | 3.1 `math` |
@@ -22762,6 +22763,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `unmaskedKey` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
 | `Unprocessable` | type | both | yes | nothing |  | 2.1 The types |
 | `unreachable` | api | both | yes | nothing |  | 2.6 Stopping |
+| `unreadField` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
 | `until` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `untrack` | declaration | both | no | alien-signals 3.2.1, 1.9 kB, in the runtime's core |  | 12.2 What a body declares |
 | `unusedSelector` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |

@@ -71,6 +71,11 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `Tree(5)`, the name of a union with type parameters that nothing around it says, isn't checked: the value would have to say them.
 - `session.start(…)` in a project without a `session` has no error, and a misspelled `session.clr()` doesn't suggest `clear`.
 - A table for `text.csv` that's written right in the call and has personal data in one of its rows gets the error about a list with two types. Once the list has a name and a type, it's right.
+- A `RequestError` in what an exposed function takes, gives or reports has no error, though the design says that a failure never travels inside a value.
+- `return Ok(1)` in a function that gives a `Result<void, E>` has no error, though the `1` goes nowhere.
+- An import of a `.txt` file has no error of its own, and its name stays without a type.
+- `ref=@{box}` where the prop or the variable has a `?` that it doesn't need says nothing about the `?`.
+- Some messages write "a" in front of a type that starts with a vowel, like "a `Instant`".
 
 ## Later phases
 
