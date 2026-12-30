@@ -53,7 +53,10 @@ messages! {
         TextForNumber {
             holes: [],
             text: "This is a `string`, and a `number` is expected",
-            help: ["`number.parse(…)` reads a number from a text, and gives `null` when there's none in it."],
+            help: [
+                "`number.parse(…)` reads a number from a text, and gives `null` when there's none in it.",
+                "If `null` can't go here, add `??` and what counts instead, for example: `number.parse(…) ?? 0`.",
+            ],
         }
         NumberForText {
             holes: [],
@@ -86,13 +89,17 @@ messages! {
             text: "This is a `«found»`, and a `Link` is expected",
             help: [
                 "For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.",
+                "If `null` can't go here, add `??` and what counts instead, for example: `Link.parse(…) ?? \"/\"`.",
                 "For another site, write `Link.from(…)` with a `Url`.",
             ],
         }
         StringForText {
             holes: [found, expected],
             text: "This is a `«found»`, and a `«expected»` is expected",
-            help: ["Write `«expected».parse(…)` around it, which is `null` when the text isn't one."],
+            help: [
+                "Write `«expected».parse(…)` around it, which is `null` when the text isn't one.",
+                "If `null` can't go here, add `??` and what counts instead.",
+            ],
         }
         FnReturnUnion {
             holes: [found, expected, r#union],

@@ -197,6 +197,9 @@ impl InferCtx<'_> {
         {
             after = after.replace("Inr", currency.name());
         }
+        if matches!(expected, Ty::Nullable(_)) {
+            after.truncate(after.find(" ?? ").unwrap_or(after.len()));
+        }
         if may_be_null {
             // Only a member has a way to leave `null` as it is.
             if !after.starts_with('.') {

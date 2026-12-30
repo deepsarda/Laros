@@ -7846,6 +7846,7 @@ PlainDate typed = input                         <!-- error: input is a string, n
 ```
 error: This is a `string`, and a `PlainDate` is expected
        Write `PlainDate.parse(…)` around it, which is `null` when the text isn't one.
+       If `null` can't go here, add `??` and what counts instead.
 ```
 
 ##### Tagged strings
