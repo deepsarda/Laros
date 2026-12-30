@@ -46,7 +46,7 @@ fn editing_function_body_reruns_infer_only_for_that_function_not_callers() {
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
-            (lib_path, &["parse", "file_items_with_map"]),
+            (lib_path, &["parse", "validate", "file_items_with_map"]),
             (
                 "double",
                 &[

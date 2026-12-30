@@ -204,6 +204,18 @@ impl Code {
         self.row().code
     }
 
+    /// Whether it's about a name, or a file: an `F`.
+    #[must_use]
+    pub fn is_of_names(self) -> bool {
+        self.as_str().starts_with('F')
+    }
+
+    /// Whether it comes from the types: a `T`, or an `L`, which is about the type of a label.
+    #[must_use]
+    pub fn is_of_types(self) -> bool {
+        self.as_str().starts_with(['T', 'L'])
+    }
+
     /// Whether it's about how the code is written, and not about what it means: an `S`.
     #[must_use]
     pub fn is_syntax(self) -> bool {

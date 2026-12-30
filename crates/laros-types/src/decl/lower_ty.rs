@@ -403,7 +403,10 @@ impl TyLowerCtx<'_> {
         let found = args.len();
 
         if found != expected {
-            self.emit_arity_error(ty_id, join_segments(segments), expected, expected, found);
+            let item = self.db.item(item_key);
+            if !item.is_some_and(|item| item.has_lost_part) {
+                self.emit_arity_error(ty_id, join_segments(segments), expected, expected, found);
+            }
             return Ty::Unknown;
         }
 

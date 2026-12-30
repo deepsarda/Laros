@@ -4,6 +4,7 @@
 mod config;
 mod decl;
 mod docs;
+mod lost_parts;
 mod lower;
 mod model;
 mod param_places;
@@ -19,6 +20,7 @@ use crate::literal::with_line_feeds;
 pub(crate) use config::{ConfigPart, config_parts, env_decls};
 use decl::sharing_word;
 pub use docs::docs_for_item;
+pub use lost_parts::mark_lost_parts;
 pub use lower::lower_item_tree;
 pub use model::{
     Container, ImplKey, Import, ImportKind, ImportSpec, Item, ItemKey, ItemKind, ItemName,

@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use laros_diagnostics::Diagnostic;
+use laros_base::TextRange;
+use laros_diagnostics::{Anchor, Diagnostic};
 use laros_hir::{FileKindResult, check_attributes, classify_file_kind};
 use laros_syntax::{
     Parse, TokenList, parse_file, validate as validate_cst, validate_layouts, validate_words,
@@ -56,4 +57,19 @@ pub(crate) fn validate(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
 #[salsa::tracked(returns(clone))]
 pub fn file_kind(db: &dyn Db, file: SourceFile) -> Arc<FileKindResult> {
     Arc::new(classify_file_kind(file.path(db)))
+}
+
+/// Where each of the errors in `found` stands that is about how a file is written.
+pub(super) fn places_of_syntax_errors(found: &[Diagnostic]) -> Vec<TextRange> {
+    let errors = found.iter().filter(|error| error.code().is_syntax());
+    let places = errors.filter_map(|error| match &error.anchor {
+        Anchor::Syntax { range, .. } => Some(*range),
+        Anchor::Text { .. }
+        | Anchor::Item { .. }
+        | Anchor::Import { .. }
+        | Anchor::Body { .. }
+        | Anchor::File(_)
+        | Anchor::Project => None,
+    });
+    places.collect()
 }

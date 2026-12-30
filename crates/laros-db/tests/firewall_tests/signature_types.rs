@@ -59,10 +59,7 @@ fn an_edit_inside_a_block_resolves_no_signature_type_again() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, REPARSE),
-            (
-                PATH,
-                &["validate", "file_item_source_map", "front_end_diagnostics"],
-            ),
+            (PATH, &["file_item_source_map", "front_end_diagnostics"],),
             (
                 "Bill",
                 &["lowered_body_pair", "lowered_signature_body_pair"]
@@ -168,10 +165,7 @@ fn an_edit_inside_an_impls_function_resolves_no_type_of_the_impls_head_again() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, REPARSE),
-            (
-                PATH,
-                &["validate", "file_item_source_map", "front_end_diagnostics"],
-            ),
+            (PATH, &["file_item_source_map", "front_end_diagnostics"],),
             (
                 "Bill",
                 &["lowered_body_pair", "lowered_signature_body_pair"]

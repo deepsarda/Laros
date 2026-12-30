@@ -93,13 +93,18 @@ A line shows one error. After a mistake, the parser goes on behind the statement
 **Which one is shown,** in this order:
 
 1. A syntax error, before an unknown name. **A word that has a row in the tables counts like a syntax error**, also where only the name lookup finds it, like `lambda` in `lambda v: v + 1`. Otherwise the error about what follows it would hide the real one.
-2. The earliest on the line. Of two that start at the same place, one about something missing comes first, since that belongs in front of the rest. So a `record {` that's never closed shows that its name is missing, and the open `{` shows on the next run, once the name is there. Of any other two, the longer one comes first. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it. Of two about exactly the same text, the one whose word has a row comes first.
+2. Then an error about a name or a setting, before one about types, which may only follow from it. Where the types and a name have one that starts at the same place, the next rule decides: the types say nothing about what's unknown, so there they know more. For `Slow x => …` that's "`Slow` is a case, not a type", and not "There's no type called `Slow`".
+3. The earliest on the line. Of two that start at the same place, one about something missing comes first, since that belongs in front of the rest. So a `record {` that's never closed shows that its name is missing, and the open `{` shows on the next run, once the name is there. Of any other two, the longer one comes first. So an unclosed bracket, tag or string comes before the errors in what it holds, which mostly follow from it. Of two about exactly the same text, the one whose word has a row comes first.
 
 **A word that only stands before a value gives way to a name with a row on its line.** So `new Date()` is about the `Date`, and `const [count, setCount] = useState(0)` is about the `useState`. These words are `let`, `var`, `const`, `val`, `auto` and `new`, and the `!` behind a value. In the tables, their rows say that they give way. So does the error about taking a value apart, like the `[count, setCount]`.
 
 An error over several lines also stands for the errors inside it, but only when it's about how the code is written. One about what the code means stands for none of them. So an unknown `<Nope>` over several lines doesn't hide the unknown names in it.
 
 **A forgotten import** is one mistake, however often the name is used. So is an `export` that's missing in the other file, or an `impl` away from its type. Where one change at the top or in another file mends every use, the first line that has no other error shows it, and the other uses are left out. A name that no other file has keeps every error, since each use may be a slip of its own.
+
+**The types of a body wait until its declaration has no syntax error.** After `let amount = 0`, a use of `amount` would get an error about a mistake that nobody made. So the reader mends the syntax first, and then sees the types. An unknown name doesn't hold them back: what it stands for is unknown, and the types say nothing about that.
+
+**A declaration with a syntax error where others read it has lost a part**, like the name of a field or a parameter. "Where others read it" is everything but the braces of a function or a component. Its uses elsewhere get no error about something that isn't there, since it may be the lost part.
 
 **An error with no line**, like one about a file's name, is always shown, before the others.
 

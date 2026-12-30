@@ -28336,7 +28336,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 2 | `parse` | file | Its `SourceFile`'s text | Never compared: any edit to the text gives a new tree, so the comparison would cost a full walk for nothing (salsa's `no_eq`) | **The front end** |
 | 3 | `validate` | file | `parse` | The file's validation errors are the same | **The front end** |
 | 4 | `file_kind` | file | The path alone | Always, after an edit to the text | **The front end** |
-| 5 | `file_items`; `item` | file; item | `parse`; for `item`, `file_items` | No name in a declaration's signature changed: an edit inside a body, another type written, a comment. For `item`, no name in its own: any other declaration of the file may come, go or change | **The front end** |
+| 5 | `file_items`; `item` | file; item | `parse`, `validate`; for `item`, `file_items` | No name in a declaration's signature changed, and it hasn't lost a part to a syntax error, or got it back: an edit inside a body, another type written, a comment. For `item`, no name in its own: any other declaration of the file may come, go or change | **The front end** |
 | 6 | `file_exports`; `declared_names`; `files_with_name` | file; none; name | `file_items`, `file_kind`; for `declared_names`, `FileList` and every file's `file_exports`; for `files_with_name`, `declared_names` | No name or kind changed, nor an `export` or `expose`. A retyped parameter keeps it equal. For `files_with_name`, no declaration of that name came, went or changed | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
@@ -28529,7 +28529,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 
 #### A comment or a blank line
 
-- **Enters at** the file's `SourceFile`. `parse` runs (it always does), and `file_items` runs and comes out equal.
+- **Enters at** the file's `SourceFile`. `parse` and `validate` run (they always do), and `file_items` runs and comes out equal.
 - **The firewall: `body`** of every item in the file comes out equal, since a comment is trivia and a body holds no position (**The front end**, its side-by-side example "Why a comment leaves every body equal").
 - **What runs again:** the source maps (`body_source_map`, `file_item_source_map`), and in `laros dev`, `module_map` of the file's modules once a browser asks for a map, since every range below the comment moved.
 - **What `laros dev` sends:** nothing. Every module's text comes out equal (**Lowering and the emitters: the two output forms**, its first edit row).
@@ -28538,7 +28538,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 
 #### Inside a body: a literal, a statement, a local
 
-- **Enters at** the file's `SourceFile`: `parse`, then `file_items`, which comes out equal (no signature changed).
+- **Enters at** the file's `SourceFile`: `parse` and `validate`, then `file_items`, which comes out equal (no signature changed).
 - **Runs again:** `body(item)` and `body_resolution(item)`; `infer(item)`, with its `match_report`; `body_graph(item)`; and from there, only as far as each answer changes.
 - **The firewalls, in order:**
   1. **`infer`** comes out equal when no type, conversion or narrowing changed: a changed number, a renamed local, a reworded string.
@@ -28552,7 +28552,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 
 A parameter's type, a return type, a component's prop, a `uses`, `requires` or `fails` clause, a `@writes` tag.
 
-- **Enters at** the file's `SourceFile`: `parse`, then `file_items`, which holds a signature's names and none of its types. It comes out equal after an edit of a type or a clause, and changes when a parameter or an attribute comes, goes or gets another name. Even then `file_exports` comes out equal unless the item's name or kind changed, **so no importing file's scope is rebuilt**, and `item` of each other declaration in the file, **so no other signature there is worked out again**.
+- **Enters at** the file's `SourceFile`: `parse` and `validate`, then `file_items`, which holds a signature's names and none of its types. It comes out equal after an edit of a type or a clause, and changes when a parameter or an attribute comes, goes or gets another name. Even then `file_exports` comes out equal unless the item's name or kind changed, **so no importing file's scope is rebuilt**, and `item` of each other declaration in the file, **so no other signature there is worked out again**.
 - **Runs again:** `signature_body(item)`, which holds the types as written, and its resolution; `signature(item)`; then `infer` of every body that calls the item, since each read the signature. Those that still fit and record the same conversions come out equal, and stop there: a call has its own type and each argument its conversion, and the name in front of the `(` keeps no type.
 - **Beyond type checking:** a clause or a tag changes the item's `summary` (its contexts, needs or written tags), so each caller's `body_facts` and `summary` run, up the calls, stopping at each caller whose summary ends the same (**The fact engine**, its row "A `@writes` tag changed"). A prop changes the component's `skeleton_shape`, so every route that places it is placed again. An exposed function's input or output changes `browser_encoder` and the manifest's rows.
 - **Lowering:** the item's own passes, and `core_item` of each caller whose `infer` changed (a conversion it now records, an `await` it now writes).
@@ -28563,7 +28563,7 @@ A parameter's type, a return type, a component's prop, a `uses`, `requires` or `
 
 A field added, removed or retyped on a record; a member added to a union; a newtype's base.
 
-- **Enters at** the declaring file's `SourceFile`: `parse`, `file_items` (equal after another type is written, and changed when a field or a member comes, goes or gets another name), `item` (equal for each other declaration in the file), `file_exports` (equal unless the declaration's own name changed).
+- **Enters at** the declaring file's `SourceFile`: `parse`, `validate`, `file_items` (equal after another type is written, and changed when a field or a member comes, goes or gets another name), `item` (equal for each other declaration in the file), `file_exports` (equal unless the declaration's own name changed).
 - **Runs again:** `signature_body(T)`, which holds the types as written, and its resolution; `type_decl(T)`, `decl_checks`, `inhabited`.
 - **The firewall: `signature`.** A type is named by its declaration's id, so every signature that holds `T` comes out equal, and no caller is checked again for holding a `T`. Only **the bodies that read `T`'s members** run `infer` again: a field access, a record built, a `match` on a union. A union member added also runs `match_report` of each body that matches one, and those with no arm for it now report it.
 - **Beyond type checking:** `boundary_decoder` of each pair that holds `T`, and `codec_module` of each, re-made in lowering (**Lowering and the emitters: the two output forms**, its row "A field added to a record a database call returns"); `entry_value` of every entry of a collection whose record holds `T`; `browser_fields_by_type` where `T` travels whole. For a record a database call returns, `manifest_rows` changes, and `laros check` reports what Deployment → **The manifest**, under **Comparing manifests**, says for that change.
@@ -28884,7 +28884,7 @@ The developer is renaming the lambda's parameter from `c` to `current`. **The fi
 | Step | What runs | What comes out |
 | --- | --- | --- |
 | The driver | Cancels the background work (step 3 of **Threads and cancelling**); sets `page.lr`'s `SourceFile` | A new revision; a low input changed |
-| `parse(page.lr)`, `file_items(page.lr)` | Run | `file_items` **equal**: no signature changed |
+| `parse(page.lr)`, `validate(page.lr)`, `file_items(page.lr)` | Run | `file_items` **equal**: no signature changed |
 | `body(AddToCart)` | Runs | Changed: the local's name |
 | `body_resolution(AddToCart)` | Runs | Changed: `c` resolves to nothing, which is one error, of type `Unknown`, with the message of Language specification → **Declarations**, under **Scope** |
 | `infer(AddToCart)`, `match_report(AddToCart)` | Run | `infer` changed: `withItem`'s first argument is `Unknown`, and no error follows from it |
@@ -28936,7 +28936,7 @@ record Stock { number? count }       <!-- null while the warehouse hasn't report
 
 | Step | What runs | What comes out |
 | --- | --- | --- |
-| The declaring file | `parse`, `file_items`, `signature_body(Stock)` | `file_items` **equal**: no name changed, so neither `file_exports` nor an importer's scope runs. `signature_body` changed: it holds the field's type |
+| The declaring file | `parse`, `validate`, `file_items`, `signature_body(Stock)` | `file_items` **equal**: no name changed, so neither `file_exports` nor an importer's scope runs. `signature_body` changed: it holds the field's type |
 | `type_decl(Stock)`, `decl_checks`, `inhabited` | Run | `type_decl` changed; the others equal |
 | `signature(getStock)` | Verified | **Equal**: it returns `Stock`, by id. So no caller of `getStock` is checked again for that |
 | `infer(getStock)` | Runs: its body, left out in the example, builds the `Stock` from a `number` | Equal: a `number` fits where a `number?` is expected |
@@ -29008,7 +29008,7 @@ error: no page matches "/product/@{p.id}/reviews" (routes/product/[id]/page.lr:1
 | `route_table()` | Runs | **Changed**: one new route, `/product/[id]/reviews`, under `ShopLayout` |
 | `link_checks(ProductPage)` | Runs: it read `route_table` | **Changed**: the link matches the new route, whose parameter is a `ProductId`, as `p.id` is. The error goes |
 | `link_checks` of every other item with a link, `entry_checks` of every content entry with one | Run | **Equal** |
-| `parse`, `file_items`, `body`, `infer`, `body_graph`, `body_facts`, `summary` of `AllReviews` | Run, from nothing | New answers |
+| `parse`, `validate`, `file_items`, `body`, `infer`, `body_graph`, `body_facts`, `summary` of `AllReviews` | Run, from nothing | New answers |
 | `route_graph` and `route_keys` of the new route | Run, from nothing | New |
 | `optimistic_under(ShopLayout)` | Runs: a route came under the layout | **Equal**: the new page writes no `.optimistic` |
 | `ship_pass` of the new route; `layout_ships(ShopLayout)` | Run | `layout_ships` **equal**: the badge already ships on every route under the layout |
@@ -29618,7 +29618,7 @@ pub struct Item {
     shared: Shared,             // None, Export or Expose
     attrs: Vec<Name>,           // attribute names only: their arguments are code, in the signature body
     signature: Signature,       // of its own kind: the names in it, like its parameters', as data, with no positions. Its types are in the signature body
-    has_lost_part: bool,        // an error took a word out of a record, a collection, a union, an interface or an impl: a name that isn't there is no second error
+    has_lost_part: bool,        // a syntax error stands where others read it, so in all but the braces of a function or a component: what isn't there is no second error
     inner: Vec<Item>,           // an impl's functions, or an interface's
 }
 #[salsa::interned]
@@ -29888,7 +29888,7 @@ match (status) {
 
 The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk makes the arm with `Pat::Case { path: Failed, args: [Pat::Missing] }`, and its value as usual. Type checking reads `Pat::Missing` as a wildcard of type `Unknown`, so the arm isn't reported as covering too much or too little, and the `match` gives no second error (**Diagnostics**, under **What stops a flood of follow-on errors**).
 
-**A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error. A lost field or case has no place, since it's found by its name: its item says that something was lost (`has_lost_part`).
+**A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error. A lost field or case has no place, since it's found by its name: its item says that something was lost (`has_lost_part`), and so does a function or a component with a syntax error in its head. It has a lost parameter behind the others then, so a call may have more of them, or fewer.
 
 **What an error already said is on the node itself**, so whoever reads the node sees it. The one list beside the body is `refused_names`: names written where the grammar has no node for them.
 
@@ -29991,7 +29991,7 @@ Element 2 is the `<button>`, and its text is markup text, a child of the element
 
 The body holds numbers and values, never a position, so it comes out equal, and nothing that reads it runs again. Only the source map, which holds the ranges, changes, and only hover and printing read it.
 
-**Every edit to a file's text runs `parse` and `file_items` again.** The table says what else runs:
+**Every edit to a file's text runs `parse`, `validate` and `file_items` again.** The table says what else runs:
 
 | The edit, in `todo-item.component.lr` | Runs again | Comes out equal |
 | --- | --- | --- |
@@ -31154,7 +31154,7 @@ One mistake gives one message (**Five details**, detail 3). Eight rules carry th
 | 5 | **The graph** | **Each element of a fact's value carries one more bit: whether it was reached only through a node of type `Unknown`.** The graph's error step drops an error only when every element it refuses was reached only that way, which is **Error nodes**, rule 3. Facts and hover stay as they are |
 | 6 | **The gate** | A declaration compiled against a broken one isn't lowered, and the gate adds no message of its own: the broken declaration's error is the only one |
 | 7 | **Collecting** | **Equal diagnostics are one**, merged by code, anchor and args. **A graph error's copies are one too**, merged by code, the refused end's anchor and the start's anchor, since the args that name the route can differ from route to route. The merged message keeps the first route's chain and counts the rest in `more` (**Chains**, step 4) |
-| 8 | **Showing** | **A line shows one error of the front end**, by the order in `docs/errors.md`, under **One error for a line**. The parser and name resolution record every mistake they find, and leave none out because they expect another: where at least one is found, at least one is shown. So the gate, which reads the full list, never holds a declaration back without an error to see |
+| 8 | **Showing** | **A line shows one error**, by the order in `docs/errors.md`, under **One error for a line**. The parser and name resolution record every mistake they find, and leave none out because they expect another: where at least one is found, at least one is shown. So the gate, which reads the full list, never holds a declaration back without an error to see. The errors of `infer` and `match_report` count for this only where the declaration has no syntax error: before that's mended, they may only follow from it |
 
 **Rule 5, in full.** A fact's value is a set of **elements**: the inputs of a key, the labels of a value, the operations a body does (The graph → **Facts**, under **The eight at a glance**, its column "Values"). Each element carries the bit `via_unknown`:
 
@@ -38075,7 +38075,7 @@ after    <span>Total:             body: element span, text "Total:"      the run
 
 *A failing case for a value*: a printer that wrote `margin:0 auto` as `margin: 0` gives `style_meaning` `.a{margin:0 auto}` before and `.a{margin:0}` after: different, so the file isn't written. Lightning CSS's minified print also reads the same value written two ways as one (`#FFF` and `#fff`, `'a'` and `"a"`), so a rewrite of that kind isn't a difference of meaning; which such forms Lightning CSS 1.0.0-alpha.72 prints alike is confirmed while building.
 
-**It costs one more front-end pass per file it changed**: `parse`, `file_items`, `body` and `style_meaning` of the new text, all of them queries that read no other file. A file whose printed text equals its old text is neither checked nor written.
+**It costs one more front-end pass per file it changed**: `parse`, `validate`, `file_items`, `body` and `style_meaning` of the new text, all of them queries that read no other file. A file whose printed text equals its old text is neither checked nor written.
 
 #### A file with a syntax error
 
@@ -38099,7 +38099,7 @@ fn meaning(file: SourceFile) -> Arc<MeaningData>;     // the item tree, every bo
 fn style_meaning(item: ItemId) -> Option<Arc<str>>;   // the block's comment-free CSS, read and printed minified by Lightning CSS
 ```
 
-`formatted` reads `parse` alone; `meaning` reads `file_items`, `body`, `signature_body` and `style_meaning` of each item of the file, which read `parse` alone (`style_meaning` through `style_css`). **None of them is read by any other query**, so `style_model` keeps its firewall, so formatting costs analysis nothing, and an edit to a file runs them again only when someone asks to format it. The check makes a second `SourceFile` for the printed text, outside the project's file list, so `file_at` never finds it, and drops it when the check ends. **Every row of the rewrite table, and the markup table, is a test** of the formatter's own (below, under **The compiler's own tests**): each example formatted twice gives the same text, and its meaning data equals the original's.
+`formatted` reads `parse` alone; `meaning` reads `file_items`, `body`, `signature_body` and `style_meaning` of each item of the file, which read `parse`, and for `file_items` `validate`, alone (`style_meaning` through `style_css`). **None of them is read by any other query**, so `style_model` keeps its firewall, so formatting costs analysis nothing, and an edit to a file runs them again only when someone asks to format it. The check makes a second `SourceFile` for the printed text, outside the project's file list, so `file_at` never finds it, and drops it when the check ends. **Every row of the rewrite table, and the markup table, is a test** of the formatter's own (below, under **The compiler's own tests**): each example formatted twice gives the same text, and its meaning data equals the original's.
 
 ### `laros fix`: rounds of edits that don't overlap
 

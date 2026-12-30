@@ -280,8 +280,8 @@ pub fn queries(by_key: &[(&str, &[&str])]) -> Vec<(String, String)> {
 }
 
 /// The queries that run, for one file, when its text changes and its items are read again:
-/// parsed, and its item tree built.
-pub const REPARSE: &[&str] = &["parse", "file_items_with_map", "file_items"];
+/// parsed, its syntax errors found, which say what a declaration may have lost, and its item tree built.
+pub const REPARSE: &[&str] = &["parse", "validate", "file_items_with_map", "file_items"];
 
 /// The project's config file, which the project's modules look up, whether or not it's there, for
 /// its `env` names.

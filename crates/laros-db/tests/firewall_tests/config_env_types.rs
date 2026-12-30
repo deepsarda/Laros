@@ -86,10 +86,7 @@ fn an_edit_of_a_settings_value_or_an_env_default_resolves_no_type_again() {
             executed_queries(&db, &keys),
             queries(&[
                 (PATH, REPARSE),
-                (
-                    PATH,
-                    &["validate", "file_item_source_map", "front_end_diagnostics"],
-                ),
+                (PATH, &["file_item_source_map", "front_end_diagnostics"],),
                 ("config", &["lowered_body_pair", "body", "body_resolution"]),
                 ("config", signature),
             ]),
@@ -114,7 +111,6 @@ fn a_setting_added_resolves_no_type_again() {
             (
                 PATH,
                 &[
-                    "validate",
                     "file_item_source_map",
                     "file_scope_with_errors",
                     "front_end_diagnostics",
@@ -140,10 +136,7 @@ fn an_edit_of_an_env_entrys_type_resolves_no_value_again() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, REPARSE),
-            (
-                PATH,
-                &["validate", "file_item_source_map", "front_end_diagnostics"],
-            ),
+            (PATH, &["file_item_source_map", "front_end_diagnostics"],),
             ("config", &["lowered_body_pair", "body"]),
             (
                 "config",

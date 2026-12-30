@@ -85,7 +85,7 @@ fn an_edit_in_the_body_of_the_function_that_a_form_runs_checks_only_that_functio
     assert_eq!(
         others,
         queries(&[
-            (SERVER, &["parse", "file_items_with_map"]),
+            (SERVER, &["parse", "validate", "file_items_with_map"]),
             ("NewTodo", read),
             ("Todo", read),
             (

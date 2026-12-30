@@ -7,7 +7,7 @@ use std::cmp::Reverse;
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, HashSet};
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 
 use crate::words::Place;
 use crate::{Arg, Diagnostic, LineMap, NoteId};
@@ -19,6 +19,9 @@ enum Rank {
     Writing,
     /// What the code means, like a name that nothing declares. It may only follow from how it's written.
     Meaning,
+    /// Which types meet in it. That may only follow from a name. One that starts at an unknown name doesn't: the types
+    /// say nothing about what's unknown, so they know more there, like that `Slow` in `Slow x` is a case.
+    Types,
 }
 
 impl Rank {
@@ -26,6 +29,8 @@ impl Rank {
         // `lambda v: v + 1` is another language's, though only the name lookup finds the word.
         if has_a_row(error) || error.code().is_syntax() {
             Self::Writing
+        } else if error.code().is_of_types() {
+            Self::Types
         } else {
             Self::Meaning
         }
@@ -35,11 +40,11 @@ impl Rank {
 /// The errors of one file to show, of all that were `found` in it, in the order of its lines. `range`
 /// gives the text that one is about, and `lines` are the file's.
 ///
-/// - **A line has one**, of those that start there. How the code is written comes before what it means.
-///   Then it's the one that starts first, with something missing before what follows it, then the
-///   longest. Of two about the same text it's the one from the words, then the one found first. One that
-///   [yields](Diagnostic::yields) gives way to the row of a name behind it: `new Date()` is about the
-///   `Date`.
+/// - **A line has one**, of those that start there. How the code is written comes before what it means,
+///   and that before its types. Then it's the one that starts first, with something missing before what
+///   follows it, then the longest. Of two about the same text it's the one from the words, then the one
+///   found first. One that [yields](Diagnostic::yields) gives way to the row of a name behind it:
+///   `new Date()` is about the `Date`.
 /// - **An error about how the code is written stands for what's inside its text**, on the lines below too.
 ///   One about what the code means, like an unknown name, stands for nothing: not for how that text is
 ///   written, and not for another name in it.
@@ -63,6 +68,15 @@ pub fn one_per_line(
         match range(&error) {
             None => shown.push(error),
             Some(range) => placed.push((Rank::of(&error), range, error)),
+        }
+    }
+    let of_names = placed
+        .iter()
+        .filter(|(.., error)| error.code().is_of_names());
+    let names: HashSet<TextSize> = of_names.map(|(_, range, _)| range.start()).collect();
+    for (rank, range, _) in &mut placed {
+        if *rank == Rank::Types && names.contains(&range.start()) {
+            *rank = Rank::Meaning;
         }
     }
     placed.sort_by_key(|(rank, range, error)| {

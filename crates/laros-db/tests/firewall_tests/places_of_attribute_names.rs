@@ -116,7 +116,7 @@ fn a_comment_above_a_tag_moves_the_places_of_its_attributes_names_and_resolves_n
         executed_queries(&db, &keys),
         queries(&[
             (path_str, REPARSE),
-            (path_str, &["validate", "file_item_source_map"]),
+            (path_str, &["file_item_source_map"]),
             (
                 "Card",
                 &["lowered_body_pair", "body", "lowered_signature_body_pair",],

@@ -72,11 +72,14 @@ impl InferCtx<'_> {
     pub(super) fn call_named_case(
         &mut self,
         expr_id: ExprId,
-        case: NamedCase,
+        mut case: NamedCase,
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
         self.types.cases.insert(expr_id, (case.union, case.index));
+        if self.has_lost_part(&case.ty) {
+            case.fields.push((Name::missing(), Ty::Unknown));
+        }
         if case.fields.is_empty() && args.is_empty() {
             self.emit_expr(expr_id, T015::FieldlessCaseCall { case: case.name });
         } else {

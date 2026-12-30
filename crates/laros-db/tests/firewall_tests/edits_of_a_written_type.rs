@@ -108,7 +108,7 @@ fn read_from_the_new_tree(moved: usize, more: &[(&str, &[&str])]) -> Vec<(String
     let mut ran = queries(more);
     ran.extend(queries(&[
         (PATH, REPARSE),
-        (PATH, &["validate", "file_item_source_map"]),
+        (PATH, &["file_item_source_map"]),
     ]));
     for (place, name) in DECLARATIONS.into_iter().enumerate() {
         ran.extend(queries(&[(

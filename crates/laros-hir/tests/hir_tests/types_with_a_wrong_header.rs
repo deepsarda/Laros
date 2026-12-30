@@ -2,14 +2,13 @@
 //! it holds when it's written right: in the item tree its kind, its name, its type parameters, and the names of
 //! its fields or its cases, and in its signature body the types of those, or the type it's made of. So nothing
 //! that uses it has an error of its own: "One mistake gives one message" (Compiler → 12. Diagnostics → What
-//! stops a flood of follow-on errors). Where the error took a word out, like `User`, the item says that
-//! something was lost, and nothing else differs.
+//! stops a flood of follow-on errors). The item says that it has lost a part, and nothing else differs.
 
-use laros_hir::{Body, BodyOwner, ItemTree, TypeRef, TypeRefId, lower_item_tree};
+use laros_hir::{Body, BodyOwner, ItemTree, TypeRef, TypeRefId, lower_item_tree, mark_lost_parts};
 use laros_syntax::parse_file;
 
 use crate::alone::lower_signature_alone;
-use crate::{fp, shown_errors};
+use crate::{fp, shown_errors, syntax_range};
 
 /// Declarations with a slip, and the same ones without it.
 const SLIPS: [(&str, &str); 36] = [
@@ -136,25 +135,8 @@ const SLIPS: [(&str, &str); 36] = [
     ),
 ];
 
-/// The slips of both lists whose error took a word out: what the type builds on, a field, a case, or what
-/// should have been one of them.
-const LOSE_A_WORD: [&str; 15] = [
-    "interface Props extends Base { title: string }",
-    "interface Props<T>\n  extends A<T>, B {\n  title: T\n}",
-    "interface User {\n  function string greet()\n  name: string\n  number age\n}",
-    "record Admin extends User { string role }",
-    "record Admin\n  extends User, Base\n  implements Named {\n  string role\n  number age = 1\n}",
-    "record Page<T> extends Base<T> { List<T> items }",
-    "record Admin : User { string role }",
-    "interface Solid extends Shape { function number volume() }",
-    "union Shape extends Thing = Circle(number radius) | Dot",
-    "union Shape = Circle | null",
-    "union Shape = Circle | \"dot\" | Square",
-    "record Point(number x, number y) : Base(x)",
-    "record Todo {\n  []string tags\n  number n\n}",
-    "interface Named {\n  function string name()\n  foo bar baz\n}",
-    "impl Above {\n  foo bar baz\n  function void a() { }\n}",
-];
+/// The one slip whose error is at the braces of a function, which nobody else reads.
+const LOSES_NOTHING: &str = "interface Shape { function number area() { return 1 } }";
 
 /// Slips behind which a type is written in a way that Laros doesn't have, or stands where none belongs.
 /// Such a type may be lost, since an unknown type has no error of its own. A wrong type would have one.
@@ -206,7 +188,10 @@ fn lowered(src: &str) -> (Lowered, bool) {
     let parsed = parse_file(&fp("lib/a.lr"), src);
     let root = parsed.syntax();
     assert_eq!(root.text(), src);
-    let (tree, places) = lower_item_tree(&fp("lib/a.lr"), &root);
+    let (mut tree, places) = lower_item_tree(&fp("lib/a.lr"), &root);
+    let errors = parsed.errors().iter();
+    let errors = errors.map(syntax_range).collect();
+    mark_lost_parts(&mut tree, &places, &root, errors);
     let bodies = tree.all_items().map(|item| {
         let node = places.item_ptr(&item.key).expect("a declaration");
         let owner = BodyOwner::cast(node.to_node(&root)).expect("a declaration");
@@ -226,7 +211,7 @@ fn among_others(declaration: &str) -> String {
 }
 
 /// Asserts that each slip has an error, and lowers to the same item tree and the same signature bodies as what's
-/// right beside it, but for [what says that a word was lost](LOSE_A_WORD). With `may_lose_types`, a type may be
+/// right beside it, but for what says that it lost a part. With `may_lose_types`, a type may be
 /// missing in the first one.
 fn assert_same_trees<'a>(
     pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
@@ -238,7 +223,12 @@ fn assert_same_trees<'a>(
         assert!(has_error, "{slip}");
         let (mut meant, has_error) = lowered(&among_others(right));
         assert!(!has_error, "{right}");
-        meant.0.items[1].has_lost_part = LOSE_A_WORD.contains(&slip);
+        let (written_item, meant_item) = (&written.0.items[1], &mut meant.0.items[1]);
+        meant_item.has_lost_part = slip != LOSES_NOTHING;
+        // Which of its functions have the error in their own text isn't asked here.
+        for (meant, written) in meant_item.inner.iter_mut().zip(&written_item.inner) {
+            meant.has_lost_part = written.has_lost_part;
+        }
         if may_lose_types {
             take_lost_types_out(&written.1[1], &mut meant.1[1]);
         }

@@ -23,7 +23,7 @@ pub fn compute_store_decl(
     body: &Body,
     names: &BodyResolution,
 ) -> Option<TypeDecl> {
-    db.item(key)?;
+    let item = db.item(key)?;
     let body_ref = BodyRef {
         item: key.clone(),
         part: BodyPart::Block,
@@ -33,14 +33,12 @@ pub fn compute_store_decl(
 
     let mut values = Vec::new();
     let mut functions = Vec::new();
-    let mut has_lost_part = false;
     for &stmt in &body.blocks[body.root].stmts {
         if let Stmt::Value {
             kind, ty, local, ..
         } = body.stmts[stmt]
         {
             let name = body.locals[local].name.clone();
-            has_lost_part |= name.is_missing();
             let at = body_ref.clone();
             let ty = lower_body_type_ref(
                 db,
@@ -56,7 +54,6 @@ pub fn compute_store_decl(
             && let function = &body.inner[function]
             && let Some(name) = &function.name
         {
-            has_lost_part |= name.is_missing();
             let sig = signature_of_inner(
                 db,
                 body_ref.clone(),
@@ -67,15 +64,12 @@ pub fn compute_store_decl(
             );
             let name = name.clone();
             functions.push(StoreFunctionDecl { name, sig });
-        } else {
-            // Nothing else may stand here, so it has its error, and may be what a name means.
-            has_lost_part = true;
         }
     }
 
     Some(TypeDecl {
         kind: TypeDeclKind::Store { values, functions },
-        has_lost_part,
+        has_lost_part: item.has_lost_part,
         diagnostics: Vec::new(),
     })
 }

@@ -11,7 +11,7 @@
 
 mod allow;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use laros_base::{BadUtf8, FilePath};
@@ -20,7 +20,7 @@ use laros_diagnostics::{
     place_all,
 };
 use laros_hir::{
-    ItemKind, ProjectModules, check_config, collections_named_elsewhere, misplaced_items,
+    ItemKey, ItemKind, ProjectModules, check_config, collections_named_elsewhere, misplaced_items,
 };
 
 use crate::Db;
@@ -29,12 +29,15 @@ use crate::laros_file::{LarosFile, laros_files};
 use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
-use super::hir::{bodies_of, body, body_resolution, file_items, file_scope_errors, signature_body};
+use super::hir::{
+    bodies_of, body, body_resolution, file_item_source_map, file_items, file_scope_errors,
+    signature_body,
+};
 use super::markup::{fit_checks, parse_back};
 use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
-use super::syntax::{file_kind, validate};
+use super::syntax::{file_kind, places_of_syntax_errors, validate};
 use super::types::{decl_checks, infer, match_report};
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
@@ -103,21 +106,47 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
 /// Fast per-file diagnostic tier (for LSP and single-file checks).
 ///
 /// Combines [`front_end_diagnostics`] with what the types and the markup of each declaration have wrong, in the
-/// order of the declarations.
+/// order of the declarations. The types in a body wait until its declaration [is written right](written_wrong).
 #[salsa::tracked(returns(clone))]
 pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let front_end = front_end_diagnostics(db, file);
     let tree = file_items(db, file);
+    let wrong = written_wrong(db, file, &front_end);
     let mut out = front_end.to_vec();
     for item in tree.all_items() {
         let item_id = ItemId::new(db, item.key.clone());
         out.extend(decl_checks(db, item_id).iter().cloned());
-        out.extend(infer(db, item_id).diagnostics.iter().cloned());
-        out.extend(match_report(db, item_id).diagnostics.iter().cloned());
+        if !wrong.contains(&item.key) {
+            out.extend(infer(db, item_id).diagnostics.iter().cloned());
+            out.extend(match_report(db, item_id).diagnostics.iter().cloned());
+        }
         out.extend(parse_back(db, item_id).iter().cloned());
         out.extend(fit_checks(db, item_id).iter().cloned());
     }
     out.into()
+}
+
+/// The declarations of `file` with one of the syntax errors in `found`. What the types say there may only follow from
+/// it: in `let amount = 0`, `amount` is no variable.
+fn written_wrong(db: &dyn Db, file: SourceFile, found: &[Diagnostic]) -> HashSet<ItemKey> {
+    let errors = found.iter().filter(|error| error.code().is_syntax());
+    let in_an_item = errors.filter_map(|error| match &error.anchor {
+        Anchor::Item { item, .. } => Some(item.clone()),
+        Anchor::Body { body, .. } => Some(body.item.clone()),
+        Anchor::Syntax { .. }
+        | Anchor::Text { .. }
+        | Anchor::Import { .. }
+        | Anchor::File(_)
+        | Anchor::Project => None,
+    });
+    let mut wrong: HashSet<ItemKey> = in_an_item.collect();
+    let places = places_of_syntax_errors(found);
+    // Reading the map only here keeps an edit that moves the code of a file without one cheap.
+    if !places.is_empty() {
+        let map = file_item_source_map(db, file);
+        wrong.extend(map.items_around(&places).into_iter().cloned());
+    }
+    wrong
 }
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).

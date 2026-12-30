@@ -110,10 +110,7 @@ fn assert_moved_only(comment: &str, before: &str, ran: &[(&str, &[&str])]) {
     assert_ne!(text, SRC);
     db.set_file(fp(PATH), text.as_str());
     let after = front_end_diagnostics(&db, file);
-    let of_the_file: [(&str, &[&str]); 2] = [
-        (PATH, REPARSE),
-        (PATH, &["validate", "file_item_source_map"]),
-    ];
+    let of_the_file: [(&str, &[&str]); 2] = [(PATH, REPARSE), (PATH, &["file_item_source_map"])];
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[&of_the_file[..], ran].concat())

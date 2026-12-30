@@ -230,6 +230,7 @@ fn lower_param(
     }
 }
 
+/// The parameters of `item`. Behind them stands a lost one, if its head has lost a part.
 fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
     let sig_params = match &item.signature {
         Signature::Function(s) => s.params.as_slice(),
@@ -254,7 +255,14 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
     };
 
     let is_component = matches!(item.signature, Signature::Component(_));
-    ctx.body
+    let lost = item.has_lost_part.then(|| ParamSig {
+        name: Name::missing(),
+        ty: Ty::Unknown,
+        has_default: false,
+        is_lost: true,
+    });
+    let written = ctx
+        .body
         .params
         .iter()
         .zip(&ctx.body.signature_types.params)
@@ -268,8 +276,8 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
             let param = lower_param(local, ty, has_default, ctx);
             ctx.prop = None;
             param
-        })
-        .collect()
+        });
+    written.chain(lost).collect()
 }
 
 fn lower_callable(

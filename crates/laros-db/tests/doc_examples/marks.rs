@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use laros_db::{
-    DbLocate, LarosDb, LarosFile, diagnostics_in_project, project_and_route_diagnostics,
-    suppress_allowed,
+    DbLocate, ItemId, LarosDb, LarosFile, diagnostics_in_project, file_items, infer, match_report,
+    project_and_route_diagnostics, suppress_allowed,
 };
 use laros_diagnostics::{Diagnostic, LineMap, Locate, Severity, one_per_line};
 use laros_docs::ExtractionResult;
@@ -196,8 +196,10 @@ impl<'a> Program<'a> {
             };
             let text = file.source().text(&self.db);
             let range = |error: &Diagnostic| locate.range(&error.anchor);
-            let mut errors = all_errors(&self.db, file);
-            errors.retain(|e| range(e).is_none_or(|at| !matches!(&text[at], "..." | "…")));
+            let is_left_out = |error: &Diagnostic| {
+                range(error).is_some_and(|at| matches!(&text[at], "..." | "…"))
+            };
+            let errors = all_errors(&self.db, file, is_left_out);
             for error in one_per_line(errors, range, &LineMap::new(&*text)) {
                 let words = error.message.words(&locate).collect();
                 let name = error.message.name();
@@ -223,12 +225,26 @@ impl<'a> Program<'a> {
     }
 }
 
-/// Every error of `file`, those of the whole project too.
-fn all_errors(db: &LarosDb, file: LarosFile) -> Vec<Diagnostic> {
+/// Every error of `file`, those of the whole project too, without those that say `is_left_out`: that a `...` isn't code.
+/// Where the document leaves code out, the types don't wait for it.
+fn all_errors(
+    db: &LarosDb,
+    file: LarosFile,
+    is_left_out: impl Fn(&Diagnostic) -> bool,
+) -> Vec<Diagnostic> {
     let path = file.source().path(db);
     let mut errors = project_and_route_diagnostics(db).to_vec();
     errors.retain(|error| error.anchor.file() == Some(path));
     errors.extend(diagnostics_in_project(db, file));
+    let found = errors.len();
+    errors.retain(|error| !is_left_out(error));
+    if errors.len() < found && !errors.iter().any(|error| error.code().is_syntax()) {
+        for item in file_items(db, file).all_items() {
+            let item = ItemId::new(db, item.key.clone());
+            errors.extend(infer(db, item).diagnostics.iter().cloned());
+            errors.extend(match_report(db, item).diagnostics.iter().cloned());
+        }
+    }
     suppress_allowed(db, &mut errors);
     errors
 }

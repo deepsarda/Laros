@@ -180,7 +180,7 @@ fn editing_record_field_type_backdates_cross_file_inhabited_and_decl_checks() {
     assert_eq!(
         ran,
         queries(&[
-            (a_path, &["parse", "file_items_with_map"]),
+            (a_path, &["parse", "validate", "file_items_with_map"]),
             (
                 "A",
                 &[

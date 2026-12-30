@@ -2,8 +2,8 @@
 //! and of type references.
 
 use laros_base::Name;
-use laros_syntax::SyntaxNode;
 use laros_syntax::ast::{self, AstNode};
+use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::lower_shared::{name_of, names_refused_in, type_param_names, types_by_place};
 use super::model::{
@@ -354,7 +354,20 @@ impl LowerCtx {
     }
 
     pub(super) fn lower_type(&mut self, node: &SyntaxNode) -> TypeRefId {
-        laros_base::maybe_grow(|| self.lower_type_inner(node))
+        let ty = laros_base::maybe_grow(|| self.lower_type_inner(node));
+        // The `?` of another language stands in front of the type, `title?: string`, or behind the name, `string title?`.
+        let behind = node.next_sibling().and_then(|name| name.next_sibling());
+        let is_optional = [node.prev_sibling(), behind]
+            .into_iter()
+            .flatten()
+            .any(|it| {
+                let sign = it.first_token().map(|token| token.kind());
+                it.kind() == SyntaxKind::ERROR && sign == Some(SyntaxKind::QUESTION)
+            });
+        if !is_optional || matches!(self.body.types[ty], TypeRef::Nullable(_)) {
+            return ty;
+        }
+        self.alloc_type(TypeRef::Nullable(ty), Some(node))
     }
 
     fn lower_type_inner(&mut self, node: &SyntaxNode) -> TypeRefId {

@@ -54,7 +54,7 @@ pub use item_tree::{
     CallableSig, CollectionSig, ConfigItem, Container, EnvEntry, Field, FunctionSig, ImplKey,
     Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind, ItemName, ItemSourceMap,
     ItemTree, Member, Param, PartRanges, RecordSig, Setting, SettingKey, Shared, Signature,
-    SpecSource, TokenEntry, TokenGroup, UnionSig, docs_for_item, lower_item_tree,
+    SpecSource, TokenEntry, TokenGroup, UnionSig, docs_for_item, lower_item_tree, mark_lost_parts,
 };
 pub use literal::{DurationUnit, Literal, NumberBits, SizeUnit, normalize_markup_text};
 pub use misplaced::misplaced_items;

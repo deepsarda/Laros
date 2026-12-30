@@ -102,7 +102,7 @@ fn another_default_or_another_setting_checks_the_config_alone() {
         assert_eq!(
             config,
             queries(&[
-                (CONFIG, &["parse", "file_items_with_map"]),
+                (CONFIG, &["parse", "validate", "file_items_with_map"]),
                 ("config", body)
             ]),
             "{new}"

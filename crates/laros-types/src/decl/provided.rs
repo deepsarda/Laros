@@ -216,7 +216,9 @@ pub(super) fn check_identity(
         return;
     };
     let name = name.as_str();
+    let has_lost_one = function.params.iter().any(|param| param.is_lost);
     let part = match function.params.len() {
+        _ if has_lost_one => None,
         0 => Some(ItemPart::Name),
         1 => None,
         _ => Some(ItemPart::Param(1)),

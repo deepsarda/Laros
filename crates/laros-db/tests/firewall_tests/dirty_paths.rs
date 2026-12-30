@@ -128,10 +128,7 @@ fn a_comment_above_a_files_errors_keeps_them_equal_and_moves_each_place() {
         executed_queries(&db, &keys),
         queries(&[
             ("lib/errors.lr", REPARSE),
-            (
-                "lib/errors.lr",
-                &["validate", "file_item_source_map", "line_map"],
-            ),
+            ("lib/errors.lr", &["file_item_source_map", "line_map"],),
             ("helper", lowered),
             ("helper#1", lowered),
             ("reads", lowered),
@@ -300,7 +297,7 @@ fn a_whitespace_edit_reparses_and_everything_after_the_item_tree_and_bodies_back
         executed_queries(&db, &keys),
         queries(&[
             ("lib/spaced.lr", REPARSE),
-            ("lib/spaced.lr", &["validate", "file_item_source_map"]),
+            ("lib/spaced.lr", &["file_item_source_map"]),
             ("add", lowered),
             ("total", lowered),
         ])

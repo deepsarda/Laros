@@ -470,6 +470,9 @@ impl InferCtx<'_> {
     /// The type of `called` as a value. Its type parameters are what the place it's used in says, and it's
     /// without its options (Language specification → Types → Function types, rule 6).
     pub(in crate::infer) fn type_as_value(&mut self, expr_id: ExprId, called: &Called<'_>) -> Ty {
+        if called.sig.params.iter().any(|param| param.is_lost) {
+            return Ty::Unknown;
+        }
         let targs = self.type_args_of(expr_id, called, &[]);
         let params = called.sig.params.iter().filter(|param| !param.has_default);
         let params: Vec<Ty> = params.map(|p| called.in_this_call(&p.ty, &targs)).collect();

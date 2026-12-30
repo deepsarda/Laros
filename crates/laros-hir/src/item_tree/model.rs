@@ -76,9 +76,9 @@ pub struct Item {
     pub attrs: Vec<Name>,
     /// Its signature as written, of its own kind.
     pub signature: Signature,
-    /// Whether an error took a word out of a record, a collection, a union, an interface or an `impl`: a field,
-    /// a case, the name of one, or an `extends Base` that brings more of them. A name that isn't there may be the lost one, so
-    /// type checking has no error for it.
+    /// Whether a syntax error stands in what others read of it: the head of a function or a component, and all of
+    /// a record, a union, an interface, an `impl` or a store but what its functions do. A field, a case or a
+    /// parameter that isn't there may be a lost one, so type checking has no error for it.
     pub has_lost_part: bool,
     /// Nested methods inside an `impl` or `interface`.
     pub inner: Vec<Item>,

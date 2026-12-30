@@ -157,7 +157,7 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
         executed_queries(&db, &keys),
         queries(&[
             (PATH, REPARSE),
-            (PATH, &["validate", "file_item_source_map"]),
+            (PATH, &["file_item_source_map"]),
             (
                 "half",
                 &[

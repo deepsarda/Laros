@@ -151,7 +151,7 @@ function number twice(number n) { return n * 2 }
     assert_eq!(
         after(&down),
         queries(&[
-            (LIB, &["parse", "file_items_with_map"]),
+            (LIB, &["parse", "validate", "file_items_with_map"]),
             ("across", &new_body),
             ("twice", &LOWERED),
         ])

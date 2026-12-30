@@ -10,7 +10,7 @@ use laros_hir::{
     ImportTarget, Item, ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules,
     ProjectNames, ProjectView, Signature, StyleCss, classify_file_kind, compute_body_kinds,
     compute_file_exports, docs_for_item, lower_body, lower_item_tree, lower_signature_body,
-    resolve_body, resolve_file_scope, resolve_signature_body,
+    mark_lost_parts, resolve_body, resolve_file_scope, resolve_signature_body,
 };
 use laros_types::{error_of_import, package_of, saved_file_of};
 
@@ -20,7 +20,7 @@ use crate::laros_file::{self as laros, LarosFile};
 
 use super::files::file_at;
 use super::project::{destination_names, project_modules};
-use super::syntax::{file_kind, parse};
+use super::syntax::{file_kind, parse, places_of_syntax_errors, validate};
 use super::types::{DbDecl, binding_exports, package_exports};
 
 /// The Laros file an item's key names, if it's still in the project (a stale [`ItemId`]
@@ -53,7 +53,10 @@ fn empty_body_pair() -> (Arc<Body>, Arc<BodySourceMap>) {
 fn file_items_with_map(db: &dyn Db, file: SourceFile) -> (Arc<ItemTree>, Arc<ItemSourceMap>) {
     let parsed = parse(db, file);
     let path = file.path(db);
-    let (tree, smap) = lower_item_tree(path, &parsed.syntax());
+    let root = parsed.syntax();
+    let (mut tree, smap) = lower_item_tree(path, &root);
+    let errors = places_of_syntax_errors(&validate(db, file));
+    mark_lost_parts(&mut tree, &smap, &root, errors);
     (Arc::new(tree), Arc::new(smap))
 }
 

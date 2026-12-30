@@ -58,7 +58,6 @@ fn ran(db: &LarosDb) -> Vec<(String, String)> {
 
 /// The queries of a file's own that run when a declaration of it changed.
 const ITEMS_CHANGED: &[&str] = &[
-    "validate",
     "file_item_source_map",
     "file_scope_with_errors",
     "file_scope",
@@ -114,8 +113,8 @@ fn an_edit_inside_a_database_function_runs_no_content_files_diagnostics() {
     assert_eq!(
         ran(&db),
         queries(&[
-            (DB, &["parse", "file_items_with_map"]),
-            (DB, &["validate", "front_end_diagnostics"]),
+            (DB, &["parse", "validate", "file_items_with_map"]),
+            (DB, &["front_end_diagnostics"]),
             ("count", &["lowered_body_pair", "body", "body_resolution"]),
             ("count", &["lowered_signature_body_pair"]),
         ])

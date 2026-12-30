@@ -5,10 +5,10 @@
 //! tree, and every query built from it, as it was. Placing a diagnostic's item or import anchor
 //! reads it (Compiler → 12. Diagnostics → Anchors: where a diagnostic points).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
-use laros_base::{ImportKey, Name, TextRange};
+use laros_base::{ImportKey, Name, TextRange, TextSize};
 use laros_diagnostics::{ImportPart, ItemPart};
 use laros_syntax::SyntaxNodePtr;
 use laros_syntax::ast::{self, AstNode};
@@ -82,6 +82,20 @@ impl ItemSourceMap {
     #[must_use]
     pub fn item_ptr(&self, key: &ItemKey) -> Option<SyntaxNodePtr> {
         self.item_ptrs.get(key).copied()
+    }
+
+    /// The declarations in whose text one of `errors` starts. An `impl` or an interface has those of its functions too.
+    #[must_use]
+    pub fn items_around(&self, errors: &[TextRange]) -> HashSet<&ItemKey> {
+        let mut places: Vec<TextSize> = errors.iter().map(|error| error.start()).collect();
+        places.sort_unstable();
+        let has_one = |text: TextRange| {
+            let next = places.partition_point(|&at| at < text.start());
+            places.get(next).is_some_and(|&at| at <= text.end())
+        };
+        let items = self.item_ptrs.iter();
+        let around = items.filter(|(_, item)| has_one(item.text_range()));
+        around.map(|(key, _)| key).collect()
     }
 
     /// The names refused in what the function `key` names stands in; none for any other

@@ -303,14 +303,13 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         .fold(Keys::files(&db, &files), |keys, path| keys.items(&db, path))
         .path(&db, CONFIG)
         .folder(&db, "db");
-    // Priming reads each of the three files once, lowers and resolves each of their four
+    // Priming reads each of the three files once, lowers, resolves and type-checks each of their four
     // declarations once, block and signature, reads the exports of the one file imported, and
     // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
     // files and the config file's `env` names.
     let file: &[&str] = &[
         "file_at",
         "file_kind",
-        "validate",
         "file_item_source_map",
         "file_scope_with_errors",
         "file_scope",
@@ -334,9 +333,10 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "misfits",
         "parse_back",
         "fit_checks",
+        "infer",
+        "body_kinds",
+        "match_report",
     ];
-    // What a `@{ }` inserts goes by its type, so a declaration with code in it is type-checked.
-    let code: &[&str] = &["infer", "body_kinds"];
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
@@ -346,11 +346,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("Todo", item),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
-            ("list", code),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
             ("touch", item),
-            ("touch", code),
             ("routes/page.lr", REPARSE),
             ("routes/page.lr", file),
             ("Home", item),

@@ -201,10 +201,7 @@ fn a_move_only_edit_keeps_the_unplaced_list_and_moves_the_placed_one() {
         executed_queries(&db, &keys),
         queries(&[
             ("lib/a.lr", REPARSE),
-            (
-                "lib/a.lr",
-                &["validate", "file_item_source_map", "line_map"],
-            ),
+            ("lib/a.lr", &["file_item_source_map", "line_map"],),
             ("f", &["lowered_body_pair", "lowered_signature_body_pair"]),
             (
                 "g",

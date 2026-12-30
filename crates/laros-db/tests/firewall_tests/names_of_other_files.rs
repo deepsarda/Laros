@@ -31,7 +31,7 @@ const EXPORTS: &[&str] = &["file_exports"];
 
 /// What a file with an error reads again when its lines move: its own rules and its places. Each
 /// declaration's body is lowered again, comes out equal, and is resolved no second time.
-const PLACES: &[&str] = &["validate", "file_item_source_map", "line_map"];
+const PLACES: &[&str] = &["file_item_source_map", "line_map"];
 const LOWERED: &[&str] = &[
     "lowered_body_pair",
     "body",
@@ -210,7 +210,7 @@ fn an_edit_that_changes_no_name_of_another_file_looks_nothing_up_again() {
             "a parameter's type",
             "(number n)",
             "(string n)",
-            &["parse", "file_items_with_map"],
+            &["parse", "validate", "file_items_with_map"],
         ),
     ];
     for (what, from, to, ran) in edits {

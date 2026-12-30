@@ -143,7 +143,7 @@ fn an_edit_in_another_file_reads_neither_again() {
         executed_queries(&db, &keys),
         queries(&[
             ("lib/clean.lr", REPARSE),
-            ("lib/clean.lr", &["validate", "file_item_source_map"]),
+            ("lib/clean.lr", &["file_item_source_map"]),
             (
                 "ok",
                 &[

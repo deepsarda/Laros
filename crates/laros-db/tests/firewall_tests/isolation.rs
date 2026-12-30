@@ -388,7 +388,7 @@ fn firewall_clean_front_end_diagnostics_backdates_without_re_executing_on_commen
         executed_queries(&db, &keys),
         queries(&[
             ("lib/clean.lr", REPARSE),
-            ("lib/clean.lr", &["validate", "file_item_source_map"]),
+            ("lib/clean.lr", &["file_item_source_map"]),
             (
                 "add",
                 &["lowered_body_pair", "body", "lowered_signature_body_pair"],

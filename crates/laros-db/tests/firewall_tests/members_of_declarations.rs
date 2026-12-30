@@ -134,7 +134,10 @@ fn an_edit_inside_a_stores_function_runs_nothing_again_in_a_component_that_uses_
     assert_eq!(
         ran.for_the_declaration,
         queries(&[
-            ("lib/theme.store.lr", &["parse", "file_items_with_map"]),
+            (
+                "lib/theme.store.lr",
+                &["parse", "validate", "file_items_with_map"]
+            ),
             (
                 "Theme",
                 &[

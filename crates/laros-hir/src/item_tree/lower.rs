@@ -19,7 +19,8 @@ use super::signature::{Signature, lower_signature};
 use super::source_map::{ImportSource, ItemSourceMap, SpecSource};
 use super::{PartRanges, refused_names};
 
-/// Lowers a parsed `SOURCE_FILE` CST into a position-free [`ItemTree`] and its [`ItemSourceMap`].
+/// Lowers a parsed `SOURCE_FILE` CST into a position-free [`ItemTree`] and its [`ItemSourceMap`]. Which of the
+/// declarations lost a part says [`mark_lost_parts`](super::mark_lost_parts), from the errors.
 #[must_use]
 pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSourceMap) {
     let mut imports = Vec::new();
@@ -103,11 +104,6 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
         import_sources: tree.import_keys(file).zip(import_sources).collect(),
     };
     (tree, map)
-}
-
-/// Whether `part` is an error node with more in it than signs, like the `||` between two cases.
-fn loses_word(part: &SyntaxNode) -> bool {
-    part.kind() == SyntaxKind::ERROR && part.text().to_string().contains(char::is_alphanumeric)
 }
 
 /// The name that `setup` gives a value to, when that's all there is before its `=`.
@@ -332,7 +328,6 @@ impl<'a> DeclLowering<'a> {
     }
 
     fn lower(&mut self, item: &ast::Item, container: Option<Container>) -> Item {
-        use ItemKind::{Collection, Impl, Interface, Record, Union};
         let node = item.syntax();
         let kind = ast_item_to_kind(item);
         let shared = extract_shared(node);
@@ -374,18 +369,13 @@ impl<'a> DeclLowering<'a> {
             Vec::new()
         };
 
-        let has_lost_part = matches!(kind, Record | Collection | Union | Interface | Impl)
-            && (node.children().any(|part| loses_word(&part))
-                || signature.has_part_without_name()
-                || inner.iter().any(|function| function.name.is_missing()));
-
         Item {
             key,
             name,
             shared,
             attrs,
             signature,
-            has_lost_part,
+            has_lost_part: false,
             inner,
         }
     }

@@ -57,6 +57,7 @@ const FRONT_END: &[&str] = &[
     "project_modules",
     "signature_body",
     "signature_resolution",
+    "validate",
 ];
 
 /// The queries that ask whether a browser builds the markup as it's written.

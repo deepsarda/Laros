@@ -113,7 +113,7 @@ fn an_edit_of_the_config_that_moves_no_env_name_never_runs_the_projects_modules(
         (
             "an entry's type",
             [APP_URL, "number dbUrl"],
-            &["parse", "file_items_with_map"],
+            &["parse", "validate", "file_items_with_map"],
             &[],
         ),
         (
