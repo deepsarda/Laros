@@ -8,7 +8,7 @@ use laros_hir::{Item, LibraryFile, Signature};
 use super::declared::{default_value, fields, head, owner};
 use super::entry::Entry;
 use super::types::{in_lines, is_named};
-use super::{NOT_DECLARED, before_the_dot, chapters, sources};
+use super::{before_the_dot, chapters, sources};
 use crate::std_names_table::{Row, names_table, spec};
 
 /// A fact that a chapter mentions: `Money<C> total`, `req.host` beside its type in a table, or a name alone.
@@ -171,7 +171,7 @@ fn each_fact_in_a_chapter_that_has_a_row_in_the_names_table_is_declared() {
         let said = said.flat_map(|it| owners.iter().map(move |of| format!("{of}.{}", it.name)));
         missing.extend(said.filter(|it| rows.contains(it.as_str())));
     }
-    assert_eq!(Vec::from_iter(missing), NOT_DECLARED);
+    assert_eq!(missing, BTreeSet::new());
 }
 
 /// The chapters write a type with its type parameters: `Async<T, E, S>`. An interface that code declares takes

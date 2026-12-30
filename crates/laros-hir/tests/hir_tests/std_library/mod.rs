@@ -77,10 +77,6 @@ const NOT_YET: [&str; 7] = [
 /// that has functions and is still on it fails, and one that isn't on it is compared.
 const WITHOUT_FUNCTIONS: &str = "BoundaryContext Link Password Pii Response Url WorkerValue";
 
-/// What no declaration can say: `f.input` has the type of what a run was started with, and an `Async` has no
-/// type parameter for it (9.1).
-const NOT_DECLARED: [&str; 1] = ["Async.input"];
-
 /// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3).
 const WITHOUT_A_SIGNATURE: [&str; 2] = ["Async.all", "Async.settled"];
 
@@ -272,8 +268,7 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
         };
         // `form.<field>` stands for each field of the form's record.
         let names = declared.get(owner).filter(|_| !name.contains('<'));
-        let mut listed = NOT_DECLARED.iter().chain(&WITHOUT_A_SIGNATURE);
-        let is_listed = listed.any(|it| *it == row.name);
+        let is_listed = WITHOUT_A_SIGNATURE.contains(&row.name);
         if names.is_some_and(|names| names.contains(name) == is_listed) {
             let is_wrong = ["isn't declared", "is declared: take it off its list"];
             wrong.push(format!("{} {}", row.name, is_wrong[usize::from(is_listed)]));
