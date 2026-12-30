@@ -1,0 +1,36 @@
+{
+  "name": "pay-kit",
+  "exports": {
+    ".": {
+      "PayError": { "type": { "named": { "name": "PayError" } }, "value": { "named": { "name": "PayErrorClass" } } },
+      "CardError": { "type": { "named": { "name": "CardError" } }, "value": { "named": { "name": "CardErrorClass" } } },
+      "ExpiredError": { "type": { "named": { "name": "ExpiredError" } }, "value": { "named": { "name": "ExpiredErrorClass" } } },
+      "RateError": { "type": { "named": { "name": "RateError" } }, "value": { "named": { "name": "RateErrorClass" } } },
+      "BusyError": { "type": { "named": { "name": "BusyError" } }, "value": { "named": { "name": "BusyErrorClass" } } }
+    }
+  },
+  "types": {
+    "PayErrorClass": { "news": [{ "params": [], "returns": { "named": { "name": "PayError" } } }] },
+    "CardErrorClass": { "news": [{ "params": [], "returns": { "named": { "name": "CardError" } } }] },
+    "ExpiredErrorClass": { "news": [{ "params": [], "returns": { "named": { "name": "ExpiredError" } } }] },
+    "RateErrorClass": { "news": [{ "params": [], "returns": { "named": { "name": "RateError" } } }] },
+    "BusyErrorClass": { "news": [{ "params": [], "returns": { "named": { "name": "BusyError" } } }] },
+    "PayError": { "fields": [{ "name": "message", "type": "string" }] },
+    "CardError": {
+      "parents": [{ "named": { "name": "PayError" } }],
+      "fields": [{ "name": "code", "type": "string" }]
+    },
+    "ExpiredError": {
+      "parents": [{ "named": { "name": "CardError" } }],
+      "fields": [{ "name": "year", "type": "number" }]
+    },
+    "RateError": {
+      "parents": [{ "named": { "name": "PayError" } }],
+      "fields": [{ "name": "after", "type": "number" }]
+    },
+    "BusyError": {
+      "parents": [{ "named": { "name": "PayError" } }],
+      "fields": [{ "name": "after", "type": "number" }]
+    }
+  }
+}

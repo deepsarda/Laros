@@ -1,0 +1,165 @@
+//! A `match` on a class of a package names the classes that extend it, and ends with the class itself or with `_`
+//! (Language specification → Patterns, rule 9, and Exhaustiveness).
+
+use laros_diagnostics::messages::{T012, T025};
+
+use crate::programs::Says;
+use crate::rows_in_a_project::InProject;
+
+use super::DRAW;
+
+/// `CardError`, `RateError` and `BusyError` extend `PayError`, and `ExpiredError` extends `CardError`. The two that ask to
+/// wait have the same fields.
+const PAY_KIT: (&str, &str) = (".laros/npm/pay-kit.json", include_str!("pay-kit.json"));
+
+const ERRORS: InProject<'static> = InProject {
+    before: "\
+import { PayError, CardError, ExpiredError, RateError, BusyError } from \"pay-kit\"
+record Order { string id }",
+    beside: &[PAY_KIT],
+    ..DRAW
+};
+
+fn never_matches() -> Says {
+    T025::NeverMatches {}.into()
+}
+
+#[test]
+fn a_match_names_the_classes_that_extend_one_and_then_the_class_itself() {
+    ERRORS.assert_types(&[(
+        "function string draw(PayError problem) { return match (problem) { CardError card => card.code; RateError limit => \"@{limit.after}\"; PayError other => other.message } }",
+        &[
+            "problem: PayError",
+            "card: CardError",
+            "card.code: string",
+            "limit: RateError",
+            "limit.after: number",
+            "\"@{limit.after}\": string",
+            "other: PayError",
+            "other.message: string",
+            "match (problem) { CardError card => card.code; RateError limit => \"@{limit.after}\"; PayError other => other.message }: string",
+        ],
+    )]);
+    ERRORS.assert_right(&[
+        "function string draw(PayError problem) { return match (problem) { CardError card => card.code; _ => \"\" } }",
+        "function string draw(PayError problem) { return match (problem) { CardError(_) | RateError(_) => \"known\"; PayError other => other.message } }",
+        "function string draw(PayError? problem) { return match (problem) { null => \"\"; CardError card => card.code; PayError other => other.message } }",
+        "function string draw(PayError problem) { return if (problem is CardError) problem.code else problem.message }",
+        // A class that extends one of them stands in front of it.
+        "function string draw(PayError problem) { return match (problem) { ExpiredError old => \"@{old.year}\"; CardError card => card.code; PayError other => other.message } }",
+        // Two classes with the same fields are two classes.
+        "function string draw(PayError problem) { return match (problem) { RateError(_) => \"slower\"; BusyError(_) => \"later\"; PayError other => other.message } }",
+        // Inside a case.
+        "function string draw(Result<string, PayError> paid) { return match (paid) { Ok(id) => id; Err(CardError card) => card.code; Err(PayError other) => other.message } }",
+        // A thrown value may be of any class.
+        "function string draw(JsError e) { return match (e.thrown) { CardError card => card.code; _ => \"\" } }",
+    ]);
+}
+
+/// "A package can add a subclass at any time, so no list of classes is complete."
+#[test]
+fn a_match_without_the_class_itself_has_an_arm_missing() {
+    let left_out = |cases, example| -> Says { T025::LeftOut { cases, example }.into() };
+    ERRORS.assert_mistakes(vec![
+        (
+            "function string draw(PayError problem) { return «match (problem) { CardError card => card.code; RateError(_) => \"later\" }» }",
+            left_out("any other `PayError`", "_"),
+            "function string draw(PayError problem) { return match (problem) { CardError card => card.code; RateError(_) => \"later\"; _ => \"\" } }",
+        ),
+        (
+            "function string draw(Result<string, PayError> paid) { return «match (paid) { Ok(id) => id; Err(CardError card) => card.code }» }",
+            left_out("`Err(_)`", "Err(error)"),
+            "function string draw(Result<string, PayError> paid) { return match (paid) { Ok(id) => id; Err(CardError card) => card.code; Err(error) => error.message } }",
+        ),
+        // What was thrown may be anything.
+        (
+            "function string draw(JsError e) { return «match (e.thrown) { PayError problem => problem.message }» }",
+            left_out("any other `JsValue`", "_"),
+            "function string draw(JsError e) { return match (e.thrown) { PayError problem => problem.message; _ => \"\" } }",
+        ),
+    ]);
+}
+
+#[test]
+fn a_class_below_one_that_takes_it_never_matches() {
+    ERRORS.assert_mistakes(vec![
+        (
+            "function string draw(PayError problem) { return match (problem) { PayError other => other.message; «CardError card» => card.code } }",
+            never_matches(),
+            "function string draw(PayError problem) { return match (problem) { CardError card => card.code; PayError other => other.message } }",
+        ),
+        (
+            "function string draw(PayError problem) { return match (problem) { CardError card => card.code; «ExpiredError(_)» => \"old\"; _ => \"\" } }",
+            never_matches(),
+            "function string draw(PayError problem) { return match (problem) { ExpiredError(_) => \"old\"; CardError card => card.code; _ => \"\" } }",
+        ),
+    ]);
+}
+
+/// "When you don't need the value, it's `RateError(_)`" (Patterns, rule 9). With a name, it's the typed binding.
+#[test]
+fn a_class_takes_no_name_in_parentheses() {
+    ERRORS.assert_mistakes(vec![(
+        "function string draw(PayError problem) { return match (problem) { «CardError(card)» => card.code; _ => \"\" } }",
+        T012::NotMemberNear {
+            near: "CardError value",
+            target: "CardError",
+            found: "PayError",
+        }
+        .into(),
+        "function string draw(PayError problem) { return match (problem) { CardError card => card.code; _ => \"\" } }",
+    )]);
+}
+
+#[test]
+fn a_type_that_does_not_extend_the_class_is_no_arm() {
+    ERRORS.assert_mistakes(vec![(
+        "function string draw(PayError problem) { return match (problem) { «Order order» => order.id; _ => \"\" } }",
+        T012::NotMember {
+            target: "Order",
+            found: "PayError",
+        }
+        .into(),
+        "function string draw(PayError problem) { return match (problem) { CardError card => card.code; _ => \"\" } }",
+    )]);
+}
+
+/// A type inside a default export has a name of two words, in a pattern too: `Chart.Bar(b)` as well as `Chart.Bar b`.
+#[test]
+fn a_type_of_a_package_is_matched_by_its_whole_name() {
+    let shown = InProject {
+        before: "\
+import Chart from \"chart-kit\"
+record Mine { number mine }
+union Shown = type Chart.Bar | type Mine | Nothing",
+        ..DRAW
+    };
+    shown.assert_types(&[(
+        "function number draw(Shown shown) { return match (shown) { Chart.Bar(bar) => bar.value; Mine(m) => m.mine; Nothing => 0 } }",
+        &[
+            "shown: Shown",
+            "bar: Chart.Bar",
+            "bar.value: number",
+            "m: Mine",
+            "m.mine: number",
+            "0: number",
+            "match (shown) { Chart.Bar(bar) => bar.value; Mine(m) => m.mine; Nothing => 0 }: number",
+        ],
+    )]);
+    shown.assert_mistakes(vec![
+        (
+            "function number draw(Shown shown) { return «match (shown) { Chart.Bar(bar) => bar.value }» }",
+            T025::LeftOut {
+                cases: "`Mine` and `Nothing`",
+                example: "Mine(value)",
+            }
+            .into(),
+            "function number draw(Shown shown) { return match (shown) { Chart.Bar bar => bar.value; Mine(_) => 1; Nothing => 0 } }",
+        ),
+        (
+            "function number draw(Shown shown) { return match (shown) { Chart.Bar(_) => 2; «Chart.Bar bar» => 3; Mine(_) => 1; Nothing => 0 } }",
+            never_matches(),
+            "function number draw(Shown shown) { return match (shown) { Chart.Bar(_) => 2; Mine(_) => 1; Nothing => 0 } }",
+        ),
+    ]);
+}

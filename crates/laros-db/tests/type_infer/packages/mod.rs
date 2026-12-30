@@ -1,14 +1,15 @@
 //! Calls into packages whose types are saved in `.laros/npm/`, and the values that they give (API reference → 7.3 npm
 //! packages and JavaScript). A package that nobody has saved is in `values_of_a_package`.
 //!
-//! Three packages are made up, so that each one shows exactly what the rows need. Their saved files are
-//! `chart-kit.json`, which draws charts, `row-store.json`, a database, and `paint-kit.json`, with a union of texts under several names. The
-//! others are parts of real ones, with the types that those declare as far as the rows need them: `stripe.json`,
-//! `resend.json`, `leaflet.json` and `fuse.js.json`.
+//! Four packages are made up, so that each one shows exactly what the rows need. Their saved files are
+//! `chart-kit.json`, which draws charts, `row-store.json`, a database, `paint-kit.json`, with a union of texts under
+//! several names, and `pay-kit.json`, with classes of errors. The others are parts of real ones, with the types that
+//! those declare as far as the rows need them: `stripe.json`, `resend.json`, `leaflet.json` and `fuse.js.json`.
 
 mod answers_with_data_and_error;
 mod calls_in_a_database_file;
 pub(crate) mod cases_behind_their_unions_name;
+mod classes_in_a_match;
 mod classes_of_a_package;
 mod components_of_a_package;
 mod into_a_package_and_back;
