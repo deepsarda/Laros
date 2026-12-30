@@ -55,6 +55,7 @@
 //! - `names_and_options.rs`: the parameters of a call, by position and by name.
 //! - `names_of_modules.rs`: a value that's named like a built-in module.
 //! - `names_of_types_as_values.rs`: `Admin a = Admin`, where nothing provides an `Admin`.
+//! - `files_that_import_from_each_other.rs`: components, functions and constants of files that need one another.
 //! - `a_test_with_is.rs`: what `is` may ask, also of a value that may be `null` and behind a first `is`.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `equality.rs`: what `==` can compare.
@@ -134,6 +135,7 @@ mod fields_named_by_a_field_error;
 mod fields_of_a_form;
 mod fields_of_a_head;
 mod fields_of_self_after_a_test;
+mod files_that_import_from_each_other;
 mod fits;
 mod functions_given_to_an_option;
 mod how_long_a_narrowing_lasts;
