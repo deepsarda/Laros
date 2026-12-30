@@ -59,6 +59,48 @@ fn a_page_a_layout_or_a_component_never_reads_the_visitor() {
     ]);
 }
 
+/// "The one provided value of that type in scope" (Language specification → Expressions → Type names as values), where
+/// the name of any other type is no value.
+#[test]
+fn the_name_of_a_provided_type_stands_for_its_whole_value() {
+    assert_errors(vec![
+        (
+            SERVER,
+            "\
+function string greet(Viewer viewer) { return viewer.name }
+expose function string greeting() requires Viewer { return greet(Viewer) }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "@public\nexpose function string greeting() uses Viewer? { return if (Viewer != null) Viewer.name else \"\" }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "@public\nexpose function string greeting() uses Viewer? { return match (Viewer) { null => \"\"; Viewer v => v.name } }",
+            vec![],
+        ),
+        // A test provides it itself.
+        (
+            SERVER,
+            "test \"signed in\" { provide Viewer { userId: UserId(\"u_1\"), name: \"Asha\" }; assert Viewer.name == \"Asha\" }",
+            vec![],
+        ),
+        // An attribute names a type, or what is counted by.
+        (
+            SERVER,
+            "@actsFor(UserId)\nexpose function string close(UserId user) requires Admin { return user.value }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "@rateLimit(5 per 1m, by: Viewer)\nexpose function string greeting() requires Viewer { return Viewer.name }",
+            vec![],
+        ),
+    ]);
+}
+
 #[test]
 fn what_can_have_a_clause_has_one_for_each_value_it_reads() {
     let always_there = |value| {

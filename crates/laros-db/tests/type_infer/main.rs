@@ -52,6 +52,7 @@
 //! - `type_arguments`: what the type parameters of a call, a value and a tag become.
 //! - `names_and_options.rs`: the parameters of a call, by position and by name.
 //! - `names_of_modules.rs`: a value that's named like a built-in module.
+//! - `names_of_types_as_values.rs`: `Admin a = Admin`, where nothing provides an `Admin`.
 //! - `a_test_with_is.rs`: what `is` may ask, also of a value that may be `null` and behind a first `is`.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `equality.rs`: what `==` can compare.
@@ -144,6 +145,7 @@ mod names_declared_further_down;
 mod names_of_library_functions;
 mod names_of_modules;
 mod names_of_other_languages;
+mod names_of_types_as_values;
 mod narrowing;
 mod narrowing_of_state_and_constants;
 mod options_of_an_action_and_a_form;
