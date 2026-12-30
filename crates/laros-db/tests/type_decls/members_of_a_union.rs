@@ -221,6 +221,33 @@ union Opening = Locked | Broken
     );
 }
 
+/// However many members one generic union gives, each is looked at.
+#[test]
+fn a_type_is_inside_of_the_last_of_twenty_unions_with_one_name() {
+    let users = (0..20).map(|i| format!("record User{i} {{ string name }}\n"));
+    let ones: Vec<_> = (0..20).map(|i| format!("type One<User{i}>")).collect();
+    let above = format!(
+        "{}record Admin {{ string name }}\nunion One<T> = type T\nunion Anyone = {}\n",
+        users.collect::<String>(),
+        ones.join(" | ")
+    );
+    let around = Around {
+        path: "lib/a.lr",
+        above: &above,
+        beside: &[],
+    };
+    assert_rows(
+        around,
+        vec![
+            (
+                "union Person = type Anyone | type «User19»",
+                fits_both("User19", "Person", "Anyone", "User19"),
+            ),
+            ("union Person = type Anyone | type Admin", vec![]),
+        ],
+    );
+}
+
 /// "The pinned text is the member's name everywhere outside the code. Two members with one tag are a compile error."
 #[test]
 fn two_members_have_two_names_outside_the_code() {

@@ -222,6 +222,7 @@ mod totals_of_personal_data;
 mod type_arguments;
 mod type_parameters_left_open;
 mod types_named_like_a_standard_error;
+mod types_that_hold_bigger_ones_of_each_other;
 mod types_that_ship_later;
 mod types_with_too_many_parts;
 mod unions_with_a_type_that_is_missing;
