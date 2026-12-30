@@ -1508,7 +1508,7 @@ T010.settled-of-two-types: `Async.settled` would give a list of a `«first»` an
 T010.calls-of-two-errors: `«callee»` has one error type, and these calls fail with a `«first»` and a `«second»`
     - Let the functions that you call return the same error type.
 T010.maybe-null: This is a `«found»`, so it may be `null` here
-    - Test it first, for example: `if (name != null) { … }`.
+    - Test it first, for example: `if (name != null) { … }`. An entry like `ages[name]` goes into a variable for that.
     - Or say what counts instead of `null`, for example: `name ?? "nobody"`.
 T010.null-not-taken: `null` isn't a `«expected»`
     - If there may be nothing here, write the type with a `?`: `«expected»?`.
@@ -2047,10 +2047,17 @@ T023.built-in-needs-content: `«component»` needs `children`, and this tag has 
     - Put content between `<«component»>` and `</«component»>`.
 T023.prop-is-no-text: `«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text
     - Put the value in `@{ }` instead, for example: `«prop»=@{…}`.
-T024.map-index: Maps are read with `.get(key)`, not `[key]`
-    - Write `map.get(key)` instead of `map[key]`.
+T024.nothing-to-start-with: There may be no `«entry»` yet, so `«sign»=` has nothing to start with
+    - Say what to start with: `«entry» = («entry» ?? «start») «sign» «value»`.
+T024.part-of-an-entry: There may be no `«entry»`, so a part of it can't change on its own
+    - If it's a record, put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`.
+    - If it's a list, say what to start with, for example: `«entry» = («entry» ?? []).appended(name)`.
+    - The same goes for a map, for example: `«entry» = («entry» ?? {}).with(key, value)`.
+T024.maybe-null: This is a `«found»`, so it may be `null`, and `[ ]` needs a value that's there
+    - Test it first, for example: `if (prices != null) { … }`. An entry like `tags[name]` goes into a variable for that.
+    - Or say what counts instead of `null`, for example: `(tags[name] ?? [])[0]`.
 T024.not-indexable: Can't index a `«found»` with `[ ]`
-    - Use `[ ]` only on a `List`.
+    - Use `[ ]` only on a `List` or a `Map`.
 T024.index-not-number: A list index must be a `number`, and this is a `«found»`
     - Pass a `number` inside `[ ]`.
 T025.left-out: This `match` has no arm for «cases»

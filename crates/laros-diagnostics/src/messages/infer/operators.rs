@@ -164,15 +164,34 @@ messages! {
         }
     }
     T024 {
-        MapIndex {
-            holes: [],
-            text: "Maps are read with `.get(key)`, not `[key]`",
-            help: ["Write `map.get(key)` instead of `map[key]`."],
+        // `counts[word] += 1`
+        NothingToStartWith {
+            holes: [entry, sign, start, value],
+            text: "There may be no `«entry»` yet, so `«sign»=` has nothing to start with",
+            help: ["Say what to start with: `«entry» = («entry» ?? «start») «sign» «value»`."],
+        }
+        // `users[id].name = "Asha"` and `tags[key].append("web")`
+        PartOfAnEntry {
+            holes: [entry],
+            text: "There may be no `«entry»`, so a part of it can't change on its own",
+            help: [
+                "If it's a record, put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`.",
+                "If it's a list, say what to start with, for example: `«entry» = («entry» ?? []).appended(name)`.",
+                "The same goes for a map, for example: `«entry» = («entry» ?? {}).with(key, value)`.",
+            ],
+        }
+        MaybeNull {
+            holes: [found],
+            text: "This is a `«found»`, so it may be `null`, and `[ ]` needs a value that's there",
+            help: [
+                "Test it first, for example: `if (prices != null) { … }`. An entry like `tags[name]` goes into a variable for that.",
+                "Or say what counts instead of `null`, for example: `(tags[name] ?? [])[0]`.",
+            ],
         }
         NotIndexable {
             holes: [found],
             text: "Can't index a `«found»` with `[ ]`",
-            help: ["Use `[ ]` only on a `List`."],
+            help: ["Use `[ ]` only on a `List` or a `Map`."],
         }
         IndexNotNumber {
             holes: [found],

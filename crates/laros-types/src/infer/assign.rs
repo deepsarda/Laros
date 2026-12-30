@@ -20,7 +20,9 @@ use super::result::MemberRef;
 pub(in crate::infer) enum StepUse {
     /// `counts[key] = v` sets the item, so a map needs no such entry yet.
     Set,
-    /// `todos[i].done = v` and `counts[i] += v` change the item that's there, or panic.
+    /// `counts[i] += v` changes the item that's there, or panics. A map says what to start with.
+    Combined(BinaryOp, ExprId),
+    /// `todos[i].done = v` changes a part of the item that's there, or panics.
     Changed,
 }
 
@@ -87,7 +89,9 @@ impl InferCtx<'_> {
         value: ExprId,
     ) {
         let read = |this: &mut Self, target| this.type_expr(target, None);
-        let mut target_ty = self.type_target(target, op, read);
+        let operator = op.operator();
+        let change = operator.map_or(StepUse::Set, |it| StepUse::Combined(it, value));
+        let mut target_ty = self.type_target(target, change, read);
         if self.report_field_that_is_only_read(target) {
             target_ty = Ty::Unknown;
         } else if let Some(name) = self.member_that_is_no_field(target) {
@@ -96,7 +100,7 @@ impl InferCtx<'_> {
         } else if let Err(refused) = self.may_change(target) {
             self.emit_refused(target, refused, None);
         }
-        if let Some(operator) = op.operator() {
+        if let Some(operator) = operator {
             self.check_operator_of_assign(stmt, target, &target_ty, operator, value);
         } else {
             let _ = self.check_expr(value, &target_ty, FitSite::Normal);
@@ -137,7 +141,7 @@ impl InferCtx<'_> {
             }
             return None;
         }
-        let ty = self.type_target(target, AssignOp::Assign, Self::type_unread);
+        let ty = self.type_target(target, StepUse::Set, Self::type_unread);
         let ty = self.unifier.resolve_deep(&ty);
         // A field of a form is assigned by its form, whoever has it.
         if ty.contains_unknown() || as_field_ty(ty.behind_null()).is_some() {
@@ -210,16 +214,16 @@ impl InferCtx<'_> {
     }
 
     /// The type that a value for `target` must have, as `read` types it: the declared one, whatever a test around
-    /// it said.
+    /// it said. `change` is what's done to `target` itself.
     fn type_target(
         &mut self,
         target: ExprId,
-        op: AssignOp,
+        change: StepUse,
         read: impl FnOnce(&mut Self, ExprId) -> Ty,
     ) -> Ty {
         for step in steps(self.body, target) {
-            let sets = step == target && op == AssignOp::Assign;
-            let step_use = if sets { StepUse::Set } else { StepUse::Changed };
+            let is_all = step == target;
+            let step_use = if is_all { change } else { StepUse::Changed };
             self.target_steps.insert(step, step_use);
         }
         let tested = NarrowEnv::expr_place(self.body, self.res, target)

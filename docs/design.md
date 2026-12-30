@@ -647,8 +647,8 @@ A map's key is a value: a text stands in quotes, and what a variable holds in pa
 Looking up something that isn't there gives you `null`, never an exception or `undefined`:
 
 ```
-number? age = ages.get("Meera")    <!-- null -->
-string? third = names[2]           <!-- null -->
+number? age = ages["Meera"]    <!-- null -->
+string? third = names[2]       <!-- null -->
 ```
 
 - There are **no tuples**. To return several values, return a record. See **Records, unions and match**.
@@ -1153,7 +1153,7 @@ union CouponError = UnknownCode
 
 <!-- coupons is a Map<string, Coupon>, and Coupon a record of the app's -->
 function Result<Coupon, CouponError> findCoupon(string code) {
-  return coupons.get(code).orError(UnknownCode)
+  return coupons[code].orError(UnknownCode)
 }
 ```
 
@@ -1181,7 +1181,7 @@ union GetError = NotFound | type QuotaExceeded
 
 <!-- orders is a Map<OrderId, Order> -->
 function Result<Order, GetError> findOrder(OrderId id) {
-  return orders.get(id).orError(NotFound)
+  return orders[id].orError(NotFound)
 }
 ```
 
@@ -8092,7 +8092,7 @@ string display = nickname ?? "friend"
 | Type | Literal | Lookup |
 | --- | --- | --- |
 | `List<T>` | `["a", "b"]` | `list[0]` returns `T?` |
-| `Map<K, V>` | `{ "Asha": 21 }` | `map.get(key)` returns `V?` |
+| `Map<K, V>` | `{ "Asha": 21 }` | `map[key]` returns `V?` |
 | `Set<T>` | `Set("a", "b")` | `set.has(x)` returns `boolean` |
 
 1. **Collections can't change.** A method that seems to change one, like `append`, builds a new collection and assigns it back to a `mut` variable. See **Statements**.
@@ -9081,7 +9081,7 @@ union CouponError = UnknownCode
 
 <!-- coupons is a Map<string, Coupon>; Coupon is a record of yours -->
 function Result<Coupon, CouponError> findCoupon(string code) {
-  return coupons.get(code).orError(UnknownCode)
+  return coupons[code].orError(UnknownCode)
 }
 ```
 
@@ -10152,7 +10152,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 
 1. `a.b` reads a field, a method, or a member of a module.
 2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way. **`?.` never passes an error up.** It's only for a value whose type has a `?`, and behind any other it's a compile error. After a test for `null` it does no harm, and stays right. Where `getUser(id)` gives a `Result`, write `(getUser(id)?).name`, or give the call a line of its own: `User user = getUser(id)?`. **`.orBug` and `.orError` look at the value of the whole chain**: `user?.name.orBug("nobody is signed in")` panics when `user` is `null` too.
-3. `list[i]` returns `T?`: `null` when `i` is out of range. Maps use `map.get(key)`.
+3. `list[i]` returns `T?`: `null` when `i` is out of range. **`map[key]` returns `V?`**: `null` when there's no entry for the key. That's the one way to read an entry, and there's no `.get()`.
 4. The name after `.` or `?.` may be a reserved word, as in `done.for(todo.id)`. In the grammar, `reserved_keyword` is any word on the reserved list. See **Lexical structure**, under **Keywords**.
 
 ### Literals
@@ -10239,7 +10239,7 @@ error: this lambda's value is a Line, and its `?` can return an Err, so it has n
 
 **Where `a` is never `null`, `a ?? b` is a compile error**, since the `b` would never be used. After a test for `null` it does no harm, and stays right, as with `?.` and with a second test for `null`.
 
-**A missing value isn't a failure.** The postfix `?` passes a failure up, and nothing else: on a value that can be `null` it's a compile error. To leave a function when a value is missing, turn the `null` into an error first, with `.orError(e)`, and pass that up: `coupons.get(code).orError(UnknownCode)?`. Where a value is always there, `.orBug("reason")` says why. Both are in API reference → **1.7 Nullable values, records and newtypes**. The `?` operator is in **Errors**.
+**A missing value isn't a failure.** The postfix `?` passes a failure up, and nothing else: on a value that can be `null` it's a compile error. To leave a function when a value is missing, turn the `null` into an error first, with `.orError(e)`, and pass that up: `coupons[code].orError(UnknownCode)?`. Where a value is always there, `.orBug("reason")` says why. Both are in API reference → **1.7 Nullable values, records and newtypes**. The `?` operator is in **Errors**.
 
 ### is
 
@@ -10613,7 +10613,7 @@ todos.append(newTodo)
 3. **The root rule.** An assignment, or a call to an updating method like `append`, compiles **only** when its target starts at a `mut` variable that the code **owns**, or at a **handle** (rule 7). An updating call is an assignment written another way: `todos.append(t)` means `todos = todos.appended(t)`, so it's a statement with no value, and on anything that can't be assigned it's the same compile error as an assignment.
 4. **Who owns what.** A function owns the `mut` variables it declares, in every block that runs in place: an `if`, a `for`, a `while` or a `match` inside it is part of it. A lambda, a nested function, a timer block or an `after response` block written inside it is a scope of its own, because it runs later or more than once: it can read the function's `mut` variables, but not assign them. A component, page, layout or store owns its state, from everything in its body: its functions, its handlers, its lambdas and its timer blocks, so `after(3s) { showSaved = false }` is fine. Nothing else can be assigned: not a prop, a parameter, a constant, or another component's or store's state. A handle's field is the one other thing.
 5. An assignment **never changes a value in place**, except through a handle. `todos[i].done = true` builds a new list with a new record, and assigns it to `todos`. Code holding the old list still sees the old one.
-6. Assigning to a list index that's out of range panics, so `scores[i] += 1` and `todos[i].done = true` need no test for `null`. `ages[name] = 21` on a `Map` sets the entry, or adds it, and that's all a map's index does: `ages[name] += 1` and `users[id].name = "Asha"` would read the map first, so they don't compile. Write `ages[name] = (ages.get(name) ?? 0) + 1`. **A target can't step through a nullable**, so it has no `?.`: test the value first.
+6. Assigning to a list index that's out of range panics, so `scores[i] += 1` and `todos[i].done = true` need no test for `null`. `ages[name] = 21` on a `Map` sets the entry, or adds it. **An entry that isn't there yet is nothing unusual in a map**, so `ages[name] += 1` and `users[id].name = "Asha"` don't compile. Say what to start with: `ages[name] = (ages[name] ?? 0) + 1`. **A target can't step through a nullable**, so it has no `?.`: test the value first.
 7. **An assignment whose target starts at a handle sets the library's own field, in place.** A handle is an instance of a package's class, or a `dom` object: see **Types**, under **Handles**.
 
    ```
@@ -13688,7 +13688,7 @@ error: `sorted` needs items that have an order, and a `User` has none
 
 | Member | Does | Example | Status | Replaces |
 | --- | --- | --- | --- | --- |
-| `V? get(K key)` | The value, or `null` | `ages.get("Meera")` | v1 | `get`, `obj[k]` |
+| `V? map[K key]` | The value, or `null` when there's no entry | `ages["Meera"]` | v1 | `get`, `obj[k]` |
 | `boolean has(K key)` | Whether the key is there | `cache.has(id)` | v1 | `has`, `in` |
 | `Map<K, V> filter(test)` | Entries that pass a pure test on a `MapEntry` | `stock.filter((MapEntry<string, number> e) => e.value > 0)` | v1 | |
 | `Map<K, U> mapValues(f)` | Each value turned into another | `stock.mapValues((number n) => n > 0)` | v1 | |
@@ -13720,7 +13720,7 @@ error: `sorted` needs items that have an order, and a `User` has none
 | Member | On | Does | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
 | `a ?? b`, `a?.b` | `T?` | The fallback; the member only when there's a value | `nickname ?? "friend"` | v1 | the same |
-| `Result<T, E> orError(E e)` | `T?` | `Err(e)` when `null` | `coupons.get(code).orError(UnknownCode)` | v1 | |
+| `Result<T, E> orError(E e)` | `T?` | `Err(e)` when `null` | `coupons[code].orError(UnknownCode)` | v1 | |
 | `T orBug(string reason)` | `T?` | The value; a `null` is a bug reported with the reason | `cart.items.first.orBug("checkout opens only with items")` | v1 | `x!` |
 | `.with(field: value, …)` | A record | A copy with fields changed; runs no field checks | `user.with(username: "asha")` | v1 | spread |
 | `.value` | A newtype | Its base value | `order.value` | v1 | |
@@ -22265,7 +22265,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Map.filter` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `Map.forEach` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `Map.from` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
-| `Map.get` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `Map.has` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `Map.mapValues` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `Map.remove` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
@@ -27390,7 +27389,7 @@ pub enum CallTarget {
 | **`==` and `!=`** | `Eq`, `Strict` for strings, booleans and a test against `null`; `Number` for numbers, since `NaN` equals `NaN`; `Deep` for everything that's compared part by part (records, unions, lists, maps, sets, dates, money, `Bytes`) | Language specification → **Expressions**, under **Comparison and equality** |
 | **`<` and the other orderings** | JavaScript's operator for `number`; the type's `compare` for any other `Comparable` type, through its API function or its `impl` | Same place, rule 1 |
 | **Arithmetic** | JavaScript's operator on `number`; the type's API function for a unit, an amount of money or a moment | Language specification → **Expressions**, under **Arithmetic** |
-| **`a?.b`** and **`list[i]`** | `OptField` and `At`, which give `null`, never JavaScript's `undefined` | Language specification → **Expressions**, under **Member access and indexing** |
+| **`a?.b`**, **`list[i]`** and **`map[key]`** | `OptField` and `At`, which give `null`, never JavaScript's `undefined` | Language specification → **Expressions**, under **Member access and indexing** |
 | **An `@{ }` string** | `Text`: each hole written by its type's text form, through one runtime function shared by both forms | Language specification → **Types**, under **Using one type where another is expected** (a text value) |
 | **A call of a function that waits**, in a body where calls are waited for | `wait: true`, and the body is `async`. Whether a callee waits is its summary's `Waits` op (**The fact engine**, under **Does**) | Language specification → **Expressions**, under **Calls**, rules 6 and 9 |
 | **A call of a server function in a body with a lifetime** | A live value: `Let { how: Live }` holding the read, made by its stub in the browser and by its read handle on a server | Same rules |

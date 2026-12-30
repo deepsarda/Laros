@@ -11,7 +11,6 @@ record Map<K, V> {
 @updates("remove") function Map<K, V> removed<K, V>(Map<K, V> map, K key) {}
 @updates("update") function Map<K, V> updated<K, V>(Map<K, V> map, K key, V f(V? old)) {}
 
-function V? get<K, V>(Map<K, V> map, K key) {}
 function boolean has<K, V>(Map<K, V> map, K key) {}
 function Map<K, V> filter<K, V>(Map<K, V> map, boolean test(MapEntry<K, V> entry)) {}
 function Map<K, U> mapValues<K, V, U>(Map<K, V> map, U f(V value)) {}

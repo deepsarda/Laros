@@ -126,7 +126,7 @@ macro_rules! type_codes {
             T024 {
                 meaning: "invalid indexing with `[ ]`",
                 severity: Error,
-                explain: "Lists are indexed with a `number` and return `T?`. Maps are read with `.get(key)` instead of `[key]`.",
+                explain: "A list is read by a position, like `names[0]`, and a map by a key, like `ages[\"Meera\"]`. Both give `null` where there's nothing. Setting an entry of a map adds it if it isn't there yet. So `ages[name] += 1` has nothing to start with, and you say what that is: `ages[name] = (ages[name] ?? 0) + 1`.",
             }
             T025 {
                 meaning: "arms of a `match` that don't fit its value or each other",

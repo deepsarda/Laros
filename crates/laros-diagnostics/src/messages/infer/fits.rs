@@ -56,7 +56,7 @@ messages! {
             holes: [found],
             text: "This is a `«found»`, so it may be `null` here",
             help: [
-                "Test it first, for example: `if (name != null) { … }`.",
+                "Test it first, for example: `if (name != null) { … }`. An entry like `ages[name]` goes into a variable for that.",
                 "Or say what counts instead of `null`, for example: `name ?? \"nobody\"`.",
             ],
         }

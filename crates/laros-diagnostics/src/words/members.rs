@@ -117,6 +117,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Map", &["delete"], MemberWord::Member("remove")),
     ("Map", &["containsKey"], MemberWord::Member("has")),
     ("Map", &["fromEntries"], MemberWord::Member("from")),
+    ("Map", &["get"], MemberWord::Guidance("Write the key in `[ ]`, for example: `ages[\"Meera\"]`")),
     ("Map", &["clone"], NO_COPY),
     ("Set", &["len", "size"], MemberWord::Member("length")),
     ("Set", &["delete"], MemberWord::Member("remove")),

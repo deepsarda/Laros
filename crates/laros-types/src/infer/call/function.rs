@@ -341,30 +341,39 @@ impl InferCtx<'_> {
             {
                 has_labeled |= self.let_labeled_list_in(ty, arg.value, read);
             }
-            if !called.passes_label_on(param) {
-                continue;
-            }
-            let plain = self.unifier.resolve_deep(ty);
-            // A type that's still open becomes that of the argument, with its label.
-            if plain.contains_var() {
-                continue;
-            }
-            // With no type expected of it, a part of `user.nick ?? ""` may have the label too.
-            let is_alone = is_said_by_the_value(&plain) && self.is_read_alone(arg.value);
-            let given = match read.get(&arg.value) {
-                Some(ty) => ty.clone(),
-                None => self.type_expr(arg.value, (!is_alone).then_some(&plain)),
-            };
-            let given_now = self.unifier.resolve_deep(&given);
-            read.insert(arg.value, given);
-            let labeled = Ty::pii(plain.clone());
-            let fits = |expected: &Ty| fits(self.db, &given_now, expected, FitSite::Normal).is_ok();
-            if !fits(&plain) && fits(&labeled) {
-                *ty = labeled;
-                has_labeled = true;
-            }
+            has_labeled |= called.passes_label_on(param) && self.let_labeled(ty, arg.value, read);
         }
         has_labeled
+    }
+
+    /// Reads `value`, which is `asked` to be of a type without a label, and lets it have one. Whether it does: what's
+    /// worked out from it has the label too then.
+    pub(in crate::infer) fn let_labeled(
+        &mut self,
+        asked: &mut Ty,
+        value: ExprId,
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) -> bool {
+        let plain = self.unifier.resolve_deep(asked);
+        // A type that's still open becomes that of the value, with its label.
+        if plain.contains_var() {
+            return false;
+        }
+        // With no type expected of it, a part of `user.nick ?? ""` may have the label too.
+        let is_alone = is_said_by_the_value(&plain) && self.is_read_alone(value);
+        let given = match read.get(&value) {
+            Some(ty) => ty.clone(),
+            None => self.type_expr(value, (!is_alone).then_some(&plain)),
+        };
+        let given_now = self.unifier.resolve_deep(&given);
+        read.insert(value, given);
+        let labeled = Ty::pii(plain.clone());
+        let fits = |expected: &Ty| fits(self.db, &given_now, expected, FitSite::Normal).is_ok();
+        let has_label = !fits(&plain) && fits(&labeled);
+        if has_label {
+            *asked = labeled;
+        }
+        has_label
     }
 
     /// Reads `value`, a function that gives a list and that's for a parameter of the type `asked`, and lets it give one

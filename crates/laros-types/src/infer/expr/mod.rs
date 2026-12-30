@@ -4,6 +4,7 @@
 mod collections;
 mod compare;
 mod control;
+mod index;
 mod is_try;
 mod lambda;
 mod one_type;
@@ -14,16 +15,16 @@ pub(super) use units::{currency_of, written_number};
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T018, T024};
+use laros_diagnostics::messages::{T010, T018};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
 
 use crate::cases::Union;
-use crate::fits::{FitSite, apply_pii, as_list_ty, peel_pii, std_adt_named, with_labeled_parts};
+use crate::fits::{FitSite, std_adt_named, with_labeled_parts};
 use crate::library::{provided_type, type_of_module, type_params_of};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
-use super::assign::{Code, StepUse};
+use super::assign::Code;
 use super::call::Called;
 use super::markup::AddressOf;
 use super::narrow::NarrowLifetime;
@@ -313,74 +314,6 @@ impl InferCtx<'_> {
             }
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }
-    }
-
-    fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {
-        let base_ty = self.type_expr(base, None);
-        let base_r = self.unifier.resolve_deep(&base_ty);
-        let base_r = self.go_on_with_chain(expr_id, base, base_r, |this, value| {
-            let value = value.behind_null();
-            let is_map = matches!(value, Ty::Adt(adt) if adt.def.is_std_named("Map"));
-            is_map || as_list_ty(value).is_some() || this.items_of_package(value).is_some()
-        });
-        let (base_r, _) = self.start_of_step(base, base_r, false);
-        let step_use = self.target_steps.get(&expr_id).copied();
-        // An item has the label of its list.
-        let (items, is_labeled) = peel_pii(&base_r);
-        if let Ty::Adt(adt) = items
-            && adt.def.is_std_named("Map")
-            && let [key, value] = &adt.args[..]
-        {
-            if step_use == Some(StepUse::Set) {
-                let key = apply_pii(key.clone(), is_labeled);
-                let _ = self.check_expr(index, &key, FitSite::Normal);
-                return apply_pii(value.clone(), is_labeled);
-            }
-            let _ = self.type_expr(index, Some(key));
-            self.emit_expr(expr_id, T024::MapIndex {});
-            return Ty::Unknown;
-        }
-        let idx_ty = self.type_expr(index, Some(&Ty::Prim(Prim::Number)));
-        let idx_r = self.unifier.resolve_deep(&idx_ty);
-
-        if base_r.contains_unknown() {
-            return Ty::Unknown;
-        }
-        let elem = as_list_ty(items).cloned();
-        if let Some(elem) = elem.or_else(|| self.items_of_package(items)) {
-            if elem.is_unknown() {
-                return Ty::Unknown;
-            }
-            // What's read at a labeled index has the label too. A list without one can't be changed there.
-            let (number, by_a_labeled) = peel_pii(&idx_r);
-            let is_refused = by_a_labeled && !is_labeled && step_use.is_some();
-            let elem = apply_pii(elem, is_labeled || by_a_labeled);
-            if !idx_r.contains_unknown() && (is_refused || *number != Ty::Prim(Prim::Number)) {
-                self.emit_expr(
-                    index,
-                    T024::IndexNotNumber {
-                        found: Arg::Ty(self.print_ty(&idx_r)),
-                    },
-                );
-            }
-            return if step_use.is_some() {
-                elem
-            } else {
-                Ty::nullable(elem)
-            };
-        }
-        let is_bytes = matches!(items, Ty::Adt(adt) if adt.def.is_std_named("Bytes"));
-        // One byte, which can be read and not set.
-        if is_bytes && step_use.is_none() {
-            return Ty::nullable(apply_pii(Ty::Prim(Prim::Number), is_labeled));
-        }
-        self.emit_expr(
-            expr_id,
-            T024::NotIndexable {
-                found: Arg::Ty(self.print_ty(&base_r)),
-            },
-        );
-        Ty::Unknown
     }
 
     /// Checks what's written in the text `expr_id`, if it's a value of another type: a `Link`, a `PlainDate`.
