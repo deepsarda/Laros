@@ -1483,6 +1483,8 @@ T010.lambda-param-count: This function takes «found», and it's called with «g
 T010.mismatch: Expected `«expected»`, and this is a `«found»`
 T010.items-into-cases: A `«found»` isn't a `«expected»`, because each item has to be put in its case
     - Write `«value».map((«item» «name») => «union»(«name»))`.
+T010.list-with-nulls: A `«found»` may hold a `null`, and a `«expected»` can't
+    - Write `«value».withoutNulls()`.
 T010.union-for-union: Expected `«expected»`, and this is a `«found»`
     - Write a `match` on `«value»` that says for each of its cases which `«expected»` it becomes.
 T010.reads-of-two-types: `Async.all` would give a list of a `«first»` and a `«second»`, and a list holds one type

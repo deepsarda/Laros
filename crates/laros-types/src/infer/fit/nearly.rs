@@ -203,7 +203,7 @@ impl InferCtx<'_> {
         self.emit_expr(expr, message);
     }
 
-    /// The error of a `value` that's made an `expected` case by case: the items of a list, or another union.
+    /// The error of a `value` that's made an `expected` another way: the items of a list, or another union.
     fn case_by_case(&self, value: ExprId, found: &Ty, expected: &Ty) -> Option<Message> {
         let [from, to] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
         if union_of(found).is_some() && union_of(expected).is_some() {
@@ -219,6 +219,18 @@ impl InferCtx<'_> {
             );
         }
         let (item, wanted) = (as_list_ty(found)?, as_list_ty(expected)?);
+        if matches!(item, Ty::Nullable(plain) if **plain == *wanted) {
+            let value = self.quote(value);
+            let (found, expected) = (from, to);
+            return Some(
+                T010::ListWithNulls {
+                    found,
+                    expected,
+                    value,
+                }
+                .into(),
+            );
+        }
         let r#union = union_of(wanted)?;
         let fit = fits(self.db, item, wanted, FitSite::Normal);
         if !matches!(fit, FitResult::IntoUnion(_)) {

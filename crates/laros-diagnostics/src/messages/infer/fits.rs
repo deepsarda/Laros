@@ -22,6 +22,11 @@ messages! {
             text: "A `«found»` isn't a `«expected»`, because each item has to be put in its case",
             help: ["Write `«value».map((«item» «name») => «union»(«name»))`."],
         }
+        ListWithNulls {
+            holes: [found, expected, value],
+            text: "A `«found»` may hold a `null`, and a `«expected»` can't",
+            help: ["Write `«value».withoutNulls()`."],
+        }
         UnionForUnion {
             holes: [found, expected, value],
             text: "Expected `«expected»`, and this is a `«found»`",
