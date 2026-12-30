@@ -24,6 +24,7 @@ mod correct_code_like_another_languages;
 mod correct_code_like_names_from_elsewhere;
 mod correct_defaults_unions_and_values;
 mod declarations_behind_words_of_other_languages;
+mod declarations_in_their_place;
 mod declarations_with_a_slip;
 mod declarations_without_a_value;
 mod edits;

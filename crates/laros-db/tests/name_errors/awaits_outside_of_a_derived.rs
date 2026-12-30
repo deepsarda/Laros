@@ -100,16 +100,27 @@ fn an_await_anywhere_else_in_a_component_has_both_ways_out_and_no_quick_fix() {
     }
 }
 
-/// "A store can't `await`" (Declarations → Stores, rule 5), so no `derived` helps there.
+/// "A store can't `await`" (Declarations → Stores, rule 5), so no `derived` helps there. It keeps the read, and the
+/// markup that shows it has a `match`.
 #[test]
 fn an_await_in_a_store_has_no_quick_fix() {
-    for line in [
-        "Post post = «await» getPost(\"tea\")",
-        "function void add() { «await» addTodo(\"tea\") }",
+    let in_a_store = || error(S205::InAStore {});
+    for (line, expected) in [
+        ("derived Async<Post> post = getPost(\"tea\")", vec![]),
+        ("Async<Post> post = getPost(\"tea\")", vec![]),
+        (
+            "derived Post post = «await» getPost(\"tea\")",
+            vec![in_a_store()],
+        ),
+        ("Post post = «await» getPost(\"tea\")", vec![in_a_store()]),
+        (
+            "function void add() { «await» addTodo(\"tea\") }",
+            vec![anywhere_else()],
+        ),
     ] {
         println!("{line}");
         let file = format!("{IMPORT}\nstore Shop {{\n  mut number count = 0\n  {line}\n}}\n");
-        assert_errors(&[("ui/shop.store.lr", &file), POSTS], &[anywhere_else()]);
+        assert_errors(&[("ui/shop.store.lr", &file), POSTS], &expected);
     }
 }
 
