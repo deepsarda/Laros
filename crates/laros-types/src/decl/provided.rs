@@ -5,7 +5,7 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, messages::T033};
 use laros_hir::{Body, ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
 
-use crate::fits::as_result_ty;
+use crate::fits::{as_result_ty, is_std_named};
 use crate::library::provided_type;
 use crate::ty::{Ty, TypeDefId, print_ty};
 
@@ -27,6 +27,16 @@ pub enum Provided {
     Unknown,
 }
 
+/// What a provider gives.
+pub(super) enum Given {
+    /// A value of a type of the project's.
+    Value(TypeDefId, Provided),
+    /// Its type isn't known, so it may be any.
+    Unknown,
+    /// Its type isn't the project's own, so nothing can provide it.
+    Nothing,
+}
+
 impl Provided {
     /// What the name `def` gives, or `None` for a type that nothing provides.
     pub(crate) fn of(db: &dyn DeclDb, def: &TypeDefId) -> Option<Self> {
@@ -43,9 +53,8 @@ pub(crate) fn is_marked(item: &Item, with: &str) -> bool {
     item.attrs.iter().any(|attr| attr.as_str() == with)
 }
 
-/// The type that the function `item` provides, and how. `None` if it's no provider. A type that isn't known is
-/// `None`, and [`Provided::Unknown`].
-pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDefId>, Provided)> {
+/// What the function `item` gives as a provider. `None` if it's none.
+pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<Given> {
     let is_identity = is_marked(item, "identity");
     if !is_identity && !is_marked(item, "provides") {
         return None;
@@ -56,8 +65,15 @@ pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDe
     };
     let returned = &function.return_ty;
     let value = without_failure(returned);
-    let Ty::Adt(provided) = value.behind_null() else {
-        return Some((None, Provided::Unknown));
+    let def = if let Ty::Adt(adt) = value.behind_null() {
+        adt.def.as_item()
+    } else {
+        None
+    };
+    let def = match def {
+        Some(key) => TypeDefId::Item(key.clone()),
+        None if value.contains_unknown() => return Some(Given::Unknown),
+        None => return Some(Given::Nothing),
     };
     let answer = if is_identity || value != returned || !function.requires.is_empty() {
         Provided::OrRefusal
@@ -66,7 +82,7 @@ pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDe
     } else {
         Provided::Always
     };
-    Some((Some(provided.def.clone()), answer))
+    Some(Given::Value(def, answer))
 }
 
 /// What a function that gives `returned` gives where nothing goes wrong.
@@ -184,6 +200,40 @@ fn nothing_provides(db: &dyn DeclDb, value: &str) -> Message {
             .into()
         }
         _ => T033::NothingProvides { value }.into(),
+    }
+}
+
+/// Checks that a provider gives a type of the project's own, and takes the `Request` or nothing (Provided values, rules
+/// 1 and 5). What `@identity` takes is up to [`check_identity`].
+pub(super) fn check_provider(
+    db: &dyn DeclDb,
+    item: &Item,
+    function: &FnSig,
+    out: &mut Vec<Diagnostic>,
+) {
+    let key = &item.key;
+    let (Some(given), Some(name)) = (provided_by(db, item), key.name.ident()) else {
+        return;
+    };
+    let name = name.as_str();
+    let written = db.signature_body(key).signature_types.returns;
+    if let (Given::Nothing, Some(written)) = (given, written) {
+        let error = T033::NotYourOwn {
+            value: &*print_ty(without_failure(&function.return_ty).behind_null()),
+            function: name,
+        };
+        out.push(Diagnostic::new(error, at_type(key, written)));
+    }
+    let params = &function.params;
+    if is_marked(item, "identity") || params.iter().any(|param| param.is_lost) {
+        return;
+    }
+    let is_other = |ty: &Ty| !ty.contains_unknown() && !is_std_named(ty, "Request");
+    let other = params.iter().position(|param| is_other(&param.ty));
+    if let Some(at) = other.or((params.len() > 1).then_some(1)) {
+        let (item, part) = (key.clone(), ItemPart::Param(at as u32));
+        let error = T033::ProviderTakesTheRequest { function: name };
+        out.push(Diagnostic::new(error, Anchor::Item { item, part }));
     }
 }
 

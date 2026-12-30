@@ -22,7 +22,7 @@ use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
 use super::page_params::{check_page_params, check_params_from_the_address};
-use super::provided::{check_identity, check_provided_values};
+use super::provided::{check_identity, check_provided_values, check_provider};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
 use super::written::{check_kept, check_sent, check_tag_params};
@@ -60,6 +60,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_exposed(key, fn_sig, &body, &mut out);
             check_provided_values(db, key, &mut out);
             check_callers(db, &item, fn_sig, &mut out);
+            check_provider(db, &item, fn_sig, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
             check_sent(db, key, fn_sig, &body, &mut out);
             check_params_from_the_address(db, &item, fn_sig, &mut out);

@@ -84,6 +84,19 @@ messages! {
                 "Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.",
             ],
         }
+        NotYourOwn {
+            holes: [value, function],
+            text: "A `«value»` can't be provided, because it isn't a type of your own",
+            help: ["Put it into a record, and provide that, for example: `record Visitor { «value» «function» }`."],
+        }
+        ProviderTakesTheRequest {
+            holes: [function],
+            text: "`@provides` hands `«function»` the `Request` at most, so nothing would fill this parameter",
+            help: [
+                "To read a header or the address, take the `Request` alone: `«function»(Request req)`.",
+                "To use what another provider gives, name it behind `requires` or `uses`, for example: `«function»() requires Viewer`.",
+            ],
+        }
         VisitorRead {
             holes: [place, value],
             text: "A «place» can't read `«value»`",

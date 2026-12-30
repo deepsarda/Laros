@@ -11,7 +11,7 @@ use laros_hir::Item;
 
 use crate::ty::{Ty, TypeDefId};
 
-use super::provided::{Provided, SignedIn, is_marked, provided_by};
+use super::provided::{Given, Provided, SignedIn, is_marked, provided_by};
 use super::{DeclDb, ItemSignatureKind};
 
 /// One thing that an app may have only once.
@@ -30,8 +30,10 @@ enum Once {
 pub struct OncePerApp {
     /// The first of each.
     first: BTreeMap<Once, ItemKey>,
-    /// What the provider of each type gives. Under `None` stands a provider whose type isn't known.
-    providers: BTreeMap<Option<TypeDefId>, Provided>,
+    /// What the provider of each type gives.
+    providers: BTreeMap<TypeDefId, Provided>,
+    /// Whether there's one whose type isn't known.
+    has_unknown_provider: bool,
     /// Who is signed in.
     pub signed_in: SignedIn,
     /// The error at each further one.
@@ -42,8 +44,8 @@ impl OncePerApp {
     /// What the app's provider of `def` gives, or `None` if it has none.
     #[must_use]
     pub fn provided(&self, def: &TypeDefId) -> Option<Provided> {
-        let known = self.providers.get(&Some(def.clone()));
-        known.or_else(|| self.providers.get(&None)).copied()
+        let unknown = self.has_unknown_provider.then_some(Provided::Unknown);
+        self.providers.get(def).copied().or(unknown)
     }
 
     /// Takes in the declaration `item` of a server file. Reads the signature of a session and of a provider alone.
@@ -56,11 +58,17 @@ impl OncePerApp {
             self.count(Once::Session, key);
         } else if let (ItemKind::Tag, Some(name)) = (key.kind, key.name.ident()) {
             self.count(Once::Tag(name.clone()), key);
-        } else if let Some((def, provided)) = provided_by(db, item) {
-            let of_type = self.providers.entry(def.clone()).or_insert(provided);
-            if *of_type != provided {
-                *of_type = Provided::Unknown;
-            }
+        } else if let Some(given) = provided_by(db, item) {
+            self.has_unknown_provider |= matches!(given, Given::Unknown);
+            let def = if let Given::Value(def, provided) = given {
+                let of_type = self.providers.entry(def.clone()).or_insert(provided);
+                if *of_type != provided {
+                    *of_type = Provided::Unknown;
+                }
+                Some(def)
+            } else {
+                None
+            };
             let is_identity = is_marked(item, "identity");
             if let (true, Some(def)) = (is_identity, &def) {
                 agree(&mut self.signed_in.identity, Ty::adt(def.clone(), []));

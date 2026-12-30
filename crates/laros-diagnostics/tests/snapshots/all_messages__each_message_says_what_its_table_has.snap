@@ -2165,6 +2165,11 @@ T033.nothing-provides: No provider gives a `«value»`
 T033.nothing-provides-nor-identifies: No provider gives a `«value»`
     - If it's who is signed in, write a function in a `.server.lr` file that finds it for the session, for example: `@identity(user: userId) function «value»? current«value»(«session» data) { … }`.
     - Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.
+T033.not-your-own: A `«value»` can't be provided, because it isn't a type of your own
+    - Put it into a record, and provide that, for example: `record Visitor { «value» «function» }`.
+T033.provider-takes-the-request: `@provides` hands `«function»` the `Request` at most, so nothing would fill this parameter
+    - To read a header or the address, take the `Request` alone: `«function»(Request req)`.
+    - To use what another provider gives, name it behind `requires` or `uses`, for example: `«function»() requires Viewer`.
 T033.visitor-read: A «place» can't read `«value»`
     - Read it in a server function, like `getMe()`, and show what that returns.
 T033.may-be-missing: There may be no `«value»` here, and `uses «value»` says there always is
