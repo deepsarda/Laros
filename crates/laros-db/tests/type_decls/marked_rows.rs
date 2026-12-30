@@ -41,6 +41,14 @@ pub(crate) fn assert_rows(around: Around<'_>, rows: Vec<Row<'_>>) {
     );
 }
 
+/// The same for rows that have one error each.
+#[track_caller]
+pub(crate) fn assert_one_error_each(around: Around<'_>, rows: &[(String, Message)]) {
+    let rows = rows.iter();
+    let rows = rows.map(|(row, says)| (row.as_str(), vec![says.clone()]));
+    assert_rows(around, rows.collect());
+}
+
 /// `marked` without its marks, and `says` as the errors at them.
 pub(crate) fn without_marks(
     path: &str,
