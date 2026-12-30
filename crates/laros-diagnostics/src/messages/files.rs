@@ -449,6 +449,12 @@ messages! {
         quick_fix: 0 => "writes both imports",
     }
     T044 {
+        // The parameter `path` of `[...path]`, with another type.
+        TakesTheRest {
+            holes: [name],
+            text: "The folder `[...«name»]` takes all the rest of an address, so `«name»` has to be a `List<string>`",
+            help: ["Write `List<string> «name»`. For `/setup/install`, it holds `setup` and `install`."],
+        }
         // `folder` is one in brackets on the page's path that no parameter takes, without its brackets.
         OtherFolder {
             holes: [name, folder],

@@ -71,6 +71,10 @@ pub(crate) enum WrittenIn<'a> {
     /// The address of a page: `url mut string search = ""`.
     UrlField,
     TagParam,
+    /// One part of the path of an address: `/orders/42`.
+    Path,
+    /// Behind the `?` of an address, for a function that answers it: `/orders?status=Open`.
+    Query,
     /// The field of this name of a form.
     FormField(&'a str, FormOf),
 }
@@ -90,6 +94,8 @@ impl WrittenIn<'_> {
         match self {
             Self::UrlField => "a `url` field".to_owned(),
             Self::TagParam => "a tag's parameter".to_owned(),
+            Self::Path => "a part of an address".to_owned(),
+            Self::Query => "behind the `?` of an address".to_owned(),
             Self::FormField(name, _) => format!("the field `{name}` of a form"),
         }
     }
@@ -99,9 +105,11 @@ impl WrittenIn<'_> {
         let has_form = |ty| has_text_form(db, ty);
         let in_a_set = |ty| set_item(ty).is_some_and(has_form);
         match self {
-            Self::TagParam => has_form(ty),
+            Self::TagParam | Self::Path => has_form(ty),
             // An address can have the same name several times.
-            Self::UrlField => has_form(ty) || in_a_set(ty) || as_list_ty(ty).is_some_and(has_form),
+            Self::UrlField | Self::Query => {
+                has_form(ty) || in_a_set(ty) || as_list_ty(ty).is_some_and(has_form)
+            }
             Self::FormField(_, form) => {
                 let ty = ty.behind_null();
                 let item = as_list_ty(ty);

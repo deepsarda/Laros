@@ -322,7 +322,7 @@ T040  text that isn't the value it should be
 T041  new amount in a currency that isn't used any more
 T042  value that can't be written as JSON or as text, where it has to be
 T043  `Password` that a component or a store would keep
-T044  parameter of a page that no folder on its path fills
+T044  parameter of a page that no folder on its path fills, or that needs a list for a `[...path]`
 T045  type that's made of too many others
 T046  second one of what an app may have only once: a `session`, an `@identity`, a provider of one type, or a tag of one name
 
