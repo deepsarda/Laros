@@ -411,11 +411,15 @@ impl InferCtx<'_> {
         param: Option<(laros_hir::LocalId, laros_hir::TypeRefId)>,
         block: laros_hir::BlockId,
     ) -> Ty {
+        let duration = std_adt_named("Duration", []);
         if let Some(a) = arg {
-            let _ = self.type_expr(a, None);
+            let _ = self.check_expr(a, &duration, FitSite::Normal);
         }
         if let Some((local, ty_ref)) = param {
             let ty = self.lower_type_ref(ty_ref);
+            if !ty.contains_unknown() {
+                self.check_param_type(local, &ty, &duration);
+            }
             self.types.local_ty.insert(local, ty);
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }

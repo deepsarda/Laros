@@ -6,7 +6,7 @@ mod nearly;
 
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{Expr, ExprId, InnerBodyId, TypeRef};
+use laros_hir::{Expr, ExprId, InnerBodyId, LocalId, TypeRef};
 
 use crate::fits::{
     Border, FitResult, FitSite, Misfit, across, fits, is_of_javascript, is_std_named,
@@ -167,25 +167,27 @@ impl InferCtx<'_> {
         let mut has_mistake = false;
         let both = written.params.iter().zip(passed_params(&given.params));
         for (&(local, _), (written, given)) in self.body.inner[lambda].params.iter().zip(both) {
-            if written == given {
-                continue;
-            }
-            has_mistake = true;
-            let name = &self.body.locals[local].name;
-            // One without a name has its error, and no place for another.
-            if name.is_missing() {
-                continue;
-            }
-            let [written, given] = [written, given].map(|ty| Arg::Ty(self.print_ty(ty)));
-            let name = name.clone();
-            let mistake = T010::LambdaParam {
-                name,
-                written,
-                given,
-            };
-            self.emit_at_node(BodyNode::Local(local.into_raw()), mistake);
+            has_mistake |= written != given;
+            self.check_param_type(local, written, given);
         }
         has_mistake
+    }
+
+    /// Gives the parameter `local` its error if it's `written` as another type than the one that it's `given`.
+    pub(in crate::infer) fn check_param_type(&mut self, local: LocalId, written: &Ty, given: &Ty) {
+        let name = &self.body.locals[local].name;
+        // One without a name has its error, and no place for another.
+        if written == given || name.is_missing() {
+            return;
+        }
+        let [written, given] = [written, given].map(|ty| Arg::Ty(self.print_ty(ty)));
+        let name = name.clone();
+        let mistake = T010::LambdaParam {
+            name,
+            written,
+            given,
+        };
+        self.emit_at_node(BodyNode::Local(local.into_raw()), mistake);
     }
 
     /// The error of an `actual` that only its label keeps from being an `expected`.
