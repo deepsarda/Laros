@@ -7,8 +7,8 @@ use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRef, TypeRefId};
 
 use crate::cases::Union;
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
-    std_adt_named,
+    FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
+    without_label,
 };
 use crate::packages::is_of_a_package;
 use crate::ty::Ty;
@@ -34,10 +34,9 @@ impl InferCtx<'_> {
         target: TypeRefId,
     ) -> Ty {
         let val_ty = self.type_expr(value, None);
-        let val_r = self.unifier.resolve_deep(&val_ty);
-        let (tested, is_labeled) = peel_pii(&val_r);
+        let (tested, is_labeled) = without_label(&self.unifier.resolve_deep(&val_ty));
         if !tested.contains_unknown() {
-            self.check_is(expr_id, value, (tested, is_labeled), target);
+            self.check_is(expr_id, value, (&tested, is_labeled), target);
         }
         Ty::BOOLEAN
     }
@@ -66,7 +65,7 @@ impl InferCtx<'_> {
             return;
         }
 
-        let says = match self.what_is_says(value, tested, target) {
+        let says = match self.what_is_says(value, (tested, is_labeled), target) {
             Ok(says) => says,
             Err(message) => {
                 // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing
@@ -117,7 +116,7 @@ impl InferCtx<'_> {
     fn what_is_says(
         &mut self,
         value: ExprId,
-        tested: &Ty,
+        (tested, is_labeled): (&Ty, bool),
         target: TypeRefId,
     ) -> Result<Said, Message> {
         let of = tested.behind_null();
@@ -171,7 +170,9 @@ impl InferCtx<'_> {
                 (case, Narrowed { ty, case })
             } else {
                 let ty = if is_type {
-                    self.lower_type_ref(target)
+                    let ty = self.lower_type_ref(target);
+                    // The `T` of a `Pii<string>?` has the label, so it may stand here too.
+                    if is_labeled { without_label(&ty).0 } else { ty }
                 } else if let Some(member) = named.and_then(|(_, case)| case.member) {
                     // A currency, which is no type in scope.
                     member

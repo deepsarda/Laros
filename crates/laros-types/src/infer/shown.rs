@@ -9,6 +9,7 @@ use laros_hir::{Expr, ExprId, StdId};
 use crate::cases::Union;
 use crate::fits::{
     FitSite, as_list_ty, fits, is_std_named, is_text_value, join_types, peel_pii, std_adt_named,
+    without_label,
 };
 use crate::ty::{Prim, Ty};
 
@@ -94,12 +95,7 @@ impl InferCtx<'_> {
 
     /// A type as a message names it where a label on it makes no difference.
     pub(super) fn print_without_label(&self, ty: &Ty) -> Arg {
-        let (value, _) = peel_pii(ty.behind_null());
-        Arg::Ty(if matches!(ty, Ty::Nullable(_)) {
-            self.print_ty(&Ty::nullable(value.clone()))
-        } else {
-            self.print_ty(value)
-        })
+        Arg::Ty(self.print_ty(&without_label(ty).0))
     }
 
     /// Whether `ty` is a union of cases that hold nothing, so that a text for each says it all.

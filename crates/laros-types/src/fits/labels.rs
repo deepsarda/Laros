@@ -17,6 +17,20 @@ pub fn peel_pii(ty: &Ty) -> (&Ty, bool) {
     }
 }
 
+/// `ty` without its label, which stands inside of its `?` (Types → Labels, rule 8), and whether it had one:
+/// a `Shape?` for a `Pii<Shape>?`. [`apply_pii`] puts it back.
+pub(crate) fn without_label(ty: &Ty) -> (Ty, bool) {
+    let (value, is_labeled) = peel_pii(ty.behind_null());
+    let value = value.clone();
+    let may_be_null = matches!(ty, Ty::Nullable(_));
+    let plain = if may_be_null {
+        Ty::nullable(value)
+    } else {
+        value
+    };
+    (plain, is_labeled)
+}
+
 /// `ty` without its `?`, its label and the newtypes around it.
 pub(crate) fn without_wrappers(db: &dyn DeclDb, ty: &Ty) -> Ty {
     let mut plain = ty.clone();
