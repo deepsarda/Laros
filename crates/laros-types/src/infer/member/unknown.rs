@@ -4,7 +4,7 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
-use laros_diagnostics::{Arg, nearest_name};
+use laros_diagnostics::{Arg, NoteId, nearest_name};
 use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId};
 
 use crate::cases::Union;
@@ -35,12 +35,22 @@ impl InferCtx<'_> {
         let def = members_of(ty).map(|(def, _)| def);
         let key = def.as_ref().and_then(TypeDefId::key);
         let is_union = key.is_some_and(|key| key.kind == ItemKind::Union);
+        // `members` are the cases behind the name of a union, and the library's functions there.
+        let is_name_of_union = self.union_named(base).is_some();
 
         let written = self.as_written(base, ty).map(String::into_boxed_str);
         let ty = Arg::Ty(written.unwrap_or_else(|| self.print_ty(ty)));
         let name = name.clone();
         if let Some(near) = near {
             self.emit_expr(expr_id, T014::Near { ty, name, near });
+        } else if is_name_of_union {
+            let cases = Arg::names(NoteId::Names, members);
+            let error = T014::NoSuchCase {
+                r#type: ty,
+                name,
+                cases,
+            };
+            self.emit_expr(expr_id, error);
         } else if is_union {
             self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
         } else {

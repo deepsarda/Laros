@@ -377,6 +377,11 @@ messages! {
             text: "`«name»` isn't a member of `«type»`",
             help: ["Check which case of `«type»` you meant with `is` or `match` first."],
         }
+        NoSuchCase {
+            holes: [r#type, name, cases],
+            text: "`«type»` has no case called `«name»`",
+            help: ["It has «cases»."],
+        }
     }
     T015 {
         PatternNotWritten {
