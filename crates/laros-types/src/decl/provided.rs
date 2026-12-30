@@ -53,10 +53,16 @@ pub(crate) fn is_marked(item: &Item, with: &str) -> bool {
     item.attrs.iter().any(|attr| attr.as_str() == with)
 }
 
+/// Whether `item` is a provider marked `with`: `provides` or `identity`. A method never is one, and has its error at the
+/// attribute (`S206`).
+fn is_provider(item: &Item, with: &str) -> bool {
+    item.key.container.is_none() && is_marked(item, with)
+}
+
 /// What the function `item` gives as a provider. `None` if it's none.
 pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<Given> {
-    let is_identity = is_marked(item, "identity");
-    if !is_identity && !is_marked(item, "provides") {
+    let is_identity = is_provider(item, "identity");
+    if !is_identity && !is_provider(item, "provides") {
         return None;
     }
     let signature = db.signature(&item.key);
@@ -120,7 +126,7 @@ pub(crate) fn may_use(item: &Item) -> bool {
 pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnostic>) {
     if db
         .item(key)
-        .is_some_and(|item| is_marked(&item, "identity"))
+        .is_some_and(|item| is_provider(&item, "identity"))
     {
         return;
     }
@@ -257,7 +263,7 @@ pub(super) fn check_identity(
     out: &mut Vec<Diagnostic>,
 ) {
     let key = &item.key;
-    let (true, Some(name)) = (is_marked(item, "identity"), key.name.ident()) else {
+    let (true, Some(name)) = (is_provider(item, "identity"), key.name.ident()) else {
         return;
     };
     let name = name.as_str();
