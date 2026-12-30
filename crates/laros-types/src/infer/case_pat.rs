@@ -259,7 +259,7 @@ impl InferCtx<'_> {
                 return test.with([tested, self.with_way(way, &case, inside)]);
             }
         }
-        let inside = case.as_pattern(self.db);
+        let inside = case.as_pattern(self.db, |ty| self.print_ty(ty));
         let is_value = matches!(written, Written::AsAValue(_));
         let is_bare = !is_value || case.member.is_none() || holds_nothing;
         let around = way.iter().rev();
@@ -335,7 +335,7 @@ impl InferCtx<'_> {
         let example = if is_beside_another {
             format!("{}({})", case.name, vec!["_"; holds].join(", "))
         } else {
-            case.as_pattern(self.db)
+            case.as_pattern(self.db, |ty| self.print_ty(ty))
         };
         let is_member = case.member.is_some();
         let case = case.name.clone();

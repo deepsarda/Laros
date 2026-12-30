@@ -23,6 +23,9 @@ pub(crate) struct Case {
     pub(crate) name: Name,
     /// The type, when it's a type case.
     pub(crate) member: Option<Ty>,
+    /// Whether a pattern finds it by its name. The name doesn't say which one of two `List`s is meant, and neither a
+    /// `string` nor a type that a type parameter stands for nor `Chart.Bar` has a name that a pattern can start with.
+    has_own_name: bool,
     pub(crate) fields: Vec<(Name, Ty)>,
     /// Whether it's a state of a live value. A pattern of one may leave off its last fields, and the last of
     /// all is what the platform tells about the state (The states of live values).
@@ -34,6 +37,7 @@ impl Case {
     pub(crate) fn of_type(member: Ty) -> Self {
         Self {
             name: type_case_name(&member),
+            has_own_name: matches!(member, Ty::Adt(_)),
             fields: vec![(Name::new("value"), member.clone())],
             member: Some(member),
             is_state: false,
@@ -49,16 +53,19 @@ impl Case {
     }
 
     /// The pattern that takes the whole case and names what it holds: `Rect(width, height)`,
-    /// `Admin(value)` or `Free`. `Admin value` would only work in a file that imports `Admin`, but a `string value` has
-    /// no other form.
-    pub(crate) fn as_pattern(&self, db: &dyn DeclDb) -> String {
+    /// `Admin(value)` or `Free`. `Admin value` would only work in a file that imports `Admin`, but one without a name of
+    /// its own has no other form: `string value`. `print` writes a type.
+    pub(crate) fn as_pattern(
+        &self,
+        db: &dyn DeclDb,
+        print: impl FnOnce(&Ty) -> Box<str>,
+    ) -> String {
+        if let (Some(ty), false, [(field, _)]) = (&self.member, self.has_own_name, &self.fields[..])
+        {
+            return format!("{} {field}", print(ty));
+        }
         if self.holds_nothing(db) {
             return self.name.to_string();
-        }
-        if let Some(ty) = &self.member
-            && !matches!(ty, Ty::Adt(_))
-        {
-            return format!("{} value", self.name);
         }
         let mut names: Vec<&str> = self.fields.iter().map(|(name, _)| name.as_str()).collect();
         if self.is_state {
@@ -169,15 +176,34 @@ impl Union {
                     return Some(Case {
                         name: name.clone(),
                         member: None,
+                        has_own_name: true,
                         fields,
                         is_state: self.is_live(),
                     });
                 }
-                UnionMemberKind::TypeCase { ty } => ty.subst_params(&self.adt.args),
+                UnionMemberKind::TypeCase { ty } => {
+                    let mut case = Case::of_type(ty.subst_params(&self.adt.args));
+                    case.has_own_name = self.finds_by_name(ty);
+                    return Some(case);
+                }
             },
             Members::Currencies => Ty::adt(TypeDefId::Currency(CurrencyId::all().nth(index)?), []),
         };
         Some(Case::of_type(member))
+    }
+
+    /// Whether the name of the member `ty`, as it's declared, says that it's the one.
+    fn finds_by_name(&self, ty: &Ty) -> bool {
+        let Ty::Adt(adt) = ty else {
+            return false;
+        };
+        let name = adt.def.name();
+        let members = self.declared().iter();
+        let of_that_name = members.filter(|member| match &member.kind {
+            UnionMemberKind::TypeCase { ty: Ty::Adt(adt) } => adt.def.name() == name,
+            UnionMemberKind::TypeCase { .. } | UnionMemberKind::NewCase { .. } => false,
+        });
+        !name.contains('.') && of_that_name.count() == 1
     }
 
     /// The case that a pattern names `name`, and where it stands in the union.

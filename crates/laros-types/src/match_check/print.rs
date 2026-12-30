@@ -158,7 +158,7 @@ impl Lowering<'_> {
             Style::Pattern => fields.iter().all(is_no_case),
         };
         if is_whole && style == Style::Pattern {
-            return case.as_pattern(self.db);
+            return case.as_pattern(self.db, |ty| self.print_ty(ty));
         }
         if is_whole {
             return case
