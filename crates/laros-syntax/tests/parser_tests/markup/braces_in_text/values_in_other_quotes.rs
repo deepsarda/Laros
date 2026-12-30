@@ -84,7 +84,7 @@ fn a_name_in_braces_in_the_other_quotes_of_an_attribute_that_takes_only_code_goe
     let mut wrong = Vec::new();
     let tags = [
         ("<b class:done=§>x</b>", "class:done"),
-        ("<li key=§>x</li>", "key"),
+        ("<Row key=§ />", "key"),
         ("<input field=§>", "field"),
         ("<div ref=§>x</div>", "ref"),
         ("<b on:click=§>x</b>", "on:click"),

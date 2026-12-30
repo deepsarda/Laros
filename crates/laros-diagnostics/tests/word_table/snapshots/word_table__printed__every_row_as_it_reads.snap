@@ -1589,6 +1589,22 @@ the word stands:
     Laros calls this `field`, not `bind:value`.
     - Write `field`, for example: `field=@{name}`. It shows the value, and changes it when someone types.
 
+  defaultValue (forms)
+    In Laros a field's first value is that of its variable.
+    - Give the variable the value, for example: `mut string name = "Asha"`, and write `field=@{name}`.
+
+  key (loops)
+    A `key` goes in the loop, not on the tag.
+    - Write it behind the list, for example: `@for (Task task of tasks; key task.id) { … }`.
+
+  use:tooltip, and others by their spelling (attributes)
+    Laros doesn't have `use:tooltip`.
+    - Name the element with `ref`, and run your code in a `mount` or an `effect`.
+
+  transition:fade, and others by their spelling (attributes)
+    Laros doesn't have `transition:fade`.
+    - Write the transition in the `style` block.
+
   v-if (conditions)
     Laros doesn't have `v-if`.
     - Put an `@if` around the tag, for example: `@if (open) { … }`. You only need the `@` right inside of a tag, not at the top of a component or inside of another block.

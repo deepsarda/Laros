@@ -170,6 +170,52 @@ mut string s = ""
 --- lookalike
 <p title="v-model">a</p>
 
+=== attribute: defaultValue
+--- wrong, in a component
+<input «defaultValue»={name} />
+--- corrected
+mut string s = "Asha"
+<input field=@{s} />
+--- lookalike
+<p title="defaultValue">a</p>
+
+=== attribute: key
+--- wrong, in a component
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li «key»={task.id}>a</li>
+  }
+</ul>
+--- corrected
+<ul>
+  @for (Task task of tasks; key task.id) {
+    <li>a</li>
+  }
+</ul>
+--- lookalike
+<p title="key">a</p>
+
+=== attribute: use:tooltip
+--- wrong, in a component
+<div «use:tooltip»={name}>a</div>
+--- corrected
+ref dom.HTMLDivElement box
+effect { box.focus() }
+<div ref=@{box}>a</div>
+--- lookalike
+<p title="use:tooltip">a</p>
+
+=== attribute: transition:fade
+--- wrong, in a component
+<div «transition:fade»={open}>a</div>
+--- corrected
+<div class="card">a</div>
+style {
+  .card { transition: opacity 200ms }
+}
+--- lookalike
+<p title="transition:fade">a</p>
+
 === attribute: v-if
 --- wrong, in a component
 <p «v-if»="open">a</p>

@@ -128,7 +128,7 @@ impl<'t> Reader<'t, '_> {
 
     /// A name, and what's behind it stays.
     fn name(&mut self) -> &'t str {
-        let is_in_name = |ch: char| ch.is_ascii_alphanumeric() || ch == '.';
+        let is_in_name = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-');
         let end = self.rest.find(|ch| !is_in_name(ch));
         let (name, rest) = self.rest.split_at(end.unwrap_or(self.rest.len()));
         self.rest = rest;

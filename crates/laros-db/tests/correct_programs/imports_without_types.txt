@@ -80,6 +80,7 @@ step-counter
 stripe
 styled-components
 vite-plugin-wasm
+words/attribute: use:tooltip/corrected: dom
 words/called word: ref/corrected: dom
 words/called word: ref/lookalike: dom
 words/name: alert/corrected: dom

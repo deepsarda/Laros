@@ -82,7 +82,7 @@ fn a_word_is_what_the_reader_wrote_and_a_name_where_names_stand() {
 }
 
 /// The rows that a word finds by its spelling, each with some of the words.
-const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 8] = [
+const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 10] = [
     (
         Place::Type,
         "int",
@@ -121,6 +121,12 @@ const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 8] = [
         &["@submit", "@submit.prevent", "@update:value"],
     ),
     (Place::Attribute, ":href", &[":title", ":key", ":style"]),
+    (Place::Attribute, "use:tooltip", &["use:clickOutside"]),
+    (
+        Place::Attribute,
+        "transition:fade",
+        &["transition:fly", "transition:fade|local"],
+    ),
     (
         Place::Package,
         "next",

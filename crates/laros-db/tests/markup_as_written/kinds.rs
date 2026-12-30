@@ -68,11 +68,11 @@ fn a_tag_that_closes_the_one_around_it_is_blamed_on_that_one() {
             &["Closed: <div>, by <p>"],
             "<p><button><div>x</div></button></p>",
         ),
-        // An element that HTML doesn't know is one like any other.
+        // An element of your own, which HTML doesn't know, is one like any other.
         (
-            "<p><missing><div>x</div></missing></p>",
+            "<p><my-card><div>x</div></my-card></p>",
             &["Closed: <div>, by <p>"],
-            "<p><missing><span>x</span></missing></p>",
+            "<p><my-card><span>x</span></my-card></p>",
         ),
         (
             "<p><table><tbody><tr><td>1</td></tr></tbody></table></p>",

@@ -217,6 +217,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
         IN_A_COMPONENT,
         &[
             "mut number count = 0",
+            "mut string name = \"Asha\"",
             "local mut string theme = \"light\"",
             "url mut string q = \"\"",
             "ref dom.HTMLInputElement box",

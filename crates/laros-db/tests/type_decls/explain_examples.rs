@@ -290,6 +290,12 @@ const CASES: &[ExplainCase] = &[
         passing: "component A(boolean done) { <p>@{if (done) \"yes\" else \"no\"}</p> }\n",
     },
     ExplainCase {
+        code: Code::T029,
+        path: "components/a.component.lr",
+        breaking: "component Save() { <buton>Save</buton> }\n",
+        passing: "component Save() { <button>Save</button> }\n",
+    },
+    ExplainCase {
         code: Code::T032,
         path: "components/a.component.lr",
         breaking: concat!(

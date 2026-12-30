@@ -189,8 +189,6 @@ fn is_silent(before: &str, name: &str, after: &str) -> bool {
         || name == "Err" && before.ends_with("match (")
         // The error where `date` gets a value says how to make it. `Date` is JavaScript's.
         || name == "date" && before.contains(" § = ")
-        // `<card />` is an element of the page.
-        || name == "card" && after.starts_with(" />")
 }
 
 /// So the lines above say that the declaration counts.
