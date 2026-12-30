@@ -191,7 +191,7 @@ function void f(boolean open) {
         vec![
             (
                 "run(() => { if (open) { «check(1)» } else { save() } })",
-                vec![T017::DroppedResult {}.into()],
+                vec![T017::DroppedWithoutCaller {}.into()],
             ),
             (
                 "run(() => «open»)",

@@ -33,7 +33,7 @@ fn other_function(found: &str) -> Vec<Says> {
 }
 
 fn dropped_result() -> Vec<Says> {
-    vec![T017::DroppedResult {}.into()]
+    vec![T017::DroppedWithoutCaller {}.into()]
 }
 
 #[test]

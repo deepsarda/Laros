@@ -118,7 +118,7 @@ component Edit(number start) {
             ),
             (
                 "<Picker value=@{1} on:changed=@{(number v) => «check(v)»} />",
-                vec![T017::DroppedResult {}.into()],
+                vec![T017::DroppedWithoutCaller {}.into()],
             ),
             (
                 "<Picker value=@{1} «on:change»=@{add} />",

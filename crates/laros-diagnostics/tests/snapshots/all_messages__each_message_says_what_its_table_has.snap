@@ -1611,7 +1611,10 @@ T016.narrowing-ended-by-loop: `«name»` is assigned inside a loop here, so its 
 T016.narrowing-ended-by-handler: `«name»` may have changed by the time this code runs, so it has its wider type again
     - Unpack it with `match`, or copy it into a constant and test the constant.
 T017.dropped-result: This `Result` isn't used or handled
-    - Add `?` to pass its error on, or inspect it with `match`.
+    - To pass the error up, write `?` behind it. The function around it has to return a `Result` too.
+    - To handle the error here, use `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
+T017.dropped-without-caller: This `Result` isn't used or handled, so nobody would notice an error
+    - Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
 T017.dropped-settled: Nothing looks at the list that `Async.settled` gives, so nobody would notice a failure
     - To look at each `Result`, keep the list in a variable.
     - To leave when a call fails, use `Async.all`, with a `?` behind each call.

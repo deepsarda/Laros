@@ -303,17 +303,25 @@ fn a_question_mark_needs_a_function_that_can_return_the_err() {
 #[test]
 fn a_result_is_never_dropped() {
     let mut table = Table::default();
-    let rows = vec![
-        ("«saveNote(\"a\")»", says(T017::DroppedResult {})),
-        ("«noteOf(\"1\", \"a\")»", says(T017::DroppedResult {})),
-    ];
-    table.errors(&[EXPOSED, TEST], rows);
+    table.errors(
+        &[EXPOSED],
+        vec![
+            ("«saveNote(\"a\")»", says(T017::DroppedResult {})),
+            ("«noteOf(\"1\", \"a\")»", says(T017::DroppedResult {})),
+        ],
+    );
+    // A test has no caller that would take the error.
     table.errors(
         &[TEST],
         vec![
+            ("«saveNote(\"a\")»", says(T017::DroppedWithoutCaller {})),
+            (
+                "«noteOf(\"1\", \"a\")»",
+                says(T017::DroppedWithoutCaller {}),
+            ),
             // The failure of a call that gives nothing.
-            ("«clearNotes()»", says(T017::DroppedResult {})),
-            ("«listNotes()»", says(T017::DroppedResult {})),
+            ("«clearNotes()»", says(T017::DroppedWithoutCaller {})),
+            ("«listNotes()»", says(T017::DroppedWithoutCaller {})),
         ],
     );
     table.assert_no_row_is_wrong();

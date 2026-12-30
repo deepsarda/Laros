@@ -1,7 +1,7 @@
 //! `is` type/case tests and postfix `?` operator checking.
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::messages::{T012, T019};
+use laros_diagnostics::messages::{T012, T017, T019};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRef, TypeRefId};
 
@@ -253,6 +253,22 @@ impl InferCtx<'_> {
             value_ty: ok.clone(),
         });
         Some(ok.clone())
+    }
+
+    /// Says at `expr` that nothing takes its `Result`. A function could return the error to its caller with a `?`, and
+    /// so could a lambda whose type nothing says. The handler of an event, an `effect` and a test have no caller that
+    /// would take it.
+    pub(in crate::infer) fn emit_dropped_result(&mut self, expr: ExprId) {
+        let left = self.left_by_try();
+        let has_a_caller = match said_by(left.returns.as_ref()) {
+            Some(returns) => !left.is_lambda || as_result_ty(returns).is_some(),
+            None => left.is_lambda,
+        };
+        if has_a_caller {
+            self.emit_expr(expr, T017::DroppedResult {});
+        } else {
+            self.emit_expr(expr, T017::DroppedWithoutCaller {});
+        }
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {

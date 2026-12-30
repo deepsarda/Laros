@@ -546,7 +546,7 @@ impl InferCtx<'_> {
         let resolved = self.unifier.resolve_deep(&ty);
         let (value, _) = self.start_of_step(expr_id, resolved, false);
         if is_result_ty(&value) {
-            self.emit_expr(expr_id, T017::DroppedResult {});
+            self.emit_dropped_result(expr_id);
             return (ty, None);
         }
         let may_do_more = matches!(

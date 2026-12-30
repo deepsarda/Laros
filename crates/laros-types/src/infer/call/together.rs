@@ -337,7 +337,7 @@ impl InferCtx<'_> {
         }
         if as_result_ty(&gives).is_some() {
             let dropped = last.unwrap_or(call);
-            self.emit_expr(dropped, T017::DroppedResult {});
+            self.emit_dropped_result(dropped);
         }
         Ty::Void
     }
