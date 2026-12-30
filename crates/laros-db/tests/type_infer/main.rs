@@ -87,6 +87,7 @@
 //! - `types_that_ship_later.rs`: `Component<P>` and `Locale`, which this version doesn't have.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `unions_with_a_type_that_is_missing.rs`: the one error where a union names a type that isn't imported yet.
+//! - `a_member_with_a_label.rs`: a union with a `type Pii<User>`, whose user is personal data on each way to it.
 //! - `a_method_without_its_call.rs`: `return input.trim`, and where a function goes by its name.
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
@@ -103,6 +104,7 @@
 mod a_case_where_a_type_goes;
 mod a_choice_on_a_line_of_its_own;
 mod a_lambdas_parameter_without_a_type;
+mod a_member_with_a_label;
 mod a_method_without_its_call;
 mod a_misspelled_field_or_prop;
 mod a_misspelled_option;
