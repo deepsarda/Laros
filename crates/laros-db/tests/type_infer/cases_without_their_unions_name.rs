@@ -222,3 +222,82 @@ fn a_case_stands_where_its_union_is_expected_with_a_label() {
         ],
     );
 }
+
+/// "Any other capitalized member is a new case … That holds when a built-in type has the same name."
+#[test]
+fn a_case_can_have_the_name_of_a_type_of_the_library() {
+    const IN_SHOW: Around = Around {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+union PostState = Draft | Published
+union Place = Location(string city) | Upload | Nowhere
+union When = type PlainDate | Never
+function void show(PostState state, boolean flag) {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        IN_SHOW,
+        &[
+            ("PostState first = Draft", &["Draft: PostState"]),
+            (
+                "PostState first = if (flag) Draft else Published",
+                &[
+                    "flag: boolean",
+                    "Draft: PostState",
+                    "Published: PostState",
+                    "if (flag) Draft else Published: PostState",
+                ],
+            ),
+            (
+                "boolean isDraft = state == Draft",
+                &[
+                    "state: PostState",
+                    "Draft: PostState",
+                    "state == Draft: boolean",
+                ],
+            ),
+            // The first item says what the second one is.
+            (
+                "log.info(\"seen\", count: [state, Draft].length)",
+                &[
+                    "log: no type",
+                    "\"seen\": string",
+                    "state: PostState",
+                    "Draft: PostState",
+                    "[state, Draft]: List<PostState>",
+                    "[state, Draft].length: number",
+                    "log.info(\"seen\", count: [state, Draft].length): void",
+                ],
+            ),
+            (
+                "Place here = Location(\"Pune\")",
+                &["\"Pune\": string", "Location(\"Pune\"): Place"],
+            ),
+            (
+                "Place here = Location(city: \"Pune\")",
+                &["\"Pune\": string", "Location(city: \"Pune\"): Place"],
+            ),
+            ("Place here = Upload", &["Upload: Place"]),
+            // The type itself, which this union holds.
+            (
+                "When due = PlainDate(\"2026-10-03\")",
+                &[
+                    "\"2026-10-03\": PlainDate",
+                    "PlainDate(\"2026-10-03\"): PlainDate",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "Place here = Location(«5»)",
+                vec![T010::NumberForText {}.into()],
+            ),
+            (
+                "PostState first = «Draft()»",
+                vec![T015::FieldlessCaseCall { case: "Draft" }.into()],
+            ),
+        ],
+    );
+}
