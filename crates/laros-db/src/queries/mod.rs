@@ -3,6 +3,7 @@
 mod diagnostics;
 mod files;
 mod hir;
+mod markup;
 mod names_elsewhere;
 mod project;
 mod renames;
@@ -26,6 +27,7 @@ pub use hir::{
 pub(crate) use hir::{
     file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
 };
+pub use markup::{fit_checks, markup_shape, parse_back, unfit_in, written_markup};
 pub use names_elsewhere::{declared_names, diagnostics_in_project, files_with_name};
 pub use project::{destination_names, env_names, project_modules};
 pub use syntax::file_kind;

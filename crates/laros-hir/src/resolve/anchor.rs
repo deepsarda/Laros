@@ -48,6 +48,10 @@ impl ResolveAnchor {
                 element: element.into_raw(),
                 attr,
             },
+            Self::Text { element, child } => BodyNode::Text {
+                element: element.into_raw(),
+                child,
+            },
             Self::Stmt(id) => BodyNode::Stmt(id.into_raw()),
             Self::StmtWord(id) => BodyNode::StmtWord(id.into_raw()),
             Self::StmtHead(id) => BodyNode::StmtHead(id.into_raw()),
@@ -93,6 +97,10 @@ impl ResolveAnchor {
             BodyNode::AttrName { element, attr } => Self::AttrName {
                 element: Idx::from_raw(element),
                 attr,
+            },
+            BodyNode::Text { element, child } => Self::Text {
+                element: Idx::from_raw(element),
+                child,
             },
             BodyNode::Stmt(raw) => Self::Stmt(Idx::from_raw(raw)),
             BodyNode::StmtWord(raw) => Self::StmtWord(Idx::from_raw(raw)),

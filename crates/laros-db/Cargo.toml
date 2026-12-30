@@ -12,13 +12,13 @@ laros-workspace-features.workspace = true
 laros-base.workspace = true
 laros-diagnostics.workspace = true
 laros-hir.workspace = true
+laros-parse-back.workspace = true
 laros-syntax.workspace = true
 laros-types.workspace = true
 salsa.workspace = true
 
 [dev-dependencies]
 laros-docs.workspace = true
-laros-parse-back.workspace = true
 laros-test-support.workspace = true
 
 [lints]

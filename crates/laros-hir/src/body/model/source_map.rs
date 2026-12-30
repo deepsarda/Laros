@@ -46,6 +46,9 @@ pub struct BodySourceMap {
     /// Where each attribute's name stands in an element's opening tag, aligned with
     /// `Element::attrs`.
     attr_names: BTreeMap<ElementId, Vec<Option<TextRange>>>,
+    /// Where each text between an element's tags stands, by its place among `Element::children`. One that's
+    /// all white space isn't here.
+    texts: BTreeMap<(ElementId, u32), TextRange>,
     /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
     expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
     /// [`Self::pat_map`] read backwards.
@@ -125,6 +128,11 @@ impl BodySourceMap {
         }
     }
 
+    /// Records that the child `child` of the element `id` is a text, whose words stand at `range`.
+    pub(in crate::body) fn record_text(&mut self, id: ElementId, child: u32, range: TextRange) {
+        self.texts.insert((id, child), range);
+    }
+
     /// Records where the `parts` of the name of the type `id` stand, in written order.
     pub(in crate::body) fn record_type_name(&mut self, id: TypeRefId, parts: Vec<TextRange>) {
         self.type_names.insert(id, parts);
@@ -189,6 +197,9 @@ impl BodySourceMap {
                 return nth(self.attr_names.get(&Idx::from_raw(element))?, attr)
                     .copied()
                     .flatten();
+            }
+            BodyNode::Text { element, child } => {
+                return self.texts.get(&(Idx::from_raw(element), child)).copied();
             }
             BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
             BodyNode::StmtWord(raw) => {

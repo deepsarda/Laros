@@ -9,6 +9,121 @@ messages! {
             "If it's only decoration, write `alt=\"\"`. Then screen readers skip it.",
         ],
     }
+    // What a browser's parser builds in another way than it's written. `what` is the thing that doesn't fit, as
+    // in "This `<div>`" or "The `<div>` that `Badge` starts with", `it` is the same in the middle of a sentence, and
+    // `around` is the element that can't hold it, as in "the `<p>` around it".
+    H003 {
+        Paragraph {
+            holes: [what, around, it, paragraph],
+            text: "«what» can't go in «around», so a browser ends the `<p>` too early",
+            help: [
+                "Use a `<div>` in place of «paragraph».",
+                "To keep the `<p>`, move «it» out of it.",
+            ],
+        }
+        ParagraphAroundAUse {
+            holes: [what, around, paragraph, component],
+            text: "«what» can't go in «around», so a browser ends the `<p>` too early",
+            help: [
+                "Use a `<div>` in place of «paragraph».",
+                "To use `«component»` in a `<p>`, let it start with something smaller, for example: `<span>`.",
+            ],
+        }
+        // A link in a link, a button in a button, a form in a form.
+        OneInAnother {
+            holes: [what, around, does],
+            text: "«what» can't go in «around», so a browser «does»",
+            help: ["Move this one out, so that the two stand side by side."],
+        }
+        Table {
+            holes: [what, around, it],
+            text: "«what» isn't in a cell of «around», so a browser moves it in front of the table",
+            help: [
+                "To show it in the table, put «it» in a `<td>` or a `<th>`.",
+                "To use it as the title of the table, put it in a `<caption>`.",
+                "To show it beside the table, move it there.",
+            ],
+        }
+        Drawing {
+            holes: [what, around, does, it],
+            text: "«what» can't go in «around», so a browser «does»",
+            help: [
+                "To show it in the drawing, put «it» in a `<foreignObject>`.",
+                "To show it beside the drawing, move it out of the `<svg>`.",
+            ],
+        }
+        OnlyText {
+            holes: [what, around, it, tag],
+            text: "«what» can't go in «around», which holds only text",
+            help: ["Move «it» out of the `<«tag»>`, or write a text there."],
+        }
+        AnythingElse {
+            holes: [what, around, does, it, tag],
+            text: "«what» can't go in «around», so a browser «does»",
+            help: ["Move «it» out of the `<«tag»>`."],
+        }
+    }
+    H004 {
+        TablePart {
+            holes: [what],
+            text: "«what» only works in a `<table>`, so a browser leaves out its tag",
+            help: [
+                "Write all of the table around it, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.",
+                "If it isn't part of a table, use a `<div>` instead.",
+            ],
+        }
+        DrawingPart {
+            holes: [what],
+            text: "«what» only works in an `<svg>`, so a browser doesn't show it",
+            help: ["Put it in one, for example: `<svg viewBox=\"0 0 8 8\"><circle cx=\"4\" cy=\"4\" r=\"4\" /></svg>`."],
+        }
+    }
+    H005 {
+        Rows {
+            holes: [what],
+            text: "«what» needs a `<tbody>` around it, and a browser adds one if it's missing",
+            help: ["Write one around all of the rows, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`."],
+            quick_fix: 0 => "writes it, where the rows stand right in the `<table>`",
+        }
+        RowsOfALoop {
+            holes: [what],
+            text: "«what» needs a `<tbody>` around it, and a browser adds one if it's missing",
+            help: ["Write one around the whole `@for`, for example: `<tbody>@for (Task task of tasks; key task.id) { <tr><td>@{task.name}</td></tr> }</tbody>`."],
+            quick_fix: 0 => "writes it, where the `@for` stands right in the `<table>`",
+        }
+        Cells {
+            holes: [what],
+            text: "«what» needs a `<tr>` around it, and a browser adds one if it's missing",
+            help: ["Write one around the cells of each row, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`."],
+        }
+        Columns {
+            holes: [what],
+            text: "«what» needs a `<colgroup>` around it, and a browser adds one if it's missing",
+            help: ["Write one around all of the columns, for example: `<colgroup><col /></colgroup>`."],
+        }
+    }
+    H006 {
+        Image {
+            holes: [what],
+            text: "«what» becomes an `<img>` in a browser",
+            help: ["Write an `<img>` instead, for example: `<img src=\"/cat.jpg\" alt=\"A cat\" />`."],
+        }
+        ShadowRoot {
+            holes: [what],
+            text: "«what» has a `shadowrootmode`, so a browser hides everything beside it",
+            help: ["Take out the `shadowrootmode`."],
+        }
+        SelectedContent {
+            holes: [it],
+            text: "A browser puts the chosen `<option>` in place of what's in «it»",
+            help: ["Leave it empty: `<selectedcontent></selectedcontent>`."],
+        }
+        AnythingElse {
+            holes: [what],
+            text: "«what» means nothing here, so a browser leaves out its tag",
+            help: ["Take out the tag, and keep what's in it."],
+        }
+    }
     S015 {
         Sign {
             holes: [],

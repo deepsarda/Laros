@@ -161,6 +161,7 @@ fn node_label(node: BodyNode) -> String {
         BodyNode::ElementName(raw) => format!("el{raw}.name"),
         BodyNode::ElementEndName(raw) => format!("el{raw}.end_name"),
         BodyNode::AttrName { element, attr } => format!("el{element}.attr{attr}"),
+        BodyNode::Text { element, child } => format!("el{element}.text{child}"),
         BodyNode::Local(raw) => format!("l{raw}"),
         BodyNode::Type(raw) => format!("t{raw}"),
         // A part of a type's name, after its type's label: `t3.0` is the first part of `t3`.

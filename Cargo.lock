@@ -486,6 +486,7 @@ version = "0.1.0"
 dependencies = [
  "html5ever",
  "laros-base",
+ "laros-diagnostics",
  "laros-hir",
  "laros-workspace-features",
 ]

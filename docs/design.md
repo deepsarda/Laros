@@ -11388,11 +11388,11 @@ An imported SVG follows the same rule, except that its `<style>` is text the bui
 9. **Markup must parse as written.** A browser's parser moves or closes some markup by itself, and browser code finds each node by its position in the HTML. So markup the parser would change is a compile error, like `<tr>` rows directly in a `<table>`, a list or a `<div>` inside a `<p>`, an `<a>` inside another `<a>`, and text directly in a `<table>`. The compiler finds it by parsing each template back the way a browser does:
 
 ```
-error: a browser puts the <tr> rows of this @for in a <tbody> of its own (todo-table.component.lr:3).
-       Write the <tbody>: <table><tbody>@for (...) { <tr>...</tr> }</tbody></table>. laros fix does this.
+error: This `<tr>` needs a `<tbody>` around it, and a browser adds one if it's missing (todo-table.component.lr:3).
+       Write one around the whole `@for`, for example: `<tbody>@for (Task task of tasks; key task.id) { <tr><td>@{task.name}</td></tr> }</tbody>`.
 
-error: a browser puts <tr> rows that stand directly in a <table> into a <tbody> of its own (prices.component.lr:4).
-       Write the <tbody>: <table><tbody><tr>…</tr></tbody></table>. laros fix does this.
+error: This `<tr>` needs a `<tbody>` around it, and a browser adds one if it's missing (prices.component.lr:4).
+       Write one around all of the rows, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
 ```
 
 For rows with no `<tbody>`, `laros fix` writes the `<tbody>` for you. The other cases have no automatic fix: only you know which element you meant.
@@ -11421,8 +11421,9 @@ component ProductCard(string name) {
 Sent as written, a browser would build `<p>New: </p><div class="badge">Sale</div><p></p>`: the badge moves out of the paragraph, and an empty paragraph appears that nobody wrote. The compiler reports it at the use:
 
 ```
-error: Badge starts with a <div>, and a browser closes the <p> around it before the <div> (product-card.component.lr:5).
-       Use a <div> in place of the <p>, or give Badge a root that a <p> can hold, like a <span>.
+error: The `<div>` that `Badge` starts with can't go in the `<p>` around it, so a browser ends the `<p>` too early (product-card.component.lr:5).
+       - Use a `<div>` in place of the `<p>`.
+       - To use `Badge` in a `<p>`, let it start with something smaller, for example: `<span>`.
 ```
 
 There's no automatic fix: only you know which element to change.
@@ -28324,7 +28325,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 43 | `link_sites` | item | `body` | No `Link` literal the item writes changed | **here** |
 | 44 | `link_checks` | item | `link_sites`; `route_table`; `files_in(static/)`; the `signature` of each page a link matches; `config_setting(redirects)` | Every link still matches what it matched | **here** |
 | 45 | `markup_shape` | item | `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`; `infer`, for what each `@{ }` inserts | No element, hole kind, use or branch came or went: reworded text, a class, a handler leave it equal | **The parse-back check** |
-| 46 | `parse_back`, `unfit_in`, `fit_checks`, `layout_fit` | item; item and element name; item; route | `markup_shape`; for `unfit_in` and `fit_checks`, also the item's `parse_back`, `unfit_in` of each body it uses, and `markup_shape` of each body it hands markup to; for `layout_fit`, `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | The same diagnostics; for `unfit_in`, the same answer, which is nothing for nearly every body in nearly every element, so an edit deep inside a component reaches only the bodies that hand it markup | **The parse-back check** |
+| 46 | `parse_back`, `unfit_in`, `fit_checks`, `layout_fit` | item; item and element name; item; route | `markup_shape`, and `misfits`, what doesn't fit inside it; for `unfit_in` and `fit_checks`, also `unfit_in` of each body it uses, and `markup_shape` of each body it hands markup to; for `layout_fit`, `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | The same diagnostics; for `unfit_in`, the same answer, which is nothing for nearly every body in nearly every element, so an edit deep inside a component reaches only the bodies that hand it markup | **The parse-back check** |
 | | **The plan and the schedule** | | | | |
 | 47 | `field_uses` | item | `body_graph`; callees' `field_uses` | Each parameter's paths read are the same | **The page plan, the schedule, and markers and ids in the HTML** |
 | 48 | `ship_pass`, `layout_ships` | route and host; layout and host | `route_keys`, `route_graph`, skeletons, summaries; each route's `ship_pass` under the layout | No part ships or stops shipping | **The page plan, the schedule, and markers and ids in the HTML** |
@@ -38745,8 +38746,8 @@ component CountTable(number n) {
 ```
 
 ```
-error: a browser puts <tr> rows that stand directly in a <table> into a <tbody> of its own.
-       Write the <tbody>: <table><tbody><tr>…</tr></tbody></table>. laros fix does this.
+error: This `<tr>` needs a `<tbody>` around it, and a browser adds one if it's missing.
+       Write one around all of the rows, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
 ```
 
 The check prints the table as the HTML emitter would, with a number on each element, and hands the text to html5ever. What comes back has a `<tbody>` nobody wrote, between the `<table>` and the `<tr>`. That's one difference, and one message, and `laros fix` can write the `<tbody>`. The whole path is below, under **Worked example: `<table><tr><td>@{n}</td></tr></table>`, to its error**.
@@ -38785,8 +38786,8 @@ The words of salsa, the front end and type checking (query, input, comes out equ
 | Query | Per | Takes | Gives |
 | --- | --- | --- | --- |
 | `markup_shape` | item | The item's `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`, for which declaration each uppercase tag and each call names; `infer`, for what each `@{ }` inserts | **The markup, as the check reads it**: every template of the item, as a tree with no position |
-| `parse_back` | item | `markup_shape` | **Rule 9's diagnostics**: each template parsed in its natural ancestry |
-| `unfit_in` | item and element name | `markup_shape` and `parse_back` of the item; `unfit_in` of each body it uses; `markup_shape` of each body it hands markup to | **What of one body can't stand inside one element**, with what the bodies it uses show there |
+| `misfits`, `parse_back` | item | `markup_shape` | **What doesn't fit inside a template**, each parsed in its natural ancestry, and **rule 9's diagnostics** for it |
+| `unfit_in` | item and element name | `markup_shape` and `misfits` of the item; `unfit_in` of each body it uses; `markup_shape` of each body it hands markup to | **What of one body can't stand inside one element**, with what the bodies it uses show there |
 | `fit_checks` | item | The same, with `unfit_in` for each element around a use | **Rule 10's diagnostics** at each use the item writes |
 | `layout_fit` | route | `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | **Rule 10's diagnostics for a page, and each layout, inside the layouts above it** |
 
@@ -39126,8 +39127,8 @@ component PlanTile(string name, number monthly) {
 ```
 
 ```
-error: PriceTag has an <a> inside it, and a browser closes the <a> around it before the inner <a>.
-       A link can't hold a link: move PriceTag out of the <a>, or take the link out of PriceTag.
+error: The `<a>` in `PriceTag` can't go in the `<a>` around it, so a browser ends that one too early.
+       Move this one out, so that the two stand side by side.
 ```
 
 **`PriceTag` alone passes**: `parse_back(PriceTag)` parses `<span><a>…</a></span>` with no ancestry, and it fits. **`PlanTile` alone passes too**: its own template, with `PriceTag`'s use as a placeholder, is an `<a>` holding an `<h3>` and a comment. **`fit_checks(PlanTile)`** asks `unfit_in(PriceTag, a)`, which prints `<a .pc="0"><span .pb="0">x<a .pb="1">x</a></span></a>`. html5ever builds `<a><span>x</span></a><a>x</a>`: the inner `<a>` is outside the `<span>` and the outer `<a>`. It's blamed on the outer one, which was asked about, so the answer is an `<a>` that isn't at the top. `fit_checks` then parses `PlanTile`'s own template with that `<a>` in place of the use, `<a><h3>x</h3><a></a></a>`, and html5ever closes the outer `<a>` again. `PlanTile` writes that one, so `fit_checks(PlanTile)` reports it, at the use.
@@ -39158,8 +39159,9 @@ page Help() {
 ```
 
 ```
-error: this <ul> goes into Note, and a browser closes the <p> Note puts it in before the <ul>.
-       A <p> can't hold a <ul>: write content a <p> can hold here, like text or a <span>, or have Note use a <div> in place of its <p>.
+error: This `<ul>` can't go in the `<p>` that `Note` puts it in, so a browser ends the `<p>` too early.
+       - Use a `<div>` in place of the `<p>` in `Note`.
+       - To keep the `<p>`, move the `<ul>` out of it.
 ```
 
 `Note` inserts its `children` in one place, in its `<p>`. `Help`'s first content, text, fits in a `<p>`; its second, a `<ul>`, closes it. The `<p>` is `Note`'s, so `Note` is named, and the error is at the `<ul>`, which `Help` wrote.
@@ -39223,8 +39225,10 @@ layout ReportLayout(Markup children) {
 ```
 
 ```
-error: OrdersPage starts with a <div>, and a browser moves it out of the <table> around it, to just before the <table>.
-       A table holds only its sections, rows and cells: start OrdersPage with a <tr>, or have ReportLayout put its children outside the <table>.
+error: The `<div>` that `OrdersPage` starts with isn't in a cell of the `<table>` that `ReportLayout` puts it in, so a browser moves it in front of the table.
+       - To show it in the table, put `OrdersPage` in a `<td>` or a `<th>`.
+       - To use it as the title of the table, put it in a `<caption>`.
+       - To show it beside the table, move it there.
 ```
 
 ### Code with errors in it
@@ -39242,70 +39246,24 @@ error: OrdersPage starts with a <div>, and a browser moves it out of the <table>
 
 ### The messages
 
-Every message has a code of the area **`H`**, markup and accessibility, given as the next free code when its row is added, as **Diagnostics** says under **Codes, and the code table**; this document writes the letter only. **All fourteen are errors** in every command: rule 9 makes such markup "a compile error", and rule 10 holds that rule where two pieces of markup meet. None is a lint, so none can be silenced.
+**The sentences stand in the compiler's tables**, as `docs/errors.md` says, and nowhere else. Each says what stands in what, what a browser makes of it, and the way out. A reader needs the way out most, so **it decides the code, and not the kind of difference**, which only fills in the sentence: "so a browser ends the `<p>` too early", "leaves out its tag", "doesn't show it".
 
-#### The rows
+| Code | When | The way out |
+| --- | --- | --- |
+| **`H003`** | Something stands in an element that can't hold it: a `<ul>` in a `<p>`, a link in a link, text in a table, HTML in an `<svg>`, anything in a `<textarea>` | Another element around it, or a place outside of that one |
+| **`H004`** | A part of a table or of a drawing has no `<table>` or `<svg>` around it | The whole table or drawing |
+| **`H005`** | Rows stand right in a `<table>`, cells outside of a `<tr>`, or a `<col>` outside of a `<colgroup>`. A browser adds what's missing | The element that a browser would add, which the example shows |
+| **`H006`** | A tag that a browser drops, or makes something else of: `<image>`, `<head>` in a component, a `shadowrootmode` | The tag that works, or none |
 
-**Each hole is an `Arg`** (**Diagnostics**, under **What a diagnostic is**): a tag's name as `Arg::Text`, a body's name as `Arg::Name`, and each phrase that varies as an `Arg::Note`, a fixed note with holes of its own. **Each row says what its own holes hold**: a number means one thing within a row, and the rows don't share a numbering.
+**All are errors** in every command: rule 9 makes such markup "a compile error", and rule 10 holds that rule where two pieces of markup meet. None is a lint, so none can be silenced.
 
-**Inside one body**, from `parse_back`. Each is anchored at the node that doesn't fit, and for **Added** and **Added in a branch** at the first of the nodes left out together. **The node**, wherever a row says so, is a tag in brackets, like `<div>`; `text` for a text run or a text value; or a used body's name, like `Badge`.
+**The first words say where it was written.** Inside one body that's "This `<div>`", "This text" or "This value". Where two pieces meet, it's the used body's: "The `<div>` that `Badge` starts with", "The `<a>` in `PriceTag`" if it's deeper, and "The `<tr>` that `Rows` gets from `Row`" if a body that it uses wrote it. The element that can't hold it is "around it", or it's the one "that `Note` puts it in" if the component wrote it. So the same code and the same help serve both, and `layout_fit` too.
 
-| Row | First line | Fix line | Its holes | `laros fix` |
-| --- | --- | --- | --- | --- |
-| **H… Added** | `a browser puts {0} that stand directly in a <{1}> into {2} of its own.` | `{3}` | `{0}`: what was wrapped, `<tr> rows`, `<td> cells`, `<th> cells` or `<col> columns`. `{1}`: the blamed element's tag. `{2}`: what the parser made, "a `<tbody>`", "a `<tr>`", "a `<tbody>` and a `<tr>`" or "a `<colgroup>`". `{3}`: the fix line for what the parser made, with the fix written out, like `<table><tbody><tr>…</tr></tbody></table>` (below, under **The fix lines**, its row **Added**) | For a `<tbody>`: writes it |
-| **H… Added in a branch** | `a browser puts the {0} of this {1} in {2} of its own.` | `{3}` | `{0}` and `{2}`: as in **Added**. `{1}`: the branch, `@for`, `@if` or `@match`. `{3}`: as in **Added**, with the fix written out for a branch, like `<table><tbody>@for (...) { <tr>...</tr> }</tbody></table>` | For a `<tbody>`: writes it |
-| **H… Closed** | `a browser closes the <{1}> around this {0} before the {0}.` | `{2}` | `{0}`: the node. `{1}`: the blamed element's tag. `{2}`: the fix line (below) | No |
-| **H… Moved** | `a browser moves this {0} out of the <table>, to just before it.` | `A table holds only its sections, rows and cells, a <caption> and columns: put this {0} in a <td> or a <caption>, or move it out of the <table>.` | `{0}`: the node | No |
-| **H… Dropped** | `a browser drops this {0} tag inside the <{1}> around it.` | `{2}` | As in **Closed** | No |
-| **H… Text** | `a browser reads what's inside a <{1}> as text, so this {0} wouldn't be an element there.` | `{2}` | As in **Closed** | No |
-| **H… Kind** | `a browser makes this {0} {1}.` | `{2}` | `{0}`: the node. `{1}`: what the parser made it, "an HTML element, since no `<svg>` is around it", "an SVG element, since it's inside an `<svg>`", "an `<img>`" or "a shadow root of the element around it". `{2}`: the fix line (below) | No |
-| **H… Filled** | `a browser puts a copy of the chosen <option> in place of what's inside this <selectedcontent>.` | `Leave the <selectedcontent> empty.` | None | No |
-
-**Where two pieces meet**, from `fit_checks` and `layout_fit`. Each is anchored as **Who reports a misfit** says: at the use, at the handed markup's node, or at a layout's insertion of `children`. **The subject**, wherever a row says so, is one of: "`Badge` starts with a `<div>`", "`Badge` starts with text", "`PriceTag` has an `<a>` inside it", "`PriceTag` has an `<a>` inside it, in `HelpLink`" (a body it uses), "this `<ul>` goes into `Note`" (handed markup), "`OrdersPage` starts with a `<div>`" (a page or a layout). **Where it is** is "around it", or "`Note` puts it in" when the blamed element is one that `Note` has around the place where it inserts what it's handed.
-
-| Row | First line | Fix line | Its holes | `laros fix` |
-| --- | --- | --- | --- | --- |
-| **H… Use: added** | `{0}, and a browser puts it in {2} of its own inside the <{1}> {3}.` | `{4}` | `{0}`: the subject. `{1}`: the blamed element's tag. `{2}`: what the parser made, as in **Added**. `{3}`: where it is. `{4}`: the fix line (below) | For a `<tbody>`: writes it around the uses |
-| **H… Use: closed** | `{0}, and a browser closes the <{1}> {3} before {2}.` | `{4}` | `{0}`, `{1}`, `{3}` and `{4}`: as in **Use: added**. `{2}`: the node that doesn't fit, with "the", like "the `<div>`" or "the inner `<a>`" | No |
-| **H… Use: moved** | `{0}, and a browser moves it out of the <table> {3}, to just before the <table>.` | `{4}` | `{0}`, `{3}` and `{4}`: as in **Use: added** | No |
-| **H… Use: dropped** | `{0}, and a browser drops that tag inside the <{1}> {3}.` | `{4}` | `{0}`, `{1}`, `{3}` and `{4}`: as in **Use: added** | No |
-| **H… Use: text** | `{0}, and a browser reads it as text inside the <{1}> {3}.` | `{4}` | `{0}`, `{1}`, `{3}` and `{4}`: as in **Use: added** | No |
-| **H… Use: kind** | `{0}, and a browser makes it {2} inside the <{1}> {3}.` | `{4}` | `{0}`, `{1}`, `{3}` and `{4}`: as in **Use: added**. `{2}`: what the parser made it, like "an HTML element" | No |
-
-A **Filled** misfit is the body's own wherever it's used, so it has no row at a use.
-
-#### The fix lines
-
-A fix line that is a hole is one of these notes, chosen by the kind, the two elements and where the misfit is. `{t}` is the node's tag, `{x}` the blamed element's, `{C}` the used body's name:
-
-| Kind | When | Inside one body | At a use |
-| --- | --- | --- | --- |
-| **Closed** | An element a `<p>` can't hold, like a `<div>`, a list, a table, an `<hr>` or a heading, in a `<p>` | `Use a <div> in place of the <p>, or in place of the <{t}> an element a <p> can hold, like a <span>.` | At the top: `Use a <div> in place of the <p>, or give {C} a root that a <p> can hold, like a <span>.` Deeper: `Use a <div> in place of the <p>, or take the <{t}> out of {C}.` Handed markup: `A <p> can't hold a <{t}>: write content a <p> can hold here, like text or a <span>, or have {C} use a <div> in place of its <p>.` A page: `Start {C} with an element a <p> can hold, like a <span>, or have {layout} use a <div> in place of its <p>.` |
-| **Closed** | The same kind in itself: a link, a button, a list item, a `<dt>` or `<dd>`, an `<option>`, a `<nobr>`, or a heading directly in a heading | `A {noun} can't hold a {noun}: close the outer <{x}> first, or move this <{t}> out of it.` | `A {noun} can't hold a {noun}: move {C} out of the <{x}>, or take the {noun} out of {C}.` |
-| **Closed** | A table's own part in one of its cells or rows: a `<tr>`, a cell or a section in a `<td>` | `A table's cell can't hold its rows or cells: put a <table> of its own around this <{t}>.` | `… put a <table> of its own around {C}.` |
-| **Closed** | HTML in an `<svg>`, outside a `<foreignObject>` | `An <svg> holds HTML only inside a <foreignObject>: put this <{t}> in one, or move it out of the <svg>.` | `… put {C} in a <foreignObject>, or move it out of the <svg>.` |
-| **Closed** | An `<input>` in a `<select>` | `A <select> holds its options, not a <{t}>: move it out of the <select>.` | `… move {C} out of the <select>.` |
-| **Closed** | Anything else, like a `<table>` directly in a `<table>` | `Move this <{t}> out of the <{x}>.` | `Move {C} out of the <{x}>.` |
-| **Dropped** | A table part outside its table | `A <{t}> stands only in {place}: write the table around it.` | `A <{t}> stands only in {place}: use {C} inside one, or give it a root that a <{x}> can hold.` |
-| **Dropped** | A `<form>` inside a `<form>` | `A form can't hold a form: move this one out of the outer <form>.` | `A form can't hold a form: move {C} out of the <form>, or take the <form> out of {C}.` |
-| **Dropped** | A `<select>` inside a `<select>` | `A <select> holds its options, not a <select>: move this one out of the outer <select>.` | `A <select> holds its options, not a <select>: move {C} out of the <select>, or take the <select> out of {C}.` |
-| **Dropped** | Anything else, like a `<frame>` or a `<head>` | `Remove the <{t}> tag.` | `Take the <{t}> out of {C}.` |
-| **Text** | In a `<textarea>` or `<title>` | `A <{x}> holds only text: write the text, or a value, here.` | `A <{x}> holds only text: move {C} out of it.` |
-| **Text** | In an `<iframe>`, a `<noscript>`, an `<xmp>`, a `<noembed>`, a `<noframes>` or after a `<plaintext>` | `Move this {t} out of the <{x}>.` | `Move {C} out of the <{x}>.` |
-| **Kind** | An SVG-only element outside an `<svg>` | `Put it inside an <svg>.` | `Use {C} inside an <svg>.` |
-| **Kind** | An HTML-only element inside an `<svg>` | `Put it in a <foreignObject>, or move it out of the <svg>.` | `Use {C} in a <foreignObject>, or outside the <svg>.` |
-| **Kind** | `<image>` | `Write <img>, the HTML element.` | `Write <img> in {C}, the HTML element.` |
-| **Kind** | A `<template shadowrootmode>` | `Remove shadowrootmode from the <template>.` | `Remove shadowrootmode from the <template> in {C}.` |
-| **Moved** | Anything | (the row's own fix line) | A page or a layout: `A table holds only its sections, rows and cells: start {C} with a <tr>, or have {layout} put its children outside the <table>.` A use: `A table holds only its sections, rows and cells: start {C} with a <tr>, or use it outside the <table>.` |
-| **Added** | Anything | For a `<tbody>`: `Write the <tbody>: {example}. laros fix does this.` For another element: `Write {added} yourself: {example}.`, where `{added}` is what the parser made, with "the" ("the `<tr>`", "the `<colgroup>`") | For a `<tbody>`: `Write the <tbody> around {C}: {example}. laros fix does this.` For another element: `Write {added} yourself, around {C}: {example}.` The example is written out as for the row inside one body |
-
-`{noun}` is the element's plain name: "link" for `<a>`, "button", "list item" for `<li>`, "term" for `<dt>`, "description" for `<dd>`, "option", "heading" for `<h1>` to `<h6>`, and the tag itself for `<nobr>`. `{place}` is where a table part stands: "a table's `<tbody>`, `<thead>` or `<tfoot>`" for a `<tr>`, "a `<tr>`" for a cell, "a `<table>`" for a section, a `<caption>` or a `<colgroup>`, "a `<colgroup>`" for a `<col>`.
-
-**The rows the specification prints come out as it prints them.** Its first two, under rule 9, are **Added in a branch** and **Added**; its third, under rule 10, is **Use: closed**, with "`Badge` starts with a `<div>`", the `<p>`, "around it", "the `<div>`", and the first note at the top: "Use a `<div>` in place of the `<p>`, or give `Badge` a root that a `<p>` can hold, like a `<span>`."
+**Where the error stands.** At the tag's name, at the words of a text, or at the value, as **Who reports a misfit** says. For rows without a `<tbody>` it's at the first of those that a browser puts in one, and there's one error for all of them.
 
 #### `laros fix`
 
-Language specification → **Markup**, rule 9: "For rows with no `<tbody>`, `laros fix` writes the `<tbody>` for you. The other cases have no automatic fix: only you know which element you meant." So an **Added** misfit whose added element is a `<tbody>` carries an `Edit` of two changes, **placed on the written tree**. The parsed tree says which nodes the parser's `<tbody>` holds; the check lifts each of them to its outermost written ancestor that stands directly in the `<table>` (an element, a use, or a branch: an `@for`, an `@if` or an `@match`), and writes `<tbody>` before the first of those and `</tbody>` after the last. The parsed tree alone wouldn't do: the printed text holds an `@for`'s row once and every arm of an `@if`, so the nodes in the parser's `<tbody>` are the `<tr>`s inside the branch, not the branch. Lifted, the rows of an `@for` written straight in a `<table>` get one `<tbody>` around the loop, `<table><tbody>@for (...) { <tr>...</tr> }</tbody></table>`, as the fix line prints, never one inside the loop for each row; and an `@if` whose arms each hold a `<tr>` gets one `<tbody>` around the whole `@if`, never one opened in one arm and closed in the other. It's `safe` (**Diagnostics**, under **What a diagnostic is**): the browser builds the same tree either way. The same holds at a use, around the run of uses the parser put in one `<tbody>`, each lifted to the branch that holds it. Every other row has no `Edit`.
+Language specification → **Markup**, rule 9: "For rows with no `<tbody>`, `laros fix` writes the `<tbody>` for you. The other cases have no automatic fix: only you know which element you meant." So an **Added** misfit whose added element is a `<tbody>` (`H005`) carries an `Edit` of two changes, **placed on the written tree**. The parsed tree says which nodes the parser's `<tbody>` holds; the check lifts each of them to its outermost written ancestor that stands directly in the `<table>` (an element, a use, or a branch: an `@for`, an `@if` or an `@match`), and writes `<tbody>` before the first of those and `</tbody>` after the last. The parsed tree alone wouldn't do: the printed text holds an `@for`'s row once and every arm of an `@if`, so the nodes in the parser's `<tbody>` are the `<tr>`s inside the branch, not the branch. Lifted, the rows of an `@for` written straight in a `<table>` get one `<tbody>` around the loop, `<table><tbody>@for (...) { <tr>...</tr> }</tbody></table>`, as the help shows, never one inside the loop for each row; and an `@if` whose arms each hold a `<tr>` gets one `<tbody>` around the whole `@if`, never one opened in one arm and closed in the other. It's `safe` (**Diagnostics**, under **What a diagnostic is**): the browser builds the same tree either way. The same holds at a use, around the run of uses the parser put in one `<tbody>`, each lifted to the branch that holds it. Rows that stand in no `<table>` of this body, like those that are handed to a component, have none: the `<tbody>` could go there as well as here. No other error has an `Edit`.
 
 ### Which stage runs it, and the gate
 
@@ -39322,7 +39280,9 @@ Language specification → **Markup**, rule 9: "For rows with no `<tbody>`, `lar
 ### Queries, and what an edit rebuilds
 
 ```rust
-fn markup_shape(item: ItemId) -> Arc<MarkupShape>;                  // the markup, as the check reads it
+fn written_markup(item: ItemId) -> Arc<(MarkupShape, ShapeOrigins)>; // the markup, and what each node of it was written as
+fn markup_shape(item: ItemId) -> Arc<MarkupShape>;                  // the markup alone, as the check reads it
+fn misfits(item: ItemId) -> Arc<[Misfit]>;                          // what doesn't fit inside it
 fn parse_back(item: ItemId) -> Arc<[Diagnostic]>;                   // rule 9: each template, in its natural ancestry
 fn unfit_in(item: ItemId, element: TagName) -> Arc<[Unfit]>;        // what of one body, and of all it shows, can't stand in one element: solved in rounds
 fn fit_checks(item: ItemId) -> Arc<[Diagnostic]>;                   // rule 10, at each use the item writes
@@ -39332,19 +39292,21 @@ fn layout_fit(route: RouteId) -> Arc<[Diagnostic]>;                 // rule 10, 
 | Query | Comes out equal when | So this edit stops there |
 | --- | --- | --- |
 | `markup_shape` | No element, hole kind, use or branch came or went; no text turned blank or not | Reworded text, a class, a handler, an attribute's value, a comment |
-| `parse_back` | The same diagnostics | |
+| `misfits`, `parse_back` | The same misfits, the same diagnostics | |
 | `unfit_in` | The same answer, which for nearly every body in nearly every element is nothing | **An element added deep inside a component**: `markup_shape` changes, `unfit_in` for each element it's used in runs again and comes out empty as before, and `fit_checks` runs only for the bodies that hand it markup |
 | `fit_checks`, `layout_fit` | The same diagnostics | |
 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
-| **A sentence reworded** in `Note` | `markup_shape(Note)` | `markup_shape(Note)`: text holds only "not blank". Nothing of the check runs |
+| **A sentence reworded** in `Note` | `written_markup(Note)` | `written_markup(Note)`: text holds only "not blank". Nothing of the check runs |
 | **A `<b>` added around a word** in `PriceTag` | `markup_shape`, `parse_back(PriceTag)`; `unfit_in(PriceTag, e)` for each element `e` around its uses | Each `unfit_in` answer, unless the `<b>` now misfits somewhere, so no user's `fit_checks` runs |
 | **`PriceTag`'s `<span>` changed to a `<div>`** | The same | `unfit_in` for the elements that can hold a `<div>`; for a `<p>` it now gives the `<div>`, and `fit_checks` of the users that have one around it runs and reports it |
 | **`Note`'s `<p>` changed to a `<div>`** | `markup_shape`, `parse_back(Note)`; `unfit_in(Note, e)`; `fit_checks` of each body that hands `Note` content | Their answers, but `Help`'s, whose error goes |
 | **A use of `PlanRow` added** in `Pricing` | `markup_shape`, `parse_back` and `fit_checks` of `Pricing`; `unfit_in(PlanRow, e)` only for an element not asked about before | Every other body |
 | **A new page** | `route_table`, its `route_entry`, its own `parse_back` and `fit_checks`, and `layout_fit` of its route | `unfit_in` of each layout above it, already asked by other routes |
 | **A `layout.lr` added above 40 pages** | `route_entry` and `layout_fit` of the 40 routes | `unfit_in` of each page runs once for each element that the new layout has around its `children`; the 40 routes share every layout's answers |
+
+**What a node was written as** (`ShapeOrigins`) stands beside the shape and not in it, so an element that only gets another id, like behind an added handler, leaves the shape equal. It's read when there's an error to place, and never for markup that fits. **A declaration has two bodies**, its block and its signature, where a prop's default can be markup: each query answers for both, and what fits where a use stands is asked for the block.
 
 **No cycle across stages.** The check reads `body`, `body_resolution`, `infer` and `route_entry`, and nothing reads it but the diagnostics' collecting and the gate. Its one ring, `unfit_in` through a self-use, is solved in rounds (above).
 
@@ -39356,7 +39318,7 @@ fn layout_fit(route: RouteId) -> Arc<[Diagnostic]>;                 // rule 10, 
 
 1. **html5lib-tests** (Technology we reuse → **Rules for reused tools**, rule 4: "html5lib-tests check the parse-back"). Its tree-construction tests include fragments with a context element (their `#document-fragment` cases) and whole documents. Each is run through `parse_back::html` with `PbSink` and compared with the tree the test expects, so the sink is checked, not only html5ever. html5ever's own readme, at 0.40.1, says it passes "most tree builder tests outside of the unimplemented features": **the cases it fails at the pinned version are a list kept with the suite**, and a case on that list that the check could meet is on the build list (below).
 2. **The document's examples.** Every example in this section and in Language specification → **Markup** compiles as marked, and each message reads as printed.
-3. **The code table's pages.** Each of the fourteen rows' `explain` page holds a template that breaks it and one that follows it: the first must give that code, the second nothing.
+3. **The code table's pages.** Each of the four codes' `explain` page holds a template that breaks it and one that follows it: the first must give that code, the second nothing.
 4. **The reduction**, as a property test: random chains of open elements and random templates, parsed under the whole chain and under the reduced one, must give the same verdict. And **the natural ancestries**: each row of their table, with the top-level node in it, must fit.
 
 **The firewall tests** add each row of the edits table above (**Incremental builds and the 50 ms target**, under **The firewall tests**).
@@ -39439,7 +39401,7 @@ table .pb 0
         "x"
 ```
 
-**5. The comparison.** `table 0` fits: it's placed under the ancestry's root. `tr 1` is placed next, but its parent is an element with no number, whose own parent is `table 0`, `tr 1`'s expected parent. **That's an Added difference**: the added element is a `tbody`, and it's blamed on `table 0`, the expected parent. The `<table>` is written in the same template, so `parse_back(CountTable)` reports it. The `<tr>` stands directly in the `<table>`, not in a branch, so the row is **H… Added**, with `{0}` "`<tr>` rows", `{1}` `table`, `{2}` "a `<tbody>`", and `{3}` the fix line for a `<tbody>`, with the fix written out.
+**5. The comparison.** `table 0` fits: it's placed under the ancestry's root. `tr 1` is placed next, but its parent is an element with no number, whose own parent is `table 0`, `tr 1`'s expected parent. **That's an Added difference**: the added element is a `tbody`, and it's blamed on `table 0`, the expected parent. The `<table>` is written in the same template, so `parse_back(CountTable)` reports it. The parser made up a `<tbody>`, so the code is `H005`, and since the `<tr>` stands in no `@for`, its example is a table with one row.
 
 **6. Left out, parsed again.** `tr 1` is left out: `<table .pb="0"></table>`. Everything fits, and the check is done. One misfit.
 
@@ -39447,15 +39409,10 @@ table .pb 0
 
 ```rust
 Diagnostic {
-    code: Code::H_ADDED,                                          // its row; the number is given when the row is added
-    anchor: Anchor::Body { body: BodyRef { item: ItemId(CountTable), part: Block }, node: BodyNode::Element(1) },   // the <tr>
+    code: Code::H005,
+    anchor: Anchor::Body { body: BodyRef { item: ItemId(CountTable), part: Block }, node: BodyNode::ElementName(1) },   // the name of the <tr>
     args: Box::new([
-        Arg::Note(ROWS, Box::new([Arg::Text("tr".into())])),     // "<tr> rows"
-        Arg::Text("table".into()),
-        Arg::Note(A_TAG, Box::new([Arg::Text("tbody".into())])),  // "a <tbody>"
-        Arg::Note(TBODY_FIX, Box::new([                           // "Write the <tbody>: {example}. laros fix does this."
-            Arg::Note(TBODY_EXAMPLE, Box::new([])),               // "<table><tbody><tr>…</tr></tbody></table>"
-        ])),
+        Arg::Note(NoteId::ThisElement, Box::new([Arg::Name("tr".into())])),   // "This `<tr>`"
     ]),
     chain: Box::new([]),
     edit: Some(Edit { changes: Box::new([
@@ -39470,8 +39427,8 @@ Diagnostic {
 **8. What it prints**, with the code and the path left out, as this document prints every message:
 
 ```text
-error: a browser puts <tr> rows that stand directly in a <table> into a <tbody> of its own.
-       Write the <tbody>: <table><tbody><tr>…</tr></tbody></table>. laros fix does this.
+error: This `<tr>` needs a `<tbody>` around it, and a browser adds one if it's missing.
+       Write one around all of the rows, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
 ```
 
 **9. `laros fix`** writes `<table><tbody><tr><td>@{n}</td></tr></tbody></table>`. `markup_shape` changes, `parse_back` runs again, the printed text now has a `<tbody .pb="1">`, and the trees agree. **The gate** held `CountTable` back while the error stood, with every body compiled against it; now it opens. And the walk the parts pass works out for it has the `<tbody>` the browser will have.
@@ -39503,8 +39460,9 @@ page Pricing() {
 ```
 
 ```
-error: PlanRow starts with a <tr>, and a browser drops that tag inside the <div> around it.
-       A <tr> stands only in a table's <tbody>, <thead> or <tfoot>: use PlanRow inside one, or give it a root that a <div> can hold.
+error: The `<tr>` that `PlanRow` starts with only works in a `<table>`, so a browser leaves out its tag.
+       - Write all of the table around it, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
+       - If it isn't part of a table, use a `<div>` instead.
 ```
 
 **1. `PlanRow`'s own check.** Its top is a `<tr>`, whose natural ancestry is `<table><tbody>`. Printed:
@@ -39533,9 +39491,9 @@ The comments stay where they're written, in the `<tbody>` and the `<div>`: `Pric
 
 html5ever builds `div .pc 0 › "xx"`: in a `<div>`, the insertion mode is "in body", which drops a `<tr>` or a `<td>` start tag and keeps what's inside. **`tr 0` isn't in the parsed tree: a Dropped difference**, blamed on its expected parent, the `<div>`. So the answer is a `<tr>`, at the top. `fit_checks(Pricing)` parses its own template with that `<tr>` in place of the third use and finds the same. The `<div>` is `Pricing`'s, so it's reported at the third use.
 
-**5. The message** is **H… Use: dropped**: `{0}` "`PlanRow` starts with a `<tr>`", `{1}` `div`, `{3}` "around it", and the note for a table part outside its table, at a use: "A `<tr>` stands only in a table's `<tbody>`, `<thead>` or `<tfoot>`: use `PlanRow` inside one, or give it a root that a `<div>` can hold." No `laros fix`: only you know whether you meant a table there.
+**5. The message** is `H004`'s for a part of a table: "The `<tr>` that `PlanRow` starts with only works in a `<table>`, so a browser leaves out its tag." No `laros fix`: only you know whether you meant a table there.
 
-**6. Used straight in a `<table>`** instead, with no `<tbody>`, only the `<table>` would be around it, and html5ever would put the `<tr>` in a `<tbody>` it made up: **H… Use: added**, "`PlanRow` starts with a `<tr>`, and a browser puts it in a `<tbody>` of its own inside the `<table>` around it.", with the fix "Write the `<tbody>` around `PlanRow`: `<table><tbody><PlanRow … /></tbody></table>`. laros fix does this." That one `laros fix` writes, around the run of uses the parser put in one `<tbody>` (each lifted to a branch that holds it, as under **`laros fix`** above): they're rows with no `<tbody>`.
+**6. Used straight in a `<table>`** instead, with no `<tbody>`, only the `<table>` would be around it, and html5ever would put the `<tr>` in a `<tbody>` it made up. That's `H005`: "The `<tr>` that `PlanRow` starts with needs a `<tbody>` around it, and a browser adds one if it's missing." `laros fix` writes that one, around the run of uses the parser put in one `<tbody>` (each lifted to a branch that holds it, as under **`laros fix`** above): they're rows with no `<tbody>`.
 
 **7. Edits.** Rename the third use's `<div>` to a `<section>`: `markup_shape(Pricing)` changes, `fit_checks(Pricing)` runs, `unfit_in(PlanRow, section)` is a new question, and gives the same `<tr>`, blamed on a `<section>`. Change `PlanRow`'s first cell's text: `markup_shape(PlanRow)` comes out equal, and nothing else runs.
 

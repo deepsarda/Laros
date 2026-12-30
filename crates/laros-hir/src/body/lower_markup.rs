@@ -1,8 +1,8 @@
 //! Markup element, attribute, and content CST-to-HIR lowering.
 
-use laros_base::Name;
+use laros_base::{Name, TextRange, TextSize};
 use laros_syntax::{
-    SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr,
+    SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken,
     ast::{self, AstNode},
 };
 
@@ -45,9 +45,9 @@ impl LowerCtx {
             let is_pre_or_textarea = matches!(tag.as_str(), "pre" | "textarea");
             let keeps_space = self.keeps_space || is_pre_or_textarea;
 
-            let mut children = Vec::new();
+            let (mut children, mut texts) = (Vec::new(), Vec::new());
             if let Some(content) = elem.as_ref().and_then(ast::Element::content) {
-                children = self.with_space_kept(keeps_space, |ctx| {
+                (children, texts) = self.with_space_kept(keeps_space, |ctx| {
                     ctx.lower_content(content.syntax(), is_pre_or_textarea)
                 });
             }
@@ -62,6 +62,9 @@ impl LowerCtx {
             });
             self.source_map
                 .record_element(id, SyntaxNodePtr::new(elem_node), name_at, attr_names);
+            for (child, range) in texts {
+                self.source_map.record_text(id, child, range);
+            }
             id
         })
     }
@@ -157,18 +160,18 @@ impl LowerCtx {
         }
     }
 
-    /// What an element holds, in written order. `drops_first_break` is for a `<pre>` or a
+    /// What an element holds, in written order, and where each text among it stands. `drops_first_break` is for a `<pre>` or a
     /// `<textarea>`, where one line break straight after the tag doesn't count.
     fn lower_content(
         &mut self,
         content_node: &SyntaxNode,
         drops_first_break: bool,
-    ) -> Vec<MarkupChild> {
+    ) -> (Vec<MarkupChild>, Vec<(u32, TextRange)>) {
         // First strip `COMMENT` tokens, decode the escapes, like `\@`, and merge adjacent `MARKUP_TEXT`
         // tokens so whitespace normalization runs on the comment-free stream (Language
         // specification → Markup → Text → Whitespace in text).
         enum RawContentItem {
-            Text(String),
+            Text(String, Option<TextRange>),
             Node(SyntaxNode),
         }
 
@@ -181,10 +184,15 @@ impl LowerCtx {
                         continue;
                     };
                     let text = with_line_feeds(piece.value()).into_owned();
-                    if let Some(RawContentItem::Text(last)) = items.last_mut() {
+                    let words = words_of(piece.syntax());
+                    if let Some(RawContentItem::Text(last, range)) = items.last_mut() {
                         last.push_str(&text);
+                        *range = match (*range, words) {
+                            (Some(before), Some(words)) => Some(before.cover(words)),
+                            (before, words) => before.or(words),
+                        };
                     } else {
-                        items.push(RawContentItem::Text(text));
+                        items.push(RawContentItem::Text(text, words));
                     }
                 }
                 SyntaxElement::Node(n) => {
@@ -194,17 +202,19 @@ impl LowerCtx {
         }
 
         let total = items.len();
-        let mut children = Vec::new();
+        let (mut children, mut texts) = (Vec::new(), Vec::new());
 
         for (idx, item) in items.into_iter().enumerate() {
             let at_start = idx == 0;
             let at_end = idx + 1 == total;
             match item {
-                RawContentItem::Text(raw) => {
+                RawContentItem::Text(raw, range) => {
                     let at_start = at_start && (drops_first_break || !self.keeps_space);
                     if let Some(norm) =
                         normalize_markup_text(&raw, at_start, at_end, self.keeps_space)
                     {
+                        let child = u32::try_from(children.len()).unwrap_or(u32::MAX);
+                        texts.extend(range.map(|range| (child, range)));
                         children.push(MarkupChild::Text(norm));
                     }
                 }
@@ -212,7 +222,7 @@ impl LowerCtx {
             }
         }
 
-        children
+        (children, texts)
     }
 
     /// What a node of an element's content makes there. An error node is transparent: each part
@@ -247,4 +257,14 @@ impl LowerCtx {
             }
         }
     }
+}
+
+/// Where the words of a text stand, without the white space around them. `None` if it has none.
+fn words_of(text: &SyntaxToken) -> Option<TextRange> {
+    let (all, range) = (text.text(), text.text_range());
+    let words = all.trim_ascii();
+    let before = all.len() - all.trim_ascii_start().len();
+    let start = range.start() + TextSize::try_from(before).ok()?;
+    let len = TextSize::try_from(words.len()).ok()?;
+    (!words.is_empty()).then(|| TextRange::at(start, len))
 }

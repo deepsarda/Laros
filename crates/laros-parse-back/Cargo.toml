@@ -11,6 +11,7 @@ description = "Checks that a browser's HTML parser builds the markup a body writ
 laros-workspace-features.workspace = true
 html5ever.workspace = true
 laros-base.workspace = true
+laros-diagnostics.workspace = true
 laros-hir.workspace = true
 
 [lints]

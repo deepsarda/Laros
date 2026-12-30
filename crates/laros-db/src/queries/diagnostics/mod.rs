@@ -1,8 +1,8 @@
 //! Two-tier diagnostic aggregation and placement.
 //!
 //! - [`file_diagnostics`] is the fast per-file path (used by LSP and per-file checks):
-//!   [`front_end_diagnostics`] and [`decl_checks`]. Type checking of bodies, match exhaustiveness, and
-//!   parse-back come here too.
+//!   [`front_end_diagnostics`], [`decl_checks`], and the markup's [`parse_back`] and [`fit_checks`]. Type
+//!   checking of bodies and match exhaustiveness come here too.
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
 //!   (import cycles, constant cycles, layout fit, project-level config checks, and `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
@@ -30,6 +30,7 @@ use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
 use super::hir::{bodies_of, body, body_resolution, file_items, file_scope_errors, signature_body};
+use super::markup::{fit_checks, parse_back};
 use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
@@ -101,7 +102,8 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
 
 /// Fast per-file diagnostic tier (for LSP and single-file checks).
 ///
-/// Combines [`front_end_diagnostics`] with declaration-level type checks (`decl_checks`).
+/// Combines [`front_end_diagnostics`] with declaration-level type checks (`decl_checks`) and the check of the
+/// markup (`parse_back`, `fit_checks`).
 #[salsa::tracked(returns(clone))]
 pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let front_end = front_end_diagnostics(db, file);
@@ -110,6 +112,8 @@ pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic
     for item in tree.all_items() {
         let item_id = ItemId::new(db, item.key.clone());
         out.extend(decl_checks(db, item_id).iter().cloned());
+        out.extend(parse_back(db, item_id).iter().cloned());
+        out.extend(fit_checks(db, item_id).iter().cloned());
     }
     out.into()
 }

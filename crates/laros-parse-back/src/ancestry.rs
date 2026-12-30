@@ -143,7 +143,7 @@ pub(crate) fn natural_ancestry(shape: &MarkupShape, top: ShapeId) -> Natural {
     }
 }
 
-fn natural_of(name: &str) -> Natural {
+pub(crate) fn natural_of(name: &str) -> Natural {
     match name {
         "tr" => &["table", "tbody"],
         "td" | "th" => &["table", "tbody", "tr"],

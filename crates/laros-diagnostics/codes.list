@@ -272,6 +272,10 @@ G009  settings that don't go together, or one that needs another
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)
+H003  an element, a text or a component inside of an element that can't hold it, like a `<div>` in a `<p>`
+H004  a part of a table or of a drawing with no `<table>` or `<svg>` around it
+H005  rows, cells or columns of a table without the `<tbody>`, `<tr>` or `<colgroup>` that goes around them
+H006  a tag that a browser drops, or makes something else of, wherever it stands
 
 # T — Types, signatures, and declarations
 T001  type given the wrong number of type arguments

@@ -113,6 +113,11 @@ pub enum ResolveAnchor {
         element: ElementId,
         attr: u32,
     },
+    /// A text between an element's tags: its child `child`, counted from `0`.
+    Text {
+        element: ElementId,
+        child: u32,
+    },
     Stmt(StmtId),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(StmtId),

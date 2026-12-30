@@ -106,6 +106,12 @@ pub enum BodyNode {
         element: u32,
         attr: u32,
     },
+    /// A text between an element's tags, without the white space around it: the child `child` of the
+    /// element, counted from `0`.
+    Text {
+        element: u32,
+        child: u32,
+    },
     /// A local's declaration: a parameter's, a value's or a binding's name.
     Local(u32),
     /// A type written in the body.
