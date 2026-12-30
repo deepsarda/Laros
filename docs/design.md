@@ -16767,7 +16767,7 @@ error: startCheckout calls stripe, which the config file names in the destinatio
 | Constructor | Called by the class's name, which is also the type of its instance, for an export that's a value with a `new` too. An overloaded constructor is picked as an overloaded function is (below). An abstract class, or one with no public constructor, can't be called |
 | Methods and fields | Translate. A getter is a field; a method that returns `this` returns the class; a static member is called on the class's name: `Chart.register(…)` |
 | Subclasses | A subclass fits where its parent is expected. A class that extends `Promise<T>` is waited for like one |
-| `is`, and a typed binding in a `match` | Test with `instanceof`, on a `JsError`'s `thrown` too, so a package's error classes can be told apart: `if (e.thrown is StripeCardError) { … }`. A `match` that tests classes ends with an arm for the parent |
+| `is`, and a typed binding in a `match` | Test with `instanceof`, on a `JsError`'s `thrown` too, so a package's error classes can be told apart: `if (e.thrown is StripeCardError) { … }`. A `match` that tests classes ends with an arm for the parent, or with `_`. One on `thrown` always needs the `_`, since anything can be thrown |
 | A method passed as a value | Keeps its object |
 | A handle whose type has no name you can import | Used only in a chain, like `stripe.checkout.sessions.create(…)`: Language specification → **Modules**, under **Imports** |
 

@@ -101,6 +101,9 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `e.currentTarget` still has the element's type inside `after(1s) { … }`, where the browser has set it to `null`.
 - Two messages about `dom` name what nobody writes: "`typeof dom.Notification` has no `requestPermission`" and "`dom.Window` has no `location =`".
 - In a test file, the advice for a `db/` function that isn't written right is `db.todos.all()?`, and a test takes no `?`.
+- `problem is string`, on an object of a package that's never a `string`, has no error. In a `match`, it is one.
+- A package's interface, which `instanceof` can't test, may be written behind `is` and in a `match` on `e.thrown`.
+- An arm `Chart.Nope(b) => …`, a name that the package doesn't have, is silent, and that `match` isn't checked.
 - An entry point that a package's saved file doesn't have, like `chart-kit/not-there`, has no error. It belongs to `laros add`.
 - `<Window on:beforeinstallprompt=…>` has no error, and `dom.FileReader` can still be written as a type. The design leaves both out (API reference → 12.6).
 - The chain lines of an error like `OrText<string>` that only shows after several calls (Types → Generic unions, rule 4).
