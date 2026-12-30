@@ -16,24 +16,30 @@ use super::said_by;
 impl InferCtx<'_> {
     /// Types what decides whether code runs, which is a `boolean`.
     pub(in crate::infer) fn type_condition(&mut self, cond: ExprId) {
-        self.type_boolean(cond, |found| T011::ConditionNotBool { found }.into());
+        if let (Some(found), _) = self.type_boolean(cond) {
+            self.emit_no_boolean(cond, &found, |found| {
+                T011::ConditionNotBool { found }.into()
+            });
+        }
     }
 
-    /// Types `expr` where a `boolean` is expected. `otherwise` is the error of any other type. Gives whether it has
-    /// a label.
-    pub(in crate::infer::expr) fn type_boolean(
-        &mut self,
-        expr: ExprId,
-        otherwise: impl FnOnce(Arg) -> Message,
-    ) -> bool {
+    /// Types `expr` where a `boolean` is expected. Gives its type if that's another one, and whether it has a label.
+    pub(in crate::infer::expr) fn type_boolean(&mut self, expr: ExprId) -> (Option<Ty>, bool) {
         let ty = self.type_expr(expr, Some(&Ty::BOOLEAN));
         let resolved = self.unifier.resolve_deep(&ty);
         let (found, is_pii) = peel_pii(&resolved);
-        if !found.contains_unknown() && *found != Ty::BOOLEAN {
-            let otherwise = otherwise(Arg::Ty(self.print_ty(found)));
-            self.emit_unless_inside(expr, found, |_, value| *value == Ty::BOOLEAN, otherwise);
-        }
-        is_pii
+        let is_wrong = !found.contains_unknown() && *found != Ty::BOOLEAN;
+        (is_wrong.then(|| found.clone()), is_pii)
+    }
+
+    pub(in crate::infer::expr) fn emit_no_boolean(
+        &mut self,
+        expr: ExprId,
+        found: &Ty,
+        otherwise: impl FnOnce(Arg) -> Message,
+    ) {
+        let otherwise = otherwise(Arg::Ty(self.print_ty(found)));
+        self.emit_unless_inside(expr, found, |_, value| *value == Ty::BOOLEAN, otherwise);
     }
 
     pub(in crate::infer::expr) fn type_if_expr(

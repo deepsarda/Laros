@@ -1479,6 +1479,11 @@ T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`
     - Compare the value explicitly so both sides of `«op»` are `boolean`.
 T011.maybe-null-in-text: `«shown»` is a `«ty»`, so it may be `null`, and a text can't hold `null`
     - Say what stands there then, for example: `@{nickname ?? ""}`.
+T011.or-for-null: `||` takes booleans, and this is a `«found»`
+    - For a value in place of `null`, write `??`, for example: `name ?? "nobody"`.
+      laros fix writes `??`
+T011.and-for-if: `&&` takes booleans, and this is a tag
+    - To show it only sometimes, write for example: `if (open) <b>New</b> else nothing`.
 T011.not-text-interp: `@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`
     - Format the value into a `string` first.
 T012.not-testable: `is` tests a nullable, a union, or a package class, and this is a `«found»`

@@ -281,6 +281,17 @@ messages! {
             text: "`«shown»` is a `«ty»`, so it may be `null`, and a text can't hold `null`",
             help: ["Say what stands there then, for example: `@{nickname ?? \"\"}`."],
         }
+        OrForNull {
+            holes: [found],
+            text: "`||` takes booleans, and this is a `«found»`",
+            help: ["For a value in place of `null`, write `??`, for example: `name ?? \"nobody\"`."],
+            quick_fix: 0 => "writes `??`",
+        }
+        AndForIf {
+            holes: [],
+            text: "`&&` takes booleans, and this is a tag",
+            help: ["To show it only sometimes, write for example: `if (open) <b>New</b> else nothing`."],
+        }
         NotTextInterp {
             holes: [found],
             text: "`@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`",

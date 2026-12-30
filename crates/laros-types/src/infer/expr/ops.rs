@@ -5,8 +5,8 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{
-    Part, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, no_equality, one_of,
-    peel_pii,
+    Part, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, is_std_named,
+    no_equality, one_of, peel_pii,
 };
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -24,9 +24,11 @@ impl InferCtx<'_> {
     ) -> Ty {
         match op {
             UnaryOp::Not => {
-                let is_pii = self.type_boolean(operand, |found| {
-                    T011::LogicNotBool { op: "!", found }.into()
-                });
+                let (wrong, is_pii) = self.type_boolean(operand);
+                if let Some(found) = wrong {
+                    let no_boolean = |found| T011::LogicNotBool { op: "!", found }.into();
+                    self.emit_no_boolean(operand, &found, no_boolean);
+                }
                 if let Some(n) = self.narrowings.get(&operand).cloned() {
                     self.narrowings.insert(expr_id, n.negate());
                 }
@@ -224,7 +226,16 @@ impl InferCtx<'_> {
                     }
                     .into()
                 };
-                let is_left_pii = self.type_boolean(lhs, no_boolean);
+                let (wrong_left, is_left_pii) = self.type_boolean(lhs);
+                // Where a `boolean` goes, `name || title` asks whether there is one, and `??` wouldn't help.
+                if op == BinaryOp::Or
+                    && expected != Some(&Ty::BOOLEAN)
+                    && let Some(found @ Ty::Nullable(held)) = &wrong_left
+                {
+                    self.emit_or_for_null(expr_id, lhs, found);
+                    let _ = self.type_expr(rhs, Some(held));
+                    return Ty::Unknown;
+                }
                 let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
                 let saved = self.narrow.clone();
                 if op == BinaryOp::And {
@@ -232,8 +243,18 @@ impl InferCtx<'_> {
                 } else {
                     self.narrow_by(&lhs_narrow.if_false);
                 }
-                let is_right_pii = self.type_boolean(rhs, no_boolean);
+                let (wrong_right, is_right_pii) = self.type_boolean(rhs);
                 self.narrow = saved;
+                let is_markup = |ty: &Ty| is_std_named(ty, "Markup");
+                if op == BinaryOp::And && wrong_right.as_ref().is_some_and(is_markup) {
+                    self.emit_expr(rhs, T011::AndForIf {});
+                    return Ty::Unknown;
+                }
+                for (side, wrong) in [(lhs, wrong_left), (rhs, wrong_right)] {
+                    if let Some(found) = wrong {
+                        self.emit_no_boolean(side, &found, no_boolean);
+                    }
+                }
                 let rhs_narrow = self.narrowings.get(&rhs).cloned().unwrap_or_default();
                 let combined = if op == BinaryOp::And {
                     Narrowing::and(self.db, lhs_narrow, rhs_narrow)

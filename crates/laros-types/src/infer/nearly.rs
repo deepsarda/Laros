@@ -58,6 +58,25 @@ impl InferCtx<'_> {
         })
     }
 
+    /// Gives `left`, which may be `null`, the error of `left || right`, which is `expr`: `??` gives another value.
+    pub(super) fn emit_or_for_null(&mut self, expr: ExprId, left: ExprId, found: &Ty) {
+        let found = Arg::Ty(self.print_ty(found));
+        let [at, sign] = [
+            BodyNode::Expr(left.into_raw()),
+            BodyNode::ExprName {
+                expr: expr.into_raw(),
+                name: 0,
+            },
+        ]
+        .map(|node| Anchor::Body {
+            body: self.body_ref.clone(),
+            node,
+        });
+        let error = Diagnostic::new(T011::OrForNull { found }, at);
+        let error = error.with_edit(Edit::unsafe_replace(sign, "??"));
+        self.diagnostics.push(error);
+    }
+
     /// The error for a `null` where an `expected` goes.
     pub(super) fn null_for(&self, expected: &Ty) -> Message {
         let value = as_result_ty(expected).map(|(value, _)| value);
