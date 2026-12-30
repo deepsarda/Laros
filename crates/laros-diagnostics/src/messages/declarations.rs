@@ -453,6 +453,11 @@ messages! {
             text: "The tag of `«name»` is inside a `for`, so there would be one for each row",
             help: ["Make the row a component, and declare `«name»` in it."],
         }
+        ChildrenInABranch {
+            holes: [branch],
+            text: "`children` is inside «branch», so the page could disappear while its layout stays",
+            help: ["Write `children` once in the layout, outside of every `if`, `match` and `for`."],
+        }
         DerivedNotNeeded {
             holes: [word],
             text: "`derived` isn't needed inside «word»",

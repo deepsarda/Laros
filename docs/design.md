@@ -9561,8 +9561,8 @@ for (Todo todo of todos; key todo.id) {
 error: `editing` is state, and it's declared inside a for row, so there would be one per row with nowhere to live.
        Make the row a component, like TodoItem, and declare `editing` in it.
 
-error: this layout places children inside an if, so its page could disappear while the layout stays.
-       Place children once, outside every branch.
+error: `children` is inside an `if`, so the page could disappear while its layout stays.
+       Write `children` once in the layout, outside of every `if`, `match` and `for`.
 ```
 
 Rule 2's errors, for a `head` that isn't first, a `head` anywhere but directly in a page's or a layout's body, a `style` that isn't last (with two `style` blocks the first is the error, and the last one is right: a body has one, at its end, by **Styles**, under **Syntax**), and a `style` anywhere but directly in a component's, a page's or a layout's body. The second and the fourth name what holds the block: a component (for `head`), a store, a function, an `if`, a `for`, a `match` arm, a block or markup:

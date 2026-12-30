@@ -1,6 +1,6 @@
 //! Where the words may stand that a component, a page or a layout has once: `mut`, `derived`, `source`, `url mut`,
-//! `local mut`, `ref`, `mount` and `effect` (Language specification → Declarations → Values, The body, rule 7), and
-//! an [`await`](super::awaits).
+//! `local mut`, `ref`, `mount` and `effect` (Language specification → Declarations → Values, The body, rule 7), the
+//! `children` of a layout, and an [`await`](super::awaits).
 //!
 //! What's around a node is kept on one walk through the tree, so a text of nothing but `if (a) { if (a) { …` takes
 //! no longer than any other.
@@ -41,6 +41,8 @@ pub(super) struct Place {
     /// The word that starts the branch or the row: `if`, `@for`.
     branch: Option<SyntaxToken>,
     is_in_a_row: bool,
+    /// Whether it's the body of a layout itself, and of no function in it.
+    is_a_layout: bool,
     end: TextSize,
 }
 
@@ -93,6 +95,7 @@ impl Place {
             waits_by_itself: self.waits_by_itself || is_at_the_top && is_called,
             branch: None,
             is_in_a_row: false,
+            is_a_layout: node.kind() == SyntaxKind::LAYOUT_DECL,
             end,
         })
     }
@@ -142,6 +145,14 @@ impl Places {
             | SyntaxKind::EFFECT_DECL => self.check_declaration(node, errors),
             SyntaxKind::TAG_ATTRIBUTE => self.check_tag_of_a_ref(node, errors),
             SyntaxKind::PREFIX_EXPR => self.check_await(node, errors),
+            // The page must not go while its layout stays (Markup → Slots, rule 6).
+            SyntaxKind::PATH_EXPR
+                if self.here.is_a_layout
+                    && node.text() == "children"
+                    && let Some(branch) = self.here.named_branch() =>
+            {
+                errors.push(S208::ChildrenInABranch { branch }, node.text_range());
+            }
             SyntaxKind::RETURN_STMT
                 if self.here.body == Body::Effect && node.first_child().is_some() =>
             {
