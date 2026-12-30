@@ -9,7 +9,7 @@ use laros_hir::CurrencyId;
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, fits};
 use crate::library::is_written_with_braces;
-use crate::packages::is_of_a_package;
+use crate::packages::{is_of_a_package, is_unlisted};
 use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
 
 /// The way from a value to one of its cases, outermost first: the union, and which of its
@@ -161,6 +161,19 @@ impl Union {
             Members::Declared(_) => self.declared().len(),
             Members::Currencies => CurrencyId::all().len(),
         }
+    }
+
+    /// What its type parameters stand for.
+    pub(crate) fn args(&self) -> &[Ty] {
+        &self.adt.args
+    }
+
+    /// Its cases as they're declared. The one of a package's union for a value that isn't listed has what all the
+    /// others have, so it's left out.
+    pub(crate) fn listed(&self) -> impl Iterator<Item = &UnionMemberDecl> {
+        let is_foreign = is_of_a_package(self.def());
+        let members = self.declared().iter();
+        members.filter(move |member| !is_foreign || !is_unlisted(member))
     }
 
     fn declared(&self) -> &[UnionMemberDecl] {

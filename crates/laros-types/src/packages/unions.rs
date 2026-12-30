@@ -293,6 +293,11 @@ fn case_name(text: &str) -> String {
 
 const UNLISTED: &str = "Unlisted";
 
+/// Whether `member` of a package's union is the case for a value that the package's types don't list.
+pub(crate) fn is_unlisted(member: &UnionMemberDecl) -> bool {
+    matches!(&member.kind, UnionMemberKind::NewCase { name, .. } if name.as_str() == UNLISTED)
+}
+
 /// The case for a value that the package's types don't list.
 fn unlisted() -> UnionMemberDecl {
     let field = |name: &str, ty: Ty| CaseFieldDecl {

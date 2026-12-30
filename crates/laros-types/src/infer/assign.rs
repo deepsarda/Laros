@@ -55,6 +55,8 @@ pub(super) enum Refused {
     Store(Name),
     /// `user?.tags`, whose `user` may be `null`.
     BehindNull(ExprId),
+    /// `who.name`, where `who` may be in any case of its union.
+    InEveryCase(ExprId),
 }
 
 /// A call of a method that changes the value in front of it.
@@ -254,6 +256,7 @@ impl InferCtx<'_> {
                 is_written_with_braces(owner) || self.is_part_of_handle(target)
             }
             MemberRef::CaseField { .. }
+            | MemberRef::FieldOfEveryCase { .. }
             | MemberRef::FormField { .. }
             | MemberRef::UnnamedField
             | MemberRef::Unknown => true,
@@ -276,8 +279,18 @@ impl InferCtx<'_> {
         if let Some(step) = behind_null {
             return Err(Refused::BehindNull(step));
         }
+        let is_in_every_case = |step: &ExprId| {
+            let member = self.types.members.get(step);
+            matches!(member, Some(MemberRef::FieldOfEveryCase { .. }))
+        };
+        if is_in_every_case(&target) {
+            return Err(Refused::InEveryCase(target));
+        }
         if self.is_part_of_handle(target) {
             return Ok(());
+        }
+        if let Some(step) = steps(self.body, target).find(is_in_every_case) {
+            return Err(Refused::InEveryCase(step));
         }
         let root = steps(self.body, target).last();
         let local = match root.and_then(|root| self.res.expr_resolutions.get(root)) {
@@ -357,6 +370,7 @@ impl InferCtx<'_> {
             }
             Refused::Store(name) => self.emit_expr(target, T016::Store { name }),
             Refused::BehindNull(step) => self.emit_null_in_target(step),
+            Refused::InEveryCase(step) => self.emit_change_in_every_case(step),
         }
     }
 

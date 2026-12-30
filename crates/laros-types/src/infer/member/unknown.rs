@@ -1,7 +1,7 @@
 //! The errors for a name behind a `.` that isn't a member of the value: what Laros calls it, where it's a name of
 //! another language, or the nearest of the members that there are.
 
-use laros_base::{ItemKind, Name};
+use laros_base::Name;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
 use laros_diagnostics::{Arg, NoteId, nearest_name};
@@ -16,6 +16,7 @@ use crate::packages::word_of_browser;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::every_case::InCases;
 
 impl InferCtx<'_> {
     /// Says at `expr_id` that `base`, of the type `ty`, which may stand behind a `Pii`, has no member `name`.
@@ -32,23 +33,31 @@ impl InferCtx<'_> {
             let of_the_label = LibraryOwner::Std(StdId::PII);
             members.extend(LibraryFile::names_of_functions(of_the_label, true).cloned());
         }
-        let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
-        let def = members_of(ty).map(|(def, _)| def);
-        let key = def.as_ref().and_then(TypeDefId::key);
-        let is_union = key.is_some_and(|key| key.kind == ItemKind::Union);
         // `members` are the cases behind the name of a union, and the library's functions there.
         let is_name_of_union = self.union_named(base).is_some();
+        let in_cases = if is_name_of_union || narrowed_case.is_some() {
+            InCases::default()
+        } else {
+            self.in_every_case(ty, name, false)
+        };
+        let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
+        let near = near.filter(|_| !in_cases.is_in_some());
 
         // The one that a test found: `shape.side` behind `shape is Circle`.
-        let case = narrowed_case.and_then(|at| Union::of(self.db, ty)?.case(at));
+        let union = Union::of(self.db, ty);
+        let case = narrowed_case.and_then(|at| union.as_ref()?.case(at));
+        // `plan.Free`, where code asks with `is` which case it is.
+        let named = union.as_ref().map(|union| union.case_named(name.as_str()));
+        let is_a_case = named.flatten().is_some();
 
         let is_live = ty.is_live();
         // An object that a package's types write out, like `{ ok: true; id: string }`, has no name to ask for.
-        let is_nameless = Union::of(self.db, ty).is_some_and(|union| {
+        let is_nameless = union.as_ref().is_some_and(|union| {
             let mut cases = union.cases();
             cases.any(|case| case.is_a_type() && case.name.as_str().starts_with('{'))
         });
         let written = self.as_written(base, ty).map(String::into_boxed_str);
+        let of = ty;
         let ty = Arg::Ty(written.unwrap_or_else(|| self.print_ty(ty)));
         let name = name.clone();
         if let Some(near) = near {
@@ -61,15 +70,15 @@ impl InferCtx<'_> {
                 cases,
             };
             self.emit_expr(expr_id, error);
-        } else if is_union && is_live {
+        } else if union.is_some() && is_live {
             self.emit_expr(expr_id, T014::FieldNotOnLive { r#type: ty, name });
         } else if let Some(case) = case {
             let ty = Arg::Ty(case.name.as_str().into());
             self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         } else if is_nameless {
             self.emit_expr(expr_id, T014::FieldNotOnNameless { r#type: ty, name });
-        } else if is_union {
-            self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
+        } else if in_cases.is_in_some() || is_a_case {
+            self.report_in_cases(expr_id, base, of, &name, in_cases);
         } else {
             self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         }
@@ -225,6 +234,14 @@ impl InferCtx<'_> {
             let impls = self.db.impls_of(def);
             let methods = impls.blocks.iter().flat_map(|block| &block.methods);
             names.extend(methods.map(|method| method.name.clone()));
+            if narrowed_case.is_none() && Union::of(self.db, ty).is_some() {
+                let is_in_each = |name: &Name| {
+                    let cases = self.in_every_case(ty, name, false);
+                    cases.as_member(ty, name).is_some()
+                };
+                let of_the_first = self.declared_names(def, Some(0)).into_iter();
+                names.extend(of_the_first.filter(is_in_each));
+            }
         }
         let owner = def.as_ref().and_then(functions_of);
         let owners = owner.into_iter().chain([LibraryOwner::AnyValue]);
@@ -278,7 +295,9 @@ impl InferCtx<'_> {
                 if let Some(UnionMemberKind::NewCase { fields, .. }) = case.map(|case| &case.kind) {
                     fields.iter().map(|field| field.name.clone()).collect()
                 } else {
-                    Vec::new()
+                    // Where the case is a type, it has the names of that.
+                    let of = case.and_then(|case| members_of(case.kind.ty()?));
+                    of.map_or_else(Vec::new, |(def, _)| self.declared_names(&def, None))
                 }
             }
             TypeDeclKind::Interface { .. } => Vec::new(),
@@ -302,6 +321,6 @@ pub(in crate::infer) fn written_path(body: &Body, expr: ExprId) -> Option<String
         let segments: Vec<&str> = path.segments.iter().map(Name::as_str).collect();
         Some(segments.join("."))
     } else {
-        None
+        (body.exprs[expr] == Expr::SelfValue).then(|| "self".to_owned())
     }
 }

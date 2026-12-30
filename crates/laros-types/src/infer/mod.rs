@@ -59,7 +59,8 @@ pub use body::{ReadBody, infer_body};
 pub use db::InferDb;
 pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
 pub use result::{
-    BodyTypes, CatchBlockInfo, Conversion, InferenceResult, Instantiation, MemberRef, PlainTrySite,
+    BodyTypes, CatchBlockInfo, Conversion, FieldStands, InferenceResult, Instantiation, MemberRef,
+    PlainTrySite,
 };
 
 use assign::{Code, RunningCode, StepUse};

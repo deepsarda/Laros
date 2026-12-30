@@ -919,6 +919,7 @@ Account who = asha               <!-- asha is a Customer, and a Customer fits wh
 
 - **`type` says the member is that type.** Without it, a capitalized name is always a new case, like `Circle` above, even when a type has that name. A lowercase type, like `number`, needs no `type`, so one union may mix the two: `union Width = number | Auto`.
 - **A value fits as it is.** Wherever an `Account` is expected, a `Customer` or a `Staff` will do. There's nothing to wrap.
+- **A field that every case has can be read right away**: `who.email`, because a `Customer` and a `Staff` both have one. For any other field, like `permissions`, find out first which one it is, with `is` or `match`.
 - **A name never means two things.** A new case with the name of one of your own types, like `union Account = Customer | Staff` here, is a compile error that asks you to write `type Customer` or pick another name.
 - **No value may fit two members**, so `union Label = string | string` is refused.
 - **Type arguments still match exactly.** A `List<Customer>` isn't a `List<Account>`: write `customers.map((Customer c) => Account(c))`. Calling the union's name builds one where nothing else says which type is expected.
@@ -8315,6 +8316,24 @@ union Subject = type UserId | type OrderId     <!-- both are strings when the ap
 union Column = List<string> | List<number>     <!-- an empty list is in whichever case it was put in -->
 ```
 
+#### A field that every case has
+
+```
+record User { UserId id; string name; string? phone }
+record Admin { UserId id; string name; string phone; List<string> permissions }
+
+union Account = type User | type Admin
+union Question = Choice(string text, List<string> options) | YesNo(string text)
+
+function string greeting(Account who) { return "Hi @{who.name}" }
+function string title(Question q) { return q.text }
+```
+
+1. **A field that every case of a union has, with the same type, can be read without a test**: `who.name` and `q.text`. For a type case, it's a field of the member, and where the member is a union itself, one that all of its cases have. A case that has no such field makes the read an error, which names the case. So a case added later shows each line that has to think of it.
+2. **One that may be `null` in some of the cases may be `null`**: `who.phone` is a `string?`. Any other difference between the types is an error, and `is` or `match` tells the cases apart.
+3. **Only reading works this way.** To set such a field, find out first which case it is. A method isn't called this way either: the union gets a method of its own, in an `impl`. **A method of the union with the same name wins**, so `who.name` is that method then.
+4. **A package's union works the same**, like Stripe's `event.id`. Its case `Unlisted` counts as having the fields that all the listed cases have: they're read when the value comes in, by the same types, and a value without one of them is an error there, like any that doesn't have its type.
+
 #### What can be a member
 
 1. **No value may fit two members**, so every value goes into exactly one case. That refuses `string | string`, `string | type Markup` (a string fits `Markup`), `string | Pii<string>` (a plain string takes the label) and `type Account | type User` (a `User` fits `Account`).
@@ -8370,7 +8389,7 @@ Account me = asha                <!-- { $: "User", value: asha } -->
 
 1. A union compiles to a **tagged object**. The `$` member holds the case's tag.
 2. **Putting a value into a type case allocates one small object.** The compiler knows, at every place a value enters a union, which member it is, so nothing is tested while the app runs.
-3. **Reading a narrowed value reads `.value`**, which the compiler writes for you.
+3. **Reading a narrowed value reads `.value`**, which the compiler writes for you. **So does a field that every case has**, where the cases are types: `who.name` is `who.value.name`. In a union of new cases, it's `q.text`, and a union that has both kinds looks at the tag first.
 4. **Equality compares the tag, then the value**, as for any case with fields.
 5. JSON and the wire use the same form: see **How a value is written as JSON**.
 
@@ -8421,14 +8440,14 @@ error: Empty is a case of TitleError, which is a member of NoteError, not a case
        Write TitleError.Empty.
 ```
 
-Three more are for habits from TypeScript, where a union behaves differently: `List<Account> all = users`, `who.name` on an `Account`, and `return checkTitle(input)` in a function whose error type is `NoteError`:
+Three more are for habits from TypeScript, where a union behaves differently: `List<Account> all = users`, `who.permissions` on an `Account`, and `return checkTitle(input)` in a function whose error type is `NoteError`:
 
 ```
 error: a List<User> isn't a List<Account>, because each item has to be put in its case.
        Write users.map((User u) => Account(u)).
 
-error: Account is a User or an Admin, and name isn't a field of Account itself.
-       Use match to reach the member, or add a method to Account in an impl.
+error: `permissions` isn't in every case of `Account`: `User` has none
+       Find out which one it is first, for example: `if (who is Admin) { … }`.
 
 error: checkTitle returns a Result with a TitleError, and this function returns one with a NoteError.
        Write Ok(checkTitle(input)?), so the error is passed up as a NoteError.
@@ -27357,6 +27376,7 @@ pub enum CallTarget {
 | **A record built** with a field left out | The field's default: **a literal default is written in place; any other default is a call of its function in the type's own module** (above, under **What each kind of declaration becomes**) | Language specification → **Declarations**, under **Scope**, rule 7 |
 | **A value entering a union**, at each spot that `conversions` recorded, and each item or result where `inner_conversions` did | `Case { tag, … }`, built behind a test for `null` where the fit was under a `?` | Language specification → **Types**, under **What a union compiles to**; **Type checking**, under **The fits test, and the conversions it records** |
 | **A narrowed value used as its member**, at each spot `read_out_of` recorded | `Unwrap`: `.value` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
+| **A field that every case of a union has**, `event.id` | `Field`, read out of the `Unwrap` where the cases are types; a `Switch` on `$` in a union that has both kinds | Same rule |
 | **A crossing** into or out of a package or a binding file | `Decode { pair }` around the value that comes back, `Encode { pair }` around the value that goes in | **Type checking**, under **At a package's and a binding file's boundary** |
 | **`?` on a `Result`** | The call into a slot, then `ReturnIfErr`, with the conversion that `error_conversions` recorded at the `?` when the error enters the function's error union, then the slot's `.value` | Language specification → **Errors**, under **The ? operator** |
 | **`?` on a package call's `Err(JsError)` inside a `db/` function** | `ThrowIfErr`: the error is **thrown**, not returned, so it reaches the function's `$db` wrapper, whose recognizers sort it. `.orBug(…)` in place of the `?`, and a `match` on the call, lower as anywhere else | **17. The server runtime: how a server builds and sends a page**, under **`$db`: the wrapper of a `db/` function**, step 5 |
@@ -30052,7 +30072,7 @@ The same file, **broken on purpose**, is the section's second example. Each mist
 <!-- accounts.lr, with seven mistakes -->
 record User { string name }
 record Admin { string name; List<string> permissions }
-record Guest { string name }
+record Guest { string nickname }
 
 union Account = type User | type Admin | type Guest
 union OrText<T> = type T | string
@@ -30067,7 +30087,7 @@ function string label(Account who) {
   if (who is Admin) {
     return "Admin @{who.name}"
   }
-  return who.name                          <!-- error 1: name isn't a field of Account -->
+  return who.name                          <!-- error 1: a Guest has no name -->
 }
 
 function List<Account> everyone(List<User> users) {
@@ -30461,7 +30481,7 @@ The `for` assigns `current`, so its narrowing ends where the loop starts: from t
 
 The result keeps each test's `Narrowing` by expression, and each narrowed use's type. **The graph reads them**: a body's signed-out summary drops what the code reaches only after narrowing a nullable identity value to non-null (The graph → **Facts**, under **The signed-out summary**). So does the check that server code covers a provider it calls by narrowing (Language specification → **Effects and contexts**, under **requires**, rule 3).
 
-*In the example*, `who is Admin` narrows `who` to `Admin` in the branch, and its `return` makes the code after the `if` the false side. `Account` has two members, so there `who` is a `User`, and `who.name` reads `User`'s field, out of the case `User`. Add a record `Guest`, and `type Guest` to `Account`, and three members leave none alone: the second `who.name` becomes "name isn't a field of Account".
+*In the example*, `who is Admin` narrows `who` to `Admin` in the branch, and its `return` makes the code after the `if` the false side. `Account` has two members, so there `who` is a `User`, and `who.name` reads `User`'s field, out of the case `User`. Add a record `Guest` with a `nickname`, and `type Guest` to `Account`, and three members leave none alone: the second `who.name` becomes "`name` isn't in every case of `Account`: `Guest` has none".
 
 ### What else the walk checks
 
@@ -30683,7 +30703,7 @@ Its errors and its lint are in `infer`'s answer, anchored at the call. `unreadFi
 **When it runs**, every value a package or a binding file hands back goes through a **decoder**, generated once for each pair (`boundary_decoder`): the type it declares, the type it's held as, and where it comes from. It's straight-line code:
 
 1. **It always converts**: `undefined` to `null`, a `Date` to an `Instant`, bytes to `Bytes`, and the result a new value that never changes (Language specification → **Modules**, under **How JavaScript values cross over**, rules 1 and 2).
-2. **The tests that tell a package's union members apart are worked out from the saved file's types**, and run inside these decoders. A value no member matches is `Unlisted`.
+2. **The tests that tell a package's union members apart are worked out from the saved file's types**, and run inside these decoders. A value no member matches is `Unlisted`, and the fields that every listed member has are read in it too, by the same rows as in a listed one (Language specification → **Types**, under **A field that every case has**, rule 4).
 3. **What else it checks is one row of the table** of Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**, and the pair records which row: **a database call's value** for every call in a `db/` file, and **a package's value** for any other. A binding file counts as the packages it uses (Language specification → **Modules**, under **Binding files**, rule 3), so `bindings/db.ts`'s `todosOf`, called from `db/todos.lr`, takes the database row, and a binding around a Markdown package, called from a server file, the package row. **For the database row the decoder checks the whole shape**, whatever was declared, since a written type can be wrong (a JSON column's `$type<…>()`, a raw `sql` query); **for the package row** it reads what converting reads where a type was declared, and the whole shape where none was. Both run the field checks and sanitize a `SafeHtml`, on a server and in the browser. **In a worker there's no DOM to sanitize in**, so where `infer` records a crossing in a `.worker.lr` file whose held type holds a `SafeHtml` at any depth, it reports API reference → **3.8 `html`**'s error at the call, and records no decoder (whether a type holds a `SafeHtml` is worked out once per type, by walking its fields and members, and kept beside `type_decl`'s answer). **A value it can't read is a `Bug`.** On a server, that's `Server(500)` to the caller, with its shape and the path that failed in the server's log, never its value (Language specification → **Modules**, under **How JavaScript values cross over**, rule 4, and API reference → **7.3 npm packages and JavaScript**, under **Building a package's object, and receiving into your types**). In the browser or a worker, the `Bug` stops what Language specification → **Errors**, under **Bugs**, says.
 4. **It's never code of the type's file** (**Lowering and the emitters: the two output forms**, under **6. modules: files, imports and names**).
 
@@ -30716,7 +30736,7 @@ The broken `accounts.lr` at the top of this section, walked. Each mistake is one
 
 | # | The line | Found by | What happens |
 | --- | --- | --- | --- |
-| 1 | `return who.name` in `label` | **Narrowing** | After `who is Admin` returns, `Account` still has two members, `User` and `Guest`, so `who` isn't narrowed, and member lookup finds no `name` on `Account` itself: the "name isn't a field of Account" message of Language specification → **Types**, under **What the compiler checks, and what it says** |
+| 1 | `return who.name` in `label` | **Narrowing** | After `who is Admin` returns, `Account` still has two members, `User` and `Guest`, so `who` isn't narrowed. Member lookup asks every case of `Account` for a `name`, and a `Guest` has none: the message of Language specification → **Types**, under **What the compiler checks, and what it says** |
 | 2 | `List<Account> all = users` | **The fits test** | `List<User>` into `List<Account>`: rule 12 allows only the `Money` fit inside `List`, and rule 9 doesn't apply inside a type argument. The message says to write `users.map((User u) => Account(u))` |
 | 3 | `firstN([]).length` | **Generic calls**, steps 2, 3 and 5 | `[]` can't be read alone, so it's skipped, and before a `.` there's no expected type to match the return type with, so `T` stays open: step 5's error asks for `firstN<number>([])`. **Written `List<number> none = firstN([])`, it compiles**: step 3 matches `List<T>` with the declared `List<number>`, which binds `T` (Language specification → **Types**, under **The expected type**, rule 2) |
 | 4 | `[asha, 3].length` | **Checking a body**, the one join | Before a `.` there's no expected type, so the list's items are joined: a `User` and a `number` have no type both fit, and the error asks for the list's type (Language specification → **Types**, under **The expected type**, rule 3) |
@@ -30754,7 +30774,7 @@ pub struct BodyTypes {
     pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
     cases: FxHashMap<ExprId, CaseRef>,              // each case? the front end left
     pat_cases: FxHashMap<PatId, Vec<CaseRef>>,      // the way from the matched value to the case a pattern means
-    members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry with its overload, a method of a constraint, a prop, an event
+    members: FxHashMap<ExprId, MemberRef>,          // a field, one that every case of a union has, an API entry with its overload, a method of a constraint, a prop, an event
     conversions: FxHashMap<ExprId, Conversion>,     // a value that enters a union
     inner_conversions: FxHashMap<ExprId, Conversion>, // what a list or a call holds, where each part enters a union by itself
     error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
@@ -30789,7 +30809,7 @@ pub enum ReadingRow { DatabaseCall, PackageValue }   // Types → Reading: any c
 | **"Admin @{who.name}" reworded** | `infer(label)`, `match_report(label)` and `label`'s body graph | All of them: the text isn't in any. No other declaration's check runs |
 | **The lambda in `labels` changed** | `infer(labels)` and its `match_report` | `signature(labels)`, so no caller is checked again |
 | **`label`'s return type changed** | `signature(label)`, and `infer` of every body that calls it | Those that still fit |
-| **A record `Guest`, and `type Guest` in `Account`, added** | `type_decl(Account)` and its `decl_checks`; `infer` of each body that puts a value in `Account` or tests one; `match_report` of each body that matches one | Each that never relied on two members. `label` doesn't: its second `who.name` is now an error |
+| **A record `Guest` with a `nickname`, and `type Guest` in `Account`, added** | `type_decl(Account)` and its `decl_checks`; `infer` of each body that puts a value in `Account` or tests one; `match_report` of each body that matches one | Each that never relied on two members. `label` doesn't: its second `who.name` is now an error |
 | **A component's child starts raising a new union** | The child's summary; `catch_report` and `catch_infer` of each boundary around it | `infer` of the component with the boundary: it never read the child's errors |
 
 Three costs are measured while building: `infer` on the largest bodies of the reference app, the match check on the app's largest `match`es, and the generated decoders on large package values. **A database call's decoder**, written by hand the way the compiler would emit it, took 0.01 to 0.3 µs per row against a 40 to 54 µs query on a libSQL file (Node 22.23, drizzle-orm 1.0.0-rc.6, @libsql/client 0.18.0, December 2026), and 2 µs for a cart of 50 lines; a `SafeHtml` field adds its sanitize (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). The generated decoders are measured again on the reference app. So are the rounds a ring of generic functions needs, against salsa's limit (above, under **The overlap check on a generic union, once its types are real**).

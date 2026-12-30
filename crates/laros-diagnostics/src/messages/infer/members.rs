@@ -84,10 +84,26 @@ messages! {
             text: "`«name»` is a local value here, shadowing the built-in `«name»` module",
             help: ["Rename the local variable so `«name»` refers to the built-in module."],
         }
+        // `who.permissions`, where an `Admin` has some and a `User` doesn't.
+        FieldNotInEachCase {
+            holes: [r#type, name, none, value, case],
+            text: "`«name»` isn't in every case of `«type»`: `«none»` has none",
+            help: ["Find out which one it is first, for example: `if («value» is «case») { … }`."],
+        }
+        // `who.note`, which is a `string` in one case and a `number` in another.
+        FieldOfTwoTypes {
+            holes: [r#type, name, first, case, second, other, value],
+            text: "`«name»` has more than one type in `«type»`: `«first»` in `«case»` and `«second»` in `«other»`",
+            help: ["Find out which one it is first, for example: `if («value» is «case») { … }`."],
+        }
+        // A method of the cases, or `who.name = "Asha"`, since a field that all of them have can only be read.
         FieldNotOnUnion {
             holes: [r#type, name],
             text: "A `«type»` can be one of several things, so it has no `«name»` of its own",
-            help: ["Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too."],
+            help: [
+                "Find out which one it is first, with `is` or `match`.",
+                "If the union is yours, you can also give it a method that has an answer for each of them, in an `impl`.",
+            ],
         }
         // `save(id)?.ok`, where a package gives a `{ ok: true; id: string } | { ok: false; error: string }`.
         FieldNotOnNameless {

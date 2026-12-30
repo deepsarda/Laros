@@ -31,8 +31,8 @@ pub use fits::{
     is_text_value, join_types, peel_pii, std_adt_named,
 };
 pub use infer::{
-    BodyTypes, CatchBlockInfo, Conversion, InferDb, InferenceResult, Instantiation, MemberRef,
-    Narrowed, Narrowing, Place, PlaceRoot, PlainTrySite, ReadBody, infer_body,
+    BodyTypes, CatchBlockInfo, Conversion, FieldStands, InferDb, InferenceResult, Instantiation,
+    MemberRef, Narrowed, Narrowing, Place, PlaceRoot, PlainTrySite, ReadBody, infer_body,
 };
 /// What the text of a binding file holds, for the query that keeps it.
 pub use laros_oxc::{Broken, TsFile, read_typescript};

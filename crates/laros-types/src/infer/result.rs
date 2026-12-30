@@ -25,6 +25,12 @@ pub enum MemberRef {
         case_index: usize,
         field_index: usize,
     },
+    /// A field that every case of a union has, where none is known: `who.name`, or `event.id` of a package's event.
+    FieldOfEveryCase {
+        union_def: TypeDefId,
+        name: Name,
+        stands: FieldStands,
+    },
     /// The `Field` that a form or a draft has for a field of its record: `form.title`.
     FormField { owner: TypeDefId, index: usize },
     /// A method from an inherent or interface `impl` block.
@@ -65,6 +71,17 @@ pub enum MemberRef {
     ProjectMember,
     /// Unknown member (after emitting an error or when receiver is `Unknown`).
     Unknown,
+}
+
+/// Where a field that every case of a union has stands in the union's value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FieldStands {
+    /// In a union of new cases: `q.text` is in the case itself.
+    InCase,
+    /// Where each case is a type: `who.name` is in the `value` of the case.
+    InValue,
+    /// The case has to be looked at first. The union has both kinds, or a case that's a union itself.
+    ByTag,
 }
 
 /// A value that enters a union (rule 9 of `fits`).

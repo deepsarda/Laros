@@ -29,6 +29,7 @@ pub use dom::type_declared_in;
 pub(crate) use dom::{
     is_list_of_elements, names_of_types, type_of_browser, word_of_browser, written,
 };
+pub(crate) use unions::is_unlisted;
 pub use written_out::error_of_import;
 
 /// Where the saved files are.

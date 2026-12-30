@@ -1,6 +1,7 @@
-//! Member access resolution & typing: fields, narrowed union case fields, `impl` methods, the
-//! library's functions, names of other languages, and nullable receiver diagnostics.
+//! Member access resolution & typing: fields, those of a narrowed case and of every case of a union, `impl` methods,
+//! the library's functions, names of other languages, and nullable receiver diagnostics.
 
+mod every_case;
 mod project;
 mod unknown;
 
@@ -262,7 +263,7 @@ impl InferCtx<'_> {
         narrowed_case: Option<usize>,
         name: &Name,
     ) -> Option<Member> {
-        let (peeled, is_pii) = peel_pii(receiver);
+        let (base_ty, is_pii) = holder_of(receiver);
         if is_pii {
             // The label has a function of its own, which takes it off: `email.reveal("…")`.
             let forms = LibraryFile::forms(LibraryOwner::Std(StdId::PII), name, true);
@@ -271,12 +272,6 @@ impl InferCtx<'_> {
                 return Some(Member::Library { forms, on, is_pii });
             }
         }
-        // An `Owned<T>` has the members of its `T`.
-        let base_ty = if let Ty::Owned(inner) = peeled {
-            inner
-        } else {
-            peeled
-        };
         let members_of = members_of(base_ty);
 
         if let Some((def, args)) = &members_of {
@@ -295,6 +290,10 @@ impl InferCtx<'_> {
         if !forms.is_empty() {
             let (on, is_pii) = self.receiver_for(&forms, base_ty, is_pii);
             return Some(Member::Library { forms, on, is_pii });
+        }
+        let in_cases = self.in_every_case(base_ty, name, is_pii);
+        if let Some(member) = in_cases.as_member(base_ty, name) {
+            return Some(member);
         }
         if *base_ty == Ty::JsValue {
             let name = name.clone();
@@ -315,7 +314,7 @@ impl InferCtx<'_> {
             let (member, ty) = (MemberRef::UnnamedField, Ty::JsValue);
             return Some(Member::Value { member, ty });
         }
-        if self.has_lost_part(base_ty) {
+        if self.has_lost_part(base_ty) || in_cases.is_open && narrowed_case.is_none() {
             return None;
         }
 
@@ -383,6 +382,12 @@ impl InferCtx<'_> {
     /// union that it's known to be.
     pub(super) fn has_member(&self, ty: &Ty, case: Option<usize>, name: &Name) -> bool {
         let ty = ty.behind_null();
+        let in_cases = || self.in_every_case(ty, name, false);
+        self.has_own_member(ty, case, name) || in_cases().as_member(ty, name).is_some()
+    }
+
+    /// Whether a `ty` has a member `name` that isn't only a field of every case of the union that it is.
+    fn has_own_member(&self, ty: &Ty, case: Option<usize>, name: &Name) -> bool {
         members_of(ty).is_some_and(|(def, args)| {
             self.declared_member(&def, args, case, name, false)
                 .is_some()
@@ -522,6 +527,16 @@ impl InferCtx<'_> {
                 is_pii,
             })
         })
+    }
+}
+
+/// What has the members of a `ty`, and whether it stands behind a `Pii`. An `Owned<T>` has those of its `T`.
+fn holder_of(ty: &Ty) -> (&Ty, bool) {
+    let (value, is_pii) = peel_pii(ty);
+    if let Ty::Owned(inner) = value {
+        (inner, is_pii)
+    } else {
+        (value, is_pii)
     }
 }
 
