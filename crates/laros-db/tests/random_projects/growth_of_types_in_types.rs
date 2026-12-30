@@ -1,0 +1,174 @@
+//! Types that hold others for many levels, each level the next one twice. Whether one fits another is asked of what
+//! both hold, so each level more would take twice the time if nothing kept what's been asked already (Compiler → 11.
+//! Type checking → The fits test, and the conversions it records).
+
+use laros_base::FilePath;
+use laros_db::{ItemId, LarosDb, file_items, front_end_diagnostics, infer};
+use laros_diagnostics::Code;
+use laros_test_support::fuzz::growth::{Shape, Text, assert_linear};
+
+/// A project's text: each line is one of the file whose name it starts with, up to the `|`. `7+1` is the next level's
+/// number, and a `#` in the lines behind the levels is the last one's.
+const fn project(name: &'static str, [before, open, after]: [&'static str; 3]) -> Shape {
+    Shape {
+        name,
+        levels: 0,
+        before,
+        open,
+        middle: "",
+        close: "",
+        after,
+    }
+}
+
+const ROWS_OF_A_PACKAGE: &str = r#"a|import { Row0 } from "kit"
+a|function Mine0 f(Row0 row) { return row }
+kit|{"exports": {".": {"Row0": {"type": {"named": {"name": "Row0"}}}}}, "types": {
+"#;
+
+const ROWS_FOR_A_PACKAGE: &str = r#"a|import { Row0 } from "kit"
+a|function Row0 f(Mine0 mine) { return mine }
+kit|{"exports": {".": {"Row0": {"type": {"named": {"name": "Row0"}}}}}, "types": {
+"#;
+
+const TWO_FIELDS: &str = r#"a|record Mine# { Mine#+1 a; Mine#+1 b }
+kit|"Row#": {"fields": [{"name": "a", "type": {"named": {"name": "Row#+1"}}}, {"name": "b", "type": {"named": {"name": "Row#+1"}}}]},
+"#;
+
+const TWO_MEMBERS: &str = r##"a|union Mine# = type A# | type B#
+a|record A# { Mine#+1 next }
+a|record B# { Mine#+1 next }
+kit|"Row#": {"fields": [{"name": "next", "type": {"union": [{"named": {"name": "Row#+1"}}, {"named": {"name": "Other#+1"}}]}}]},
+kit|"Other#": {"fields": [{"name": "next", "type": {"union": [{"named": {"name": "Row#+1"}}, {"named": {"name": "Other#+1"}}]}}]},
+"##;
+
+/// Each with its one error, or none.
+const PROJECTS: [(Shape, Option<Code>); 5] = [
+    (
+        project(
+            "a package's records that hold the next one twice, for records of the project",
+            [
+                ROWS_OF_A_PACKAGE,
+                TWO_FIELDS,
+                "a|record Mine# { string id }\nkit|\"Row#\": {\"fields\": [{\"name\": \"id\", \"type\": \"string\"}]}}}\n",
+            ],
+        ),
+        None,
+    ),
+    (
+        project(
+            "records of the project that hold the next one twice, for a package's",
+            [
+                ROWS_FOR_A_PACKAGE,
+                TWO_FIELDS,
+                "a|record Mine# { string id }\nkit|\"Row#\": {\"fields\": [{\"name\": \"id\", \"type\": \"string\"}]}}}\n",
+            ],
+        ),
+        None,
+    ),
+    (
+        project(
+            "a package's records that hold a union of the next two, for unions of the project",
+            [
+                ROWS_OF_A_PACKAGE,
+                TWO_MEMBERS,
+                "a|union Mine# = type A# | type B#\na|record A# { string id }\na|record B# { string name }\nkit|\"Row#\": {\"fields\": [{\"name\": \"id\", \"type\": \"string\"}]},\nkit|\"Other#\": {\"fields\": [{\"name\": \"name\", \"type\": \"string\"}]}}}\n",
+            ],
+        ),
+        None,
+    ),
+    (
+        project(
+            "a package's records that hold a union of the next two, and don't fit in the last",
+            [
+                ROWS_OF_A_PACKAGE,
+                TWO_MEMBERS,
+                "a|union Mine# = type A# | type B#\na|record A# { number id }\na|record B# { number name }\nkit|\"Row#\": {\"fields\": [{\"name\": \"id\", \"type\": \"string\"}]},\nkit|\"Other#\": {\"fields\": [{\"name\": \"name\", \"type\": \"string\"}]}}}\n",
+            ],
+        ),
+        Some(Code::T010),
+    ),
+    (
+        project(
+            "unions that share the next two, for a text",
+            [
+                "a|function Mine0 f(string text) { return text }\n",
+                "a|union Mine# = type Mine#+1 | type Other#+1\na|union Other# = type Mine#+1 | type Other#+1\n",
+                "a|record Last { string id }\na|union Mine# = type Last\na|union Other# = type Last\n",
+            ],
+        ),
+        Some(Code::T010),
+    ),
+];
+
+/// The two files of the project `text`: its own, and the saved types of the package `kit`.
+fn files(text: &str) -> [String; 2] {
+    let mut files = [String::new(), String::new()];
+    let mut levels = 0;
+    for line in text.lines() {
+        let (file, code) = line.split_once('|').expect("a file's name");
+        let mut parts = code.split("+1");
+        let mut written = parts.next().unwrap_or_default().to_owned();
+        for part in parts {
+            let number = written.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+            let next = written[number..].parse::<usize>().expect("a level") + 1;
+            levels = levels.max(next);
+            written.replace_range(number.., &next.to_string());
+            written += part;
+        }
+        let of_file = &mut files[usize::from(file == "kit")];
+        *of_file += &written.replace('#', &levels.to_string());
+        of_file.push('\n');
+    }
+    files
+}
+
+/// The errors in the file of the project `text`, and in the types of its function.
+fn errors(text: &str) -> Vec<Code> {
+    let [own, kit] = files(text);
+    let mut db = LarosDb::new();
+    let path = FilePath::new("lib/a.lr").expect("a valid path");
+    db.set_file(path.clone(), own);
+    if !kit.is_empty() {
+        db.set_file(
+            FilePath::new(".laros/npm/kit.json").expect("a valid path"),
+            kit,
+        );
+    }
+    let file = db.laros_file(&path).expect("a Laros file");
+    let mut errors: Vec<Code> = front_end_diagnostics(&db, file)
+        .iter()
+        .map(|error| error.code())
+        .collect();
+    let items = file_items(&db, file);
+    let function = items
+        .all_items()
+        .find(|item| {
+            item.key
+                .name
+                .ident()
+                .is_some_and(|name| name.as_str() == "f")
+        })
+        .expect("the function");
+    let inferred = infer(&db, ItemId::new(&db, function.key.clone()));
+    errors.extend(inferred.diagnostics.iter().map(|error| error.code()));
+    errors
+}
+
+#[test]
+fn comparing_types_that_hold_the_next_one_twice_takes_time_linear_in_their_levels() {
+    for (project, error) in &PROJECTS {
+        assert_eq!(
+            errors(&Text::from(project).text(3)),
+            Vec::from_iter(*error),
+            "{project:?}"
+        );
+    }
+    assert_linear(
+        "comparing types that hold others",
+        &PROJECTS.map(|(project, _)| project),
+        |text| {
+            let _ = errors(text);
+        },
+    );
+}

@@ -46,6 +46,7 @@ mod growth;
 mod growth_of_lambda_values;
 mod growth_of_names_in_other_files;
 mod growth_of_quotes;
+mod growth_of_types_in_types;
 mod growth_of_unknown_names;
 mod known_failures;
 mod linked;
