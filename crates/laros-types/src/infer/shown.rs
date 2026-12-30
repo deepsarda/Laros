@@ -19,8 +19,7 @@ impl InferCtx<'_> {
         let ty = self.type_expr(expr, None);
         let found = self.unifier.resolve_deep(&ty);
         let is_known = !found.contains_unknown() && !found.contains_var();
-        // What may be `null` is one too, whatever else it is, but that isn't said yet.
-        if !is_known || matches!(found, Ty::Nullable(_)) || self.can_show(&found) {
+        if !is_known || self.can_show(&found) {
             return;
         }
         let mut value = expr;
@@ -33,7 +32,7 @@ impl InferCtx<'_> {
             }
         }
         if !self.emit_not_yet_open(value, &found, |_, _| true) {
-            let message = self.why_not_shown(&found);
+            let message = self.why_not_shown(value, &found);
             self.emit_expr(value, message);
         }
     }
@@ -45,10 +44,22 @@ impl InferCtx<'_> {
             || fits(self.db, ty, &std_adt_named("Markup", []), FitSite::Normal).is_ok()
     }
 
-    fn why_not_shown(&self, ty: &Ty) -> Message {
-        let (value, _) = peel_pii(ty);
-        let found = Arg::Ty(self.print_ty(value));
-        if matches!(value, Ty::Prim(Prim::Boolean)) {
+    /// Why markup can't show `expr`, which is a `ty`.
+    fn why_not_shown(&self, expr: ExprId, ty: &Ty) -> Message {
+        let (value, is_private) = peel_pii(ty.behind_null());
+        let is_nullable = matches!(ty, Ty::Nullable(_));
+        let found = self.print_without_label(ty);
+        if is_nullable && self.can_show(ty.behind_null()) {
+            // `nothing` is markup, and private data isn't: a text takes the label, so `""` stands beside it.
+            let instead = Arg::Text(if is_private { "\"\"" } else { "nothing" }.into());
+            let shown = self.quote(expr);
+            T028::MaybeNull {
+                shown,
+                ty: found,
+                instead,
+            }
+            .into()
+        } else if matches!(value, Ty::Prim(Prim::Boolean)) {
             T028::BooleanShown {}.into()
         } else if matches!(value, Ty::Fn(_)) {
             T028::FunctionShown {}.into()
@@ -61,6 +72,16 @@ impl InferCtx<'_> {
         } else {
             T028::NotShown { found }.into()
         }
+    }
+
+    /// A type as a message names it where a label on it makes no difference.
+    pub(super) fn print_without_label(&self, ty: &Ty) -> Arg {
+        let (value, _) = peel_pii(ty.behind_null());
+        Arg::Ty(if matches!(ty, Ty::Nullable(_)) {
+            self.print_ty(&Ty::nullable(value.clone()))
+        } else {
+            self.print_ty(value)
+        })
     }
 
     /// Whether `ty` is a union of cases that hold nothing, so that a text for each says it all.
@@ -78,7 +99,12 @@ impl InferCtx<'_> {
         };
         let (plain, _) = peel_pii(value.behind_null());
         let is_text = fits(self.db, plain, &Ty::Prim(Prim::String), FitSite::Normal).is_ok();
-        if !is_text && !is_std_named(plain, "Markup") {
+        if is_text || is_std_named(plain, "Markup") {
+            if matches!(value, Ty::Nullable(_)) {
+                let message = self.why_not_shown(expr, &value);
+                self.emit_expr(expr, message);
+            }
+        } else {
             let found = Arg::Ty(self.print_ty(&value));
             self.emit_expr(expr, T028::NotOnItsOwn { found });
         }

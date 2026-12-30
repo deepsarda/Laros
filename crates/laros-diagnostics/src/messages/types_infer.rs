@@ -219,6 +219,11 @@ messages! {
             text: "`«op»` takes a `boolean`, and this is a `«found»`",
             help: ["Compare the value explicitly so both sides of `«op»` are `boolean`."],
         }
+        MaybeNullInText {
+            holes: [shown, ty],
+            text: "`«shown»` is a `«ty»`, so it may be `null`, and a text can't hold `null`",
+            help: ["Say what stands there then, for example: `@{nickname ?? \"\"}`."],
+        }
         NotTextInterp {
             holes: [found],
             text: "`@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`",
@@ -884,6 +889,14 @@ messages! {
             holes: [found],
             text: "`@{ }` can't show a `«found»`",
             help: ["Show a part of it that's a text or a number, for example: `@{user.name}`."],
+        }
+        MaybeNull {
+            holes: [shown, ty, instead],
+            text: "`«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`",
+            help: [
+                "To show nothing then, add `?? «instead»`, for example: `@{user.nickname ?? «instead»}`.",
+                "To show something else, test it first, for example: `@if (nickname is string) { … }`.",
+            ],
         }
         NeedsFormat {
             holes: [found, function],

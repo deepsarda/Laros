@@ -1433,6 +1433,8 @@ T011.condition-not-bool: A condition must be a `boolean`, and this is a `«found
     - Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`.
 T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`
     - Compare the value explicitly so both sides of `«op»` are `boolean`.
+T011.maybe-null-in-text: `«shown»` is a `«ty»`, so it may be `null`, and a text can't hold `null`
+    - Say what stands there then, for example: `@{nickname ?? ""}`.
 T011.not-text-interp: `@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`
     - Format the value into a `string` first.
 T012.not-testable: `is` tests a nullable, a union, or a package class, and this is a `«found»`
@@ -1684,6 +1686,9 @@ T027.no-variable: `field` needs a variable that it can change
     - Write its name in `@{ }`, for example: `field=@{title}`.
 T028.not-shown: `@{ }` can't show a `«found»`
     - Show a part of it that's a text or a number, for example: `@{user.name}`.
+T028.maybe-null: `«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`
+    - To show nothing then, add `?? «instead»`, for example: `@{user.nickname ?? «instead»}`.
+    - To show something else, test it first, for example: `@if (nickname is string) { … }`.
 T028.needs-format: `@{ }` can't show a `«found»` by itself
     - Say how it should look: `@{format.«function»(…)}`.
 T028.boolean-shown: `@{ }` can't show a `boolean`

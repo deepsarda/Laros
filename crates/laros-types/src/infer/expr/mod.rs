@@ -414,11 +414,21 @@ impl InferCtx<'_> {
             if let StrPart::Interp(expr_id) = *part {
                 let ty = self.type_expr(expr_id, None);
                 let resolved = self.unifier.resolve_deep(&ty);
-                let (value, is_pii) = peel_pii(&resolved);
-                has_label |= is_pii;
-                let is_right =
-                    is_text_value(self.db, value) || (is_address && has_text_form(self.db, value));
-                if !resolved.contains_unknown() && !is_right {
+                has_label |= peel_pii(&resolved).1;
+                // No text holds `null`, not even an address, where `has_text_form` would let it through.
+                let is_right = |ty: &Ty| {
+                    let (value, _) = peel_pii(ty);
+                    !matches!(value, Ty::Nullable(_))
+                        && (is_text_value(self.db, value)
+                            || (is_address && has_text_form(self.db, value)))
+                };
+                if resolved.contains_unknown() || is_right(&resolved) {
+                    continue;
+                }
+                if is_right(resolved.behind_null()) {
+                    let (shown, ty) = (self.quote(expr_id), self.print_without_label(&resolved));
+                    self.emit_expr(expr_id, T011::MaybeNullInText { shown, ty });
+                } else {
                     let found = Arg::Ty(self.print_ty(&resolved));
                     self.emit_expr(expr_id, T011::NotTextInterp { found });
                 }

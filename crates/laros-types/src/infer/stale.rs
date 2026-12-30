@@ -3,7 +3,6 @@
 //! Constants, rule 2).
 
 use laros_diagnostics::messages::T032;
-use laros_diagnostics::{Anchor, Arg, BodyNode};
 use laros_hir::visit::{BodyVisitor, walk_expr};
 use laros_hir::{
     Body, Expr, ExprId, InnerBodyId, LocalOrigin, Resolution, Stmt, StmtId, ValueKind,
@@ -65,10 +64,7 @@ impl InferCtx<'_> {
             return;
         };
         let name = body.locals[local].name.clone();
-        let read = Arg::Quote(Anchor::Body {
-            body: self.body_ref.clone(),
-            node: BodyNode::Expr(found.into_raw()),
-        });
+        let read = self.quote(found);
         if kind == ValueKind::UrlMut {
             self.emit_expr(found, T032::UrlDefault { name, read });
             return;

@@ -166,6 +166,14 @@ impl InferCtx<'_> {
         ));
     }
 
+    /// The code of an expression, for a message that names it.
+    pub(in crate::infer) fn quote(&self, expr_id: ExprId) -> Arg {
+        Arg::Quote(Anchor::Body {
+            body: self.body_ref.clone(),
+            node: BodyNode::Expr(expr_id.into_raw()),
+        })
+    }
+
     pub(in crate::infer) fn emit_pat(&mut self, pat_id: PatId, msg: impl Into<Message>) {
         self.diagnostics.push(Diagnostic::new(
             msg,

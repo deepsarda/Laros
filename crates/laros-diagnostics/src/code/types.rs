@@ -146,7 +146,7 @@ macro_rules! type_codes {
             T028 {
                 meaning: "value or tag that markup doesn't show",
                 severity: Error,
-                explain: "`@{ }` shows a text, a number, a list of either, and markup. Anything else has to become one of them first: a date with a function of `format`, a `boolean` or a union with an `if` or a `match`. On a line of its own in markup, only a text and markup are shown. A function gives only its last value, so nothing shows a tag above it.",
+                explain: "`@{ }` shows a text, a number, a list of either, and markup. Anything else has to become one of them first: a date with a function of `format`, a `boolean` or a union with an `if` or a `match`. What may be `null` needs a test or a `??` first, so nobody forgets the case where it's missing. On a line of its own in markup, only a text and markup are shown. A function gives only its last value, so nothing shows a tag above it.",
             }
             T032 {
                 meaning: "constant that reads what can change, like `number doubled = count * 2`",
