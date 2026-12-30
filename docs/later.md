@@ -47,6 +47,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `@{log.info("x")}` says that `@{ }` can't show a `void`, and then asks for a part of it that's a text. Better: put the call on a line of its own.
 - `Form<…> form = formFor(send, start: { post: post })` in a component, where `post` is a prop, has no error, though the form goes on with the first `post`. The design's table for `start:` names constants, route parameters and `url` fields, and says nothing about a prop. With `start: () => { post: post }` each start reads it again.
 - `boolean loading = posts is Pending` has no error where `posts` is a constant, as in `Async<List<Post>> posts = listPosts()`, though `loading` never changes. Where `posts` is a `derived`, it has one.
+- `Async<List<Note>> notes = Async.all(ids, (string id) => getNote(id, query))` in a component, where `query` is a prop, has no error, though it's asked for once. What a lambda reads counts only where the library's function gives plain data, and `Async.all` gives an `Async`.
 - A type that has no text or no JSON is only looked at when it's written out: `url mut Filter`, a function in a `local`, a parameter of a `tag`, `json.stringify(password)`. Forms, cookies and routes need the same two questions, so this is one piece.
 
 ## Later phases

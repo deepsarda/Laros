@@ -9,7 +9,7 @@ use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
 use crate::cases::{Way, way_to};
 use crate::fits::{apply_pii, crosses, std_adt_named};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::Ty;
 
 use super::InferCtx;
 use super::narrow::NarrowLifetime;
@@ -76,7 +76,7 @@ impl InferCtx<'_> {
     ) -> bool {
         let ty = &self.unifier.resolve_deep(scrutinee_ty);
         let matched = Matched::of(ty);
-        let is_live = matches!(&matched.ty, Ty::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_live()));
+        let is_live = matched.ty.is_live();
         let failed = if !is_live && self.may_fail(value) {
             BareFailed::OfTheCall
         } else {

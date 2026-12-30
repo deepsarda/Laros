@@ -132,6 +132,12 @@ impl Ty {
         }
     }
 
+    /// Whether it's a live type, whose values change by themselves. An `Async<T>?`, which may be missing, isn't one.
+    #[must_use]
+    pub fn is_live(&self) -> bool {
+        matches!(self, Self::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_live()))
+    }
+
     /// Constructs an applied nominal type.
     #[must_use]
     pub fn adt(def: TypeDefId, args: impl Into<Box<[Self]>>) -> Self {

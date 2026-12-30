@@ -3,16 +3,18 @@
 //! Constants, rule 2).
 
 use laros_diagnostics::messages::T032;
-use laros_hir::visit::{BodyVisitor, walk_expr};
+use laros_hir::visit::{BodyVisitor, walk_expr, walk_inner_body};
 use laros_hir::{
     Body, Expr, ExprId, InnerBodyId, LocalOrigin, Resolution, Stmt, StmtId, ValueKind,
 };
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::fits::is_std_named;
-use crate::ty::TypeDefId;
+use crate::packages::is_saved_file;
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::assign::Code;
 use super::result::MemberRef;
 
 /// The first thing that an initializer reads and that can change.
@@ -31,9 +33,18 @@ impl BodyVisitor for FirstRead<'_, '_> {
         } else if !matches!(body.exprs[expr], Expr::Timer { .. }) {
             walk_expr(self, body, expr);
         }
+        if let Expr::Call { callee, args, .. } = &body.exprs[expr]
+            && self.ctx.is_through_with_its_lambdas(expr, *callee)
+        {
+            for arg in args {
+                if let Expr::Lambda(lambda) = body.exprs[arg.value] {
+                    walk_inner_body(self, body, lambda);
+                }
+            }
+        }
     }
 
-    /// A lambda runs later, and reads what's there then.
+    /// A lambda runs later, and reads what's there then. Those that run right away are read with their call.
     fn visit_inner_body(&mut self, _: &Body, _: InnerBodyId) {}
 }
 
@@ -73,13 +84,31 @@ impl InferCtx<'_> {
         self.emit_expr(found, T032::GoesStale { name, read, line });
     }
 
+    /// Whether the lambdas given to `call` have run by the time it gives its value, as that of `filter` has. A
+    /// function of the library that gives plain data can't have kept one. An action, a form or a function may hold
+    /// it, and what a function of the project or of a package does with it isn't known here.
+    fn is_through_with_its_lambdas(&self, call: ExprId, callee: ExprId) -> bool {
+        let is_of_library = matches!(
+            self.members.get(&callee),
+            Some(MemberRef::StdMember { key, .. }) if !is_saved_file(&key.file)
+        );
+        let given = self.expr_ty.get(call);
+        let gives_data = given.is_some_and(|ty| !ty.is_live() && !matches!(ty, Ty::Fn(_)));
+        is_of_library && gives_data
+    }
+
     /// Whether `expr` itself can change while the body lives: state, a prop, or what a store, a form or another live
     /// value holds.
     fn can_change(&self, expr: ExprId) -> bool {
         if let Some(&Resolution::Local(local)) = self.res.expr_resolutions.get(expr) {
             let origin = &self.body.locals[local].origin;
             let is_state = matches!(origin, LocalOrigin::Value(kind) if *kind != ValueKind::Const);
-            return is_state || self.is_prop(local);
+            // A lambda's own `mut` starts anew each time.
+            let is_of_a_lambda = self
+                .local_mut
+                .get(&local)
+                .is_some_and(|owner| !matches!(owner.code, Code::Item));
+            return is_state && !is_of_a_lambda || self.is_prop(local);
         }
         let Some(MemberRef::Field { owner, index }) = self.members.get(&expr) else {
             return self.field_reads.contains(&expr);

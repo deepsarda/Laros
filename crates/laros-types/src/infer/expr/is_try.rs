@@ -10,7 +10,7 @@ use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
     std_adt_named,
 };
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::call::Together;
@@ -73,10 +73,7 @@ impl InferCtx<'_> {
                 return;
             }
         };
-        let is_live = matches!(
-            tested.behind_null(),
-            Ty::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_live())
-        );
+        let is_live = tested.behind_null().is_live();
         // On a live value it's a plain test (rule 7).
         if let Some((place, (holds, fails))) = place.zip(says).filter(|_| !is_live) {
             let if_false = fails.map(|fails| (place.clone(), fails));
