@@ -13072,7 +13072,7 @@ expose function List<Product> findProducts(string q) { ... }
    - before a **declaration**, wherever the declaration is written: at the top level, in a body, in a store or in an `impl` block;
    - before a **field** of a record or a collection, before a **member** of a union, and before a **field of a union's case**;
    - before a **parameter of a tag**, and before a **variable in the config file's `env` block**.
-5. **An attribute with a required parameter is written with its parentheses.** A bare `@reads` is a compile error, and `@reads()` means data with no tags. An attribute whose parameters are all optional keeps its bare form: `@shared`, `@length`, `@identity`.
+5. **An attribute with a required parameter is written with its parentheses.** A bare `@reads` is a compile error, and `@reads()` means data with no tags. An attribute whose parameters are all optional keeps its bare form: `@shared`, `@trace`, `@email`. The one exception is `@length`, which needs a `min` or a `max`.
 6. **An argument that is text is a string literal**, so the compiler and `laros inspect` can read it: a reason, a message, a cron expression.
 7. **An attribute that counts may be written more than once.** A function may carry several `@rateLimit`s, each with its own `by:`, and a call must fit every one:
 
