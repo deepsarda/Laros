@@ -16666,10 +16666,10 @@ How packages and JavaScript values cross into Laros. Two rules frame it: **`db/`
 | **Replaces** | `try`/`catch` around SDK calls |
 
 1. **One `Result` per chain**: `stripe.checkout.sessions.create({…})` is one decision.
-2. **A package call inside another's arguments joins that call's chain.**
+2. **A package call inside another's arguments joins that call's chain.** Within a chain, `?.` behind a value that may be `null` is about the `null`, and the chain goes on: `page.find("a")?.text` is a `Result<string?, JsError>`. Behind any other call it passes the error on, as everywhere.
 3. **No decision where nothing could be done about a throw.** There a package call gives its value directly (a `T`, not a `Result`), so nothing is dropped, and a throw is a bug that names the call:
    - **a constant at the top of a file whose call doesn't wait**: the client a package makes, `Stripe stripe = Stripe(env.stripeKey)`. A top-level call that waits still needs its decision;
-   - **a call in an `effect`, a `mount` block or a handler**, in the browser: a throw there **panics that part**, which shows its fallback (`chart.update()`, `map.setView(…)`, `editor.setValue(…)`). **A call there that returns a promise is a compile error**: a handler can't wait for it, so its failure would have nowhere to go. Run it as an action (`action(() => Tone.start())`), or as a `mount` value. **The `dom` module follows this rule whole** (chapter 12.6), except the interfaces its binding marks `@nothrow`;
+   - **a call in an `effect`, a `mount` block or a handler**, or in a function of a component's body that returns nothing, which is what they call, in the browser: a throw there **panics that part**, which shows its fallback (`chart.update()`, `map.setView(…)`, `editor.setValue(…)`). **A call there that returns a promise is a compile error**: a handler can't wait for it, so its failure would have nowhere to go. Run it as an action (`action(() => Tone.start())`), or as a `mount` value. **The `dom` module follows this rule whole** (chapter 12.6), except the interfaces its binding marks `@nothrow`;
    - **a setup statement** at the top of a file (below);
    - **a call inside `cleanup`**, where a call that returns a promise is a compile error too (Language specification → **Expressions**, under **Calls**, rule 8).
 4. **In `db/`, a `?` on a database package's call** hands the error to the runtime, which sorts it where it knows the package's errors; for any other, name its outage yourself (chapter 4.1).
