@@ -8,7 +8,8 @@ use laros_base::{ItemKey, Name};
 use laros_hir::LibraryFunction;
 
 use super::{
-    FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in, std_adt_named,
+    FitSite, MOST_AROUND, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in,
+    std_adt_named,
 };
 use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, Runs, TypeDeclKind};
@@ -189,10 +190,6 @@ fn given_by(given: &FnTy) -> Ty {
         given.ret.clone()
     }
 }
-
-/// How many times two declarations are compared inside each other. A generic type can have itself inside with a longer
-/// type argument each time, without an end. Once isn't enough, since the next type argument can be the wrong one.
-const MOST_AROUND: usize = 5;
 
 struct Walk<'a> {
     db: &'a dyn DeclDb,

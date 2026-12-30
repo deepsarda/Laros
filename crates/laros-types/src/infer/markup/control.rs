@@ -9,6 +9,7 @@ use crate::fits::{as_field_ty, as_list_ty, is_std_named, std_adt_named, without_
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::assign::StepUse;
 use super::attribute::{At, plain_attr};
 
 /// What a control gives to its variable.
@@ -70,7 +71,14 @@ impl InferCtx<'_> {
             self.emit_at(field, T027::NoVariable {});
             return None;
         };
-        let ty = self.type_bound(variable)?;
+        // Where only some cases of a union take `null`, one that gives it can't set the field, and no other can show it.
+        let gives_null = matches!(control.gives, Gives::Choice | Gives::One(Ty::Nullable(_)));
+        let change = if gives_null {
+            StepUse::Set
+        } else {
+            StepUse::SetAndShown
+        };
+        let ty = self.type_bound(variable, change)?;
         let of_a_form = as_field_ty(ty.behind_null());
         Some(Bound {
             control,

@@ -10,18 +10,15 @@ use laros_hir::ExprId;
 
 use crate::cases::Union;
 use crate::decl::UnionMemberKind;
-use crate::fits::apply_pii;
+use crate::fits::{MOST_AROUND, MOST_TYPES, apply_pii};
 use crate::library::{is_written_with_braces, members_of};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::assign::StepUse;
 use super::super::cases_left::CasesLeft;
 use super::super::result::{FieldStands, MemberRef};
 use super::{Member, holder_of, written_path};
-
-/// How many unions may be inside of one. A generic union that holds itself has no end.
-const MOST_UNIONS: usize = 1_000;
 
 /// What `.with(…)` gives in each case: that same case.
 const COPY: Ty = Ty::SelfTy;
@@ -46,6 +43,8 @@ pub(in crate::infer) struct InCases {
     pub(in crate::infer) is_open: bool,
     /// The unions that were asked, with their cases that are left. They share their members, so many ways lead to one.
     asked: BTreeSet<(Ty, CasesLeft)>,
+    /// The unions around the one that's being asked.
+    around: Vec<TypeDefId>,
 }
 
 impl InCases {
@@ -166,7 +165,8 @@ impl InferCtx<'_> {
         cases
     }
 
-    /// Asks each case that's `left` of a `ty`. One that's a union itself has what its own cases have.
+    /// Asks each case that's `left` of a `ty`. One that's a union itself has what its own cases have, and a generic one
+    /// that holds itself has the same further inside.
     fn ask_cases(
         &self,
         (ty, left): (&Ty, &CasesLeft),
@@ -178,10 +178,12 @@ impl InferCtx<'_> {
         let Some(union) = union.filter(|_| cases.asked.insert((ty.clone(), left.clone()))) else {
             return;
         };
-        cases.is_open |= cases.asked.len() > MOST_UNIONS || self.has_lost_part(ty);
-        if cases.is_open {
+        cases.is_open |= cases.asked.len() > MOST_TYPES || self.has_lost_part(ty);
+        let times = cases.around.iter().filter(|it| *it == union.def()).count();
+        if cases.is_open || times >= MOST_AROUND {
             return;
         }
+        cases.around.push(union.def().clone());
         let is_copy = name.as_str() == "with" && !ty.is_live();
         for (index, member) in union.declared().iter().enumerate() {
             let Some(left_inside) = left.at(&[index]) else {
@@ -244,6 +246,7 @@ impl InferCtx<'_> {
                 cases.note(None, FieldStands::InValue, case);
             }
         }
+        cases.around.pop();
     }
 
     /// Says at `node` why the union `ty` that `base` is has no `name`, though one of its `cases` has.

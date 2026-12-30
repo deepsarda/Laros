@@ -20,6 +20,8 @@ use super::result::MemberRef;
 pub(in crate::infer) enum StepUse {
     /// `counts[key] = v` sets the item, so a map needs no such entry yet.
     Set,
+    /// The same by a control that never gives `null`, which also shows what's there.
+    SetAndShown,
     /// `counts[i] += v` changes the item that's there, or panics. A map says what to start with.
     Combined(BinaryOp, ExprId),
     /// `todos[i].done = v` changes a part of the item that's there, or panics.
@@ -126,8 +128,8 @@ impl InferCtx<'_> {
     }
 
     /// The type of the variable `target` that a `field` names. Its control assigns it, so it takes what an assignment
-    /// here could change. `None` after an error.
-    pub(in crate::infer) fn type_bound(&mut self, target: ExprId) -> Option<Ty> {
+    /// here could change, by `change`. `None` after an error.
+    pub(in crate::infer) fn type_bound(&mut self, target: ExprId, change: StepUse) -> Option<Ty> {
         let written = &self.body.exprs[target];
         if !matches!(
             written,
@@ -139,7 +141,7 @@ impl InferCtx<'_> {
             }
             return None;
         }
-        let ty = self.type_target(target, StepUse::Set, Self::type_unread);
+        let ty = self.type_target(target, change, Self::type_unread);
         let ty = self.unifier.resolve_deep(&ty);
         // A field of a form is assigned by its form, whoever has it.
         if ty.contains_unknown() || as_field_ty(ty.behind_null()).is_some() {

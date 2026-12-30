@@ -138,7 +138,9 @@ impl InferCtx<'_> {
         };
 
         let (member, ty) = match member {
-            Member::Value { member, ty } | Member::With { member, ty, .. } => (member, ty),
+            Member::Value { member, ty } => (member, ty),
+            // Each field is an option, so without its call it's a function that takes nothing.
+            Member::With { member, ty, .. } => (member, Ty::func([], ty)),
             Member::Method {
                 member,
                 key,

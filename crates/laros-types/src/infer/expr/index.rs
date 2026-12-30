@@ -102,7 +102,7 @@ impl InferCtx<'_> {
         let shown = self.quote(entry);
         match step_use {
             None => return Ty::nullable(entry_ty),
-            Some(StepUse::Set) => return entry_ty,
+            Some(StepUse::Set | StepUse::SetAndShown) => return entry_ty,
             Some(StepUse::Changed) => {
                 let (held, _) = peel_pii(value.behind_null());
                 let message: Message = if as_list_ty(held).is_some() {

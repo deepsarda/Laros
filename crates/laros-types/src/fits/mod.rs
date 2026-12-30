@@ -37,7 +37,11 @@ pub(crate) use written::{FormOf, KeptAs, WrittenIn, without_json_form, without_t
 /// A walk through types asks about this many. In [`across`] more are an error, and elsewhere the rest passes. Two unions
 /// with a hundred records each get there, and generic types that have each other inside with two different type
 /// arguments, so that each level has twice as many.
-const MOST_TYPES: usize = 10_000;
+pub(crate) const MOST_TYPES: usize = 10_000;
+
+/// How many times a walk reads a declaration inside itself. A generic type can have itself inside with a longer type
+/// argument each time, without an end. Once isn't enough, since the next type argument can be the wrong one.
+pub(crate) const MOST_AROUND: usize = 5;
 
 /// Where a [`fits`] check takes place.
 ///
