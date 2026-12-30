@@ -3,7 +3,7 @@
 
 use laros_diagnostics::messages::T010;
 
-use super::{IN_SHOW, mismatch};
+use super::{IN_SHOW, mismatch, users_for_accounts};
 use crate::programs::{Around, assert_rows};
 
 #[test]
@@ -76,7 +76,7 @@ fn a_generic_record_and_a_generic_case_get_the_types_that_are_expected_or_else_t
             // A list that exists already stays what it is.
             (
                 "Page<Account> page = Page { items: «users» }",
-                vec![mismatch("List<User>", "List<Account>")],
+                vec![users_for_accounts("users")],
             ),
             (
                 "Found<Account> found = Hit(«3»)",

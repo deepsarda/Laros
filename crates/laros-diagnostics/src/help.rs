@@ -1,5 +1,5 @@
 //! The help of a message: a line for each thing that the reader could have meant, as the terminal shows
-//! it (`docs/errors.md`, What an error looks like).
+//! it (`docs/errors.md`, What an error looks like). A message with nothing to add has none.
 //!
 //! A row's `fix` holds all its lines as one text, with a `\n` between two. What fills a hole of it has
 //! none ([`crate::Arg::print`]), so no code of the project can look like a line of the help.
@@ -12,6 +12,9 @@ const MOST_COLUMNS: usize = 100;
 
 /// Prints `help`, `indent` columns in. Each of several lines has a `- ` in front.
 pub(crate) fn print(out: &mut String, help: &str, indent: usize) {
+    if help.is_empty() {
+        return;
+    }
     let mark = if help.contains('\n') { "- " } else { "" };
     for line in help.split('\n') {
         out.push_str(&format!("{:indent$}{mark}", ""));

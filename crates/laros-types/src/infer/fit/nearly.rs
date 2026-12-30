@@ -1,13 +1,14 @@
 //! What's right but for one step: a value that may be `null`, one that's still in an `Async` or a `Result`, a text
 //! where a number goes, a value that goes in `Ok( )`. The error says the step (Compiler → 12. Diagnostics).
 
+use laros_base::ItemKind;
 use laros_diagnostics::messages::{T010, T011, T018, T019};
 use laros_diagnostics::words::{Step, step_between};
 use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, NoteId};
 use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Literal};
 
 use crate::cases::Union;
-use crate::fits::{FitSite, as_async_ty, as_result_ty, fits, needed_of};
+use crate::fits::{FitResult, FitSite, as_async_ty, as_list_ty, as_result_ty, fits, needed_of};
 use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
@@ -189,12 +190,49 @@ impl InferCtx<'_> {
         let message = result.unwrap_or_else(|| {
             let expected = needed_of(found, expected);
             self.one_step_away(expr, found, &expected)
+                .or_else(|| self.case_by_case(expr, found, &expected))
                 .unwrap_or_else(|| {
                     let [found, expected] = [found, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
                     T010::Mismatch { found, expected }.into()
                 })
         });
         self.emit_expr(expr, message);
+    }
+
+    /// The error of a `value` that's made an `expected` case by case: the items of a list, or another union.
+    fn case_by_case(&self, value: ExprId, found: &Ty, expected: &Ty) -> Option<Message> {
+        let [from, to] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+        if union_of(found).is_some() && union_of(expected).is_some() {
+            let value = self.quote(value);
+            let (found, expected) = (from, to);
+            return Some(
+                T010::UnionForUnion {
+                    found,
+                    expected,
+                    value,
+                }
+                .into(),
+            );
+        }
+        let (item, wanted) = (as_list_ty(found)?, as_list_ty(expected)?);
+        let r#union = union_of(wanted)?;
+        let fit = fits(self.db, item, wanted, FitSite::Normal);
+        if !matches!(fit, FitResult::IntoUnion(_)) {
+            return None;
+        }
+        // `User u`, the letter that the type starts with.
+        let item = self.print_ty(item);
+        let first = item.chars().find(char::is_ascii_alphabetic)?;
+        let name = first.to_ascii_lowercase().to_string();
+        let message = T010::ItemsIntoCases {
+            found: from,
+            expected: to,
+            value: self.quote(value),
+            item: Arg::Ty(item),
+            name: Arg::Ty(name.into()),
+            r#union: Arg::Ty(r#union.into()),
+        };
+        Some(message.into())
     }
 
     /// The error of a `value` that one step more makes an `expected`: `order.placedAt.in(time.zone())`.
@@ -303,4 +341,12 @@ impl InferCtx<'_> {
         let op = op.text();
         self.emit_expr(expr, T011::Comparison { op, left, right });
     }
+}
+
+/// The name of the union that `ty` is, if a `.lr` file of the project declares it.
+fn union_of(ty: &Ty) -> Option<&str> {
+    let Ty::Adt(adt) = ty else { return None };
+    let key = adt.def.as_item()?;
+    let is_declared = key.kind == ItemKind::Union && key.file.as_str().ends_with(".lr");
+    is_declared.then(|| adt.def.name())
 }

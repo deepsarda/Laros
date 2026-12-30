@@ -8,7 +8,7 @@ use laros_diagnostics::messages::T013;
 use laros_hir::Expr;
 use laros_types::{Conversion, Instantiation, Ty, TypeDefId};
 
-use super::{IN_SHOW, mismatch};
+use super::{IN_SHOW, mismatch, users_for_accounts};
 use crate::programs::{Says, assert_rows};
 use crate::{infer_named, item_key, make_db};
 
@@ -213,7 +213,7 @@ fn the_expected_type_decides_what_the_arguments_leave_open() {
             // A list of one type is never a list of another, also where each item would fit.
             (
                 "List<Account> found = «firstN(users)»",
-                vec![mismatch("List<User>", "List<Account>")],
+                vec![users_for_accounts("firstN(users)")],
             ),
         ],
     );

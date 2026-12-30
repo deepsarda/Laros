@@ -37,3 +37,16 @@ function void show(User user, Admin admin, Account account, User? maybe, Plan pl
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
     does_not_fit(found, expected).into()
 }
+
+/// The same for the list `value` of users where a list of accounts goes.
+fn users_for_accounts(value: &'static str) -> Says {
+    let message = laros_diagnostics::messages::T010::ItemsIntoCases {
+        found: "List<User>",
+        expected: "List<Account>",
+        value,
+        item: "User",
+        name: "u",
+        r#union: "Account",
+    };
+    laros_diagnostics::Message::from(message).into()
+}

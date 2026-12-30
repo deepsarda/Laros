@@ -134,7 +134,14 @@ fn an_option_has_a_value_of_the_type_that_its_select_is_bound_to() {
             ),
             (
                 "<select field=@{color}><option value=@{«Size.Small»}>a</option></select>",
-                mismatch("Color", "Size"),
+                vec![Says::Sentence(
+                    T010::UnionForUnion {
+                        found: "Size",
+                        expected: "Color",
+                        value: "Size.Small",
+                    }
+                    .into(),
+                )],
             ),
             (
                 "<select multiple field=@{colors}><option value=@{«1»}>a</option></select>",

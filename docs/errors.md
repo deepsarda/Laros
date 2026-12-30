@@ -13,7 +13,7 @@ error[S159]: Laros doesn't have `elif` (routes/cart/page.lr:12).
 
 1. **The first line** says what's wrong, with the code and the place.
 2. **The source line** follows as the file has it, with marks under the part that's wrong.
-3. **The help** comes last and says what to do. It's one line, or one for each thing the reader could have meant.
+3. **The help** comes last and says what to do. It's one line, or one for each thing the reader could have meant. Where there's nothing to say but the first line again, there's none.
 4. **After the last error** comes the count, like `3 errors, 1 warning`.
 5. **If `laros fix` can correct at least one of them**, the next line says how many: "`laros fix` can correct 2 of these." With only one error it's "`laros fix` can correct it." It counts what's shown, not what "One error for a line" hides, and no message says it by itself. The line comes with `laros fix`, which isn't built yet.
 6. **How to read more** comes last, once and not for each error, with the code of the first one printed: `Read more: laros explain S159`.

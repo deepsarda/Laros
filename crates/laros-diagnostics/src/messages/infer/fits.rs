@@ -15,7 +15,17 @@ messages! {
         Mismatch {
             holes: [found, expected],
             text: "Expected `«expected»`, and this is a `«found»`",
-            help: ["Pass a value of type `«expected»`, or change the expected type."],
+            help: [],
+        }
+        ItemsIntoCases {
+            holes: [found, expected, value, item, name, r#union],
+            text: "A `«found»` isn't a `«expected»`, because each item has to be put in its case",
+            help: ["Write `«value».map((«item» «name») => «union»(«name»))`."],
+        }
+        UnionForUnion {
+            holes: [found, expected, value],
+            text: "Expected `«expected»`, and this is a `«found»`",
+            help: ["Write a `match` on `«value»` that says for each of its cases which `«expected»` it becomes."],
         }
         ReadsOfTwoTypes {
             holes: [first, second],

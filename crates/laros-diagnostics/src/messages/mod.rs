@@ -55,7 +55,7 @@ macro_rules! messages {
         @message $code:ident, $name:ident, $variant:expr,
         holes: [$($hole:ident),* $(,)?],
         text: $text:literal,
-        help: [$($help:literal),+ $(,)?],
+        help: [$($help:literal),* $(,)?],
         $(quick_fix: $line:literal => $writes:literal,)?
     ) => {
         pub struct $name<$($hole),*> {
@@ -67,7 +67,7 @@ macro_rules! messages {
             variant: $variant,
             holes: &[$(stringify!($hole)),*],
             text: $text,
-            help: &[$($help),+],
+            help: &[$($help),*],
             quick_fix: messages!(@quick_fix $($line => $writes)?),
         }
         .checked();
