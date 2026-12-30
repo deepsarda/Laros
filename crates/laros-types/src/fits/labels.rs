@@ -20,6 +20,16 @@ pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
     if labeled { Ty::pii(ty) } else { ty }
 }
 
+/// What has the label on each of its parts, where a labeled `ty` has it as a whole: `List<Pii<string>>` for a
+/// `List<string>`.
+pub(crate) fn with_labeled_parts(ty: &Ty) -> Ty {
+    let Ty::Adt(adt) = ty else {
+        return ty.clone();
+    };
+    let args = adt.args.iter().cloned().map(Ty::pii);
+    Ty::adt(adt.def.clone(), args.collect::<Vec<Ty>>())
+}
+
 /// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
 /// call. The library branches by the answer of a test, like that of `filter`, and by an order, like that of
 /// `sortedWith`. No label follows a branch, so what it gives may have one (Types → Labels, rule 6).

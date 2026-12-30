@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::fits::with_labeled_parts;
 use crate::ty::{InferVar, Ty};
 
 /// The variables in `ty`.
@@ -213,7 +214,8 @@ impl Unifier {
                 }
                 (_, Ty::Nullable(inner_b)) => self.solve_vars(&a, inner_b),
                 (Ty::Pii(inner_a), Ty::Pii(inner_b)) => self.solve_vars(inner_a, inner_b),
-                (_, Ty::Pii(inner_b)) => self.solve_vars(&a, inner_b),
+                // The label may stand on the parts instead: a `List<Pii<string>>` fits a `Pii<List<string>>`.
+                (_, Ty::Pii(inner_b)) => self.solve_vars(&a, &with_labeled_parts(inner_b)),
                 (Ty::Owned(inner_a), Ty::Owned(inner_b)) => self.solve_vars(inner_a, inner_b),
                 (Ty::Owned(inner_a), _) => self.solve_vars(inner_a, &b),
                 (Ty::Adt(adt_a), Ty::Adt(adt_b))

@@ -240,6 +240,12 @@ impl Ty {
         self.holds() & PARAM != 0
     }
 
+    /// Returns `true` if this type mentions the label `Pii` at any depth. The fields of a record aren't looked at.
+    #[must_use]
+    pub(crate) fn contains_label(&self) -> bool {
+        self.holds() & LABEL != 0
+    }
+
     /// Returns `true` if this type mentions any body-local `InferVar` at any depth.
     #[must_use]
     pub fn contains_var(&self) -> bool {

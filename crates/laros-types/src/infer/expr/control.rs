@@ -235,7 +235,7 @@ impl InferCtx<'_> {
             }
             // Its own type says whether what it gives has the label, which nothing asks for.
             let mut given = inner_scope.lambda_return_tys.iter().chain([&body_ty]);
-            let has_label = given.any(|ty| matches!(self.unifier.resolve_deep(ty), Ty::Pii(_)));
+            let has_label = given.any(|ty| self.unifier.resolve_deep(ty).contains_label());
             let (plain, _) = peel_pii(exp_ret);
             if has_label { exp_ret } else { plain }.clone()
         } else {

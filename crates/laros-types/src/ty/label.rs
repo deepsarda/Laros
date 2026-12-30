@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::{LABEL, Ty};
+use super::Ty;
 
 impl Ty {
     /// `inner` with the label. There's one way to write each labeled type, so two that mean the same are equal: the
@@ -28,7 +28,7 @@ impl Ty {
     /// own.
     #[must_use]
     pub(crate) fn without_labels(&self) -> Self {
-        if self.holds() & LABEL == 0 {
+        if !self.contains_label() {
             return self.clone();
         }
         laros_base::maybe_grow(|| match self {
