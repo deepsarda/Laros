@@ -1768,6 +1768,11 @@ T022.true-capitalized: Booleans are lowercase in Laros: `true` and `false`
     - Write `true` instead of `True`.
 T023.unknown-prop: `«component»` has no prop called `«prop»`
     - Check the prop names declared on `«component»`.
+T023.event-is-called: `«component»` calls this event `«prop»`
+    - Call the prop `«event»` in `«component»`, and `on:«event»` is right.
+    - Or write `on:«prop»` here.
+T023.not-passed-on: `«component»` has no prop called `«event»`
+    - A component passes no `«event»` on by itself. Give `«component»` a prop for it, `void «event»()`, and call it from its own `on:«event»`.
 T023.built-in-unknown-prop: `«component»` has no prop called `«prop»`
     - It takes «takes».
 T023.built-in-takes-only-events: `«component»` has no prop called `«prop»`
