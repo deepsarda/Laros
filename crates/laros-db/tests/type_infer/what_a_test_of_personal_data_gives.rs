@@ -197,7 +197,7 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
 
 /// "The `?` goes outside the label" (rule 8), and "a name that a test narrows keeps the label" (rule 6).
 #[test]
-fn personal_data_that_may_be_null_keeps_its_label_after_a_test_for_a_member_or_a_case() {
+fn personal_data_that_may_be_null_keeps_its_label_after_an_is() {
     const MAYBE: InProject<'static> = InProject {
         path: "lib/a.lr",
         item: "show",
@@ -206,7 +206,7 @@ record Staff { string desk }
 record Guest { string host }
 union Who = type Staff | type Guest
 union Shape = Circle(number r) | Dot
-function void show(Pii<Who>? who, Pii<Shape>? shape) {",
+function void show(Pii<Who>? who, Pii<Shape>? shape, Pii<string>? mail) {",
         after: "}\n",
         beside: &[],
         without_a_type: &[],
@@ -230,11 +230,40 @@ function void show(Pii<Who>? who, Pii<Shape>? shape) {",
                 "shape.r: Pii<number>",
             ],
         ),
+        // "For a `Pii<string>?` it's `string` or `Pii<string>`, and the value keeps its label after either."
+        (
+            "if (mail is string) { Pii<string> to = mail }",
+            &[
+                "mail: Pii<string>?",
+                "mail is string: boolean",
+                "mail: Pii<string>",
+            ],
+        ),
+        (
+            "if (mail is Pii<string>) { Pii<string> to = mail }",
+            &[
+                "mail: Pii<string>?",
+                "mail is Pii<string>: boolean",
+                "mail: Pii<string>",
+            ],
+        ),
     ]);
     let labeled = |inner| T010::LabelNeedsReveal { inner }.into();
-    MAYBE.assert_mistakes(vec![(
-        "if (who is Staff) { string desk = «who.desk» }",
-        labeled("string"),
-        "if (who is Staff) { Pii<string> desk = who.desk }",
-    )]);
+    MAYBE.assert_mistakes(vec![
+        (
+            "if (who is Staff) { string desk = «who.desk» }",
+            labeled("string"),
+            "if (who is Staff) { Pii<string> desk = who.desk }",
+        ),
+        (
+            "if (mail is string) { string to = «mail» }",
+            labeled("string"),
+            "if (mail is string) { Pii<string> to = mail }",
+        ),
+        (
+            "if (mail is Pii<string>) { string to = «mail» }",
+            labeled("string"),
+            "if (mail is Pii<string>) { Pii<string> to = mail }",
+        ),
+    ]);
 }

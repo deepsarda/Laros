@@ -379,7 +379,7 @@ fn a_value_that_may_be_null_is_tested_first_where_nothing_can_stand_for_it() {
     ]);
 }
 
-/// The test that the advice names works for each kind of value, private data too, where `is string` is an error.
+/// The test that the advice names works for each kind of value, private data too.
 #[test]
 fn a_value_thats_tested_for_null_is_shown() {
     for (value, ty) in [
