@@ -19,6 +19,7 @@ record Signup {
   boolean agreed
   List<Line> lines
   List<Line>? gifts
+  Pii<List<Line>> parcels
 }
 
 impl Signup {
@@ -195,6 +196,87 @@ fn a_text_or_the_fields_value_is_no_name() {
         (
             "return [FieldError { field: «\"nope\"», message: \"a\" }]",
             does_not_fit("string", "FieldName<Signup>?").into(),
+            right,
+        ),
+    ]);
+}
+
+/// `item:` goes "only on a field that's a `List`".
+#[test]
+fn only_a_list_has_an_item_to_point_at() {
+    let no_list = |field| -> Says { T015::ItemOfNoList { field }.into() };
+    let of_a_list = "return [FieldError { field: lines, item: 2, message: \"a\" }]";
+    IN_A_CHECK.assert_mistakes(vec![
+        (
+            "return [FieldError { field: email, «item»: 2, message: \"a\" }]",
+            no_list("email"),
+            of_a_list,
+        ),
+        // One error for both.
+        (
+            "return [FieldError { field: email, «item»: 2, itemField: quantity, message: \"a\" }]",
+            no_list("email"),
+            "return [FieldError { field: lines, item: 2, itemField: quantity, message: \"a\" }]",
+        ),
+        (
+            "return [FieldError { field: agreed, «itemField»: quantity, message: \"a\" }]",
+            no_list("agreed"),
+            "return [FieldError { field: agreed, message: \"a\" }]",
+        ),
+        // A slip in the name of a list says nothing about its items.
+        (
+            "return [FieldError { field: «linse», item: 2, message: \"a\" }]",
+            T015::NearField {
+                record: "Signup",
+                field: "linse",
+                near: "lines",
+            }
+            .into(),
+            of_a_list,
+        ),
+    ]);
+    IN_A_CHECK.assert_types(&[
+        (
+            "return [FieldError { field: parcels, item: 0, itemField: item, message: \"Look again\" }]",
+            &[
+                "parcels: FieldName<Signup>",
+                "0: number",
+                "item: FieldName<Line>",
+                TEXT,
+                "FieldError { field: parcels, item: 0, itemField: item, message: \"Look again\" }: FieldError",
+                "[FieldError { field: parcels, item: 0, itemField: item, message: \"Look again\" }]: List<FieldError>",
+            ],
+        ),
+        // "`null`: the field as a whole", and "the item as a whole".
+        (
+            "return [FieldError { field: email, item: null, itemField: null, message: \"Look again\" }]",
+            &[
+                "email: FieldName<Signup>",
+                "null: number?",
+                "null: FieldName<Unknown>?",
+                TEXT,
+                "FieldError { field: email, item: null, itemField: null, message: \"Look again\" }: FieldError",
+                "[FieldError { field: email, item: null, itemField: null, message: \"Look again\" }]: List<FieldError>",
+            ],
+        ),
+    ]);
+}
+
+/// `itemField:` goes "only with `item:`".
+#[test]
+fn a_field_of_an_item_needs_the_item() {
+    let no_item = || -> Says { T015::ItemFieldWithoutItem {}.into() };
+    let right =
+        "return [FieldError { field: lines, item: 0, itemField: quantity, message: \"a\" }]";
+    IN_A_CHECK.assert_mistakes(vec![
+        (
+            "return [FieldError { field: lines, «itemField»: quantity, message: \"a\" }]",
+            no_item(),
+            right,
+        ),
+        (
+            "return [FieldError { field: lines, item: null, «itemField»: quantity, message: \"a\" }]",
+            no_item(),
             right,
         ),
     ]);
