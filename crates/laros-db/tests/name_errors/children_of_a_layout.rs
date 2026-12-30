@@ -110,8 +110,6 @@ fn a_layout_that_never_shows_its_page_is_an_error() {
         "layout Root(Markup «children») { <main>children</main> }",
         "layout Root(Markup «children») { <main>@children</main> }",
         "layout Root(Markup «children») {\n  <main></main>\n  <!-- @{children} -->\n}",
-        // As in Astro and in older Svelte.
-        "layout Root(Markup «children») { <main><slot /></main> }",
         // Without the parameter, at the name.
         "layout «Root»() { <header>Top</header> }",
         "layout «Root»(Markup content) { <main>@{content}</main> }",
@@ -122,6 +120,19 @@ fn a_layout_that_never_shows_its_page_is_an_error() {
             println!("{path}\n{file}");
             assert_errors(&[(path, file)], &[nowhere()]);
         }
+    }
+}
+
+/// As in Astro and in older Svelte. That the page isn't shown is the same mistake, and has no error of its own.
+#[test]
+fn a_slot_shows_no_page() {
+    for file in [
+        "layout Root(Markup children) { <main><«slot» /></main> }",
+        "layout Root(Markup children) {\n  <main><«slot» /></main>\n}\n",
+    ] {
+        let prop = "children";
+        println!("{file}");
+        assert_errors(&[(ROOT, file)], &[error(S208::SlotInNoComponent { prop })]);
     }
 }
 

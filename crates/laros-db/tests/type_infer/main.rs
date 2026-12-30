@@ -78,6 +78,7 @@
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `options_of_an_action_and_a_form.rs`: `start:`, `onDone:`, `waiting:` and the others, and a slip in their names.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
+//! - `what_a_slot_fills.rs`: where a `<slot>` may stand, and a prop that it fills twice or doesn't name.
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
 //! - `what_a_text_in_quotes_shows.rs`: the same for a `@{ }` inside a text in quotes.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
@@ -214,6 +215,7 @@ mod variables_of_env_after_a_test;
 mod what_a_call_gives;
 mod what_a_lambda_gives;
 mod what_a_mock_gives;
+mod what_a_slot_fills;
 mod what_a_test_of_personal_data_gives;
 mod what_a_text_in_quotes_shows;
 mod what_an_action_runs;
