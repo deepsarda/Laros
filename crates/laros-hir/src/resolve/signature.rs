@@ -15,7 +15,7 @@ use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::misplaced::takes;
 use crate::scope::{FileScope, ProjectNames};
-use crate::std_lib::{StdId, StdKind};
+use crate::std_lib::StdId;
 
 use super::ctx::ResolveCtx;
 use super::elsewhere::takes_an_impl;
@@ -137,9 +137,7 @@ impl ResolveCtx<'_> {
                 let ways = NoteId::Lines.with([NoteId::MoveTheImplTo.with([file])]);
                 F061::InAnotherFile { name, ways }.into()
             }
-            Some(Resolution::Std(std)) if std.kind() == StdKind::Type => {
-                F061::BuiltIn { name }.into()
-            }
+            Some(Resolution::Std(std)) if std.is_type() => F061::BuiltIn { name }.into(),
             // `dom.Event`
             Some(Resolution::Std(StdId::DOM) | Resolution::External(_)) => {
                 F061::NotInLaros { name }.into()

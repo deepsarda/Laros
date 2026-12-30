@@ -7,8 +7,8 @@ use laros_diagnostics::{
     nearest_name,
 };
 use laros_hir::{
-    Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, StdKind,
-    StdStatus, TypeRef, TypeRefId,
+    Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, StdStatus,
+    TypeRef, TypeRefId,
 };
 
 use crate::cases::Union;
@@ -149,7 +149,7 @@ impl TyLowerCtx<'_> {
         let is_import = matches!(res, Resolution::External(_));
         let is_type = is_import
             || matches!(res, Resolution::Item(key) if key.kind.is_type())
-            || matches!(res, Resolution::Std(id) if id.kind() == StdKind::Type);
+            || matches!(res, Resolution::Std(id) if id.is_type());
         let front = if is_import {
             segments.len().saturating_sub(1)
         } else {
@@ -324,7 +324,7 @@ impl TyLowerCtx<'_> {
             self.emit_body(
                 T002::AnythingElse {
                     name: join_segments(segments),
-                    kind: std_kind_label(std_id.kind()),
+                    kind: std_id.sort(),
                 },
                 ty_id,
             );
@@ -503,15 +503,5 @@ pub(crate) const fn item_kind_label(kind: ItemKind) -> &'static str {
         ItemKind::Test => "a test",
         ItemKind::Constant => "a value",
         ItemKind::Setup => "a setup statement",
-    }
-}
-
-/// What a name of the library is that no library file declares as a type. One that the table lists as a type, like
-/// `Optimistic`, only stands in front of a dot, as a module does.
-const fn std_kind_label(kind: StdKind) -> &'static str {
-    match kind {
-        StdKind::Api => "a built-in function",
-        StdKind::Component => "a built-in component",
-        StdKind::Type | StdKind::Module => "a module",
     }
 }

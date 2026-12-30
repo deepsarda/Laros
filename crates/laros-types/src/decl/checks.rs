@@ -271,19 +271,11 @@ fn check_impl(
             ));
             return;
         }
-        Some(TypeDefId::Std(std_id))
-            if *std_id != laros_hir::StdId::DOM
-                && !matches!(std_id.kind(), laros_hir::StdKind::Type) =>
-        {
+        Some(TypeDefId::Std(std_id)) if *std_id != laros_hir::StdId::DOM && !std_id.is_type() => {
             out.push(Diagnostic::new(
                 T005::NotAType {
                     name: std_id.name().to_owned(),
-                    kind: match std_id.kind() {
-                        laros_hir::StdKind::Api => "a built-in function",
-                        laros_hir::StdKind::Type => "a built-in type",
-                        laros_hir::StdKind::Component => "a built-in component",
-                        laros_hir::StdKind::Module => "a module",
-                    },
+                    kind: std_id.sort(),
                 },
                 target_anchor,
             ));

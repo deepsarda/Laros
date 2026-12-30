@@ -463,7 +463,7 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
     };
     match owner {
         LibraryOwner::Std(id) => match resolution.type_resolutions.get(first) {
-            Some(Resolution::Item(_)) => id.kind() == StdKind::Module,
+            Some(Resolution::Item(_)) => id.is_module(),
             found => found == Some(&Resolution::Std(id)),
         },
         LibraryOwner::Declaration(name) => {
@@ -484,7 +484,8 @@ pub(crate) fn has_mark(attrs: &[Name], mark: &str) -> bool {
 }
 
 /// Whether the functions of `owner` do nothing but work out a result, so that a label on what they take is on the
-/// result too. What any other module takes may leave the program, like the body of `http.post`.
+/// result too. What any other takes may leave the program, like the body of an `http.post` or a `Response(…)`, so the
+/// types that the names table lists among what's called aren't here.
 fn works_out(owner: LibraryOwner) -> bool {
     const MODULES: [StdId; 6] = [
         StdId::must("crypto"),

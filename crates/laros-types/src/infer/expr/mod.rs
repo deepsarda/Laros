@@ -17,13 +17,11 @@ pub(super) use units::{currency_of, written_number};
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T018};
-use laros_hir::{
-    Expr, ExprId, FileBinding, ImportTarget, Literal, MapKey, Resolution, StdKind, StrPart,
-};
+use laros_hir::{Expr, ExprId, FileBinding, ImportTarget, Literal, MapKey, Resolution, StrPart};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, std_adt_named, with_labeled_parts};
-use crate::library::{is_a_module, provided_type, type_of_module, type_params_of};
+use crate::library::{provided_type, type_of_module};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -306,9 +304,8 @@ impl InferCtx<'_> {
                 }
                 let record = self.library_record(std_id);
                 let ty = record.or_else(|| type_of_module(self.db, std_id));
-                let is_a_type = std_id.kind() == StdKind::Type || type_params_of(std_id).is_some();
                 // In front of a `.`, the library's names have errors of their own.
-                if (is_a_module(std_id) || ty.is_none() && is_a_type)
+                if (std_id.is_module() || ty.is_none() && std_id.is_type())
                     && !expected.is_some_and(Ty::contains_unknown)
                     && self.name_behind(expr_id).is_none()
                 {

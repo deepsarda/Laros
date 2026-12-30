@@ -17,7 +17,7 @@ use laros_diagnostics::{NearestName, SortedNames};
 use crate::body::{LocalOrigin, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::scope::{AssetKind, FileBinding, FileScope};
-use crate::std_lib::{CurrencyId, StdKind, lookup_std, std_names};
+use crate::std_lib::{CurrencyId, StdId, StdKind, lookup_std, std_names};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -198,8 +198,8 @@ impl ResolveCtx<'_> {
                 }
                 if !(wanted.takes(Sort::Type) && is_type_of_another_language(name)) {
                     let std = std_names(self.std_scope);
-                    let std = std.filter(|&(name, kind)| wanted.takes(std_sort(name, kind)));
-                    search.look_at(std.map(|(name, _)| name));
+                    let std = std.filter(|&id| wanted.takes(std_sort(id)));
+                    search.look_at(std.map(|id| -> &str { id.name() }));
                 }
             }
             search.found().map(Name::new)
@@ -218,9 +218,7 @@ impl ResolveCtx<'_> {
         }
         let sort = match self.file_scope.bindings.get(name) {
             Some(binding) => binding_sort(binding),
-            None => {
-                lookup_std(name.as_str(), self.std_scope).map(|id| std_sort(id.name(), id.kind()))
-            }
+            None => lookup_std(name.as_str(), self.std_scope).map(std_sort),
         };
         sort.is_some_and(|sort| !wanted.takes(sort))
     }
@@ -326,14 +324,12 @@ pub(super) const fn item_sort(kind: ItemKind) -> Option<Sort> {
     }
 }
 
-/// What the library's `name` is. The table lists some of its types as `api`, like `Markup` and `Request`: those that
-/// start with a capital.
-fn std_sort(name: &str, kind: StdKind) -> Sort {
-    match kind {
-        StdKind::Api if name.starts_with(char::is_uppercase) => Sort::Type,
+/// What the library's name `id` is.
+fn std_sort(id: StdId) -> Sort {
+    match id.kind() {
+        _ if id.is_type() => Sort::Type,
         StdKind::Api => Sort::Value,
-        StdKind::Type => Sort::Type,
         StdKind::Component => Sort::Component,
-        StdKind::Module => Sort::Module,
+        StdKind::Type | StdKind::Module => Sort::Module,
     }
 }

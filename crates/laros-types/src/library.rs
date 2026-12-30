@@ -1,9 +1,7 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
 use laros_base::{ItemKind, Name};
-use laros_hir::{
-    Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind, StdSource, StdStatus,
-};
+use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId};
 
 use crate::decl::{DeclDb, TypeDeclKind, is_marked};
 use crate::packages::type_of_browser;
@@ -16,12 +14,6 @@ pub(crate) fn type_params_of(id: StdId) -> Option<&'static [Name]> {
     let key = &LibraryFile::declaration(id)?.key;
     let (signature, _) = LibraryFile::at(&key.file)?.signature(key)?;
     Some(&signature.type_params)
-}
-
-/// Whether the library's name `id` only stands in front of a dot, like `math` and `Optimistic`.
-#[must_use]
-pub(crate) fn is_a_module(id: StdId) -> bool {
-    id.source() == StdSource::MemberRows && id.status() == StdStatus::V1
 }
 
 /// Whether the library's type `id` is an interface, like `Comparable`.
@@ -121,7 +113,7 @@ pub(crate) fn functions_of(def: &TypeDefId) -> Option<LibraryOwner> {
             let owner = LibraryFile::at(&key.file)?.owner();
             let has_them = match owner {
                 LibraryOwner::Declaration(name) => name == def.name(),
-                LibraryOwner::Std(id) => id.kind() == StdKind::Module,
+                LibraryOwner::Std(id) => id.is_module(),
                 LibraryOwner::Nullable
                 | LibraryOwner::AnyValue
                 | LibraryOwner::Everywhere

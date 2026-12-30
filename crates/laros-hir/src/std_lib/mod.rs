@@ -183,6 +183,7 @@ impl StdId {
         self.entry().name
     }
 
+    /// The kind of its row in the names table, which isn't always what it is: [`Self::is_type`], [`Self::is_module`].
     #[must_use]
     pub fn kind(self) -> StdKind {
         self.entry().kind
@@ -203,13 +204,38 @@ impl StdId {
         self.entry().source
     }
 
-    /// Whether it's a function that code calls by its name alone, like `todo` and `action`. The types among the
-    /// names that are called start with a capital.
+    /// Whether it's a function that code calls by its name alone, like `todo` and `action`.
     #[must_use]
     pub fn is_function(self) -> bool {
-        self.kind() == StdKind::Api
-            && self.status() == StdStatus::V1
-            && self.name().starts_with(char::is_lowercase)
+        self.kind() == StdKind::Api && !self.is_type() && self.status() == StdStatus::V1
+    }
+
+    /// Whether it's a type. The names table lists some of them among what's called, like `Markup` and `Request`: those
+    /// that start with a capital.
+    #[must_use]
+    pub fn is_type(self) -> bool {
+        match self.kind() {
+            StdKind::Type => !self.is_module(),
+            StdKind::Api => self.name().starts_with(char::is_uppercase),
+            StdKind::Component | StdKind::Module => false,
+        }
+    }
+
+    /// Whether it only stands in front of a dot, like `math` and `Optimistic`.
+    #[must_use]
+    pub fn is_module(self) -> bool {
+        self.source() == StdSource::MemberRows && self.status() == StdStatus::V1
+    }
+
+    /// What it is, as an error about its name says it.
+    #[must_use]
+    pub fn sort(self) -> &'static str {
+        match self.kind() {
+            _ if self.is_type() => "a built-in type",
+            StdKind::Component => "a built-in component",
+            StdKind::Api => "a built-in function",
+            StdKind::Type | StdKind::Module => "a module",
+        }
     }
 
     /// Whether it's a live type, whose values change by themselves and have an owner. There are no
@@ -355,12 +381,9 @@ pub(crate) fn is_std_module_name(name: &str) -> bool {
     find(name).is_some_and(|id| id.kind() == StdKind::Module)
 }
 
-/// Every standard library name `scope` sees, with its kind, for a nearest-name suggestion.
-pub(crate) fn std_names(scope: StdScope) -> impl Iterator<Item = (&'static str, StdKind)> {
-    STD_TABLE
-        .iter()
-        .filter(move |entry| entry.visibility.reaches(scope))
-        .map(|entry| (entry.name, entry.kind))
+/// Every standard library name `scope` sees, for a nearest-name suggestion.
+pub(crate) fn std_names(scope: StdScope) -> impl Iterator<Item = StdId> {
+    StdId::all().filter(move |id| id.visibility().reaches(scope))
 }
 
 #[cfg(test)]
