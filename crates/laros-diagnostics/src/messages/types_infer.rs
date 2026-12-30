@@ -565,6 +565,11 @@ messages! {
             text: "Missing required argument `«name»` for `«callee»`",
             help: ["Pass a value for `«name»`."],
         }
+        MissingChoice {
+            holes: [callee, name, case],
+            text: "`«callee»` has no default for `«name»`, so you have to choose one",
+            help: ["Add it to the call, for example: `«name»: «case»`."],
+        }
         NoLength {
             holes: [],
             text: "`@length` doesn't say how long it may be",

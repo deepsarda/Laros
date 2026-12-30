@@ -75,6 +75,11 @@ impl Form {
         })
     }
 
+    fn has_a_place_for_each(&self, args: &[CallArg]) -> bool {
+        let mut args = args.iter().enumerate();
+        args.all(|(at, arg)| self.wanted(at, arg).is_some())
+    }
+
     /// Whether it has a place for each argument, and each parameter without a default gets one.
     fn takes(&self, args: &[CallArg]) -> bool {
         let is_given = |at: usize, param: &ParamSig| match args.get(at) {
@@ -84,9 +89,7 @@ impl Form {
                 .any(|arg| arg.name.as_ref() == Some(&param.name)),
         };
         let mut params = self.params().iter().enumerate();
-        args.iter()
-            .enumerate()
-            .all(|(at, arg)| self.wanted(at, arg).is_some())
+        self.has_a_place_for_each(args)
             && params.all(|(at, param)| param.has_default || is_given(at, param))
     }
 }
@@ -323,7 +326,9 @@ impl InferCtx<'_> {
 
     /// Brings the form that a call means to the front. What sorts the others out, in this order: the
     /// receiver, the number and the names of the arguments, how many parameters a lambda has, what braces
-    /// can be, and the types of the arguments. Gives the types of the arguments that it had to read for that.
+    /// can be, the types of the arguments, and whether one is missing. That comes last, so that
+    /// `18pct.of(subtotal)` is about the `rounding` that an amount needs, and not about the number in the other
+    /// form. Gives the types of the arguments that it had to read for that.
     fn find_form(
         &mut self,
         forms: &mut Vec<Form>,
@@ -343,7 +348,7 @@ impl InferCtx<'_> {
                 has_shape(&sig.params[0].ty, on, given)
             });
         }
-        narrow(forms, |form| form.takes(args));
+        narrow(forms, |form| form.has_a_place_for_each(args));
         for (at, arg) in args.iter().enumerate() {
             if let Expr::Lambda(lambda) = self.body.exprs[arg.value] {
                 let count = self.body.inner[lambda].params.len();
@@ -404,6 +409,7 @@ impl InferCtx<'_> {
             }
             read.insert(arg.value, ty);
         }
+        narrow(forms, |form| form.takes(args));
         read
     }
 

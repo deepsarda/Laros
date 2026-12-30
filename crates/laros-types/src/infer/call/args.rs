@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
-use laros_diagnostics::{Arg, BodyNode};
+use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{CallArg, Expr, ExprId, Literal};
 
+use crate::cases::Union;
 use crate::fits::FitSite;
 use crate::ty::Ty;
 
@@ -134,13 +135,17 @@ impl InferCtx<'_> {
             // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
             let may_be_left_off = *has_default || self.unifier.resolve_deep(ty) == Ty::Void;
             if !provided[idx] && !may_be_left_off && !pname.is_missing() {
-                self.emit_expr(
-                    expr_id,
-                    T015::MissingArg {
-                        callee: callee.to_owned(),
-                        name: pname.clone(),
-                    },
-                );
+                let (callee, name) = (callee.to_owned(), pname.clone());
+                let union = Union::of(self.db, ty);
+                let case = union.and_then(|union| {
+                    let mut cases = union.cases();
+                    Some(cases.find(|case| case.holds_nothing(self.db))?.name)
+                });
+                let error: Message = match case {
+                    Some(case) => T015::MissingChoice { callee, name, case }.into(),
+                    None => T015::MissingArg { callee, name }.into(),
+                };
+                self.emit_expr(expr_id, error);
             }
         }
         open

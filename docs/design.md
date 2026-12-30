@@ -13768,7 +13768,8 @@ function Result<Money<Currency>, CurrencyMismatch> quoteTotal(Currency c, Money<
 error: `+` needs two amounts in one currency, and a `Money<Currency>` has one that's known only while the app runs
        Use `.plusSame(...)`, which gives `Err(CurrencyMismatch)` when they differ.
        Or get the amount in a known currency first, for example: `shipping.inCurrency(Inr)`.
-error: 18pct of a Money<Inr> can fall between two paise. Say how it rounds: 18pct.of(subtotal, rounding: Nearest).
+error: `of` has no default for `rounding`, so you have to choose one
+       Add it to the call, for example: `rounding: Nearest`.
 ```
 
 > **Five rules.** Rules 2, 3 and 5 are **rules of the language**, with their errors, in Language specification → **Types**, under **Money and Currency**. Here is what each means for this library.
