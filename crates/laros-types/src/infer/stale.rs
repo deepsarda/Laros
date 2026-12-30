@@ -90,10 +90,10 @@ impl InferCtx<'_> {
     /// it, and what a function of the project or of a package does with it isn't known here.
     fn is_through_with_its_lambdas(&self, call: ExprId, callee: ExprId) -> bool {
         let is_of_library = matches!(
-            self.members.get(&callee),
+            self.types.members.get(&callee),
             Some(MemberRef::StdMember { key, .. }) if !is_saved_file(&key.file)
         );
-        let given = self.expr_ty.get(call);
+        let given = self.types.expr_ty.get(call);
         let gives_data = given.is_some_and(|ty| !ty.is_live() && !matches!(ty, Ty::Fn(_)));
         is_of_library && gives_data
     }
@@ -111,8 +111,8 @@ impl InferCtx<'_> {
                 .is_some_and(|owner| !matches!(owner.code, Code::Item));
             return is_state && !is_of_a_lambda || self.is_prop(local);
         }
-        let Some(MemberRef::Field { owner, index }) = self.members.get(&expr) else {
-            return self.field_reads.contains(&expr);
+        let Some(MemberRef::Field { owner, index }) = self.types.members.get(&expr) else {
+            return self.types.field_reads.contains(&expr);
         };
         match owner {
             TypeDefId::Std(id) => id.is_live(),

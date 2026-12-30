@@ -256,7 +256,7 @@ impl InferCtx<'_> {
         }
         for ((side, found), (beside, other)) in sides {
             // `save.status == Done`, `shape != Circle`: a case that holds a value is a function by itself.
-            if matches!(found, Ty::Fn(_)) && self.cases.contains_key(&side) {
+            if matches!(found, Ty::Fn(_)) && self.types.cases.contains_key(&side) {
                 let is_not = op == BinaryOp::Ne;
                 let (before, after) = if is_not { ("!(", ")") } else { ("", "") };
                 let error = T011::EqualsCase {

@@ -127,7 +127,9 @@ impl InferCtx<'_> {
     fn is_run_for_each(&self, run: ExprId) -> bool {
         match self.res.expr_resolutions.get(run) {
             Some(Resolution::Item(key)) => key.kind == ItemKind::Function,
-            Some(&Resolution::Local(local)) => matches!(self.local_ty.get(local), Some(Ty::Fn(_))),
+            Some(&Resolution::Local(local)) => {
+                matches!(self.types.local_ty.get(local), Some(Ty::Fn(_)))
+            }
             _ => self.is_lambda(run),
         }
     }

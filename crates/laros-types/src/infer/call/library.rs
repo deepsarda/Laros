@@ -206,7 +206,7 @@ impl InferCtx<'_> {
         }
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
-        self.members.insert(
+        self.types.members.insert(
             callee,
             MemberRef::StdMember {
                 key: key.clone(),
@@ -271,7 +271,7 @@ impl InferCtx<'_> {
             .collect();
         self.check_args(value, "head", &params, &arg, &read);
         if let Some(data) = form.function.data {
-            let ty = self.expr_ty.get(value).cloned();
+            let ty = self.types.expr_ty.get(value).cloned();
             self.check_written_down(data, &[(value, ty.unwrap_or(Ty::Unknown))]);
         }
     }

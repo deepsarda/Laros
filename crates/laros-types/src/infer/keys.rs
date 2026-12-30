@@ -31,7 +31,7 @@ impl InferCtx<'_> {
         let error = self.with_key_params(|this, params| {
             let error_in = |ty: &Ty| params.error_inside(this.db, &this.unifier.resolve_deep(ty));
             let error = error_in(made)?;
-            let from = from.into_iter().filter_map(|it| this.expr_ty.get(it));
+            let from = from.into_iter().filter_map(|it| this.types.expr_ty.get(it));
             let is_said = expected
                 .into_iter()
                 .chain(from)

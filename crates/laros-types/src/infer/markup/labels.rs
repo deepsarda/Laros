@@ -20,14 +20,19 @@ struct PassedIn<'a, 'b> {
 
 impl PassedIn<'_, '_> {
     fn is_markup(&self, expr: ExprId) -> bool {
-        let ty = self.ctx.expr_ty.get(expr);
+        let ty = self.ctx.types.expr_ty.get(expr);
         ty.is_some_and(|ty| ty.any_node(&|part| is_std_named(part, "Markup")))
     }
 
     fn look_at(&mut self, value: ExprId) {
         // No label follows a branch, so what a comparison says has none that counts (rule 6 there).
         let answer = Ty::pii(Ty::Prim(Prim::Boolean));
-        if let Some(ty) = self.ctx.expr_ty.get(value).filter(|ty| **ty != answer)
+        if let Some(ty) = self
+            .ctx
+            .types
+            .expr_ty
+            .get(value)
+            .filter(|ty| **ty != answer)
             && !self.is_markup(value)
         {
             self.has_label |= holds_label(self.ctx.db, ty);

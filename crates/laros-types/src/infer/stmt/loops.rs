@@ -85,7 +85,12 @@ impl InferCtx<'_> {
         self.enter_loop(Some(cond), body);
 
         self.type_condition(cond);
-        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
+        let narrowing = self
+            .types
+            .narrowings
+            .get(&cond)
+            .cloned()
+            .unwrap_or_default();
         let saved = self.narrow.clone();
         self.narrow_by(&narrowing.if_true);
         self.scope.in_loop += 1;

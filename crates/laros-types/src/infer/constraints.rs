@@ -122,7 +122,7 @@ impl InferCtx<'_> {
             return None;
         };
         let (Expr::Field { name, .. }, Some(MemberRef::StdMember { key, .. })) =
-            (&self.body.exprs[callee], self.members.get(&callee))
+            (&self.body.exprs[callee], self.types.members.get(&callee))
         else {
             return None;
         };

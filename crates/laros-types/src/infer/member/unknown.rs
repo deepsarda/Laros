@@ -204,7 +204,7 @@ impl InferCtx<'_> {
         let owners = owner.into_iter().chain([LibraryOwner::AnyValue]);
         let functions = owners.flat_map(|owner| LibraryFile::names_of_functions(owner, true));
         names.extend(functions.cloned());
-        if self.field_reads.contains(&base) {
+        if self.types.field_reads.contains(&base) {
             names.extend(self.names_of_a_field());
         }
         names

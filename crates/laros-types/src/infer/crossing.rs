@@ -105,7 +105,7 @@ impl InferCtx<'_> {
         let mistake = match across(self.db, many, &held, border) {
             Ok(()) => {
                 if self.check_read_from_package(items, &held) {
-                    self.crossings.insert(items, held);
+                    self.types.crossings.insert(items, held);
                 }
                 return;
             }
@@ -167,6 +167,7 @@ impl InferCtx<'_> {
         let mut is_told = false;
         for entry in written_entries(self.body, expr_id) {
             let ty = self
+                .types
                 .expr_ty
                 .get(entry)
                 .map(|ty| self.unifier.resolve_deep(ty));

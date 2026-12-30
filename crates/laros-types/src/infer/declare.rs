@@ -28,7 +28,7 @@ impl InferCtx<'_> {
             } else if let Stmt::Ref { ty, local } | Stmt::Mount { ty, local, .. } = body.stmts[stmt]
             {
                 let ty = self.lower_type_ref(ty);
-                self.local_ty.insert(local, ty);
+                self.types.local_ty.insert(local, ty);
                 self.local_lifetime.insert(local, NarrowLifetime::Reactive);
             } else if let Stmt::Function(function) = body.stmts[stmt] {
                 self.declare_function(&body.inner[function]);
@@ -39,7 +39,7 @@ impl InferCtx<'_> {
     fn declare_value(&mut self, kind: ValueKind, written: TypeRefId, local: LocalId) {
         let ty = self.lower_type_ref(written);
         self.check_kept_value(kind, written, &ty);
-        self.local_ty.insert(local, ty);
+        self.types.local_ty.insert(local, ty);
         if matches!(
             kind,
             ValueKind::Mut | ValueKind::UrlMut | ValueKind::LocalMut
@@ -75,13 +75,13 @@ impl InferCtx<'_> {
             &mut self.diagnostics,
         );
         for (&(local, _), param) in function.params.iter().zip(&sig.params) {
-            self.local_ty.insert(local, param.ty.clone());
+            self.types.local_ty.insert(local, param.ty.clone());
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }
         if let Some(local) = function.local {
             let params: Vec<Ty> = sig.params.iter().map(|param| param.ty.clone()).collect();
             let ty = Ty::func(params, sig.return_ty.clone());
-            self.local_ty.insert(local, ty);
+            self.types.local_ty.insert(local, ty);
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
             let function = InnerFunction { sig, outer };
             self.inner_functions.insert(local, Rc::new(function));
@@ -100,12 +100,16 @@ impl InferCtx<'_> {
             && !given.contains_unknown()
             && !fits(self.db, &given, declared, FitSite::Normal).is_ok()
         {
-            self.local_ty.insert(local, Ty::Unknown);
+            self.types.local_ty.insert(local, Ty::Unknown);
         }
     }
 
-    /// The type that [`declare_names`](Self::declare_names) gave `local`.
+    /// The type that `local` was declared with, whatever a test says about it here.
     pub(super) fn declared_ty(&self, local: LocalId) -> Ty {
-        self.local_ty.get(local).cloned().unwrap_or(Ty::Unknown)
+        self.types
+            .local_ty
+            .get(local)
+            .cloned()
+            .unwrap_or(Ty::Unknown)
     }
 }

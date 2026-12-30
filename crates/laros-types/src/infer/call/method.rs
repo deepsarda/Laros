@@ -38,14 +38,14 @@ impl InferCtx<'_> {
             && !LibraryFile::forms(LibraryOwner::Std(std_id), name, false).is_empty()
         {
             self.call_log(expr_id, name, args);
-            self.members.insert(expr_id, MemberRef::ProjectMember);
+            self.types.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;
         }
 
         // `db.trips.add(trip)`, and `lib.parse(text)` of a file that's imported whole.
         let member = self.res.member_resolutions.get(callee).cloned();
         if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {
-            self.members.insert(callee, MemberRef::ProjectMember);
+            self.types.members.insert(callee, MemberRef::ProjectMember);
             return self.call_item(expr_id, &key, type_args, args, expected);
         }
 
@@ -53,7 +53,7 @@ impl InferCtx<'_> {
         if let Some(union_def) = self.union_named(base) {
             let type_args = self.type_args_of_union(&union_def, type_args);
             if let Some(case) = self.case_named(&Ty::adt(union_def, type_args), name) {
-                self.members.insert(callee, case.as_member());
+                self.types.members.insert(callee, case.as_member());
                 return self.call_named_case(expr_id, case, args, expected);
             }
         }
@@ -182,7 +182,7 @@ impl InferCtx<'_> {
                 apply_pii(ret.unwrap_or(Ty::Unknown), is_pii)
             }
             Member::With { member, ty, fields } => {
-                self.members.insert(callee, member);
+                self.types.members.insert(callee, member);
                 self.check_with(expr_id, &effective_base, &fields, args);
                 ty
             }
@@ -192,7 +192,7 @@ impl InferCtx<'_> {
                 on,
                 is_pii,
             } => {
-                self.members.insert(callee, member);
+                self.types.members.insert(callee, member);
                 let signature = self.db.signature(&key);
                 let ret = if let ItemSignatureKind::Function(sig) = &signature.kind {
                     let called = Called {
@@ -207,13 +207,13 @@ impl InferCtx<'_> {
                 apply_pii(ret, is_pii)
             }
             Member::StoreFunction { member, function } => {
-                self.members.insert(callee, member);
+                self.types.members.insert(callee, member);
                 let called = Called::of_inner(&function, name.as_str());
                 self.call_function(expr_id, &called, type_args, args, expected)
             }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
-                self.members.insert(callee, member);
+                self.types.members.insert(callee, member);
                 let name = name.as_str();
                 self.call_value(expr_id, callee, name, &ty, type_args, args, expected)
             }

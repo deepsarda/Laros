@@ -44,11 +44,10 @@ use std::rc::Rc;
 use laros_base::{ArenaMap, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
-    Body, BodyKind, BodyKinds, BodyResolution, Container, ElementId, ExprId, InnerBodyId, LocalId,
-    PatId, StdId, TypeRefId,
+    Body, BodyKind, BodyKinds, BodyResolution, Container, ExprId, InnerBodyId, LocalId, StdId,
+    TypeRefId,
 };
 
-use crate::cases::CasePath;
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
 use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_known};
@@ -315,7 +314,6 @@ pub(in crate::infer) struct InferCtx<'a> {
     around: Rc<Around>,
     /// The functions inside the body, each by its name.
     inner_functions: BTreeMap<LocalId, Rc<InnerFunction>>,
-    local_ty: ArenaMap<LocalId, Ty>,
     /// Every `mut` of the body, with the code that declares it.
     local_mut: BTreeMap<LocalId, RunningCode>,
     /// The steps that are `null` only where an earlier `?.` of their chain is.
@@ -326,31 +324,21 @@ pub(in crate::infer) struct InferCtx<'a> {
     target_steps: BTreeMap<ExprId, StepUse>,
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
     named_functions: NamedFunctions,
-    expr_ty: ArenaMap<ExprId, Ty>,
+    /// What's found out so far. Until [`Self::into_result`], a type in it may hold a [`Ty::Var`], and
+    /// `instantiations` is empty: those wait in `generic_uses`.
+    types: BodyTypes,
     /// What [`Self::is_read_alone`] answered for an expression.
     read_alone: RefCell<ArenaMap<ExprId, bool>>,
     /// How often an expression's type was unknown.
     unknown_exprs: usize,
-    pat_ty: ArenaMap<PatId, Ty>,
-    cases: BTreeMap<ExprId, (TypeDefId, usize)>,
-    pat_cases: BTreeMap<PatId, CasePath>,
-    members: BTreeMap<ExprId, MemberRef>,
-    conversions: BTreeMap<ExprId, Conversion>,
-    error_conversions: BTreeMap<ExprId, Conversion>,
-    read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
-    crossings: BTreeMap<ExprId, Ty>,
-    narrowings: BTreeMap<ExprId, Narrowing>,
     generic_uses: BTreeMap<ExprId, GenericUse>,
-    tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
     catch_blocks: Vec<CatchBlockInfo>,
-    plain_try_sites: Vec<PlainTrySite>,
     unifier: Unifier,
     narrow: NarrowEnv,
     /// What was assigned since the innermost branch began, but not what a closure in it assigns.
     assigned: BTreeSet<ChangedPlace>,
     /// The calls that may fail for reasons of the platform, and the lambdas that have one.
     failing_calls: BTreeSet<ExprId>,
-    field_reads: BTreeSet<ExprId>,
     /// The calls into packages that code decides about, and the steps behind them.
     may_throw: BTreeSet<ExprId>,
     /// What a call into a package is given, which belongs to its chain.
@@ -401,34 +389,21 @@ impl<'a> InferCtx<'a> {
                 functions: Vec::new(),
             }),
             inner_functions: BTreeMap::new(),
-            local_ty: ArenaMap::new(),
             local_mut: BTreeMap::new(),
             nulls_of_chain: BTreeSet::new(),
             tested_for_null: BTreeSet::new(),
             target_steps: BTreeMap::new(),
             local_lifetime: BTreeMap::new(),
             named_functions: NamedFunctions::default(),
-            expr_ty: ArenaMap::new(),
+            types: BodyTypes::default(),
             read_alone: RefCell::new(ArenaMap::new()),
             unknown_exprs: 0,
-            pat_ty: ArenaMap::new(),
-            cases: BTreeMap::new(),
-            pat_cases: BTreeMap::new(),
-            members: BTreeMap::new(),
-            conversions: BTreeMap::new(),
-            error_conversions: BTreeMap::new(),
-            read_out_of: BTreeMap::new(),
-            crossings: BTreeMap::new(),
-            narrowings: BTreeMap::new(),
             generic_uses: BTreeMap::new(),
-            tag_type_args: BTreeMap::new(),
             catch_blocks: Vec::new(),
-            plain_try_sites: Vec::new(),
             unifier: Unifier::new(),
             narrow: NarrowEnv::default(),
             assigned: BTreeSet::new(),
             failing_calls: BTreeSet::new(),
-            field_reads: BTreeSet::new(),
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),
             sent: BTreeSet::new(),
@@ -447,7 +422,7 @@ impl<'a> InferCtx<'a> {
             diagnostics: Vec::new(),
         };
         for (local, ty) in params {
-            ctx.local_ty.insert(local, ty);
+            ctx.types.local_ty.insert(local, ty);
             ctx.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }
         ctx
@@ -541,7 +516,7 @@ impl InferCtx<'_> {
 
     pub(in crate::infer) fn record_expr_ty(&mut self, expr_id: ExprId, ty: Ty) -> Ty {
         self.unknown_exprs += usize::from(ty.contains_unknown());
-        self.expr_ty.insert(expr_id, ty.clone());
+        self.types.expr_ty.insert(expr_id, ty.clone());
         ty
     }
 

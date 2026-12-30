@@ -134,7 +134,7 @@ impl InferCtx<'_> {
                 self.emit_element(elem_id, mistake);
             }
             if !targs.is_empty() {
-                self.tag_type_args.insert(elem_id, targs);
+                self.types.tag_type_args.insert(elem_id, targs);
             }
             params
         });

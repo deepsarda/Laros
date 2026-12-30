@@ -33,7 +33,7 @@ impl InferCtx<'_> {
             return;
         }
         let value = changed.map_or(value, |arg| arg.value);
-        let ty = self.expr_ty.get(value);
+        let ty = self.types.expr_ty.get(value);
         let ty = ty.map(|ty| self.unifier.resolve_deep(ty));
         let is = |name: &&str| {
             ty.as_ref()

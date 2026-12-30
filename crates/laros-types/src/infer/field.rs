@@ -88,7 +88,7 @@ impl InferCtx<'_> {
     pub(super) fn type_unread(&mut self, expr: ExprId) -> Ty {
         let ty = laros_base::maybe_grow(|| self.type_expr_inner(expr, None));
         let ty = self.with_throw(expr, ty);
-        self.field_reads.remove(&expr);
+        self.types.field_reads.remove(&expr);
         self.record_expr_ty(expr, ty)
     }
 
@@ -113,14 +113,14 @@ impl InferCtx<'_> {
     /// What `expr` of the type `ty` gives where an `expected` is wanted: the value of a `Field`, as far as a test
     /// around it knows it, unless a `Field` is what's wanted. Anything else is what it is.
     pub(super) fn read_field(&mut self, expr: ExprId, ty: Ty, expected: Option<&Ty>) -> Ty {
-        self.field_reads.remove(&expr);
+        self.types.field_reads.remove(&expr);
         let Some(of) = as_field_ty(ty.behind_null()) else {
             return ty;
         };
         if expected.is_some_and(|expected| as_field_ty(expected.behind_null()).is_some()) {
             return ty;
         }
-        self.field_reads.insert(expr);
+        self.types.field_reads.insert(expr);
         let mut value = value_of_field(of);
         if matches!(ty, Ty::Nullable(_)) {
             value = Ty::nullable(value);

@@ -49,7 +49,7 @@ impl InferCtx<'_> {
     /// The same for the component `key` at one of its tags, where its attributes say what its type parameters stand
     /// for: what it keeps of them may only be a `Password` there.
     pub(super) fn check_tag_keeps_no_password(&mut self, tag: ElementId, key: &ItemKey) {
-        let Some(args) = self.tag_type_args.get(&tag) else {
+        let Some(args) = self.types.tag_type_args.get(&tag) else {
             return;
         };
         let args = args.iter().map(|arg| self.unifier.resolve_deep(arg));

@@ -72,7 +72,7 @@ impl InferCtx<'_> {
         if !fit.is_ok() {
             match across(self.db, &a, &e, border) {
                 Ok(()) => {
-                    self.crossings.insert(expr_id, e);
+                    self.types.crossings.insert(expr_id, e);
                     return true;
                 }
                 Err(why) => misfit = why,
@@ -89,7 +89,8 @@ impl InferCtx<'_> {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => true,
             FitResult::IntoUnion(path) => {
                 let behind_null = matches!(a, Ty::Nullable(_)) && matches!(e, Ty::Nullable(_));
-                self.conversions
+                self.types
+                    .conversions
                     .insert(expr_id, Conversion { path, behind_null });
                 true
             }

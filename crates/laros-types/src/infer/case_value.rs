@@ -58,7 +58,7 @@ impl InferCtx<'_> {
 
     /// The type of `case` where `expr_id` only names it. One with fields is the function that makes it.
     pub(super) fn type_named_case(&mut self, expr_id: ExprId, case: NamedCase) -> Ty {
-        self.cases.insert(expr_id, (case.union, case.index));
+        self.types.cases.insert(expr_id, (case.union, case.index));
         if case.fields.is_empty() {
             return case.ty;
         }
@@ -75,7 +75,7 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
-        self.cases.insert(expr_id, (case.union, case.index));
+        self.types.cases.insert(expr_id, (case.union, case.index));
         if case.fields.is_empty() && args.is_empty() {
             self.emit_expr(expr_id, T015::FieldlessCaseCall { case: case.name });
         } else {
@@ -96,7 +96,7 @@ impl InferCtx<'_> {
             && let [(_, expected)] = &case.fields[..]
         {
             self.check_fit_and_record(error, ty, expected, FitSite::Normal);
-            self.cases.insert(value, (case.union, case.index));
+            self.types.cases.insert(value, (case.union, case.index));
         }
     }
 

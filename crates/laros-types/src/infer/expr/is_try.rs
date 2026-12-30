@@ -34,7 +34,12 @@ impl InferCtx<'_> {
             self.check_is(expr_id, value, tested, target);
         }
         // What a test narrows keeps the label, and so does the answer (Types → Labels, rule 6).
-        if let Some(narrowing) = self.narrowings.get_mut(&expr_id).filter(|_| is_labeled) {
+        if let Some(narrowing) = self
+            .types
+            .narrowings
+            .get_mut(&expr_id)
+            .filter(|_| is_labeled)
+        {
             for (_, to) in narrowing.if_true.iter_mut().chain(&mut narrowing.if_false) {
                 to.ty = apply_pii(to.ty.clone(), true);
             }
@@ -66,7 +71,7 @@ impl InferCtx<'_> {
                 // away that `is` may ask, so this one asks the declared type, and learns nothing new.
                 if let Some((place, known)) = place.and_then(|place| self.narrow.take(&place)) {
                     let _ = self.type_is(expr_id, value, target);
-                    self.narrowings.remove(&expr_id);
+                    self.types.narrowings.remove(&expr_id);
                     self.narrow.apply(place, known);
                 } else {
                     self.emit_expr(expr_id, message);
@@ -82,7 +87,7 @@ impl InferCtx<'_> {
                 if_true: vec![(place, holds)],
                 if_false: if_false.into_iter().collect(),
             };
-            self.narrowings.insert(expr_id, narrowing);
+            self.types.narrowings.insert(expr_id, narrowing);
         }
     }
 
@@ -215,7 +220,7 @@ impl InferCtx<'_> {
             return self.end_of_step(expr_id, ok, null_skips_it);
         }
         if self.may_fail(operand) {
-            self.plain_try_sites.push(PlainTrySite {
+            self.types.plain_try_sites.push(PlainTrySite {
                 try_expr: expr_id,
                 operand_expr: operand,
                 value_ty: value.clone(),
@@ -311,7 +316,7 @@ impl InferCtx<'_> {
             return Some(self.check_result_try(try_expr, ok.clone(), err.clone()));
         }
         self.note_failing(operand);
-        self.plain_try_sites.push(PlainTrySite {
+        self.types.plain_try_sites.push(PlainTrySite {
             try_expr,
             operand_expr: operand,
             value_ty: ok.clone(),
@@ -382,7 +387,7 @@ impl InferCtx<'_> {
             FitResult::IntoUnion(path) => {
                 let behind_null = false;
                 let way = Conversion { path, behind_null };
-                self.error_conversions.insert(try_expr, way);
+                self.types.error_conversions.insert(try_expr, way);
             }
             FitResult::Mismatch => {
                 let found = Arg::Ty(self.print_ty(&err_r));

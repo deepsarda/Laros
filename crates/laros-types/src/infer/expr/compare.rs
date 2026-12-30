@@ -73,7 +73,7 @@ impl InferCtx<'_> {
                 } else {
                     is_there.negate()
                 };
-                self.narrowings.insert(expr_id, narrowing);
+                self.types.narrowings.insert(expr_id, narrowing);
             }
         } else if !ty.contains_var() {
             let may_be_null = |_: &Self, value: &Ty| matches!(value, Ty::Nullable(_));

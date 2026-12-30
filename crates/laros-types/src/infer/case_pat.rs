@@ -39,7 +39,7 @@ impl InferCtx<'_> {
             Some((vec![(union.def().clone(), index)], case))
         });
         if union.is_none() && args.is_empty() && self.is_record_named(path, &matched.ty) {
-            self.pat_cases.insert(pat_id, Vec::new());
+            self.types.pat_cases.insert(pat_id, Vec::new());
             return true;
         }
         let Some((way, mut case)) = found else {
@@ -66,7 +66,7 @@ impl InferCtx<'_> {
             }
             return false;
         }
-        self.pat_cases.insert(pat_id, way);
+        self.types.pat_cases.insert(pat_id, way);
         true
     }
 
@@ -171,7 +171,7 @@ impl InferCtx<'_> {
     /// The same where `value`, of the type `ty`, is compared with a `union`: the `NotFound` of `e == NotFound`, or the
     /// `SaveError.Full` of `e == SaveError.Full`.
     pub(super) fn compared_case(&self, value: ExprId, ty: &Ty, union: &Ty) -> Option<Message> {
-        let named = self.cases.get(&value);
+        let named = self.types.cases.get(&value);
         let record = is_empty_record(self.db, ty).then(|| Case::of_type(ty.clone()));
         let case = record.or_else(|| Union::of(self.db, ty)?.case(named?.1))?;
         let written = Written::AsAValue(named.map(|(with, _)| with));

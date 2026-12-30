@@ -86,6 +86,11 @@ impl<T, V> ArenaMap<Idx<T>, V> {
     pub fn values(&self) -> impl DoubleEndedIterator<Item = &V> {
         self.slots.iter().filter_map(Option::as_ref)
     }
+
+    /// Every value, in index order, to change.
+    pub fn values_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut V> {
+        self.slots.iter_mut().filter_map(Option::as_mut)
+    }
 }
 
 impl<T, V> Index<Idx<T>> for ArenaMap<Idx<T>, V> {

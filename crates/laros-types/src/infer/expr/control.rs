@@ -50,7 +50,12 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         self.type_condition(cond);
-        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
+        let narrowing = self
+            .types
+            .narrowings
+            .get(&cond)
+            .cloned()
+            .unwrap_or_default();
 
         let branches = [then_expr, else_expr].map(MatchArmBody::Expr);
         let holds = [narrowing.if_true, narrowing.if_false];

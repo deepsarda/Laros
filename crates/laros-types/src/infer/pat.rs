@@ -106,7 +106,7 @@ impl InferCtx<'_> {
         let Expr::Field { base, .. } = self.body.exprs[member] else {
             return None;
         };
-        let Ty::Adt(runs) = self.unifier.resolve_deep(self.expr_ty.get(base)?) else {
+        let Ty::Adt(runs) = self.unifier.resolve_deep(self.types.expr_ty.get(base)?) else {
             return None;
         };
         let has_runs = ["Action", "Form"]
@@ -133,7 +133,7 @@ impl InferCtx<'_> {
     fn is_failed_arm(&self, pat_id: PatId) -> bool {
         laros_base::maybe_grow(|| match &self.body.pats[pat_id] {
             Pat::Or(alternatives) => alternatives.iter().all(|&alt| self.is_failed_arm(alt)),
-            Pat::Case { path, .. } => match self.pat_cases.get(&pat_id) {
+            Pat::Case { path, .. } => match self.types.pat_cases.get(&pat_id) {
                 Some(way) => {
                     let of_the_project =
                         way.first().is_some_and(|(def, _)| def.as_item().is_some());
@@ -149,7 +149,7 @@ impl InferCtx<'_> {
     fn check_pat(&mut self, pat_id: PatId, held: Held<'_>) {
         laros_base::maybe_grow(|| {
             let ty = self.type_pat(pat_id, held);
-            self.pat_ty.insert(pat_id, ty.unwrap_or(Ty::Unknown));
+            self.types.pat_ty.insert(pat_id, ty.unwrap_or(Ty::Unknown));
         });
     }
 
@@ -212,7 +212,7 @@ impl InferCtx<'_> {
     /// Gives `local`, which a pattern or the header of a `for` declares, the type `ty`. In what's drawn, its value is
     /// another one as soon as that of the pattern or the list is.
     pub(super) fn bind(&mut self, local: LocalId, ty: Ty) {
-        self.local_ty.insert(local, ty);
+        self.types.local_ty.insert(local, ty);
         let lifetime = if self.scope.holds_state() {
             NarrowLifetime::Reactive
         } else {
@@ -295,7 +295,7 @@ impl InferCtx<'_> {
         match way_to(self.db, matched, ty) {
             Way::Of(way) => {
                 if !way.is_empty() {
-                    self.pat_cases.insert(pat_id, way);
+                    self.types.pat_cases.insert(pat_id, way);
                 }
                 Some(true)
             }
@@ -321,8 +321,7 @@ impl InferCtx<'_> {
                     is_right = false;
                     continue;
                 };
-                let ty_of = |local| self.local_ty.get(local).cloned().unwrap_or(Ty::Unknown);
-                let (first, second) = (ty_of(*same), ty_of(local));
+                let (first, second) = (self.declared_ty(*same), self.declared_ty(local));
                 if first == second || first.contains_unknown() || second.contains_unknown() {
                     continue;
                 }

@@ -217,7 +217,7 @@ impl InferCtx<'_> {
     fn is_part_of_handle(&self, target: ExprId) -> bool {
         steps(self.body, target)
             .skip(1)
-            .filter_map(|step| self.expr_ty.get(step))
+            .filter_map(|step| self.types.expr_ty.get(step))
             .map(|ty| self.unifier.resolve_deep(ty))
             .any(|ty| {
                 matches!(ty, Ty::JsValue | Ty::Unknown)
@@ -231,7 +231,7 @@ impl InferCtx<'_> {
         let Expr::Field { name, .. } = &self.body.exprs[target] else {
             return None;
         };
-        let is_field = match self.members.get(&target)? {
+        let is_field = match self.types.members.get(&target)? {
             // A fact of the library, like the `length` of a list, is a field that code can't write.
             MemberRef::Field { owner, .. } => {
                 is_written_with_braces(owner) || self.is_part_of_handle(target)
@@ -276,8 +276,8 @@ impl InferCtx<'_> {
             // The body that made a form or a draft sets its fields, though the variable isn't `mut`. A name that's
             // no member has its own error, and may have meant one.
             let may_be_a_field = steps(self.body, target).any(|step| {
-                self.field_reads.contains(&step)
-                    || self.members.get(&step) == Some(&MemberRef::Unknown)
+                self.types.field_reads.contains(&step)
+                    || self.types.members.get(&step) == Some(&MemberRef::Unknown)
             });
             return if self.is_prop(local) {
                 Err(Refused::Prop(name))
@@ -349,7 +349,7 @@ impl InferCtx<'_> {
         if self.check_narrowing_ended_diagnostic(step, base) {
             return;
         }
-        let ty = self.expr_ty.get(base).cloned().unwrap_or(Ty::Unknown);
+        let ty = self.types.expr_ty.get(base).cloned().unwrap_or(Ty::Unknown);
         let ty = self.unifier.resolve_deep(&ty);
         let inner = if let Ty::Nullable(inner) = &ty {
             inner

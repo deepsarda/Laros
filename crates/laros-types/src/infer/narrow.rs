@@ -333,7 +333,7 @@ impl InferCtx<'_> {
         match &place.root {
             PlaceRoot::Local(local) => {
                 // The `form` of a page is a constant, and what's typed into it changes `form.title`.
-                let ty = self.local_ty.get(*local);
+                let ty = self.types.local_ty.get(*local);
                 let is_live = ty.is_some_and(Ty::is_live);
                 if is_live && !place.fields.is_empty() {
                     return NarrowLifetime::Reactive;

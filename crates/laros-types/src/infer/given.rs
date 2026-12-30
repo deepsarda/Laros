@@ -148,7 +148,7 @@ impl InferCtx<'_> {
         if matches!(self.body.exprs[arg], Expr::Lambda(_)) {
             return self.failing_calls.contains(&arg);
         }
-        let ty = self.expr_ty.get(arg);
+        let ty = self.types.expr_ty.get(arg);
         let ty = ty.map(|ty| self.unifier.resolve_shallow(ty));
         self.scope.kind == BodyKind::WaitedCalls && matches!(ty, Some(Ty::Fn(_)))
     }

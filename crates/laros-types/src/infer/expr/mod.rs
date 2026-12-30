@@ -202,7 +202,7 @@ impl InferCtx<'_> {
                 if let Some(inner) = self.inner_functions.get(&local_id).cloned() {
                     return self.type_as_value(expr_id, &Called::of_inner(&inner, ""));
                 }
-                let declared = self.local_ty.get(local_id).cloned();
+                let declared = self.types.local_ty.get(local_id).cloned();
                 let declared = declared.unwrap_or(Ty::Unknown);
                 self.type_of_place(expr_id, &Place::local(local_id), declared)
             }
@@ -385,7 +385,7 @@ impl InferCtx<'_> {
         }
         if let Some((local, ty_ref)) = param {
             let ty = self.lower_type_ref(ty_ref);
-            self.local_ty.insert(local, ty);
+            self.types.local_ty.insert(local, ty);
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }
         let _ = self.with_closure_scope(Code::Block, None, |this| this.check_block(block, None));

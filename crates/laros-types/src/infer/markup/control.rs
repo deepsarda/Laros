@@ -165,7 +165,7 @@ impl InferCtx<'_> {
     fn type_of_value_beside(&self, elem: &Element) -> Option<Ty> {
         match plain_attr(elem, "value")?.value {
             AttrValue::Value(value) => {
-                let ty = self.unifier.resolve_deep(self.expr_ty.get(value)?);
+                let ty = self.unifier.resolve_deep(self.types.expr_ty.get(value)?);
                 (!ty.contains_unknown()).then_some(ty)
             }
             AttrValue::Text(_) | AttrValue::TextWithHoles(_) => Some(Ty::STRING),

@@ -19,7 +19,12 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         self.type_condition(cond);
-        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
+        let narrowing = self
+            .types
+            .narrowings
+            .get(&cond)
+            .cloned()
+            .unwrap_or_default();
 
         let saved = self.narrow.clone();
         let assigned_before = std::mem::take(&mut self.assigned);

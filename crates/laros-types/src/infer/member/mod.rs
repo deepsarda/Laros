@@ -58,7 +58,7 @@ pub(super) enum Member {
 }
 
 impl InferCtx<'_> {
-    /// Types `base.name` or `base?.name`, recording `self.members[expr_id]` and returning the
+    /// Types `base.name` or `base?.name`, recording `self.types.members[expr_id]` and returning the
     /// expression's type.
     pub(super) fn type_field_access(
         &mut self,
@@ -69,7 +69,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         // Check project modules (`db.file.fn`, `content.col`, `env.KEY`) resolved by front end.
         if let Some(proj) = self.res.member_resolutions.get(expr_id) {
-            self.members.insert(expr_id, MemberRef::ProjectMember);
+            self.types.members.insert(expr_id, MemberRef::ProjectMember);
             let ty = self.type_project_member(expr_id, proj);
             return self.record_expr_ty(expr_id, ty);
         }
@@ -79,7 +79,7 @@ impl InferCtx<'_> {
         if let Some(union_def) = &union_def {
             let union = Ty::adt(union_def.clone(), self.type_args_of_union(union_def, &[]));
             if let Some(case) = self.case_named(&union, name) {
-                self.members.insert(expr_id, case.as_member());
+                self.types.members.insert(expr_id, case.as_member());
                 let ty = self.type_named_case(expr_id, case);
                 return self.record_expr_ty(expr_id, ty);
             }
@@ -89,7 +89,7 @@ impl InferCtx<'_> {
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
             if let Some((member, ty)) = self.type_of_library_function(expr_id, forms, None) {
-                self.members.insert(expr_id, member);
+                self.types.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
             if let Some(constant) = constant_of(std_id, name)
@@ -100,7 +100,7 @@ impl InferCtx<'_> {
                     key: constant.key.clone(),
                     updates: false,
                 };
-                self.members.insert(expr_id, member);
+                self.types.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
         }
@@ -110,7 +110,7 @@ impl InferCtx<'_> {
             if !self.has_lost_part(&union) {
                 self.report_no_member(expr_id, base, (&union, false), None, name);
             }
-            self.members.insert(expr_id, MemberRef::Unknown);
+            self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         }
         self.report_on_library_name(expr_id, base, name);
@@ -124,7 +124,7 @@ impl InferCtx<'_> {
             self.go_on_to_member(expr_id, base, base_resolved, name)
         };
         if base_resolved.contains_unknown() {
-            self.members.insert(expr_id, MemberRef::Unknown);
+            self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         }
 
@@ -146,7 +146,7 @@ impl InferCtx<'_> {
                     },
                 );
             }
-            self.members.insert(expr_id, MemberRef::Unknown);
+            self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         }
 
@@ -158,7 +158,7 @@ impl InferCtx<'_> {
         let resolved =
             self.resolve_instance_member(expr_id, base, &effective_base, narrowed_case, name);
         let Some(member) = resolved else {
-            self.members.insert(expr_id, MemberRef::Unknown);
+            self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         };
 
@@ -185,7 +185,7 @@ impl InferCtx<'_> {
         };
 
         // Record the concrete member reference even when this exact field place is narrowed.
-        self.members.insert(expr_id, member);
+        self.types.members.insert(expr_id, member);
 
         let mut ty = self.end_of_step(expr_id, ty, null_skips_it);
         if !optional && let Some(place) = NarrowEnv::expr_place(self.body, self.res, expr_id) {
@@ -223,7 +223,7 @@ impl InferCtx<'_> {
     /// What a test says of a `Field` is about its value, so [`read_field`](Self::read_field) asks for it.
     pub(super) fn type_of_place(&mut self, expr_id: ExprId, place: &Place, declared: Ty) -> Ty {
         // It may have been read before, by another type.
-        self.read_out_of.remove(&expr_id);
+        self.types.read_out_of.remove(&expr_id);
         let tested = self.narrow.get(place);
         let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
         if has_value && matches!(declared, Ty::Nullable(_)) {
@@ -243,7 +243,7 @@ impl InferCtx<'_> {
         let ty = self.unifier.resolve_deep(&tested.ty);
         let declared = self.unifier.resolve_deep(&declared);
         if let FitResult::IntoUnion(cases) = fits(self.db, &ty, &declared, FitSite::Normal) {
-            self.read_out_of.insert(expr_id, cases);
+            self.types.read_out_of.insert(expr_id, cases);
         }
         ty
     }

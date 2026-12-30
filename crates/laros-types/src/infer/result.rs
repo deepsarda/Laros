@@ -130,8 +130,7 @@ impl InferenceResult {
 /// The types of the code in one of a declaration's two bodies. An [`ExprId`] alone doesn't say which body it's in,
 /// since each counts its own from zero, so what's found by one always stands in here.
 ///
-/// Invariant: contains ZERO [`Ty::Var`] anywhere in `expr_ty`, `pat_ty`, `local_ty`,
-/// `instantiations`, `tag_type_args`, or `plain_try_sites`.
+/// Invariant: no type in the result holds a [`Ty::Var`]. While the body is read, one may.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct BodyTypes {
     /// The type of each value. The name of a function that's called, like `label` in `label(who)`, is none and has no
@@ -171,4 +170,39 @@ pub struct BodyTypes {
     pub plain_try_sites: Vec<PlainTrySite>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
     pub field_reads: BTreeSet<ExprId>,
+}
+
+impl BodyTypes {
+    /// Does `change` to every type in here. It names each field, so that a new one has to say whether it has any.
+    pub(super) fn each_ty(&mut self, mut change: impl FnMut(&mut Ty)) {
+        let Self {
+            expr_ty,
+            pat_ty,
+            local_ty,
+            cases: _,
+            pat_cases: _,
+            members: _,
+            conversions: _,
+            error_conversions: _,
+            read_out_of: _,
+            crossings,
+            narrowings,
+            instantiations,
+            tag_type_args,
+            plain_try_sites,
+            field_reads: _,
+        } = self;
+        let narrowings = narrowings.values_mut();
+        let narrowed = narrowings.flat_map(|it| it.if_true.iter_mut().chain(&mut it.if_false));
+        expr_ty
+            .values_mut()
+            .chain(pat_ty.values_mut())
+            .chain(local_ty.values_mut())
+            .chain(crossings.values_mut())
+            .chain(narrowed.map(|(_, narrowed)| &mut narrowed.ty))
+            .chain(instantiations.values_mut().flat_map(|it| &mut it.type_args))
+            .chain(tag_type_args.values_mut().flatten())
+            .chain(plain_try_sites.iter_mut().map(|site| &mut site.value_ty))
+            .for_each(&mut change);
+    }
 }

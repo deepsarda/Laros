@@ -79,7 +79,7 @@ impl InferCtx<'_> {
             } else {
                 lowered
             };
-            self.local_ty.insert(*local_id, pty.clone());
+            self.types.local_ty.insert(*local_id, pty.clone());
             self.local_lifetime
                 .insert(*local_id, NarrowLifetime::Immutable);
             param_tys.push(pty);

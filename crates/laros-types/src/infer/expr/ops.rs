@@ -27,8 +27,8 @@ impl InferCtx<'_> {
                     let no_boolean = |found| T011::LogicNotBool { op: "!", found }.into();
                     self.emit_no_boolean(operand, &found, no_boolean);
                 }
-                if let Some(n) = self.narrowings.get(&operand).cloned() {
-                    self.narrowings.insert(expr_id, n.negate());
+                if let Some(n) = self.types.narrowings.get(&operand).cloned() {
+                    self.types.narrowings.insert(expr_id, n.negate());
                 }
                 apply_pii(Ty::BOOLEAN, is_pii)
             }
@@ -137,7 +137,7 @@ impl InferCtx<'_> {
             let _ = self.type_expr(rhs, Some(held));
             return Ty::Unknown;
         }
-        let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
+        let lhs_narrow = self.types.narrowings.get(&lhs).cloned().unwrap_or_default();
         let saved = self.narrow.clone();
         if op == BinaryOp::And {
             self.narrow_by(&lhs_narrow.if_true);
@@ -156,13 +156,13 @@ impl InferCtx<'_> {
                 self.emit_no_boolean(side, &found, no_boolean);
             }
         }
-        let rhs_narrow = self.narrowings.get(&rhs).cloned().unwrap_or_default();
+        let rhs_narrow = self.types.narrowings.get(&rhs).cloned().unwrap_or_default();
         let combined = if op == BinaryOp::And {
             Narrowing::and(self.db, lhs_narrow, rhs_narrow)
         } else {
             Narrowing::or(self.db, lhs_narrow, rhs_narrow)
         };
-        self.narrowings.insert(expr_id, combined);
+        self.types.narrowings.insert(expr_id, combined);
         apply_pii(Ty::BOOLEAN, is_left_pii || is_right_pii)
     }
 
@@ -191,7 +191,7 @@ impl InferCtx<'_> {
             },
         );
         joined.unwrap_or_else(|(first, second)| {
-            let left = self.expr_ty.get(lhs).cloned().unwrap_or(Ty::Unknown);
+            let left = self.types.expr_ty.get(lhs).cloned().unwrap_or(Ty::Unknown);
             let left = self.unifier.resolve_deep(&left);
             if let Some(mistake) = self.still_closed(&left, |_, _| true) {
                 self.emit_expr(lhs, mistake);

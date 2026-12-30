@@ -55,7 +55,7 @@ impl InferCtx<'_> {
             });
             let types: Vec<Ty> = types.collect();
             if types.iter().any(|ty| self.is_name_for(arg.value, ty)) {
-                self.expr_ty.insert(arg.value, Ty::Unknown);
+                self.types.expr_ty.insert(arg.value, Ty::Unknown);
                 continue;
             }
             self.check_field_of_what_it_gives(arg.value);
@@ -144,7 +144,7 @@ impl InferCtx<'_> {
     /// Checks each default against the type of its parameter, prop or field.
     pub(super) fn check_defaults(&mut self, defaults: &[(LocalId, ExprId)]) {
         for &(local, value) in defaults {
-            let declared = self.local_ty.get(local).cloned().unwrap_or(Ty::Unknown);
+            let declared = self.declared_ty(local);
             self.check_expr(value, &declared, FitSite::Normal);
         }
     }
@@ -160,7 +160,7 @@ impl InferCtx<'_> {
             &declared.kind
         {
             for (&local, field) in self.body.fields.iter().zip(fields) {
-                self.local_ty.insert(local, field.ty.clone());
+                self.types.local_ty.insert(local, field.ty.clone());
             }
         }
     }
