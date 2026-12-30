@@ -69,17 +69,16 @@ impl InferCtx<'_> {
             }
             return ret;
         }
-        // The type's name around its text: `PlainDate("2026-10-03")`. What it gives isn't said before the library
-        // has all that can be called on it, like the `with` of a `Url`.
+        // The type's name around its text: `PlainDate("2026-10-03")`.
         let ty = std_adt_named(name.as_str(), []);
         if let [arg] = args
             && arg.name.is_none()
             && written_as_text(&ty).is_some()
         {
             let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
-        } else {
-            self.read_args(args);
+            return ty;
         }
+        self.read_args(args);
         Ty::Unknown
     }
 
