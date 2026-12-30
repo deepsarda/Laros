@@ -5,6 +5,7 @@
 mod the_address_of_the_page;
 mod the_function_that_knows_the_visitor;
 mod values_read_without_one;
+mod what_a_provider_takes_and_gives;
 mod what_each_may_name;
 mod where_a_clause_goes;
 mod who_may_call;
