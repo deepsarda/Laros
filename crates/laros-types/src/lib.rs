@@ -39,7 +39,7 @@ pub use laros_oxc::{Broken, TsFile, read_typescript};
 pub use match_check::{MatchReport, check_matches};
 pub use packages::{
     PackageExport, PackageExports, PackageTypes, error_of_binding_import, has_foreign_types,
-    is_binding_file, package_of, saved_file_of,
+    is_binding_file, package_of, saved_file_of, type_declared_in,
 };
 pub use ty::{
     AdtTy, CatchId, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with,

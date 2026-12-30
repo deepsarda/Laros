@@ -3,8 +3,11 @@
 
 use std::fmt::Write as _;
 
+use laros_base::ItemKind;
+
 use super::{Ty, TypeDefId, TypeParamId};
 use crate::library::{input_of_start, written_args};
+use crate::packages::{type_declared_in, written};
 
 /// Formats `ty` using canonical Laros type spelling (e.g. `List<string>`, `Map<string, number>`,
 /// `(number) => void`, `Pii<string>?`). A live type is written as short as code writes it:
@@ -81,7 +84,14 @@ fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
             if let Some(input) = input_of_start(ty) {
                 return write_ty(out, input, names);
             }
-            out.push_str(adt.def.name());
+            match adt.def.as_item() {
+                Some(key)
+                    if key.kind != ItemKind::Union && type_declared_in(&key.file).is_some() =>
+                {
+                    out.push_str(&written(adt.def.name()));
+                }
+                _ => out.push_str(adt.def.name()),
+            }
             let args = match adt.def {
                 TypeDefId::Std(id) => written_args(id, &adt.args),
                 TypeDefId::Item(_) | TypeDefId::Currency(_) => &adt.args,

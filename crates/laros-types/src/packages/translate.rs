@@ -16,6 +16,7 @@ use crate::decl::{
 use crate::fits::std_adt_named;
 use crate::ty::{FnOf, Prim, Ty, TypeDefId, TypeParamId};
 
+use super::dom::{self, type_declared_in};
 use super::{PackageExport, PackageTypes, binding_file_at, with_args};
 
 /// What the names of the type parameters stand for at a place.
@@ -50,7 +51,10 @@ pub(super) fn translate(
         signatures: BTreeMap::new(),
         unions: BTreeMap::new(),
     };
+    // A type of the browser is read alone. The others are there for what it extends.
+    let alone = type_declared_in(file);
     let types = saved.types.iter();
+    let types = types.filter(|(name, _)| alone.is_none_or(|alone| alone == name.as_str()));
     let mut decls: BTreeMap<Name, Arc<TypeDecl>> = types
         .map(|(name, object)| (Name::new(name), Arc::new(it.object(name, object))))
         .collect();
@@ -269,7 +273,13 @@ impl<'a> Translator<'a> {
     }
 
     fn declared(&self, name: &str) -> TypeDefId {
-        TypeDefId::Item(self.key_of_type(ItemKind::Interface, name))
+        let mut key = self.key_of_type(ItemKind::Interface, name);
+        if type_declared_in(self.file).is_some()
+            && let Some(file) = dom::file_of(name)
+        {
+            key.file = file;
+        }
+        TypeDefId::Item(key)
     }
 
     /// The type parameter `param`, the one at `at` of its function. Those `in_scope` are the ones in front of it, so that
@@ -363,18 +373,10 @@ impl<'a> Translator<'a> {
             args.resize(object.type_params.len(), Ty::JsValue);
             return Ty::adt(self.declared(name), args);
         }
-        match (name, args.len()) {
-            ("Array" | "ReadonlyArray", 1) => std_adt_named("List", args),
-            ("Date", 0) => std_adt_named("Instant", []),
-            ("Buffer" | "Uint8Array" | "ArrayBuffer", _) => std_adt_named("Bytes", []),
-            ("Blob" | "File", 0) => std_adt_named("Upload", []),
-            ("AsyncIterable" | "AsyncIterableIterator" | "AsyncGenerator", 1..) => {
-                args.truncate(1);
-                args.push(std_adt_named("JsError", []));
-                std_adt_named("Stream", args)
-            }
-            _ => Ty::JsValue,
+        if type_declared_in(self.file).is_some() && dom::has(name) {
+            return Ty::adt(self.declared(name), args);
         }
+        of_javascript(name, args).unwrap_or(Ty::JsValue)
     }
 
     /// The type of a function, like a callback. One that takes any number of arguments isn't read, and one that may
@@ -395,6 +397,23 @@ impl<'a> Translator<'a> {
         let waits = promised.is_some();
         Ty::function(params.into(), returns, FnOf::Package { waits })
     }
+}
+
+/// What Laros has for the type `name<args>` of JavaScript.
+pub(super) fn of_javascript(name: &str, mut args: Vec<Ty>) -> Option<Ty> {
+    Some(match (name, args.len()) {
+        ("Array" | "ReadonlyArray", 1) => std_adt_named("List", args),
+        ("Date", 0) => std_adt_named("Instant", []),
+        ("Buffer" | "Uint8Array" | "ArrayBuffer", _) => std_adt_named("Bytes", []),
+        ("Blob" | "File", 0) => std_adt_named("Upload", []),
+        ("FileList", 0) => std_adt_named("List", [std_adt_named("Upload", [])]),
+        ("AsyncIterable" | "AsyncIterableIterator" | "AsyncGenerator", 1..) => {
+            args.truncate(1);
+            args.push(std_adt_named("JsError", []));
+            std_adt_named("Stream", args)
+        }
+        _ => return None,
+    })
 }
 
 /// What an object is made of, as far as it and its parents are read.

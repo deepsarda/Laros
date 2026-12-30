@@ -47,8 +47,24 @@ const IN_STATUS: MemberWord = MemberWord::Guidance(
     "Use a `match` on its `status` to get what came out, with the cases `Done(value)` and `Failed(e)`",
 );
 
-/// The type, the names of other languages, and what Laros has for them. `partial` is a name of Laros, and is there
-/// for some calls only.
+const MARKUP: MemberWord = MemberWord::Guidance(
+    "Put a `SafeHtml` into the markup, for example: `<div>@{post.body}</div>`",
+);
+const NAVIGATE: MemberWord = MemberWord::Guidance(
+    "To go to another page, use `navigate`, for example: `navigate(\"/settings\")`",
+);
+const COOKIE: MemberWord = MemberWord::Guidance(
+    "Declare the cookie in a server file, for example: `cookie Currency currency`. The server reads and sets it",
+);
+const UPLOAD: MemberWord = MemberWord::Guidance(
+    "A picked file is an `Upload`, so read it with `upload.text()` or `upload.bytes()`",
+);
+const PUSH: MemberWord =
+    MemberWord::Guidance("Use `push.subscribe()`, which asks for the permission too");
+
+/// The type, the names of other languages, and what Laros has for them. The types of the browser have the names that
+/// `dom` leaves out, and a field that can only be read has an ` =` behind its name. `partial` is a name of Laros, and is
+/// there for some calls only.
 #[rustfmt::skip]
 const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Action", &["value", "error"], IN_STATUS),
@@ -61,6 +77,18 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("crypto", &["createHash"], MemberWord::Member("hash")),
     ("crypto", &["createHmac"], MemberWord::Member("hmac")),
     ("crypto", &["timingSafeEqual"], MemberWord::Member("safeEqual")),
+    ("dom.Document", &["cookie"], COOKIE),
+    ("dom.Document", &["location ="], NAVIGATE),
+    ("dom.Document", &["write", "writeln"], MARKUP),
+    ("dom.Element", &["insertAdjacentHTML", "innerHTML =", "outerHTML ="], MARKUP),
+    ("dom.History", &["pushState", "replaceState"], NAVIGATE),
+    ("dom.Location", &["assign", "replace", "href ="], NAVIGATE),
+    ("dom.Navigation", &["navigate"], NAVIGATE),
+    ("dom.PushManager", &["subscribe"], PUSH),
+    ("dom.ShadowRoot", &["innerHTML ="], MARKUP),
+    ("dom.Window", &["FileReader"], UPLOAD),
+    ("dom.Window", &["location ="], NAVIGATE),
+    ("typeof dom.Notification", &["requestPermission"], PUSH),
     ("FailedFacts", &["partial"], ONLY_A_STREAM),
     ("FailedRun", &["partial"], ONLY_A_STREAM_OF_A_RUN),
     ("Field", &["error"], MemberWord::Member("check")),

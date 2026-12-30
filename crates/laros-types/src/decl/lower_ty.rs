@@ -5,7 +5,8 @@ use std::iter;
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
-    messages::{L001, S035, T001, T002, T045},
+    messages::{L001, S035, T001, T002, T014, T045},
+    nearest_name,
 };
 use laros_hir::{
     Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, StdKind,
@@ -14,7 +15,9 @@ use laros_hir::{
 
 use crate::cases::Union;
 use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
-use crate::packages::{DOM, is_of_a_package, path_of_binding_file, type_named};
+use crate::packages::{
+    is_of_a_package, names_of_types, path_of_binding_file, type_named, type_of_browser,
+};
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -163,7 +166,15 @@ impl TyLowerCtx<'_> {
             }
             // `dom.HTMLCanvasElement`
             Resolution::Std(StdId::DOM) if segments.len() > 1 => {
-                self.lower_import(DOM, &segments[1..], args)
+                let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
+                let name = Name::new(&join_segments(&segments[1..]));
+                let ty = type_of_browser(self.db, name.as_str(), args);
+                ty.unwrap_or_else(|| {
+                    if !name.is_missing() {
+                        self.report_no_type_of_browser(ty_id, name);
+                    }
+                    Ty::Unknown
+                })
             }
             Resolution::Std(std_id) => self.lower_std(ty_id, *std_id, segments, args),
             Resolution::Item(item_key) => self.lower_item(ty_id, item_key, segments, args),
@@ -231,6 +242,16 @@ impl TyLowerCtx<'_> {
                 Ty::Unknown
             }
             Resolution::CaseWaiting | Resolution::FieldWaiting | Resolution::Unknown => Ty::Unknown,
+        }
+    }
+
+    fn report_no_type_of_browser(&mut self, ty_id: TypeRefId, name: Name) {
+        let ty = Arg::Ty("dom".into());
+        if let Some(near) = nearest_name(name.as_str(), names_of_types()) {
+            let near = Name::new(near);
+            self.emit_body(T014::Near { ty, name, near }, ty_id);
+        } else {
+            self.emit_body(T014::NoSuchMember { ty, name }, ty_id);
         }
     }
 

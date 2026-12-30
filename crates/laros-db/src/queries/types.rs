@@ -15,7 +15,7 @@ use laros_types::{
     PackageExports, PackageTypes, Provided, ReadBody, SignedIn, TsFile, TypeDecl, TypeDefId,
     check_matches, compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
     compute_store_decl, compute_type_decl, has_foreign_types, infer_body, is_binding_file,
-    provided_by, read_typescript, saved_file_of,
+    provided_by, read_typescript, saved_file_of, type_declared_in,
 };
 
 use crate::Db;
@@ -84,8 +84,11 @@ impl DeclDb for DbDecl<'_> {
     }
 
     fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>> {
-        let file = saved_file_of(path)?;
-        package_exports(self.db, file_at(self.db, FilePathId::new(self.db, file))?)
+        let file = FilePathId::new(self.db, saved_file_of(path)?);
+        if type_declared_in(file.path(self.db)).is_some() {
+            return Some(browser_type(self.db, file)?.exports().clone());
+        }
+        package_exports(self.db, file_at(self.db, file)?)
     }
 
     fn binding_exports(&self, file: &FilePath) -> Option<Arc<TsFile>> {
@@ -128,6 +131,12 @@ fn package_types(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageTypes>> {
     Some(Arc::new(types))
 }
 
+/// The type of the browser that's declared in `file`, which no edit changes.
+#[salsa::tracked(returns(clone))]
+fn browser_type<'db>(db: &'db dyn Db, file: FilePathId<'db>) -> Option<Arc<PackageTypes>> {
+    PackageTypes::of_browser(file.path(db)).map(Arc::new)
+}
+
 /// What the package whose saved file is `file` exports, or a binding file.
 ///
 /// Firewall: it names types and doesn't say what they have, so a new field in one doesn't change it.
@@ -136,10 +145,15 @@ pub fn package_exports(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageExpor
     Some(package_types(db, file)?.exports().clone())
 }
 
-/// The types of the package that declares `key`, if a package does.
+/// The types of the package that declares `key`, or of the browser, if one of them does.
 fn package_of_key(db: &dyn Db, key: &ItemKey) -> Option<Arc<PackageTypes>> {
     let file = has_foreign_types(&key.file).then(|| key.file.clone())?;
-    package_types(db, file_at(db, FilePathId::new(db, file))?)
+    let is_of_browser = type_declared_in(&file).is_some();
+    let file = FilePathId::new(db, file);
+    if is_of_browser {
+        return browser_type(db, file);
+    }
+    package_types(db, file_at(db, file)?)
 }
 
 /// Declaration signature query (Compiler → 11. Type checking → What it takes, and what it gives).

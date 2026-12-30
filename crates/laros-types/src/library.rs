@@ -4,6 +4,7 @@ use laros_base::{ItemKind, Name};
 use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, is_marked};
+use crate::packages::type_of_browser;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 /// The type parameters of a library's type, in order. `None` for a name with no declaration: one that
@@ -157,9 +158,13 @@ pub(crate) fn provided_type(id: StdId) -> Option<&'static Item> {
 }
 
 /// The type of the name of `module`, where its functions are about a type of the project: `session` is a
-/// `Session<SessionData>`. `None` for every other module, whose name has none.
+/// `Session<SessionData>`. What's behind `dom` is what a browser's window has. `None` for every other module, whose
+/// name has none.
 #[must_use]
 pub(crate) fn type_of_module(db: &dyn DeclDb, module: StdId) -> Option<Ty> {
+    if module == StdId::DOM {
+        return type_of_browser(db, "Window", Vec::new());
+    }
     let file = LibraryFile::of(LibraryOwner::Std(module))?;
     let (declared, of) = if let Some(session) = file.type_named("Session") {
         (session, db.signed_in().session.clone())

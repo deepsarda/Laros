@@ -12,6 +12,7 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::{
     functions_of, is_of_library, is_written_with_braces, members_of, type_of_module,
 };
+use crate::packages::word_of_browser;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -70,16 +71,24 @@ impl InferCtx<'_> {
         ty: &Ty,
         name: &Name,
     ) -> bool {
-        // The table is about the library's types, and a project may have a `record Cookie` of its own.
-        let def = members_of(ty).map(|(def, _)| def);
-        let Some(def) = def.filter(is_of_library) else {
+        // The table is about the types of the library and of the browser. A project may have a `record Cookie` of its own.
+        let Some((def, _)) = members_of(ty) else {
             return false;
         };
-        let Some(laros) = member_word(def.name(), name.as_str()) else {
+        let laros = if is_of_library(&def) {
+            member_word(def.name(), name.as_str())
+        } else {
+            let file = def.key().map(|key| &key.file);
+            file.and_then(|file| word_of_browser(file, name.as_str()))
+        };
+        let Some(laros) = laros else {
             return false;
         };
         let owner = self.as_written(base, ty);
-        let owner = owner.unwrap_or_else(|| def.name().to_owned());
+        let owner = owner.unwrap_or_else(|| match def.as_item() {
+            Some(_) => self.print_ty(ty).into_string(),
+            None => def.name().to_owned(),
+        });
         // `Map.from` for `ages.fromEntries(pairs)`: it stands behind the name of the type only.
         if let MemberWord::Member(member) = laros
             && let Some(functions) = functions_of(&def)
@@ -173,11 +182,18 @@ impl InferCtx<'_> {
     }
 
     /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, of the
-    /// collection `content.Recipe`, of `http.browser`, and of the `f` in `Failed(e, f)`.
+    /// collection `content.Recipe`, of `http.browser`, and of the `f` in `Failed(e, f)`. The same goes for the name of a
+    /// module, like `dom`.
     fn as_written(&self, base: ExprId, ty: &Ty) -> Option<String> {
         let (def, _) = members_of(ty)?;
         let has_no_name = matches!(def, TypeDefId::Item(_)) && is_of_library(&def);
-        has_no_name.then(|| written_path(self.body, base)).flatten()
+        let is_module = matches!(
+            self.res.expr_resolutions.get(base),
+            Some(&Resolution::Std(StdId::DOM))
+        );
+        (has_no_name || is_module)
+            .then(|| written_path(self.body, base))
+            .flatten()
     }
 
     /// Every name that `resolve_instance_member` finds a member by.

@@ -16,7 +16,7 @@ page Home() uses Notes {
   effect { listen((NoteId id) => heard += 1) }
   effect { untrack(box).focus() }
 
-  <Window on:keydown=@{(dom.KeyboardEvent e) => { if (e.key == "/" && e.target != box) { e.preventDefault(); box.focus() } }} />
+  <Window on:keydown=@{(dom.KeyboardEvent e) => { if (e.key == "/" && !same(e.target, box)) { e.preventDefault(); box.focus() } }} />
   <input ref=@{box} type="search" field=@{q} aria-label="Search your notes" />
   if (heard > 0) { <p>Another tab changed @{heard} of these.</p> }
 

@@ -86,7 +86,9 @@ impl InferCtx<'_> {
     ) {
         let read = |this: &mut Self, target| this.type_expr(target, None);
         let mut target_ty = self.type_target(target, op, read);
-        if let Some(name) = self.member_that_is_no_field(target) {
+        if self.report_field_that_is_only_read(target) {
+            target_ty = Ty::Unknown;
+        } else if let Some(name) = self.member_that_is_no_field(target) {
             self.emit_expr(target, T016::NotAField { name });
             target_ty = Ty::Unknown;
         } else if let Err(refused) = self.may_change(target) {
@@ -102,6 +104,24 @@ impl InferCtx<'_> {
             self.narrow.forget(&changed);
             self.assigned.insert(changed);
         }
+    }
+
+    /// Says what Laros has for an assignment to a field of the page, like `box.innerHTML = …`, where `dom` leaves that
+    /// out. Returns whether it does.
+    fn report_field_that_is_only_read(&mut self, target: ExprId) -> bool {
+        let Expr::Field { base, name, .. } = &self.body.exprs[target] else {
+            return false;
+        };
+        let Some(of) = self.types.expr_ty.get(*base) else {
+            return false;
+        };
+        let of = self.unifier.resolve_deep(of);
+        self.report_member_word(
+            target,
+            *base,
+            of.behind_null(),
+            &Name::new(&format!("{name} =")),
+        )
     }
 
     /// The type of the variable `target` that a `field` names. Its control assigns it, so it takes what an assignment

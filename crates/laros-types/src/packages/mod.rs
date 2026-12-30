@@ -5,8 +5,10 @@
 //! and an [`ItemSignature`] for each way to call a function. The file of their keys is the saved file.
 //!
 //! A binding file's types are read the same way. Its exports are looked up by the path [`path_of_binding_file`], as if
-//! the project were a package called `~`, and the file of their keys is the binding file itself.
+//! the project were a package called `~`, and the file of their keys is the binding file itself. The types of the
+//! browser are read this way too ([`dom`]).
 
+mod dom;
 mod translate;
 mod unions;
 mod written_out;
@@ -23,6 +25,8 @@ use crate::cases::Union;
 use crate::decl::{DeclDb, ItemSignature, TypeDecl};
 use crate::ty::{Ty, TypeDefId};
 
+pub use dom::type_declared_in;
+pub(crate) use dom::{names_of_types, type_of_browser, word_of_browser, written};
 pub use written_out::error_of_binding_import;
 
 /// Where the saved files are.
@@ -61,6 +65,13 @@ impl PackageTypes {
     #[must_use]
     pub fn read(file: &FilePath, text: &str) -> Option<Self> {
         let saved = serde_json::from_str(text).ok()?;
+        Some(translate::translate(file, &saved, None))
+    }
+
+    /// The type of the browser that's declared in `file`.
+    #[must_use]
+    pub fn of_browser(file: &FilePath) -> Option<Self> {
+        let saved = dom::read(type_declared_in(file)?)?;
         Some(translate::translate(file, &saved, None))
     }
 
@@ -227,10 +238,11 @@ pub fn is_binding_file(file: &FilePath) -> bool {
     ending.is_some_and(|(_, ending)| ending.eq_ignore_ascii_case("ts"))
 }
 
-/// Whether the types of `file` are JavaScript's: those of a package's saved file or of a binding file.
+/// Whether the types of `file` are JavaScript's: those of a package's saved file, of a binding file or of the browser.
 #[must_use]
 pub fn has_foreign_types(file: &FilePath) -> bool {
-    file.as_str().starts_with(FOLDER) || is_binding_file(file)
+    let in_a_folder = file.as_str().starts_with(FOLDER) || type_declared_in(file).is_some();
+    in_a_folder || is_binding_file(file)
 }
 
 /// Whether `def` is a type of a package. A binding file counts as the packages that it uses.
