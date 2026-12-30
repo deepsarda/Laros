@@ -62,8 +62,9 @@ fn a_module_is_no_value_in_each_place_where_one_goes() {
     );
 }
 
-#[test]
-fn each_module_of_the_library_is_called_one() {
+/// Asserts that a value of each module of the library, written with a `§` for its name, says that it's one.
+#[track_caller]
+fn assert_each_is_called_a_module(value: &str) {
     #[rustfmt::skip]
     let everywhere = [
         "Idempotency", "Optimistic", "content", "crypto", "db", "dom", "env", "format", "html", "http", "json", "log",
@@ -72,12 +73,14 @@ fn each_module_of_the_library_is_called_one() {
     let in_a_test = [
         "browser", "clock", "device", "identity", "network", "outbox", "privacy",
     ];
+    let value_of = |name: &str| value.replace('§', &format!("«{name}»"));
     let rows = everywhere.map(|name| {
-        let text = format!("function void show() {{ string a = «{name}» }}\n");
+        let text = format!("function void show() {{ string a = {} }}\n", value_of(name));
         ("lib/a.server.lr", text, vec![module(name)])
     });
     let tests = in_a_test.map(|name| {
-        let text = format!("test \"named\" {{ string a = «{name}»; assert a == \"\" }}\n");
+        let value = value_of(name);
+        let text = format!("test \"named\" {{ string a = {value}; assert a == \"\" }}\n");
         ("tests/a.test.lr", text, vec![module(name)])
     });
     let rows = rows.iter().chain(&tests);
@@ -85,6 +88,45 @@ fn each_module_of_the_library_is_called_one() {
         &[],
         rows.map(|(path, text, says)| (*path, text.as_str(), says.clone()))
             .collect(),
+    );
+}
+
+#[test]
+fn each_module_of_the_library_is_called_one() {
+    assert_each_is_called_a_module("§");
+}
+
+/// `Instant a = time()`: nothing is called by the name of a module.
+#[test]
+fn each_module_of_the_library_that_is_called_is_a_module_too() {
+    assert_each_is_called_a_module("§()");
+    assert_each_is_called_a_module("§(2)");
+}
+
+/// `import * as lib from "~/lib/names"` makes `lib` a name in front of a dot too.
+#[test]
+fn a_file_imported_whole_is_a_module() {
+    let in_show = InProject {
+        before: "\
+import * as lib from \"~/lib/names\"
+function void run(string name) { log.info(\"seen\", name: name) }
+function void show() {",
+        beside: &[(
+            "lib/names.lr",
+            "string first = \"Asha\"\nfunction string last() { return \"Rao\" }\n",
+        )],
+        ..IN_SHOW
+    };
+    let rows = [
+        ("string a = «lib»", "string a = lib.first"),
+        ("run(«lib»)", "run(lib.first)"),
+        ("string a = \"@{«lib»}\"", "string a = \"@{lib.last()}\""),
+        ("string a = «lib»()", "string a = lib.last()"),
+        ("string a = «lib»(2)", "string a = lib.last()"),
+    ];
+    in_show.assert_mistakes(
+        rows.map(|(row, right)| (row, module("lib").into(), right))
+            .into(),
     );
 }
 
