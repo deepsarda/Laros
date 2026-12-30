@@ -35,7 +35,7 @@ impl InferCtx<'_> {
         }
         let union = Union::of(self.db, &matched.ty);
         // `Shape` in `Shape.Circle(r)`.
-        let written_in = means.and_then(TypeDefId::named_by);
+        let written_in = self.type_in_front(means, path);
         let is_its_own =
             path.segments.len() == 1 || written_in.as_ref() == union.as_ref().map(Union::def);
         let name = path.segments.last();
@@ -50,7 +50,7 @@ impl InferCtx<'_> {
         }
         let Some((way, mut case)) = found else {
             self.check_inner_pats(args, []);
-            if self.should_be_a_case(pat_id, matched) {
+            if self.should_be_a_case(pat_id, written_in.as_ref(), matched) {
                 let other = written_in.filter(|_| !is_its_own);
                 let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
@@ -114,13 +114,18 @@ impl InferCtx<'_> {
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has
-    /// one already, when it's a package's, or when the union lost a case to an error.
-    fn should_be_a_case(&self, pat_id: PatId, matched: &Matched) -> bool {
+    /// one already, when it's a package's and not `written_in` a union, or when the union lost a case to an error.
+    fn should_be_a_case(
+        &self,
+        pat_id: PatId,
+        written_in: Option<&TypeDefId>,
+        matched: &Matched,
+    ) -> bool {
         let is_known = !matches!(
             self.res.pat_resolutions.get(pat_id),
             None | Some(Resolution::Unknown | Resolution::External(_))
         );
-        is_known && !self.has_lost_part(&matched.ty)
+        (is_known || written_in.is_some()) && !self.has_lost_part(&matched.ty)
     }
 
     /// What's wrong with the pattern of `path` and `args`, which is no case of the matched union. `other` is

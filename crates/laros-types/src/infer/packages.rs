@@ -9,14 +9,15 @@ use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, ImportTarget, InnerBodyId,
-    Literal, MapKey, classify_file_kind,
+    Literal, MapKey, Path, Resolution, classify_file_kind,
 };
 
+use crate::cases::Union;
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
 use crate::packages::{WHOLE, is_of_a_package, path_of_binding_file};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::Code;
@@ -26,37 +27,45 @@ impl InferCtx<'_> {
     /// The type of the value that `binding` imports: of a file by its kind (API reference → 13.3 → Imported
     /// files, and their types). Nothing is known of a package's value whose types nobody has saved.
     pub(super) fn type_of_import(&self, binding: &FileBinding) -> Ty {
-        let (path, name) = match binding {
-            FileBinding::PackageImport {
-                package,
-                export_name,
-            } => {
-                let name = export_name.as_ref().map_or("default", Name::as_str);
-                (package.clone(), name)
-            }
-            FileBinding::BindingFileExport { file, export_name } => {
-                (path_of_binding_file(file), export_name.as_str())
-            }
-            FileBinding::ImportedNamespace {
-                target: ImportTarget::BindingFile(file),
-            } => (path_of_binding_file(file), WHOLE),
-            FileBinding::Asset { kind, .. } => {
-                return match kind {
-                    AssetKind::Image => std_adt_named("ImageAsset", []),
-                    AssetKind::MediaOrBinary => std_adt_named("FileAsset", []),
-                    // A component, which has no type as a value.
-                    AssetKind::Svg => Ty::Unknown,
-                };
-            }
-            FileBinding::LocalItem(_)
-            | FileBinding::ImportedItem(_)
-            | FileBinding::ImportedNamespace { .. }
-            | FileBinding::ImportError => return Ty::Unknown,
-        };
-        let exports = self.db.package_exports(&path);
-        let export = exports.as_ref().and_then(|them| them.get(&path, name));
-        let value = export.and_then(|export| export.value.clone());
+        if let FileBinding::Asset { kind, .. } = binding {
+            return match kind {
+                AssetKind::Image => std_adt_named("ImageAsset", []),
+                AssetKind::MediaOrBinary => std_adt_named("FileAsset", []),
+                // A component, which has no type as a value.
+                AssetKind::Svg => Ty::Unknown,
+            };
+        }
+        let value = place_of_import(binding).and_then(|(path, name)| {
+            let exports = self.db.package_exports(&path)?;
+            exports.get(&path, name)?.value.clone()
+        });
         value.unwrap_or(Ty::Unknown)
+    }
+
+    /// The type in front of the last name of `path`, whose first name `means` this: `Shape` in `Shape.Circle`.
+    pub(super) fn type_in_front(
+        &self,
+        means: Option<&Resolution>,
+        path: &Path,
+    ) -> Option<TypeDefId> {
+        let [_, between @ .., _] = &*path.segments else {
+            return None;
+        };
+        self.type_named(means?, between)
+    }
+
+    /// The type of the project or of the library that a name `means`, or the union of a package that it means with the
+    /// names `behind` it: `shop.Shape`.
+    pub(super) fn type_named(&self, means: &Resolution, behind: &[Name]) -> Option<TypeDefId> {
+        let Resolution::External(binding) = means else {
+            return TypeDefId::named_by(means);
+        };
+        let (path, first) = place_of_import(binding)?;
+        let first = Some(first).filter(|first| *first != WHOLE);
+        let names = first.into_iter().chain(behind.iter().map(Name::as_str));
+        let name = names.collect::<Vec<_>>().join(".");
+        let ty = (self.db.package_exports(&path)?).type_with(&path, &name, Vec::new());
+        Some(Union::of(self.db, &ty)?.def().clone())
     }
 
     /// Notes that `args` are given to a package's call: a call into a package in one of them is a part of its chain
@@ -324,5 +333,32 @@ impl InferCtx<'_> {
             }
         }
         object.clone()
+    }
+}
+
+/// Where what `binding` brings in from a package is looked up: the path of the import, and the name there.
+fn place_of_import(binding: &FileBinding) -> Option<(String, &str)> {
+    match binding {
+        FileBinding::PackageImport {
+            package,
+            export_name,
+        } => {
+            let name = export_name.as_ref().map_or("default", Name::as_str);
+            Some((package.clone(), name))
+        }
+        FileBinding::BindingFileExport { file, export_name } => {
+            Some((path_of_binding_file(file), export_name.as_str()))
+        }
+        FileBinding::ImportedNamespace {
+            target: ImportTarget::BindingFile(file),
+        } => Some((path_of_binding_file(file), WHOLE)),
+        FileBinding::ImportedNamespace {
+            target: ImportTarget::Package(package),
+        } => Some((package.clone(), WHOLE)),
+        FileBinding::LocalItem(_)
+        | FileBinding::ImportedItem(_)
+        | FileBinding::ImportedNamespace { .. }
+        | FileBinding::Asset { .. }
+        | FileBinding::ImportError => None,
     }
 }

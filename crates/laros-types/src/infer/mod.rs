@@ -41,10 +41,14 @@ mod written;
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use std::slice;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
-use laros_hir::{Body, BodyKinds, BodyResolution, ExprId, InnerBodyId, LocalId, StdId, TypeRefId};
+use laros_hir::{
+    Body, BodyKinds, BodyResolution, Expr, ExprId, InnerBodyId, LocalId, Resolution, StdId,
+    TypeRefId,
+};
 
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
 use crate::ty::{Ty, TypeDefId, print_known};
@@ -258,10 +262,19 @@ impl InferCtx<'_> {
                 .any(|block| block.has_lost_part)
     }
 
-    /// The union that the name `base` means, one of the project or of the library: `Shape` in `Shape.Circle`,
-    /// `Result` in `Result.Ok(1)`.
+    /// The union that `base` names: `Shape` in `Shape.Circle`, `Result` in `Result.Ok(1)`, or `shop.Shape` in
+    /// `shop.Shape.Circle`, where `shop` is everything that a package exports.
     fn union_named(&self, base: ExprId) -> Option<TypeDefId> {
-        let def = TypeDefId::named_by(self.res.expr_resolutions.get(base)?)?;
+        let means = |name: ExprId| self.res.expr_resolutions.get(name);
+        let def = if let Expr::Field {
+            base: whole, name, ..
+        } = &self.body.exprs[base]
+        {
+            let whole = means(*whole).filter(|it| matches!(it, Resolution::External(_)))?;
+            self.type_named(whole, slice::from_ref(name))?
+        } else {
+            self.type_named(means(base)?, &[])?
+        };
         // No file declares the cases of `Currency`, only its facts.
         let is_union = def.is_std(StdId::CURRENCY) || def.key()?.kind == ItemKind::Union;
         is_union.then_some(def)

@@ -10,7 +10,8 @@ use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, Resolution, Ty
 use crate::cases::{Case, Union, Way, way_to};
 use crate::decl::join_segments;
 use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
-use crate::ty::{Ty, TypeDefId};
+use crate::packages::is_of_a_package;
+use crate::ty::Ty;
 
 use super::InferCtx;
 use super::case_pat::Written;
@@ -275,10 +276,14 @@ impl InferCtx<'_> {
         let union = match (self.res.type_resolutions.get(written)?, path.segments.len()) {
             (Resolution::Unknown, 1) => Union::of(self.db, matched)?,
             (_, 1) => return None,
-            (of, _) => Union::of(self.db, &Ty::adt(TypeDefId::named_by(of)?, []))?,
+            (of, _) => Union::of(self.db, &Ty::adt(self.type_in_front(Some(of), path)?, []))?,
         };
-        let (_, case) = union.case_named(path.segments.last()?.as_str())?;
+        let (_, mut case) = union.case_named(path.segments.last()?.as_str())?;
         let written = join_segments(&path.segments);
+        if path.segments.len() > 1 && is_of_a_package(union.def()) {
+            // A type of the project may have the case's name too, so the union stays in front.
+            (case.name, case.member) = (Name::new(&written), None);
+        }
         case.member.is_none().then_some((written, case))
     }
 

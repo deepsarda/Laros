@@ -11,7 +11,7 @@ use crate::fits::{
     std_adt_named,
 };
 use crate::packages::is_of_a_package;
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::call::Together;
@@ -126,9 +126,14 @@ impl InferCtx<'_> {
         let named = union.as_ref().zip(name.as_ref());
         let named = named.and_then(|(union, name)| union.case_named(name.as_str()));
         // `Plan` in `plan is Plan.Free` only says whose `Free`.
-        let has_dot = matches!(&self.body.types[target], TypeRef::Named { path, .. } if path.segments.len() > 1);
-        let written_in = self.res.type_resolutions.get(target).filter(|_| has_dot);
-        let written_in = written_in.and_then(TypeDefId::named_by);
+        let path = if let TypeRef::Named { path, .. } = &self.body.types[target] {
+            Some(path)
+        } else {
+            None
+        };
+        let has_dot = path.is_some_and(|path| path.segments.len() > 1);
+        let means = self.res.type_resolutions.get(target);
+        let written_in = path.and_then(|path| self.type_in_front(means, path));
         let own = union.as_ref().map(Union::def);
         let is_of_union = written_in.is_some() && written_in.as_ref() == own;
         let named = named.filter(|_| is_of_union || !has_dot);
