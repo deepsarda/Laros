@@ -1533,6 +1533,11 @@ T014.foreign-on-type: `«owner»` has no `«foreign»`; in Laros it's called `«
     - Write the name of the type in front of the `.`, and not a value: `«owner».«member»( … )`.
 T014.foreign-guidance: `«owner»` has no `«foreign»`. «guidance»
     - Follow the Laros form described above.
+T014.foreign-parts: `«owner»` has no `«foreign»`; in Laros, each part has a name of its own
+    - To get the first two, write `.take(2)`.
+    - To leave out the first one, write `.skip(1)`.
+    - To get some from the middle, use both, for example: `.skip(2).take(3)`.
+    - To count from the end, write `.takeLast(2)`, or `.skipLast(1)` to leave out the last one.
 T014.use-some-null: Laros uses `null` instead of `Some`/`None` for missing values
     - Write the value directly for a present value, or `null` when it is missing.
 T014.list-sum-currency: Can't sum a `List<Money<Currency>>` directly because the currencies may differ

@@ -8,6 +8,9 @@ pub enum MemberWord {
     Member(&'static str),
     /// Nothing with a name: a sentence says what to do.
     Guidance(&'static str),
+    /// Several members, one for each part that somebody may want: the first two, all but the first, some in the
+    /// middle. [`T014`](crate::messages::T014) lists them.
+    Parts,
 }
 
 /// What Laros has for `word` on the type `owner`, if the table has it.
@@ -68,7 +71,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("List", &["some"], MemberWord::Member("any")),
     ("List", &["every"], MemberWord::Member("all")),
     ("List", &["iter", "collect"], NOT_NEEDED),
-    ("List", &["slice"], MemberWord::Member("take")),
+    ("List", &["slice"], MemberWord::Parts),
     ("List", &["groupBy"], MemberWord::Member("groupedBy")),
     ("List", &["clone"], NO_COPY),
     ("Map", &["len", "size"], MemberWord::Member("length")),
@@ -91,7 +94,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("string", &["lower", "toLower"], MemberWord::Member("toLowerCase")),
     ("string", &["upper", "toUpper"], MemberWord::Member("toUpperCase")),
     ("string", &["contains"], MemberWord::Member("includes")),
-    ("string", &["slice", "substring", "substr"], MemberWord::Member("take")),
+    ("string", &["slice", "substring", "substr"], MemberWord::Parts),
     ("string", &["replace"], MemberWord::Member("replaceFirst")),
     ("string", &["match", "exec"], MemberWord::Member("find")),
     ("string", &["matchAll"], MemberWord::Member("findAll")),

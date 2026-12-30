@@ -165,6 +165,7 @@ impl InferCtx<'_> {
                     guidance,
                 },
             ),
+            MemberWord::Parts => self.emit_expr(expr_id, T014::ForeignParts { owner, foreign }),
         }
     }
 

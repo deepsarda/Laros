@@ -185,10 +185,9 @@ fn t014_covers_nullable_receiver_foreign_aliases_and_shadowed_std_modules() {
                 0,
             ),
             RenderedDiag::expected(
-                T014::ForeignMember {
+                T014::ForeignParts {
                     owner: "List",
                     foreign: "slice",
-                    member: "take",
                 },
                 "lib/a.lr",
                 src,

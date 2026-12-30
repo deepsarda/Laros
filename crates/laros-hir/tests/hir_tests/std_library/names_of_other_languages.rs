@@ -1,5 +1,5 @@
 //! What a member is called in another language is in the column "Replaces" of its chapter's table, and the
-//! compiler's table of these words agrees with it: `names.slice(…)` names a member of the row with `slice`.
+//! compiler's table of these words agrees with it: `names.push(…)` names a member of the row with `push`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

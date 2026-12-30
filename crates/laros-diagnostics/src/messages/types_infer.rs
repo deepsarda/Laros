@@ -417,6 +417,17 @@ messages! {
             text: "`«owner»` has no `«foreign»`. «guidance»",
             help: ["Follow the Laros form described above."],
         }
+        // `names.slice(0, 2)` and `title.substring(1)`.
+        ForeignParts {
+            holes: [owner, foreign],
+            text: "`«owner»` has no `«foreign»`; in Laros, each part has a name of its own",
+            help: [
+                "To get the first two, write `.take(2)`.",
+                "To leave out the first one, write `.skip(1)`.",
+                "To get some from the middle, use both, for example: `.skip(2).take(3)`.",
+                "To count from the end, write `.takeLast(2)`, or `.skipLast(1)` to leave out the last one.",
+            ],
+        }
         UseSomeNull {
             holes: [],
             text: "Laros uses `null` instead of `Some`/`None` for missing values",

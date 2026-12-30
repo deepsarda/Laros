@@ -34,9 +34,11 @@ enum Laros {
     Called(&'static str),
     /// Nothing with a name: the sentence that says so, and the right code.
     Instead(&'static str, &'static str),
+    /// A name for each part, and the right code for the one that the line is after.
+    Parts(&'static str),
 }
 
-use Laros::{Called, Instead};
+use Laros::{Called, Instead, Parts};
 
 const NO_COPY: &str = "values are immutable in Laros";
 const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
@@ -76,7 +78,7 @@ const ROWS: &[Row] = &[
     ("List", &["some"], Called("any"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
     ("List", &["every"], Called("all"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
     ("List", &["iter", "collect"], Instead(NOT_NEEDED, "log.info(\"v\", v: names)"), "log.info(\"v\", v: «names.WORD»())"),
-    ("List", &["slice"], Called("take"), "log.info(\"v\", v: «names.WORD»(2))"),
+    ("List", &["slice"], Parts("log.info(\"v\", v: names.skip(2).take(3))"), "log.info(\"v\", v: «names.WORD»(2, 5))"),
     ("List", &["groupBy"], Called("groupedBy"), "log.info(\"v\", v: «names.WORD»((string n) => n.length))"),
     ("List", &["clone"], Instead(NO_COPY, "names = given"), "names = «given.WORD»()"),
     ("Map", &["len", "size"], Called("length"), "log.info(\"v\", v: «ages.WORD»)"),
@@ -99,7 +101,7 @@ const ROWS: &[Row] = &[
     ("string", &["lower", "toLower"], Called("toLowerCase"), "log.info(\"v\", v: «word.WORD»())"),
     ("string", &["upper", "toUpper"], Called("toUpperCase"), "log.info(\"v\", v: «word.WORD»())"),
     ("string", &["contains"], Called("includes"), "log.info(\"v\", v: «word.WORD»(\"tea\"))"),
-    ("string", &["slice", "substring", "substr"], Called("take"), "log.info(\"v\", v: «word.WORD»(2))"),
+    ("string", &["slice", "substring", "substr"], Parts("log.info(\"v\", v: word.take(2))"), "log.info(\"v\", v: «word.WORD»(0, 2))"),
     ("string", &["replace"], Called("replaceFirst"), "log.info(\"v\", v: «word.WORD»(\"tea\", with: \"chai\"))"),
     ("string", &["match", "exec"], Called("find"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
     ("string", &["matchAll"], Called("findAll"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
@@ -172,13 +174,14 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
                     guidance,
                 }
                 .into(),
+                Parts(_) => T014::ForeignParts { owner, foreign }.into(),
             };
             let line = line.replace("WORD", foreign);
             check(ty, &line, &[message]);
         }
         let right = match laros {
             Called(member) => line.replace("WORD", member).replace(['«', '»'], ""),
-            Instead(_, right) => (*right).to_owned(),
+            Instead(_, right) | Parts(right) => (*right).to_owned(),
         };
         check(ty, &right, &[]);
     }
@@ -198,6 +201,7 @@ fn the_rows_above_are_the_whole_table_of_the_compiler() {
         .filter_map(|(owner, word)| {
             let laros = match member_word(owner, word)? {
                 MemberWord::Member(it) | MemberWord::Guidance(it) => it,
+                MemberWord::Parts => "",
             };
             Some((owner, word, laros))
         })
@@ -205,8 +209,11 @@ fn the_rows_above_are_the_whole_table_of_the_compiler() {
     let above: BTreeSet<_> = ROWS
         .iter()
         .flat_map(|(owner, words, laros, _)| {
-            let (Called(laros) | Instead(laros, _)) = laros;
-            words.iter().map(move |word| (*owner, *word, *laros))
+            let laros = match laros {
+                Called(laros) | Instead(laros, _) => laros,
+                Parts(_) => "",
+            };
+            words.iter().map(move |word| (*owner, *word, laros))
         })
         .collect();
     assert_eq!(of_the_compiler, above);
