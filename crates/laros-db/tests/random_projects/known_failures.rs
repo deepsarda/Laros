@@ -70,3 +70,10 @@ fn a_parameter_and_an_attribute_without_names_have_a_place_for_each_error() {
         assert_passes(&Input::one(path, text), check_project);
     }
 }
+
+/// A type parameter without a name and a case without one. They counted as two with the same name, and the error about
+/// that was at the case, which had no place.
+#[test]
+fn a_type_parameter_and_a_case_without_names_have_a_place_for_each_error() {
+    assert_passes(&Input::one("db/todos.lr", "union<3=@"), check_project);
+}

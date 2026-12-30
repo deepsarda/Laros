@@ -3,7 +3,7 @@
 //! `type_infer/arguments_of_attributes.rs`, and which declarations they stand in front of in `name_errors/attributes`.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{F034, S206, T015};
+use laros_diagnostics::messages::{F034, S020, S206, T015};
 
 use crate::marked_rows::{Around, Row, assert_rows};
 use crate::{RenderedDiag, file_diags_rendered, make_db};
@@ -173,6 +173,25 @@ fn a_check_stands_in_front_of_a_cases_field_a_newtype_and_a_collections_field_to
                 checks_no("length", "number", WITH_A_LENGTH),
             ),
             right("collection Recipe from \"recipes/*.md\" { @length(min: 1) string title }"),
+        ],
+    );
+}
+
+/// The error stands at the field's name. A field that has none yet is marked as a whole, so the error has a line.
+#[test]
+fn a_check_in_front_of_a_cases_field_without_a_name_has_its_error_at_the_field() {
+    let no_name = || Message::from(S020::NameAfterAType { kind: "field" });
+    let no_email = || checks_no("email", "number", TEXT);
+    assert_rows(
+        IN_A_FILE,
+        vec![
+            ("union A = Contact(@email number «age»)", no_email()),
+            (
+                "union A = Contact(«@email number»«»)",
+                [no_email(), vec![no_name()]].concat(),
+            ),
+            right("union A = Contact(@email string address)"),
+            ("union A = Contact(@email string«»)", vec![no_name()]),
         ],
     );
 }

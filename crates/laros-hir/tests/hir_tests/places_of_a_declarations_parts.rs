@@ -311,11 +311,13 @@ fn every_part_of_a_declaration_is_where_it_was_written() {
     }
 }
 
-/// A part whose name is missing is counted, and so is a parameter lost to an error, which "keeps its
-/// place in every list" (Compiler → 10. The front end → Bodies): the ones after it are still found
-/// by their number. A `,` too many stands for no parameter.
+/// A union's case and a case's field are where their name is, and one without a name is all that's written of it: an
+/// attribute in front of it may have an error all the same. A parameter lost to an error has no place, and neither
+/// does a type parameter without a name. Both are counted, since such a parameter "keeps its place in every list"
+/// (Compiler → 10. The front end → Bodies): the ones after it are still found by their number. A `,` too many stands
+/// for no parameter.
 #[test]
-fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() {
+fn a_case_or_a_cases_field_without_a_name_is_all_of_it_and_a_lost_parameter_has_no_place() {
     for (src, codes, expected) in [
         (
             "function void go({ id }: Props, number n,\n  [y], string s = \"a\",\n  ...rest) { }\n",
@@ -386,9 +388,40 @@ fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() 
                 (
                     ItemPart::MemberField {
                         member: 0,
+                        field: 1,
+                    },
+                    "string",
+                ),
+                (
+                    ItemPart::MemberField {
+                        member: 0,
                         field: 2,
                     },
                     "c",
+                ),
+            ],
+        ),
+        (
+            "union U = @named(\"a\") | B(@email string, number b)\n",
+            // "A line shows one error", so the second one isn't there yet (docs/errors.md → One error for a line).
+            vec![Code::S065],
+            vec![
+                (ItemPart::Name, "U"),
+                (ItemPart::Member(0), "@named(\"a\")"),
+                (ItemPart::Member(1), "B"),
+                (
+                    ItemPart::MemberField {
+                        member: 1,
+                        field: 0,
+                    },
+                    "@email string",
+                ),
+                (
+                    ItemPart::MemberField {
+                        member: 1,
+                        field: 1,
+                    },
+                    "b",
                 ),
             ],
         ),

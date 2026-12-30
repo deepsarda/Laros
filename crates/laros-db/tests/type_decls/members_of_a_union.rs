@@ -2,7 +2,7 @@
 //! What can be a member).
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{F005, T034};
+use laros_diagnostics::messages::{F005, S065, T034};
 
 use crate::marked_rows::{Around, assert_rows};
 
@@ -155,6 +155,12 @@ union Account = type User | type Admin
 #[test]
 fn two_members_have_two_names_outside_the_code() {
     let same = |union, tag| vec![T034::SameTag { union, tag }.into()];
+    let no_case = || {
+        Message::from(S065::Value {
+            sign: ")",
+            what: "case",
+        })
+    };
     let around = Around {
         path: "lib/a.lr",
         above: "\
@@ -178,6 +184,15 @@ record Staff { string name }
             (
                 "union Plan = Free | Pro | @named(\"Free\") «Trial»",
                 same("Plan", "Free"),
+            ),
+            (
+                "union A = @named(\"x\") B | @named(\"x\") «C»",
+                same("A", "x"),
+            ),
+            // A case that has no name yet is marked as a whole, so the error has a line.
+            (
+                "union A = @named(\"x\")«» | «@named(\"x\")»«»",
+                [vec![no_case()], same("A", "x"), vec![no_case()]].concat(),
             ),
             // A type's tag is the name in its own declaration, "never an alias".
             (

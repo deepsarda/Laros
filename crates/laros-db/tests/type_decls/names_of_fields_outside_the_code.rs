@@ -2,7 +2,7 @@
 //! reference → 3.7 `json`).
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::T034;
+use laros_diagnostics::messages::{S020, T034};
 
 use crate::marked_rows::{Around, assert_rows};
 
@@ -35,6 +35,15 @@ fn two_fields_have_two_names_outside_the_code() {
             (
                 "union Status = Open | Paid(string id, @named(\"id\") string «key»)",
                 same("Paid", "id"),
+            ),
+            // A field that has no name yet is marked as a whole, so the error has a line.
+            (
+                "union A = Contact(string x, «@named(\"x\") string»«»)",
+                [
+                    same("Contact", "x"),
+                    vec![S020::NameAfterAType { kind: "field" }.into()],
+                ]
+                .concat(),
             ),
             (
                 "record Sms { @named(\"From\") string from; @named(\"Body\") string body }",
