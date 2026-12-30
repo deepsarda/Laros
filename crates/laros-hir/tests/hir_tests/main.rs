@@ -45,6 +45,7 @@ mod scope_imports;
 mod scope_shared_names;
 mod scope_written_order;
 mod signature_clauses_and_tokens;
+mod statements_as_arms;
 mod std_library;
 mod std_names_table;
 mod style_css;

@@ -1,5 +1,5 @@
 //! An `if` arm of a `match` needs its `else` exactly where the `match` is a value (Language
-//! specification → Patterns → Arms, rule 3): "Used as a value: … every arm needs a value, so an
+//! specification → Patterns → Arms, rule 3): "A value in a statement: … every arm needs a value, so an
 //! `if` there needs its `else`"; a `match` that shows markup, or whose value nothing uses, takes
 //! an `if` with no `else`. With no `else` that `if` is a statement, so its branch has its braces
 //! (Compiler → 10. The front end → The parser → Where the grammar alone can't choose), and the
@@ -208,8 +208,7 @@ fn a_for_arm_of_a_match_used_as_a_value_is_the_error_at_the_for() {
     );
 }
 
-/// "Showing markup: one markup statement", and "a statement whose value nothing uses: an
-/// expression, or an `if` or a `for` statement".
+/// "Showing markup: one markup statement", and "a statement of its own, or all of a lambda's body: any".
 #[test]
 fn statement_and_markup_matches_take_a_for_as_an_arm() {
     let (_, statement) = lowered(

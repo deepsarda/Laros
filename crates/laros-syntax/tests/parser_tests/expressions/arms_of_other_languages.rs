@@ -1,9 +1,9 @@
 //! An arm of a `match` as another language writes it: `case Paid: "x"` and `default: "x"` of
 //! JavaScript's and Java's `switch`, `Paid -> "x"` of Kotlin's `when`, and `case Paid => "x"` of
-//! Scala's `match`. "`MatchArm = Pattern "=>" ( Expression | Block | ArmStatement )`" (Language
-//! specification → Patterns → Grammar), and `_` matches anything. So each is one error, at the first
-//! word or sign that no arm of Laros has there, and the arms around it stay. Behind a `case` and a
-//! `default` with their `:`, the arm's value is read too.
+//! Scala's `match`. "`MatchArm = Pattern "=>" ( Statement | Block )`" (Language specification →
+//! Patterns → Grammar), and `_` matches anything. So each is one error, at the first word or sign
+//! that no arm of Laros has there, and the arms around it stay. Behind a `case` and a `default`
+//! with their `:`, the arm's value is read too.
 
 use laros_diagnostics::{messages::S020, words::Place};
 use laros_syntax::SyntaxKind;

@@ -50,20 +50,19 @@ SOURCE_FILE@0..93
         WHITESPACE@29..30 " "
         FAT_ARROW@30..32 "=>"
         WHITESPACE@32..33 " "
-        ERROR@33..41
-          ASSIGN_STMT@33..41
-            FIELD_EXPR@33..36
-              PATH_EXPR@33..34
-                NAME@33..34 "a"
-              DOT@34..35 "."
-              NAME@35..36 "b"
-            WHITESPACE@36..37 " "
-            ERROR@37..38
-              COLON@37..38 ":"
-            EQ@38..39 "="
-            WHITESPACE@39..40 " "
-            LITERAL_EXPR@40..41
-              NUMBER@40..41 "2"
+        ASSIGN_STMT@33..41
+          FIELD_EXPR@33..36
+            PATH_EXPR@33..34
+              NAME@33..34 "a"
+            DOT@34..35 "."
+            NAME@35..36 "b"
+          WHITESPACE@36..37 " "
+          ERROR@37..38
+            COLON@37..38 ":"
+          EQ@38..39 "="
+          WHITESPACE@39..40 " "
+          LITERAL_EXPR@40..41
+            NUMBER@40..41 "2"
       NEWLINE@41..42 "\n"
       WHITESPACE@42..44 "  "
       MATCH_ARM@44..57
@@ -72,20 +71,19 @@ SOURCE_FILE@0..93
         WHITESPACE@45..46 " "
         FAT_ARROW@46..48 "=>"
         WHITESPACE@48..49 " "
-        ERROR@49..57
-          ASSIGN_STMT@49..57
-            INDEX_EXPR@49..53
-              PATH_EXPR@49..50
-                NAME@49..50 "l"
-              L_BRACKET@50..51 "["
-              LITERAL_EXPR@51..52
-                NUMBER@51..52 "0"
-              R_BRACKET@52..53 "]"
-            WHITESPACE@53..54 " "
-            EQ@54..55 "="
-            WHITESPACE@55..56 " "
-            LITERAL_EXPR@56..57
-              NUMBER@56..57 "2"
+        ASSIGN_STMT@49..57
+          INDEX_EXPR@49..53
+            PATH_EXPR@49..50
+              NAME@49..50 "l"
+            L_BRACKET@50..51 "["
+            LITERAL_EXPR@51..52
+              NUMBER@51..52 "0"
+            R_BRACKET@52..53 "]"
+          WHITESPACE@53..54 " "
+          EQ@54..55 "="
+          WHITESPACE@55..56 " "
+          LITERAL_EXPR@56..57
+            NUMBER@56..57 "2"
       NEWLINE@57..58 "\n"
       WHITESPACE@58..60 "  "
       MATCH_ARM@60..74
@@ -133,6 +131,4 @@ SOURCE_FILE@0..93
 between: :=@21..23 ":="
 between: :=@37..39 ":="
     safe: "="
-S147.assignment@49..57 "l[0] = 2"
-    not safe: "{ l[0] = 2 }"
 statement: let@65..68 "let"

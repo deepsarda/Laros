@@ -143,6 +143,45 @@ fn all_commas_between_the_cases_of_a_match_are_one_error() {
     }
 }
 
+/// The same with a statement as a case, which goes on until its line's end or the comma.
+const BEHIND_STATEMENTS: [(&str, &str); 6] = [
+    (
+        "match (a) {\n  1 => return«,»\n  2 => t = 1,\n  _ => {},\n}",
+        "match (a) {\n  1 => return\n  2 => t = 1\n  _ => {}\n}",
+    ),
+    (
+        "match (a) {\n  1 => t += f(b, c)«,»\n  2 => return [b, c],\n  _ => return t\n}",
+        "match (a) {\n  1 => t += f(b, c)\n  2 => return [b, c]\n  _ => return t\n}",
+    ),
+    (
+        "match (a) {\n  1 => continue«,»\n  2 => break,\n  _ => while (b) { c() },\n}",
+        "match (a) {\n  1 => continue\n  2 => break\n  _ => while (b) { c() }\n}",
+    ),
+    (
+        "match (a) { 1 => return«,» 2 => return b, _ => t = 1 }",
+        "match (a) { 1 => return; 2 => return b; _ => t = 1 }",
+    ),
+    (
+        "match (a) { 1 => t = 1«,» 2 => t.b = 2, _ => {} }",
+        "match (a) { 1 => t = 1; 2 => t.b = 2; _ => {} }",
+    ),
+    (
+        "match (a) { 1 => break«,» _ => continue }",
+        "match (a) { 1 => break; _ => continue }",
+    ),
+];
+
+#[test]
+fn all_commas_behind_the_statements_of_cases_are_one_error() {
+    for (entry, place) in [PLACES[3], PLACES[4]] {
+        for (wrong, right) in BEHIND_STATEMENTS {
+            let (input, starts) = unmarked(&place.replace('§', wrong));
+            let right = place.replace('§', right);
+            assert_mended(entry, &input, S071::BetweenCases {}, starts[0], &right);
+        }
+    }
+}
+
 #[test]
 fn ten_cases_with_commas_are_one_error() {
     let cases = |end: &str| -> String {

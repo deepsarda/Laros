@@ -154,59 +154,59 @@ function void tell(number n) {
   }
 }
 
-=== A variable changed in a case, without braces
-From: Rust, Kotlin, Swift.
---- wrong
-function number pointsFor(string mark) {
-  mut number points = 0
-  match (mark) {
-    "a" => «points = 3»
-!! S147.assignment
-    _ => «points += 1»
-!! S147.assignment
-  }
-  return points
-}
---- after the quick fix
-function number pointsFor(string mark) {
-  mut number points = 0
-  match (mark) {
-    "a" => { points = 3 }
-    _ => { points += 1 }
-  }
-  return points
-}
---- lookalike
-function boolean isBest(string mark, number points) {
-  return match (mark) {
-    "a" => points == 3
-    _ => points >= 1
-  }
-}
-
-=== `return` in a case, without braces
+=== A variable changed in a case of a `match` that gives a value
 From: Rust, Kotlin.
 --- wrong
-function number points(string mark) {
-  match (mark) {
-    "a" => «return» 3
-!! S147.return
-    _ => «return» 1
-!! S147.return
+function number pointsFor(string mark) {
+  mut number points = 0
+  return match (mark) {
+    "a" => points «=» 3
+!! S173.inside-a-value
+    _ => points «+=» 1
+!! S173.inside-a-value
   }
 }
---- after the quick fix
-function number points(string mark) {
-  match (mark) {
-    "a" => { return 3 }
-    _ => { return 1 }
-  }
-}
---- lookalike
-function number points(string mark) {
+--- corrected
+function number pointsFor(string mark) {
   return match (mark) {
     "a" => 3
     _ => 1
+  }
+}
+--- lookalike
+function number pointsFor(string mark) {
+  mut number points = 0
+  match (mark) {
+    "a" => points = 3
+    _ => points += 1
+  }
+  return points
+}
+
+=== `return` in a case of a `match` that gives a value
+From: Rust, Kotlin.
+--- wrong
+function number points(string mark) {
+  number counted = match (mark) {
+    "a" => «return» 3
+!! S147.return
+    _ => 1
+  }
+  return counted + 1
+}
+--- after the quick fix
+function number points(string mark) {
+  number counted = match (mark) {
+    "a" => { return 3 }
+    _ => 1
+  }
+  return counted + 1
+}
+--- lookalike
+function number points(string mark) {
+  match (mark) {
+    "a" => return 3
+    _ => return 1
   }
 }
 

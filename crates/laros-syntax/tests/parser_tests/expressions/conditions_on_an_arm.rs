@@ -1,7 +1,7 @@
 //! A condition between an arm's pattern and its `=>`, which Rust, Scala and Python have: `number n if
-//! (n > 1) => "a"`. "`MatchArm = Pattern "=>" ( Expression | Block | ArmStatement )`" (Language
-//! specification → Patterns → Grammar) has none, so it's one error, at the `if`, whose place is
-//! behind the `=>`. The arm is one all the same, and the arms around it stay.
+//! (n > 1) => "a"`. "`MatchArm = Pattern "=>" ( Statement | Block )`" (Language specification →
+//! Patterns → Grammar) has none, so it's one error, at the `if`, whose place is behind the `=>`. The
+//! arm is one all the same, and the arms around it stay.
 
 use laros_diagnostics::messages::S203;
 use laros_syntax::SyntaxKind;

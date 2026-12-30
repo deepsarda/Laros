@@ -1,8 +1,8 @@
-//! An `if` directly after an arm's `=>`: "An `IfStmt`, the arm's `ArmStatement`, when every branch
-//! is a block, an empty `{}` included; an `IfExpr` when any branch is a value, a map's entries in
-//! braces included, so `if (b) { "x" } else ""` is one. With no `else`, it's an `IfStmt`, so its
-//! branch needs its braces. The choice never depends on how long the condition is" (Compiler →
-//! The front end → The parser → Where the grammar alone can't choose).
+//! An `if` directly after an arm's `=>`: "An `IfStmt` when every branch is a block, an empty `{}`
+//! included; an `IfExpr` when any branch is a value, a map's entries in braces included, so
+//! `if (b) { "x" } else ""` is one. With no `else`, it's an `IfStmt`, so its branch needs its
+//! braces. The choice never depends on how long the condition is" (Compiler → The front end →
+//! The parser → Where the grammar alone can't choose).
 
 use laros_diagnostics::{
     NoteId,

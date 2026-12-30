@@ -114,7 +114,7 @@ fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
     assert_arms(name, Entry::Body, input, 1, &expected);
 }
 
-/// An arm holds one value, markup or a block, so a statement goes in braces.
+/// An arm in markup holds one markup statement or a block, so any other statement goes in braces.
 #[test]
 fn a_statement_as_an_arms_value_in_markup_is_one_error_over_it() {
     let input = concat!(
@@ -246,29 +246,43 @@ fn an_arm_with_no_pattern_and_half_a_declaration_leaves_no_empty_node() {
     assert_arms(name, Entry::Content, input, 1, &[]);
 }
 
-/// A word that starts a statement and nothing else is the arm's on the line below its `=>` too.
+/// What starts like a statement and like no pattern is the arm's on the line below its `=>` too. A declaration needs
+/// braces in any arm, and the others where the `match` is a value.
 #[test]
 fn a_statement_on_the_line_below_an_arms_arrow_is_one_error() {
-    let text =
-        |statement| format!("match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n");
-    for (name, statement) in [
-        ("while_below_an_arms_arrow", "while (a) { b() }"),
-        ("mut_below_an_arms_arrow", "mut number x = 1"),
+    let text = |before, statement| {
+        format!("{before}match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n")
+    };
+    for (name, before, statement) in [
+        ("while_below_an_arms_arrow", "x = ", "while (a) { b() }"),
+        ("mut_below_an_arms_arrow", "", "mut number x = 1"),
     ] {
-        let input = text(statement);
+        let input = text(before, statement);
         let at = at(&input, statement, 0);
         let expected = [diag(S147::SeveralThings {}, at, statement)];
         assert_arms(name, Entry::Body, &input, 2, &expected);
     }
-    let input = text("return 1");
+    let input = text("x = ", "return 1");
     let returned = at(&input, "return 1", 0);
     let word = returned.start..returned.start + "return".len();
     let expected = [diag(S147::Return {}, word, "return").not_safe_over(returned, "{ return 1 }")];
-    assert_arms(
-        "return_below_an_arms_arrow",
-        Entry::Body,
-        &input,
-        2,
-        &expected,
-    );
+    let name = "return_below_an_arms_arrow";
+    assert_arms(name, Entry::Body, &input, 2, &expected);
+}
+
+/// An assignment that isn't whole yet is the arm's, and the next arm stays.
+#[test]
+fn an_arms_assignment_with_no_value_above_another_arm_is_one_error_at_its_sign() {
+    for (name, sign) in [
+        ("arms_assignment_with_no_value", "="),
+        ("arms_addition_with_no_value", "+="),
+    ] {
+        let input = format!("match (s) {{\n  1 => n {sign}\n  _ => c()\n}}\ny = 2\n");
+        let end = at(&input, &format!("n {sign}"), 0).end;
+        let says = S065::Value {
+            sign,
+            what: NoteId::MissingValue,
+        };
+        assert_arms(name, Entry::Body, &input, 2, &[diag(says, end..end, "")]);
+    }
 }

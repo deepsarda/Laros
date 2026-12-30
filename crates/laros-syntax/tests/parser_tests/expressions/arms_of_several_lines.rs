@@ -1,7 +1,7 @@
 //! An arm with several statements on lines and no braces around them, as Python, Swift and a `switch`
-//! have it. "An arm without braces is an expression, or one statement", and "an arm with braces is a
-//! block" (Language specification → Patterns → Arms, rule 3). So it's one error, at the second statement,
-//! and what stands around the arm reads as it does around `A => { a(); b() }`.
+//! have it. "An arm without braces is one statement", and an arm with braces is a block (Language
+//! specification → Patterns → Arms, rule 3). So it's one error, at the second statement, and what stands
+//! around the arm reads as it does around `A => { a(); b() }`.
 //!
 //! A line below an arm may be the next arm's pattern. It isn't one when it can't start a pattern, or
 //! when it's a whole statement with no `=>` after it on its line.
@@ -38,7 +38,7 @@ const PLACES: [(Entry, &str); 9] = [
     ),
 ];
 
-/// An arm's statements. An expression stands first, since that alone is an arm with nothing wrong.
+/// An arm's statements. An expression stands first, since that alone is an arm of any `match`.
 const STATEMENTS: [&[&str]; 14] = [
     &["a()", "b()"],
     &["a()", "b(1, 2)"],

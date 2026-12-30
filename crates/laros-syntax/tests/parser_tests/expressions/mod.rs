@@ -53,6 +53,7 @@ mod names_joined_by_two_colons;
 mod names_that_stand_for_their_fields;
 mod nullish_mixing;
 mod numbers_apart_from_their_unit;
+mod one_statement_as_an_arm;
 mod operators_of_other_languages_in_every_place;
 mod operators_with_no_right_side;
 mod patterns_with_commas;

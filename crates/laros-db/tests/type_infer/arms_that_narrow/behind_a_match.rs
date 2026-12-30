@@ -171,6 +171,54 @@ fn an_arm_can_leave_in_each_way_that_a_branch_can() {
     ]);
 }
 
+/// `Guest => return` leaves as `Guest => { return }` does.
+#[test]
+fn an_arm_that_leaves_needs_no_braces() {
+    let of_a_loop = &["one: Visitor", "one.name: string"];
+    WORK.assert_types_both_ways(&[
+        (
+            [
+                "match (who) { Guest => return; User | Admin => {} }\n§",
+                "match (who) { Guest => { return }; User | Admin => {} }\n§",
+            ],
+            "string name = who.name",
+            &["who: Visitor", "who.name: string"],
+        ),
+        (
+            [
+                "match (text) {\n  null =>\n    return\n  _ => {}\n}\n§",
+                "match (text) { null => { return }; _ => {} }\n§",
+            ],
+            "number length = text.length",
+            &["text: string", "text.length: number"],
+        ),
+        (
+            [
+                "for (Visitor one of everyone) {\n  match (one) { Guest => continue; User | Admin => {} }\n  §\n}",
+                "for (Visitor one of everyone) {\n  match (one) { Guest => { continue }; User | Admin => {} }\n  §\n}",
+            ],
+            "string name = one.name",
+            of_a_loop,
+        ),
+        (
+            [
+                "for (Visitor one of everyone) {\n  match (one) { Guest => break; User | Admin => {} }\n  §\n}",
+                "for (Visitor one of everyone) {\n  match (one) { Guest => { break }; User | Admin => {} }\n  §\n}",
+            ],
+            "string name = one.name",
+            of_a_loop,
+        ),
+    ]);
+    WORK.assert_mistakes_both_ways(vec![(
+        [
+            "mut number guests = 0\nmatch (who) { Guest => guests += 1; User | Admin => {} }\n§",
+            "mut number guests = 0\nmatch (who) { Guest => { guests += 1 }; User | Admin => {} }\n§",
+        ],
+        "string name = «who.name»",
+        guest_has_no_name("who"),
+    )]);
+}
+
 /// Two arms may share a case. It's gone only once nothing that goes on can have it.
 #[test]
 fn an_arm_that_takes_a_part_of_a_case_rules_it_out_only_with_the_others_of_that_case() {

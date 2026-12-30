@@ -12,6 +12,7 @@ mod labeled_values;
 mod live_values;
 mod names_of_patterns;
 mod null_inside_a_case;
+mod one_statement_in_an_arm;
 mod records_without_fields;
 mod the_type_of_the_matched_value;
 pub(crate) mod what_a_pattern_keeps;

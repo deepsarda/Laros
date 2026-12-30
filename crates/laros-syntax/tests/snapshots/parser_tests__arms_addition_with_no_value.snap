@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (43 bytes, trailing-lf) ===
+match (s) {
+  1 => n +=
+  _ => c()
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..43
+  EXPR_STMT@0..36
+    MATCH_EXPR@0..36
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "s"
+      R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      L_BRACE@10..11 "{"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      MATCH_ARM@14..23
+        LITERAL_PAT@14..15
+          NUMBER@14..15 "1"
+        WHITESPACE@15..16 " "
+        FAT_ARROW@16..18 "=>"
+        WHITESPACE@18..19 " "
+        ASSIGN_STMT@19..23
+          PATH_EXPR@19..20
+            NAME@19..20 "n"
+          WHITESPACE@20..21 " "
+          PLUS_EQ@21..23 "+="
+      NEWLINE@23..24 "\n"
+      WHITESPACE@24..26 "  "
+      MATCH_ARM@26..34
+        WILDCARD_PAT@26..27
+          UNDERSCORE@26..27 "_"
+        WHITESPACE@27..28 " "
+        FAT_ARROW@28..30 "=>"
+        WHITESPACE@30..31 " "
+        CALL_EXPR@31..34
+          PATH_EXPR@31..32
+            NAME@31..32 "c"
+          ARG_LIST@32..34
+            L_PAREN@32..33 "("
+            R_PAREN@33..34 ")"
+      NEWLINE@34..35 "\n"
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..42
+    PATH_EXPR@37..38
+      NAME@37..38 "y"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    LITERAL_EXPR@41..42
+      NUMBER@41..42 "2"
+  NEWLINE@42..43 "\n"
+=== DIAGNOSTICS ===
+S065.value@23..23 ""
+    sign: +=
+    what: MissingValue

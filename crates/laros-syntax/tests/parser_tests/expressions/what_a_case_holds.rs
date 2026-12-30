@@ -1,9 +1,7 @@
-//! What stands behind the arrow of a case, and in front of it. "An arm without braces is an expression, or
-//! one statement where the `match` allows one. An arm with braces is a block" (Language specification →
-//! Patterns → Arms, rule 3), and "arms are tried in order, and the first that matches runs" (rule 1), so
-//! an `if` in front of the arrow can't send a value on to the next case. A list has no pattern at all.
-
-use std::ops::Range;
+//! What stands behind the arrow of a case, and in front of it. "An arm without braces is one statement. … Where
+//! the `match` stands decides which statements those are", and an arm with braces is a block (Language
+//! specification → Patterns → Arms, rule 3). "Arms are tried in order, and the first that matches runs" (rule
+//! 1), so an `if` in front of the arrow can't send a value on to the next case. A list has no pattern at all.
 
 use laros_diagnostics::{
     Message,
@@ -30,19 +28,15 @@ const PLACES: [(Entry, &str); 7] = [
     ),
 ];
 
+/// Those of them in which the `match` is a value in a statement, so that a case without braces holds a value.
+const OF_A_VALUE: [(Entry, &str); 4] = [PLACES[0], PLACES[1], PLACES[4], PLACES[6]];
+
+/// Those in which it's a statement of its own, so that a case without braces holds any but a declaration.
+const OF_A_STATEMENT: [(Entry, &str); 3] = [PLACES[2], PLACES[3], PLACES[5]];
+
 /// Puts each wrong case in each place. The first `«…»` of a case is what its one error marks.
 #[track_caller]
 fn assert_one_error(cases: &[(&str, &str)], places: &[(Entry, &str)], says: impl Fn() -> Message) {
-    assert_one_error_as(cases, places, |at, mark| diag(says(), at, mark));
-}
-
-/// [`assert_one_error`], where `error` makes the error from its place and the text there.
-#[track_caller]
-fn assert_one_error_as(
-    cases: &[(&str, &str)],
-    places: &[(Entry, &str)],
-    error: impl Fn(Range<usize>, &str) -> Diag,
-) {
     let mut wrong = Vec::new();
     for (marked, right) in cases {
         let (before, rest) = marked.split_once('«').expect("a mark");
@@ -51,7 +45,7 @@ fn assert_one_error_as(
             let case = format!("{before}{mark}{after}");
             wrong.extend(differs(*place, &case, right, |start| {
                 let start = start + before.len();
-                error(start..start + mark.len(), mark)
+                diag(says(), start..start + mark.len(), mark)
             }));
         }
     }
@@ -70,6 +64,19 @@ fn a_second_thing_behind_an_arrow_is_one_error_at_that_thing() {
         &PLACES,
         || S147::SeveralThings {}.into(),
     );
+    assert_one_error(
+        &[
+            ("A => n = 1 «b(n)»", "A => { n = 1; b(n) }"),
+            ("A => n += c «m = n»", "A => { n += c; m = n }"),
+            ("A => return b «c()»", "A => { return b; c() }"),
+            (
+                "A => while (b) { g() } «c()»",
+                "A => { while (b) { g() }; c() }",
+            ),
+        ],
+        &OF_A_STATEMENT,
+        || S147::SeveralThings {}.into(),
+    );
 }
 
 /// The first two things stand on lines, as Python and a `switch` have them.
@@ -84,10 +91,27 @@ fn a_second_thing_on_the_line_below_is_one_error_at_that_thing() {
         &PLACES[..4],
         || S147::SeveralThings {}.into(),
     );
+    assert_one_error(
+        &[
+            ("A => n = 1\n  «m = 2»", "A => { n = 1; m = 2 }"),
+            (
+                "A => n = 1\n    «b(n)»\n    c()",
+                "A => { n = 1; b(n); c() }",
+            ),
+            (
+                "A =>\n    n += 1\n    «return n»",
+                "A => { n += 1; return n }",
+            ),
+            ("A => n = 1; «m = 2»", "A => { n = 1; m = 2 }"),
+        ],
+        &OF_A_STATEMENT[..2],
+        || S147::SeveralThings {}.into(),
+    );
 }
 
+/// Nothing could read what a declaration in an arm of its own declares.
 #[test]
-fn a_statement_that_needs_braces_is_one_error_over_it() {
+fn a_declaration_needs_braces_in_every_case() {
     assert_one_error(
         &[
             ("A => «number n = b / 2»", "A => { number n = b / 2 }"),
@@ -95,9 +119,6 @@ fn a_statement_that_needs_braces_is_one_error_over_it() {
                 "A => «mut Todo t = f(a, b)»",
                 "A => { mut Todo t = f(a, b) }",
             ),
-            ("A => «break»", "A => { break }"),
-            ("A => «continue»", "A => { continue }"),
-            ("A => «while (b) { g() }»", "A => { while (b) { g() } }"),
         ],
         &PLACES,
         || S147::SeveralThings {}.into(),
@@ -105,25 +126,22 @@ fn a_statement_that_needs_braces_is_one_error_over_it() {
 }
 
 #[test]
-fn an_assignment_behind_an_arrow_is_one_error_that_writes_the_braces() {
-    assert_one_error_as(
+fn a_statement_without_a_value_needs_braces_in_the_case_of_a_value() {
+    assert_one_error(
         &[
-            ("A(b) => «n = b»", "A(b) => { n = b }"),
-            ("A => «n += 1»", "A => { n += 1 }"),
-            ("A => «a.b = c»", "A => { a.b = c }"),
-            ("A => «l[0] = c»", "A => { l[0] = c }"),
+            ("A => «break»", "A => { break }"),
+            ("A => «continue»", "A => { continue }"),
+            ("A => «while (b) { g() }»", "A => { while (b) { g() } }"),
         ],
-        &PLACES,
-        |at, assignment| {
-            diag(S147::Assignment {}, at, assignment).not_safe(&format!("{{ {assignment} }}"))
-        },
+        &OF_A_VALUE,
+        || S147::SeveralThings {}.into(),
     );
 }
 
-/// `return` is what a case most likely has from a `switch`. Both meanings are told, and the quick fix, which
-/// writes the braces, is for the first of them. So it isn't a safe one.
+/// Where the `match` is a value, a `return` may be meant for the function or for the whole `match`. Both are told, and
+/// the quick fix, which writes the braces, is for the first of them. So it isn't a safe one.
 #[test]
-fn a_return_behind_an_arrow_is_one_error_that_writes_the_braces() {
+fn a_return_in_the_case_of_a_value_is_one_error_that_writes_the_braces() {
     for returned in [
         "return",
         "return b",
@@ -134,7 +152,7 @@ fn a_return_behind_an_arrow_is_one_error_that_writes_the_braces() {
         "return if (b) 1 else 2",
         "return match (b) { 1 => 2; _ => 3 }",
     ] {
-        for (entry, place) in PLACES {
+        for (entry, place) in OF_A_VALUE {
             for pattern in ["A", "1 | 2", "A(b, c)", "_"] {
                 let input = place.replace('§', &format!("{pattern} => {returned}"));
                 let right = place.replace('§', &format!("{pattern} => {{ {returned} }}"));
@@ -262,6 +280,8 @@ fn what_a_case_may_hold_and_a_list_as_its_value_are_correct() {
     for input in [
         "match (s) {\n  A => { return b }\n  B => { n = 1 }\n  C => { a(); b() }\n  _ => {}\n}\n",
         "match (s) {\n  A => if (b) { c() }\n  B => for (Todo t of ts) { b(t) }\n  _ => d()\n}\n",
+        "match (s) {\n  A => return b\n  B => n = 1\n  _ => while (b) { c() }\n}\n",
+        "x = match (s) { A => { return b }; B => { continue }; C => n == 1; _ => 2 }\n",
         "x = match (s) {\n  A => []\n  B(n) => [n, 1]\n  _ => [[1], []]\n}\n",
         "x = match (s) {\n  number n => if (n > 1) \"many\" else \"one\"\n  _ => \"none\"\n}\n",
         "x = match (s) {\n  A =>\n    f(1)\n      .g(2)\n  _ =>\n    [\n      1,\n    ]\n}\n",

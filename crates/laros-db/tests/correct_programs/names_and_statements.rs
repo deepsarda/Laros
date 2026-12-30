@@ -152,6 +152,7 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
     2 => { x = 3 }
     _ => {}
   }
+  match (b) { 1 => x = 2; 2 => x += a; _ => {} }
   Point p = if (a > b) Point { x: 1, y: 2 } else Point { x: b, y: a }
   Point q = match (a) { 1 => Point { x: 1, y: 2 }; _ => p }
   List<Point> ps = [p, q, Point { x: x, y: y }]
@@ -162,6 +163,19 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   xs[0] = (xs[1] ?? 0) - (xs[0] ?? 0)
   for (Todo t of todos) { x += 1 }
   for (Todo t of todos.filter((Todo t2) => t2.done)) { x += 1 }
+  for (Todo t of todos) {
+    match (t.title) {
+      "" => continue
+      "end" => break
+      _ =>
+        xs[0] = x
+    }
+  }
+  match (name) {
+    "" => return
+    "two" => while (x < 2) { x += 1 }
+    _ => y = 4
+  }
   while (x < 10 && y > -1) { x += 1 }
   Point moved = p.with(x: 2)
   Todo ticked = todo.with(done: a > b)

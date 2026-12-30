@@ -197,7 +197,7 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
     for (entry, text, written, code) in [
         (
             Entry::Body,
-            "match (s) { 1 => §; _ => 2 }",
+            "x = match (s) { 1 => §; _ => 2 }",
             WHILE,
             Code::S147,
         ),
