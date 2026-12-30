@@ -6,11 +6,11 @@ use std::iter;
 use std::sync::Arc;
 
 use laros_base::{ItemKind, Name};
+use laros_diagnostics::BodyNode;
 use laros_diagnostics::messages::T015;
-use laros_diagnostics::{BodyNode, Diagnostic, Edit};
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
-    Resolution, StdId, StdKind, TypeRefId, classify_file_kind,
+    Resolution, StdId, TypeRefId, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -27,8 +27,8 @@ use super::args::AskedParam;
 use super::function::{Called, Receiver};
 
 /// One declaration of a function.
-struct Form {
-    function: LibraryFunction,
+pub(super) struct Form {
+    pub(super) function: LibraryFunction,
     signature: Arc<ItemSignature>,
     /// What the receiver and the arguments read so far say about its type parameters.
     given: Vec<Option<Ty>>,
@@ -82,7 +82,7 @@ impl Form {
     }
 
     /// Whether it has a place for each argument, and each parameter without a default gets one.
-    fn takes(&self, args: &[CallArg]) -> bool {
+    pub(super) fn takes(&self, args: &[CallArg]) -> bool {
         let is_given = |at: usize, param: &ParamSig| match args.get(at) {
             Some(arg) if arg.name.is_none() => true,
             _ => args
@@ -246,85 +246,6 @@ impl InferCtx<'_> {
             self.check_read(expr_id, callee, &form.function, form.sig());
         }
         Some(if updates { Ty::Void } else { ret })
-    }
-
-    /// The function of the library that `callee`, called `name`, should be, since it takes the function passed first:
-    /// `sortedWith` for `scores.sorted((number a, number b) => b - a)`. One that ends in `By` takes a function of one
-    /// item, and one that ends in `With` takes one of two. Its type is in `read` then.
-    fn meant_for_a_function(
-        &mut self,
-        callee: ExprId,
-        name: &Name,
-        called: &[Form],
-        args: &[CallArg],
-        read: &mut BTreeMap<ExprId, Ty>,
-    ) -> Option<(Name, Vec<LibraryFunction>)> {
-        let passed = args.first().filter(|arg| arg.name.is_none())?.value;
-        let owner = LibraryFile::at(&called.first()?.function.key.file)?.owner();
-        let stem = name.as_str().strip_suffix("By").unwrap_or(name.as_str());
-        let with = |ending| {
-            let other = Name::new(&format!("{stem}{ending}"));
-            let functions = LibraryFile::forms(owner, &other, true);
-            (!functions.is_empty()).then_some((other, functions))
-        };
-        let by = with("By")?;
-        let takes = if let Expr::Lambda(lambda) = self.body.exprs[passed] {
-            self.body.inner[lambda].params.len()
-        } else if matches!(self.body.exprs[passed], Expr::Path(_) | Expr::Field { .. }) {
-            let ty = self.type_expr(passed, None);
-            read.insert(passed, ty.clone());
-            let Ty::Fn(function) = self.unifier.resolve_deep(&ty) else {
-                return None;
-            };
-            function.params.len()
-        } else {
-            return None;
-        };
-        let (count, meant) = match takes {
-            1 => ("one item", by),
-            2 => ("two items", with("With")?),
-            _ => return None,
-        };
-        if meant.0 == *name {
-            return None;
-        }
-        let at = self.anchor_at(BodyNode::ExprName {
-            expr: callee.into_raw(),
-            name: 0,
-        });
-        let edit = Edit::unsafe_replace(at.clone(), meant.0.as_str());
-        let (callee, other) = (name.clone(), meant.0.clone());
-        let error = Diagnostic::new(
-            T015::FunctionForAnother {
-                callee,
-                other,
-                count,
-            },
-            at,
-        );
-        self.diagnostics.push(error.with_edit(edit));
-        Some(meant)
-    }
-
-    /// Whether the call of a module's function gives it only a list, which has a function called `name` itself:
-    /// `math.max(prices)`. The type of what it gives is in `read` then.
-    fn is_asked_of_the_list(
-        &mut self,
-        called: &[Form],
-        name: &Name,
-        args: &[CallArg],
-        read: &mut BTreeMap<ExprId, Ty>,
-    ) -> bool {
-        let [list] = args else { return false };
-        let owner = StdId::of("List", StdKind::Type).map(LibraryOwner::Std);
-        let has_it = owner.is_some_and(|it| !LibraryFile::forms(it, name, true).is_empty());
-        let is_enough = called.iter().any(|form| form.takes(args));
-        if !has_it || is_enough || !self.is_read_alone(list.value) {
-            return false;
-        }
-        let ty = self.type_expr(list.value, None);
-        read.insert(list.value, ty.clone());
-        as_list_ty(&self.unifier.resolve_deep(&ty)).is_some()
     }
 
     /// Whether the code here is a test, or helps one.
