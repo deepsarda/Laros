@@ -1,5 +1,5 @@
 //! "Only the root layout may write `<html>` and `<body>`, to put attributes on them" (Language specification → Markup →
-//! Elements, rule 11; API reference → 13.2, `<html>` and `<body>` in the root layout).
+//! Tags, rule 11; API reference → 13.2, `<html>` and `<body>` in the root layout).
 
 use laros_diagnostics::messages::T029;
 

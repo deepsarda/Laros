@@ -57,7 +57,7 @@ fn it_takes_the_sessions_data_and_nothing_else() {
     ]);
 }
 
-/// "The session's data is all it's given" (Language specification → Effects and contexts → Providers, rule 7).
+/// "The session's data is all it's given" (Language specification → Effects and contexts → Provided values, rule 7).
 #[test]
 fn its_parameter_is_what_the_session_holds() {
     assert_identity(vec![
