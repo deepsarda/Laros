@@ -208,7 +208,8 @@ impl Filled {
 }
 
 /// Fills each hole of `sentence`, a text of `line`, with the argument that `arg` has for its name, printed
-/// through `source`. One with none is left as written.
+/// through `source`. One with none is left as written. An `a` in front of it becomes `an` where the word
+/// [needs it](takes_an), since the table doesn't know the word.
 pub(crate) fn fill<'a>(
     sentence: &str,
     arg: impl Fn(&str) -> Option<&'a Arg>,
@@ -224,15 +225,29 @@ pub(crate) fn fill<'a>(
     while let Some((before, hole)) = rest.split_once(OPENS_HOLE)
         && let Some((name, after)) = hole.split_once(CLOSES_HOLE)
     {
-        out.push_own(before);
-        match arg(name) {
-            Some(arg) => out.push(&arg.print(source, line)),
-            None => out.push(&format!("{OPENS_HOLE}{name}{CLOSES_HOLE}")),
+        let word = match arg(name) {
+            Some(arg) => arg.print(source, line),
+            None => format!("{OPENS_HOLE}{name}{CLOSES_HOLE}"),
+        };
+        match before.strip_suffix(" `") {
+            Some(own) if matches!(own.rsplit(' ').next(), Some("a" | "A")) && takes_an(&word) => {
+                out.push_own(&format!("{own}n `"));
+            }
+            _ => out.push_own(before),
         }
+        out.push(&word);
         rest = after;
     }
     out.push_own(rest);
     out.finish()
+}
+
+/// Whether `word` sounds as if it starts with a vowel: an `Action` and an `Upload`, but a `Url` and a `Unit`.
+fn takes_an(word: &str) -> bool {
+    let start = word.chars().take(3).collect::<String>().to_lowercase();
+    start.starts_with(['a', 'e', 'i', 'o'])
+        || (start.starts_with("un") && start != "uni")
+        || start.starts_with("up")
 }
 
 /// What stands around a hole's name in a sentence of a table: `«name»`. No code of Laros or of another

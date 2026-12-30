@@ -67,7 +67,7 @@ Write it the way a friendly colleague would say it, who sees the line and knows 
 2. **The help says what to do**, in one to three whole sentences. It says "you", and why, where that isn't clear. Longer is fine when it's easier to read. Longer with nothing new isn't.
 3. **It shows everything the reader could have meant**, however many that is, the likeliest first. Only a list of names stops at ten, and says how many more there are. Each starts with what they want: "To get the current time, …", "If it's one too many, …". What the compiler can rule out isn't shown.
 4. **It shows the Laros form.** An example comes after "for example:" and is correct Laros. What replaces the marked part exactly is said as "Write `else if` instead."
-5. **It's fixed text.** A message may fill in a name, a word or a number that's wrong. It never rewrites the reader's line in Laros: they see their own line right above it.
+5. **It's fixed text.** A message may fill in a name, a word or a number that's wrong. An `a` in front of a filled-in word becomes `an` where that's how it's said: an `Upload`, but a `Url`. It never rewrites the reader's line in Laros: they see their own line right above it.
 6. **It's true, everywhere it's shown.** What it tells the reader to write is valid at that place. When the compiler can't know, it says less.
 7. **It has no compiler words**, like "declaration", "expression", "operand", "token" or "literal". It says "function", "value", "case", "line", "text".
 8. **It's calm.** No jokes, no exclamation marks, no "please", no praise and no blame. People read it for the tenth time, too.

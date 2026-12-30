@@ -75,7 +75,6 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `return Ok(1)` in a function that gives a `Result<void, E>` has no error, though the `1` goes nowhere.
 - An import of a `.txt` file has no error of its own, and its name stays without a type.
 - `ref=@{box}` where the prop or the variable has a `?` that it doesn't need says nothing about the `?`.
-- Some messages write "a" in front of a type that starts with a vowel, like "a `Instant`".
 - `admin()?`, a call of a provider with a `?`, advises `.mapError`. Better: "To turn callers away, write `requires Admin`. To branch, use a `match`."
 - `prices.sum()` on a `List<Money<Currency>>` advises `.sumIn(Currency)`, which is no currency. Better: `.sumIn(…)` with one that's in the code, like `order.currency`.
 - `FieldError(field: email, …)` outside a function for `@validate` says that there's nothing called `email`, and not that a field's bare name only stands there.
