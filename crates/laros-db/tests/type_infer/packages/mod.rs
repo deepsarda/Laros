@@ -7,10 +7,12 @@
 //! those declare as far as the rows need them: `stripe.json`, `resend.json`, `leaflet.json` and `fuse.js.json`.
 
 mod answers_with_data_and_error;
+mod braces_for_one_of_several_objects;
 mod calls_in_a_database_file;
 pub(crate) mod cases_behind_their_unions_name;
 mod classes_in_a_match;
 mod classes_of_a_package;
+mod comparing_two_objects;
 mod components_of_a_package;
 mod dom;
 mod into_a_package_and_back;
