@@ -2,10 +2,12 @@
 //! than a `Field` is wanted (API reference → Forms, "A form's members", and Drafts).
 
 use laros_base::Name;
-use laros_hir::ExprId;
+use laros_diagnostics::Arg;
+use laros_diagnostics::messages::T015;
+use laros_hir::{ExprId, LibraryFile, LibraryOwner};
 
 use crate::decl::{DeclDb, TypeDeclKind};
-use crate::fits::{as_field_ty, std_adt_named, value_of_field};
+use crate::fits::{as_async_ty, as_field_ty, std_adt_named, value_of_field};
 use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
@@ -44,6 +46,34 @@ impl InferCtx<'_> {
     pub(super) fn names_of_form_fields(&self, def: &TypeDefId, args: &[Ty]) -> Vec<Name> {
         let record = record_of_fields(def, args).and_then(members_of);
         record.map_or_else(Vec::new, |(owner, _)| self.declared_names(&owner, None))
+    }
+
+    /// Checks the record of the form or the draft that `made` is, or an `Async` of one, which `made_of` makes: a field
+    /// can't have the name of a member that the form has itself, like `status` (API reference → 11.1).
+    pub(super) fn check_names_of_form_fields(&mut self, made_of: ExprId, made: &Ty) {
+        let made = self.unifier.resolve_deep(made);
+        let Ty::Adt(made) = as_async_ty(&made).unwrap_or(&made) else {
+            return;
+        };
+        let (Some(record), TypeDefId::Std(id)) =
+            (record_of_fields(&made.def, &made.args), &made.def)
+        else {
+            return;
+        };
+        let mut own = self.declared_names(&made.def, None);
+        own.extend(LibraryFile::names_of_functions(LibraryOwner::Std(*id), true).cloned());
+        let mut fields = self.names_of_form_fields(&made.def, &made.args);
+        fields.retain(|field| own.contains(field));
+        let own: Vec<String> = own.iter().map(|name| format!("`{name}`")).collect();
+        for field in fields {
+            let error = T015::OwnNameOfForm {
+                record: Arg::Ty(self.print_ty(record)),
+                field,
+                what: id.name().to_lowercase(),
+                own: own.join(", "),
+            };
+            self.emit_expr(made_of, error);
+        }
     }
 
     /// The names of the members that a `Field` has of its own.

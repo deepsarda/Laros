@@ -18080,8 +18080,8 @@ page Reset(string token) {
 ```
 error: start: takes values the page has when it starts, and profile is a read.
        To edit loaded data, make a draft: derived Async<Draft<Profile>, ProfileError> edit = draftOf(profile)
-error: OrderInput has a field named status, and form.status is the form's own state.
-       Rename the field (orderStatus); a form's own members are status, edited, reset, submit, retry and optimistic.
+error: `OrderInput` has a field called `status`, and a form has a `status` of its own
+       Rename the field. The names that a form has itself are `edited`, `status`, `submit`, `reset`, `retry`, `optimistic`.
 error: NewInvoice has a list of records (lines), and a form can't bind one in v1. Use an action, with a component for each line.
 ```
 

@@ -43,7 +43,9 @@ impl InferCtx<'_> {
         }
 
         if std_id == StdId::ACTION || std_id == StdId::FORM_FOR {
-            return self.call_with_task(expr_id, callee, std_id, type_args, args, expected);
+            let made = self.call_with_task(expr_id, callee, std_id, type_args, args, expected);
+            self.check_names_of_form_fields(args.first().map_or(expr_id, |task| task.value), &made);
+            return made;
         }
 
         if name == "regex" && self.is_pattern_from_elsewhere(args) {
@@ -63,6 +65,9 @@ impl InferCtx<'_> {
         if let Some(ret) = self.call_library(
             expr_id, callee, &name, forms, None, type_args, args, expected,
         ) {
+            if let Some(first) = args.first() {
+                self.check_names_of_form_fields(first.value, &ret);
+            }
             return ret;
         }
         // The type's name around its text: `PlainDate("2026-10-03")`.
