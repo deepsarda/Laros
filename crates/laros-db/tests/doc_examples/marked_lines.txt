@@ -431,7 +431,7 @@ record Line { string id; string name }
 «example»
 
 === 11. Type checking
-!! T014.field-not-on-union  name: name, type: Account
+!! T014.field-not-in-each-case  case: User, name: name, none: Guest, type: Account, value: who
 !! T010.items-into-cases  expected: List<Account>, found: List<User>, item: User, name: u, union: Account, value: users
 !! T013.uninferred-type-param  callee: firstN, param: T
 !! T010.list-join-mismatch  first: User, second: number

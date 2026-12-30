@@ -348,9 +348,12 @@ fn reassignment_branch_mutation_loop_exit_and_three_member_union_do_not_unsoundl
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "threeMemberFalse"),
         vec![RenderedDiag::expected(
-            T014::FieldNotOnUnion {
-                name: "b",
+            T014::FieldNotInEachCase {
                 r#type: "Tri",
+                name: "b",
+                none: "One",
+                value: "tri",
+                case: "Two",
             },
             "lib/a.lr",
             src,

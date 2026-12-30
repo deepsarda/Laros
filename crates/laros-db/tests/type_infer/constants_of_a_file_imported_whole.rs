@@ -119,9 +119,12 @@ fn a_constant_that_was_not_tested_may_be_null() {
         inner: "User",
         name: "name",
     };
-    let of_a_case = T014::FieldNotOnUnion {
+    let of_a_case = T014::FieldNotInEachCase {
         r#type: "Plan",
         name: "price",
+        none: "Free",
+        value: "hooks.plan",
+        case: "Paid",
     };
     FILE.assert_mistakes(vec![
         (

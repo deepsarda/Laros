@@ -153,15 +153,25 @@ fn a_field_of_self_that_was_not_tested_may_be_null() {
 
 #[test]
 fn a_field_of_one_case_needs_a_test_of_self() {
-    let of_a_case = |r#type, name| T014::FieldNotOnUnion { r#type, name }.into();
+    let of_a_case = |r#type, name, none, case| -> Says {
+        let value = "self";
+        T014::FieldNotInEachCase {
+            r#type,
+            name,
+            none,
+            value,
+            case,
+        }
+        .into()
+    };
     SHAPE.assert_mistakes(vec![(
         "function number go() { return «self.radius» }",
-        of_a_case("Shape", "radius"),
+        of_a_case("Shape", "radius", "Square", "Circle"),
         "function number go() { return if (self is Circle) self.radius else 0 }",
     )]);
     WHO.assert_mistakes(vec![(
         "function string go() { return «self.role» }",
-        of_a_case("Who", "role"),
+        of_a_case("Who", "role", "Guest", "Admin"),
         "function string go() { return if (self is Admin) self.role else \"\" }",
     )]);
 }

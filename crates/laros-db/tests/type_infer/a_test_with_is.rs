@@ -351,9 +351,13 @@ fn a_value_that_may_be_null_is_there_where_one_of_two_tests_for_a_case_is_true()
         ),
     ];
     let may_be_null = || vec![T010::MaybeNull { found: "Shape?" }.into()];
-    let which_case = T014::FieldNotOnUnion {
-        name: "radius",
+    // It's a `Shape` there, since "a test narrows where it's false, too, when exactly one case is left".
+    let not_in_square = T014::FieldNotInEachCase {
         r#type: "Shape",
+        name: "radius",
+        none: "Square",
+        value: "shape",
+        case: "Circle",
     };
     assert_rows(
         MAY_BE_NULL,
@@ -375,7 +379,7 @@ fn a_value_that_may_be_null_is_there_where_one_of_two_tests_for_a_case_is_true()
             ),
             (
                 "if (shape is Circle || shape is Dot) { number r = «shape.radius» }",
-                vec![which_case.into()],
+                vec![not_in_square.into()],
             ),
         ],
     );

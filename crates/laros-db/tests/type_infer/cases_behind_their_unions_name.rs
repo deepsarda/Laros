@@ -127,9 +127,13 @@ fn a_slip_in_a_case_behind_its_unions_name_is_told_the_case_that_is_near() {
 /// A value has one case, and code asks which with `is` or `match`.
 #[test]
 fn a_case_behind_a_value_is_told_to_ask_which_one_it_is() {
-    let asks = |name| -> Vec<Says> {
-        let r#type = "Plan";
-        vec![T014::FieldNotOnUnion { r#type, name }.into()]
+    let asks = T014::FieldNotOnUnion {
+        r#type: "Plan",
+        name: "Free",
+    };
+    let no_member = T014::NoSuchMember {
+        ty: "Plan",
+        name: "Fre",
     };
     assert_rows(
         IN_SHOW,
@@ -138,8 +142,8 @@ fn a_case_behind_a_value_is_told_to_ask_which_one_it_is() {
             &["plan: Plan", "plan is Free: boolean"],
         )],
         vec![
-            ("boolean free = «plan.Free»", asks("Free")),
-            ("boolean free = «plan.Fre»", asks("Fre")),
+            ("boolean free = «plan.Free»", vec![asks.into()]),
+            ("boolean free = «plan.Fre»", vec![no_member.into()]),
         ],
     );
 }

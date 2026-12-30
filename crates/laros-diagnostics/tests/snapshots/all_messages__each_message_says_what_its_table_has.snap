@@ -1743,8 +1743,13 @@ T014.list-sum-currency: Can't sum a `List<Money<Currency>>` directly because the
     - Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`.
 T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-in `«name»` module
     - Rename the local variable so `«name»` refers to the built-in module.
+T014.field-not-in-each-case: `«name»` isn't in every case of `«type»`: `«none»` has none
+    - Find out which one it is first, for example: `if («value» is «case») { … }`.
+T014.field-of-two-types: `«name»` has more than one type in `«type»`: `«first»` in `«case»` and `«second»` in `«other»`
+    - Find out which one it is first, for example: `if («value» is «case») { … }`.
 T014.field-not-on-union: A `«type»` can be one of several things, so it has no `«name»` of its own
-    - Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too.
+    - Find out which one it is first, with `is` or `match`.
+    - If the union is yours, you can also give it a method that has an answer for each of them, in an `impl`.
 T014.field-not-on-nameless: A `«type»` can be one of several things, so it has no `«name»` of its own
     - Make it a record of yours with the fields of all of them, for example: `record Saved { boolean ok; string? id; string? error }`.
     - Or give each of them a name in the binding file, for example: `export type Saved = { ok: true; id: string }`. Then a `match` can tell them apart.

@@ -22,8 +22,8 @@ fn mismatch(found: &str, expected: &str) -> Vec<Says> {
     says(does_not_fit(found, expected))
 }
 
-fn no_field_of_a_union(r#type: &str, name: &str) -> Vec<Says> {
-    says(T014::FieldNotOnUnion { r#type, name })
+fn no_member(ty: &str, name: &str) -> Vec<Says> {
+    says(T014::NoSuchMember { ty, name })
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn a_result_is_not_what_it_holds() {
             ),
             (
                 "string x = «openNote(\"1\").title»",
-                no_field_of_a_union("Result<Note, NoteError>", "title"),
+                no_member("Result<Note, NoteError>", "title"),
             ),
         ],
     );

@@ -179,14 +179,19 @@ fn a_caller_that_still_fits_another_signature_comes_out_equal() {
 
 #[test]
 fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one_again() {
-    let name = "name";
-    let ty = "Account";
+    let not_in_guest = T014::FieldNotInEachCase {
+        r#type: "Account",
+        name: "name",
+        none: "Guest",
+        value: "who",
+        case: "User",
+    };
     assert_edits(
         PROJECT,
         &[Edit {
             path: ACCOUNTS,
             from: "\n\nunion Account = type User | type Admin",
-            to: "\nrecord Guest { string name }\n\nunion Account = type User | type Admin | type Guest",
+            to: "\nrecord Guest { string nickname }\n\nunion Account = type User | type Admin | type Guest",
             runs: vec![
                 ("Guest", NEW),
                 ("type:Guest", &["impls_of", "inhabited"]),
@@ -201,11 +206,7 @@ fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one
             // `labels` never relied on two members, and what `kind` leaves out is said by its `match_report`.
             equal: &["kind", "labels"],
             says: vec![
-                (
-                    ACCOUNTS,
-                    "return «who.name»",
-                    T014::FieldNotOnUnion { r#type: ty, name }.into(),
-                ),
+                (ACCOUNTS, "return «who.name»", not_in_guest.into()),
                 (
                     PEOPLE,
                     "«match (who) { User(_) => \"user\"; Admin(_) => \"admin\" }»",

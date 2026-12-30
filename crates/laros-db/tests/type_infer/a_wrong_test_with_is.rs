@@ -60,10 +60,6 @@ fn near(target: &str, found: &str, near: &str) -> Message {
     .into()
 }
 
-fn not_in_each(name: &str, r#type: &str) -> Message {
-    T014::FieldNotOnUnion { r#type, name }.into()
-}
-
 #[test]
 fn nothing_follows_from_a_wrong_test_where_it_is_true() {
     let slip = || near("Circel", "Shape", "Circle");
@@ -149,6 +145,13 @@ fn nothing_follows_from_a_test_for_a_type_that_the_value_never_is() {
 /// Of the two tests one is right, and where either may be true the value could be what the wrong one means.
 #[test]
 fn nothing_is_known_of_a_value_behind_a_right_test_or_a_wrong_one() {
+    let not_in_open = T014::FieldNotInEachCase {
+        r#type: "Order",
+        name: "sum",
+        none: "Open",
+        value: "order",
+        case: "Paid",
+    };
     assert_lines(vec![
         (
             "if (shape is Circle || «shape is Circel») { return shape.radius }",
@@ -162,18 +165,22 @@ fn nothing_is_known_of_a_value_behind_a_right_test_or_a_wrong_one() {
         // Behind two right ones, it's still an `Order`.
         (
             "if (order is Paid || order is Open) { return «order.sum» }",
-            vec![not_in_each("sum", "Order")],
+            vec![not_in_open.into()],
         ),
     ]);
 }
 
 #[test]
 fn a_value_has_its_type_again_where_a_wrong_test_does_not_count_any_more() {
+    let no_last = T014::NoSuchMember {
+        ty: "Shape",
+        name: "last",
+    };
     let slip = || near("Circel", "Shape", "Circle");
     assert_lines(vec![
         (
             "if («shape is Circel») { log.info(\"seen\") }\nShape same = shape\nreturn «shape.last»",
-            vec![slip(), not_in_each("last", "Shape")],
+            vec![slip(), no_last.into()],
         ),
         (
             "if («shape is Circel») { log.info(\"seen\") }\nnumber side = if (shape is Circle) 0 else shape.side",

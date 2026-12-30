@@ -105,28 +105,82 @@ fn an_object_goes_into_its_union_and_is_read_out_of_it() {
     );
 }
 
-/// Both events have an `id`. An `Unlisted` one may have none, and it's still possible behind the `else`.
+/// "Its case `Unlisted` counts as having the fields that all the listed cases have" (Language specification → Types → A
+/// field that every case has, rule 4).
 #[test]
-fn a_field_of_every_listed_object_needs_a_test_too() {
-    let no_id = || -> Says {
-        T014::FieldNotOnUnion {
-            r#type: "CheckoutPaidEvent | CheckoutExpiredEvent",
-            name: "id",
+fn a_field_that_every_listed_object_has_is_read_without_a_test() {
+    let event = "event: CheckoutPaidEvent | CheckoutExpiredEvent";
+    EVENTS.assert_types(&[
+        (
+            "function string work(StripeEvent event) { return event.id }",
+            &[event, "event.id: string"],
+        ),
+        // Both have the same text there.
+        (
+            "function string work(StripeEvent event) { return event.object }",
+            &[event, "event.object: \"event\""],
+        ),
+        (
+            "function string work(Message message) { return message.content }",
+            &[
+                "message: SystemMessage | UserMessage",
+                "message.content: string",
+            ],
+        ),
+    ]);
+    EVENTS.assert_right(&[
+        "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.id else event.id }",
+        // One that isn't listed has it too.
+        "function string work(StripeEvent event) { return if (event is Unlisted) event.id else \"\" }",
+        "record StripeHook { string id; StripeEvent event }
+function StripeHook work(StripeEvent event) { return StripeHook { id: event.id, event: event } }",
+    ]);
+}
+
+#[test]
+fn a_field_that_differs_between_the_objects_or_that_one_lacks_needs_a_test() {
+    let stripe = "CheckoutPaidEvent | CheckoutExpiredEvent";
+    let not_in = |none, r#type, name, (value, case)| -> Says {
+        T014::FieldNotInEachCase {
+            r#type,
+            name,
+            none,
+            value,
+            case,
         }
         .into()
     };
     EVENTS.assert_mistakes(vec![
+        // `event.type` is another text in each.
         (
-            "function string work(StripeEvent event) { return «event.id» }",
-            no_id(),
-            "function string work(StripeEvent event) { return match (event) { CheckoutSessionCompleted(paid) => paid.id
-           CheckoutSessionExpired(expired) => expired.id
-           Unlisted(_, _) => \"\" } }",
+            "function string work(StripeEvent event) { return «event.type» }",
+            T014::FieldOfTwoTypes {
+                r#type: stripe,
+                name: "type",
+                first: "\"checkout.session.completed\"",
+                case: "CheckoutSessionCompleted",
+                second: "\"checkout.session.expired\"",
+                other: "CheckoutSessionExpired",
+                value: "event",
+            }
+            .into(),
+            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.type else \"\" }",
         ),
         (
-            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.id else «event.id» }",
-            no_id(),
-            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.id else \"\" }",
+            "function number work(StripeEvent event) { return «event.total» }",
+            not_in("CheckoutSessionExpired", stripe, "total", ("event", "CheckoutSessionCompleted")),
+            "function number work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.total else 0 }",
+        ),
+        (
+            "function number work(Event event) { return «event.amount» }",
+            not_in("PaymentFailed", EVENT, "amount", ("event", "PaymentDone")),
+            "function number work(Event event) { return if (event is PaymentDone) event.amount else 0 }",
+        ),
+        // No tag names these two, so their types do.
+        (
+            "function number work(Means means) { return «means.amount» }",
+            not_in("Card", "Card | Cash", "amount", ("means", "Cash")),
+            "function number work(Means means) { return if (means is Cash) means.amount else 0 }",
         ),
         (
             "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) «event.reason» else \"\" }",
