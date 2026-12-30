@@ -442,10 +442,11 @@ pub enum Expr {
         base: ExprId,
         index: ExprId,
     },
-    /// Parentheses that end a chain with a `?.` in it, where a member, a call, an index or a
-    /// postfix `?` follows: the `(a?.b)` of `(a?.b).c`. In `a?.b.c`, a `null` before the `?.`
-    /// skips `.c` too, and here it doesn't (Language specification → Expressions → Member access
-    /// and indexing, rule 2). No other parentheses are kept: they change nothing.
+    /// Parentheses that end a chain with a `?.` or a `?` in it, where a member, a call, an index or a
+    /// postfix `?` follows: the `(a?.b)` of `(a?.b).c`, and the `(a()?)` of `(a()?).c`. In `a?.b.c`, a
+    /// `null` before the `?.` skips `.c` too, and here it doesn't (Language specification → Expressions →
+    /// Member access and indexing, rule 2). Behind a `?`, nothing goes on without them (Errors → The ?
+    /// operator, rule 9). No other parentheses are kept: they change nothing.
     ChainEnd(ExprId),
     Unary {
         op: UnaryOp,

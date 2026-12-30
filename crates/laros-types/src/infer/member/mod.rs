@@ -203,7 +203,6 @@ impl InferCtx<'_> {
         {
             return (inner.as_ref().clone(), true);
         }
-        // Without a `null` in front, `?.` skips nothing: `findAll()?.length`.
         (ty, false)
     }
 
@@ -226,9 +225,12 @@ impl InferCtx<'_> {
         // It may have been read before, by another type.
         self.read_out_of.remove(&expr_id);
         let tested = self.narrow.get(place);
+        let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
+        if has_value && matches!(declared, Ty::Nullable(_)) {
+            self.tested_for_null.insert(expr_id);
+        }
         if as_field_ty(declared.behind_null()).is_some() {
             // Where there's a value, there's a field that has it.
-            let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
             return if has_value {
                 declared.behind_null().clone()
             } else {

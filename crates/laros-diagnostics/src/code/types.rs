@@ -101,7 +101,7 @@ macro_rules! type_codes {
             T019 {
                 meaning: "invalid use of postfix `?`",
                 severity: Error,
-                explain: "Postfix `?` passes on failures from a `Result` or a call that can fail. It does not unwrap nullable values (use `.orError(...)` or `.orBug(...)`), and cannot be applied to a field read.",
+                explain: "Postfix `?` passes on failures from a `Result` or a call that can fail. It does not unwrap nullable values (use `.orError(...)` or `.orBug(...)`), and cannot be applied to a field read. It ends its chain, so write `(getUser(id)?).name` to go on. `?.` never passes an error on: it's only for a value that may be `null`.",
             }
             T020 {
                 meaning: "invalid `for` loop collection or element type",

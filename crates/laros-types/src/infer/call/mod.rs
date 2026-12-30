@@ -90,6 +90,7 @@ impl InferCtx<'_> {
         }
 
         let callee_ty = self.type_expr(callee, None);
+        let callee_ty = self.go_on_with_chain(expr_id, callee, callee_ty, |_, _| false);
         self.call_value(
             expr_id, callee, "value", &callee_ty, type_args, args, expected,
         )

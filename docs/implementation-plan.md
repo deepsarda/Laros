@@ -248,7 +248,6 @@ This was written before the work began, and it doesn't move.
 - **A plain value in a body that reads what can change**: `number doubled = count * 2`, where `count` is a `mut`, a prop or a `derived` (Constants, rule 2). It's right in React, so nearly everybody writes it on the first day. Say to write `derived` in front. Where the value reads it through a function, only the graph can tell.
 - `mut`, `derived`, `effect`, `mount` or `ref` inside an `if`, a `match` arm or a `for` row (The body, rule 7). The tree alone shows it.
 - A function in `db/` with neither `@reads` nor `@writes`, or with both (the Guide, under **Writing data**). The same for a function that calls `http` or a destination's package, wherever it stands (the Guide, under **Call outside services**).
-- **`?.` behind a value that's never `null`**, as in `db.users.all()?.map((User u) => u.name)`. The `?` was meant for the failure, as in Rust. "It needs a `?`" would send people in a circle, since they see one there. Say that it goes behind the whole chain: `db.users.all().map(…)?`.
 - A `source` that starts with more than one call of the `sources` module, like `source boolean narrow = sources.windowSize().width < 600`. The message stands in API reference → 12.2.
 - A parameter where none may be: of a `forbidden.lr` (Parameters, rule 6), and of a function with `@schedule`.
 - A page's parameter that no folder on its path names (Parameters, rule 5).

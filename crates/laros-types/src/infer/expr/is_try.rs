@@ -2,7 +2,7 @@
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T012, T017, T019};
-use laros_diagnostics::{Arg, Message};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message};
 use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRef, TypeRefId};
 
 use crate::cases::Union;
@@ -241,13 +241,44 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// What's in the `value` of `operand` where that's a `Result`, whose error the `?` in `try_expr` passes on.
-    pub(in crate::infer) fn pass_on_error(
+    /// What a step behind `?.` works on, where `base` in front of it is a `ty`: a value that may be `null` (Member
+    /// access and indexing, rule 2). In a chain of a package's calls, that's what their one `Result` is around, and the
+    /// chain goes on with the `step`: `page.find("a")?.text`. `link` is the member behind the `?.`. One that a test
+    /// around it already found has no error, so that a new test at the top doesn't bring one to each line below.
+    pub(in crate::infer) fn behind_question_dot(
         &mut self,
-        try_expr: ExprId,
-        operand: ExprId,
-        value: &Ty,
-    ) -> Option<Ty> {
+        link: ExprId,
+        step: ExprId,
+        base: ExprId,
+        ty: Ty,
+    ) -> Ty {
+        let ty = self.go_on_with_chain(step, base, ty, |_, value| may_be_null(value));
+        if may_be_null(&ty) || self.tested_for_null.contains(&base) || ty.contains_unknown() {
+            return ty;
+        }
+        let sign = self.anchor_at(BodyNode::ExprName {
+            expr: link.into_raw(),
+            name: 1,
+        });
+        let is_in_a_chain = self.ends_in_a_result(base);
+        let held = as_result_ty(&ty).map(|(value, _)| value);
+        if held.is_some() && !is_in_a_chain {
+            let error = Diagnostic::new(T019::GoesOnBehind {}, sign);
+            self.diagnostics.push(error);
+            return Ty::Unknown;
+        }
+        let found = Arg::Ty(self.print_ty(held.unwrap_or(&ty)));
+        let mut error = Diagnostic::new(T019::NeverNull { found }, sign.clone());
+        // Where the call may fail, its `?` is missing at the end too.
+        if !is_in_a_chain && !self.may_fail(base) {
+            error.edit = Some(Edit::safe_replace(sign, "."));
+        }
+        self.diagnostics.push(error);
+        if is_in_a_chain { Ty::Unknown } else { ty }
+    }
+
+    /// What's in the `value` of `operand` where that's a `Result`, whose error the `?` in `try_expr` passes on.
+    fn pass_on_error(&mut self, try_expr: ExprId, operand: ExprId, value: &Ty) -> Option<Ty> {
         let (ok, err) = as_result_ty(value)?;
         if !self.runtime_takes_error_of(operand) {
             return Some(self.check_result_try(try_expr, ok.clone(), err.clone()));
@@ -334,4 +365,12 @@ impl InferCtx<'_> {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => {}
         }
     }
+}
+
+/// Whether a value of the type `ty` may be `null`, or nobody knows.
+const fn may_be_null(ty: &Ty) -> bool {
+    matches!(
+        ty,
+        Ty::Nullable(_) | Ty::JsValue | Ty::Param(_) | Ty::Var(_)
+    )
 }

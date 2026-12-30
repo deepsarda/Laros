@@ -175,11 +175,11 @@ impl LowerCtx {
     }
 
     /// `base`, which a member, a call, an index or a postfix `?` follows. Parentheses around it
-    /// that end a chain with a `?.` in it are kept, as [`Expr::ChainEnd`].
+    /// that end a chain with a `?.` or a `?` in it are kept, as [`Expr::ChainEnd`].
     fn lower_chain_start(&mut self, base: Option<ast::Expr>) -> ExprId {
         let lowered = self.lower_child_expr(base.clone(), BlockRole::Value);
         if let Some(ast::Expr::ParenExpr(parens)) = base
-            && has_optional_link(&parens)
+            && has_question(&parens)
         {
             self.alloc_expr(Expr::ChainEnd(lowered), Some(parens.syntax()))
         } else {
@@ -412,20 +412,20 @@ fn broke_off_at_line(string: &SyntaxNode) -> bool {
         && !tokens.any(|t| t.kind() == SyntaxKind::STRING_CLOSE)
 }
 
-/// Whether the chain in the parentheses `parens` has a `?.` of its own. One in parentheses
+/// Whether the chain in the parentheses `parens` has a `?.` or a `?` of its own. One in parentheses
 /// further inside ended there.
-fn has_optional_link(parens: &ast::ParenExpr) -> bool {
+fn has_question(parens: &ast::ParenExpr) -> bool {
     let mut link = parens.expr();
     while let Some(ast::Expr::ParenExpr(inner)) = link {
         link = inner.expr();
     }
     loop {
         link = match link {
+            Some(ast::Expr::TryExpr(_)) => return true,
             Some(ast::Expr::FieldExpr(field)) if is_optional(&field) => return true,
             Some(ast::Expr::FieldExpr(field)) => field.base(),
             Some(ast::Expr::CallExpr(call)) => call.callee(),
             Some(ast::Expr::IndexExpr(index)) => index.base(),
-            Some(ast::Expr::TryExpr(tried)) => tried.operand(),
             _ => return false,
         };
     }

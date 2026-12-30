@@ -1020,6 +1020,25 @@ messages! {
                 "To handle the failure, use `match`, with a `Failed(e)` arm.",
             ],
         }
+        // `getUser(id)?.name`, where it's a `Result`, and `load()?[0]`.
+        GoesOnBehind {
+            holes: [],
+            text: "`?.` is only for a value that may be `null`, and nothing can follow a `?` that passes an error up",
+            help: [
+                "To pass the error up and go on with the value, write parentheses, for example: `(getUser(id)?).name`.",
+                "Or give the value a name first, for example: `User user = getUser(id)?`.",
+                "Where a call to the database, a package or the server is in front, write the `?` at the end, for example: `db.habits.of(owner).count()?`.",
+            ],
+        }
+        NeverNull {
+            holes: [found],
+            text: "`?.` is only for a value that may be `null`, and this is a `«found»`",
+            help: [
+                "Write a `.` instead.",
+                "If the call in front can fail, its `?` goes at the end, for example: `db.habits.of(owner).count()?`.",
+            ],
+            quick_fix: 0 => "writes `.`",
+        }
         InSettled {
             holes: [],
             text: "`Async.settled` keeps every failure in its list, and this `?` would leave at the first one",

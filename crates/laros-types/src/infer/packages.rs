@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::messages::{T015, T018};
+use laros_diagnostics::messages::{T015, T018, T019};
 use laros_diagnostics::words::member_word;
 use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{
@@ -146,7 +146,8 @@ impl InferCtx<'_> {
 
     /// The type that `step` works on, behind a `base` of the type `ty`. A chain of calls into a package has one
     /// `Result`, so a step that the value itself `has` goes on with the value, and the `Result` is around the step
-    /// (rule 1). What it hasn't is a member of the `Result`, like `mapError`.
+    /// (rule 1). What it hasn't is a member of the `Result`, like `mapError`. Behind a `?` nothing goes on, as in
+    /// `load()?[0]`: that ends its chain (Errors → The ? operator, rule 9).
     pub(super) fn go_on_with_chain(
         &mut self,
         step: ExprId,
@@ -154,6 +155,10 @@ impl InferCtx<'_> {
         ty: Ty,
         has: impl FnOnce(&Self, &Ty) -> bool,
     ) -> Ty {
+        if matches!(self.body.exprs[base], Expr::Try(_)) && !ty.contains_unknown() {
+            self.emit_expr(base, T019::GoesOnBehind {});
+            return Ty::Unknown;
+        }
         if !self.ends_in_a_result(base) {
             return ty;
         }
@@ -185,31 +190,6 @@ impl InferCtx<'_> {
             this.has_member(value, None, name)
                 || !(this.has_member(&result, None, name) || is_of_result())
         })
-    }
-
-    /// What a step behind `?.` works on, where `base` in front of it is a `ty`. The `?` passes on the error of a
-    /// `Result`, as in `load()?.name`, and `link` is the member behind it.
-    ///
-    /// In a chain of a package's calls it's about the `null` of a `T?`, which a member can't be read of otherwise, and
-    /// the chain goes on with the `step`: `page.find("a")?.text`.
-    pub(super) fn behind_question_dot(
-        &mut self,
-        link: ExprId,
-        step: ExprId,
-        base: ExprId,
-        ty: Ty,
-    ) -> Ty {
-        let (value, null_skips_it) = self.start_of_step(base, ty.clone(), false);
-        if self.ends_in_a_result(base)
-            && let Some((inside @ Ty::Nullable(_), _)) = as_result_ty(&value)
-        {
-            self.may_throw.insert(step);
-            return self.record_expr_ty(base, inside.clone());
-        }
-        let Some(ok) = self.pass_on_error(link, base, &value) else {
-            return ty;
-        };
-        if null_skips_it { Ty::nullable(ok) } else { ok }
     }
 
     /// Whether the `?` behind `operand` hands a package's error to the runtime, so that nothing around it needs a

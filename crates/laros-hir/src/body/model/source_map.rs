@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_base::{Idx, TextRange};
 use laros_diagnostics::BodyNode;
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr};
+use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr};
 
 use crate::body::lower_expr::field_name_token;
 use crate::body::lower_pat::case_segments;
@@ -220,12 +220,16 @@ impl BodySourceMap {
 }
 
 /// The range of the `name`th name the expression `expr` writes: a field expression's one name,
-/// the one after its `.`, a field of a record literal or of braces, or the name of a call's argument. The one of
-/// an expression with two sides is the sign between them.
+/// the one after its `.` or `?.`, which is its name `1`, a field of a record literal or of braces, or the
+/// name of a call's argument. The one of an expression with two sides is the sign between them.
 fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
     if let Some(field) = ast::FieldExpr::cast(expr.clone()) {
-        let only = field_name_token(&field).filter(|_| name == 0)?;
-        return Some(only.text_range());
+        let mut parts = expr
+            .children_with_tokens()
+            .filter_map(SyntaxElement::into_token);
+        let sign = parts.find(|it| matches!(it.kind(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT));
+        let part = nth([field_name_token(&field), sign], name)??;
+        return Some(part.text_range());
     }
     if let Some(both) = ast::BinExpr::cast(expr.clone()) {
         let sign = both.op_token().filter(|_| name == 0)?;

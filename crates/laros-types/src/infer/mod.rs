@@ -319,6 +319,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     local_mut: BTreeMap<LocalId, RunningCode>,
     /// The steps that are `null` only where an earlier `?.` of their chain is.
     nulls_of_chain: BTreeSet<ExprId>,
+    /// The names and field paths that may be `null`, where a test says that they aren't.
+    tested_for_null: BTreeSet<ExprId>,
     /// The target of every assignment, and what it's a part of.
     target_steps: BTreeMap<ExprId, StepUse>,
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
@@ -397,6 +399,7 @@ impl<'a> InferCtx<'a> {
             local_ty: ArenaMap::new(),
             local_mut: BTreeMap::new(),
             nulls_of_chain: BTreeSet::new(),
+            tested_for_null: BTreeSet::new(),
             target_steps: BTreeMap::new(),
             local_lifetime: BTreeMap::new(),
             named_functions: NamedFunctions::default(),
