@@ -557,7 +557,7 @@ impl Walk<'_> {
         };
         let has_unread_names = decl.has_lost_part || fields.iter().any(has_other_name);
         let fields = fields.iter().map(|field| FieldDecl {
-            ty: field.ty.subst_params(&adt.args).subst_self(ty),
+            ty: field.ty_in(ty),
             ..field.clone()
         });
         let fields = fields.collect();

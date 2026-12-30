@@ -426,7 +426,7 @@ impl InferCtx<'_> {
                 let Some(index) = fields.iter().position(|field| field.name == *name) else {
                     return self.field_of_form(def, args, name);
                 };
-                let ty = fields[index].ty.subst_params(args);
+                let ty = fields[index].ty_in(&Ty::adt(def.clone(), args.to_vec()));
                 // A read whose function reports nothing has no `p.partial`.
                 if ty == Ty::Void {
                     return None;

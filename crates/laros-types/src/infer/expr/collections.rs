@@ -300,11 +300,6 @@ impl InferCtx<'_> {
         read: &BTreeMap<ExprId, Ty>,
         has_lost_part: bool,
     ) {
-        let args: &[Ty] = if let Ty::Adt(adt) = object {
-            &adt.args
-        } else {
-            &[]
-        };
         let field_of = |name: &Name| declared.iter().find(|field| field.name == *name);
         let names = || written.iter().map(|(name, _)| name);
         let fields: Vec<Name> = declared.iter().map(|field| field.name.clone()).collect();
@@ -319,7 +314,7 @@ impl InferCtx<'_> {
                 name = near.unwrap_or(name);
             }
             if let Some(field) = field_of(&name) {
-                self.check_value(*value, &field.ty.subst_params(args), read);
+                self.check_value(*value, &field.ty_in(object), read);
             } else {
                 let _ = self.type_expr(*value, None);
             }

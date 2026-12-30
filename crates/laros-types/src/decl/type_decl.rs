@@ -25,6 +25,18 @@ pub struct FieldDecl {
     pub attrs: Vec<Name>,
 }
 
+impl FieldDecl {
+    /// Its type in an `object`, which gives it type arguments and is what JavaScript calls `this`.
+    pub(crate) fn ty_in(&self, object: &Ty) -> Ty {
+        let args: &[Ty] = if let Ty::Adt(adt) = object {
+            &adt.args
+        } else {
+            &[]
+        };
+        self.ty.subst_params(args).subst_self(object)
+    }
+}
+
 /// A field of a union's named case (`Circle(number radius)`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CaseFieldDecl {
