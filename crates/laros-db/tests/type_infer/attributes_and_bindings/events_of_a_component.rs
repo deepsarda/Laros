@@ -61,9 +61,12 @@ fn an_event_of_the_browser_reaches_no_component_without_a_prop_for_it() {
         }
         .into()
     };
-    let unknown = T023::UnknownProp {
-        component: COMPONENT,
-        prop: "archived",
+    let unknown = |prop: &str| -> Says {
+        T023::UnknownProp {
+            component: COMPONENT,
+            prop,
+        }
+        .into()
     };
     IN_SHOW.assert_mistakes(vec![
         (
@@ -77,10 +80,37 @@ fn an_event_of_the_browser_reaches_no_component_without_a_prop_for_it() {
             not_passed_on("keydown"),
             r#"<div on:keydown=@{() => log.info("a")}><Editor title="a" /></div>"#,
         ),
-        // No browser has an event with this name.
+        // As in React, and as in HTML.
+        (
+            r#"<Editor title="a" «onClick»=@{() => log.info("a")} />"#,
+            not_passed_on("click"),
+            r#"<div on:click=@{() => log.info("a")}><Editor title="a" /></div>"#,
+        ),
+        (
+            r#"<Editor title="a" «onclick»=@{() => log.info("a")} />"#,
+            not_passed_on("click"),
+            r#"<Chip label="a" on:click=@{() => log.info("a")} />"#,
+        ),
+        (
+            r#"<Editor title="a" «onKeyDown»=@{() => log.info("a")} />"#,
+            not_passed_on("keydown"),
+            r#"<div on:keydown=@{() => log.info("a")}><Editor title="a" /></div>"#,
+        ),
+        // A browser has an `online`, and this is a misnamed prop.
+        (
+            r#"<Editor title="a" «online»=@{true} />"#,
+            unknown("online"),
+            r#"<Editor title="a" />"#,
+        ),
+        // No browser has an event with one of these names.
+        (
+            r#"<Editor title="a" «onDone»=@{() => log.info("a")} />"#,
+            unknown("onDone"),
+            r#"<Editor title="a" on:closed=@{() => log.info("a")} />"#,
+        ),
         (
             r#"<Editor title="a" «on:archived»=@{() => log.info("a")} />"#,
-            unknown.into(),
+            unknown("archived"),
             r#"<Editor title="a" on:closed=@{() => log.info("a")} />"#,
         ),
     ]);
