@@ -1641,6 +1641,11 @@ T012.case-of-a-member: `«case»` is a case of `«member»`, not of `«found»` 
     - Write `«right»`.
 T012.inside-a-case: `«case»` isn't a case of `«found»` itself, only inside one
     - «ways»
+T012.names-two-things: `«case»` names two things here: a case of `«found»`, and a type of yours
+    - For the case, write its text: `«text»`.
+    - If the union has a name, that can go in front instead: `UnionName.«case»`.
+T012.names-two-things-without-text: `«case»` names two things here: a case of `«found»`, and a type of yours
+    - For the case, write the name of its union in front: `UnionName.«case»`.
 T012.value-on-right: `«name»` is a value, not a type or union case
     - Use `==` to compare against a value, or write a type or union case after `is`.
 T013.no-one-type: `«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`

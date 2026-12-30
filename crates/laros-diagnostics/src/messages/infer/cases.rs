@@ -35,6 +35,21 @@ messages! {
             text: "`«case»` isn't a case of `«found»` itself, only inside one",
             help: ["«ways»"],
         }
+        // `Small` for the `"small"` of a package's union, beside a record `Small`.
+        NamesTwoThings {
+            holes: [case, found, text],
+            text: "`«case»` names two things here: a case of `«found»`, and a type of yours",
+            help: [
+                "For the case, write its text: `«text»`.",
+                "If the union has a name, that can go in front instead: `UnionName.«case»`.",
+            ],
+        }
+        // `Circle` for the one of a package's `Circle | Square`, beside a record `Circle`.
+        NamesTwoThingsWithoutText {
+            holes: [case, found],
+            text: "`«case»` names two things here: a case of `«found»`, and a type of yours",
+            help: ["For the case, write the name of its union in front: `UnionName.«case»`."],
+        }
         ValueOnRight {
             holes: [name],
             text: "`«name»` is a value, not a type or union case",

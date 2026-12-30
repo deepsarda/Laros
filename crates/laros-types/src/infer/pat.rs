@@ -255,8 +255,11 @@ impl InferCtx<'_> {
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
         if !is_member {
-            let named = self.print_ty(&ty);
-            let message = self.not_a_member(&named, &matched.ty, Written::AsAPattern(&[], None));
+            let two = self.type_names_two_things(written, &matched.ty);
+            let message = two.unwrap_or_else(|| {
+                let named = self.print_ty(&ty);
+                self.not_a_member(&named, &matched.ty, Written::AsAPattern(&[], None))
+            });
             self.emit_pat(pat_id, message);
         }
         is_member.then_some(ty)

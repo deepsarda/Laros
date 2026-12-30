@@ -29,6 +29,7 @@ use super::assign::{Code, StepUse};
 use super::call::Called;
 use super::markup::AddressOf;
 use super::narrow::{NarrowLifetime, Place};
+use super::pat::Matched;
 use super::text::{mistake_in_text, text_of, type_of_text};
 
 pub(in crate::infer) use lambda::OfLambda;
@@ -215,6 +216,14 @@ impl InferCtx<'_> {
                 self.type_of_place(expr_id, &Place::local(local_id), declared)
             }
             Resolution::Item(key) => {
+                let wanted = expected.map(|it| Matched::of(&self.unifier.resolve_deep(it)).ty);
+                let means = self.res.expr_resolutions.get(expr_id);
+                if let Some(message) =
+                    wanted.and_then(|wanted| self.names_two_things(path, means, &wanted))
+                {
+                    self.emit_expr(expr_id, message);
+                    return Ty::Unknown;
+                }
                 let declared = self.type_of_item(expr_id, &key);
                 self.type_of_place(expr_id, &Place::item(key), declared)
             }

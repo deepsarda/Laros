@@ -16837,10 +16837,12 @@ Nothing else looks inside it: reading a field of one, or calling it, is an error
 | `mode: "payment"` | `Payment` |
 
 ```
-error: User names two things here: OpenAI's case of ChatCompletionMessageParam, and your record User (users.lr).
-       For OpenAI's case, write it with its union: ChatCompletionMessageParam.User { content: q }.
-       Or import your record under another name in this file: import { User as AppUser } from "~/users".
+error: `User` names two things here: a case of `"user" | "assistant"`, and a type of yours
+       For the case, write its text: `"user"`.
+       If the union has a name, that can go in front instead: `UnionName.User`.
 ```
+
+A case that isn't a text, like that of OpenAI's message, has only the second way: `ChatCompletionMessageParam.User { content: q }`. Your own type can also be imported under another name in this file, `import { User as AppUser } from "~/users"`, and then the bare name is the case.
 
 **A package's string union also takes the string itself.** Where a package's union of strings is expected, a string literal that is one of its members is that member:
 

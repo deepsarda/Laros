@@ -4,11 +4,12 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T012, T014, T015, T022};
 use laros_diagnostics::{Arg, Message, NoteId, nearest_name};
-use laros_hir::{ExprId, Pat, PatId, Path, Resolution};
+use laros_hir::{ExprId, Pat, PatId, Path, Resolution, TypeRef, TypeRefId};
 
 use crate::cases::{Case, Union, is_empty_record};
 use crate::fits::apply_pii;
 use crate::library::facts_of_a_failed_run;
+use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -26,10 +27,15 @@ impl InferCtx<'_> {
         matched: &Matched,
         input: Option<&Ty>,
     ) -> bool {
+        let means = self.res.pat_resolutions.get(pat_id);
+        if let Some(message) = self.names_two_things(path, means, &matched.ty) {
+            self.check_inner_pats(args, []);
+            self.emit_pat(pat_id, message);
+            return false;
+        }
         let union = Union::of(self.db, &matched.ty);
         // `Shape` in `Shape.Circle(r)`.
-        let written_in = self.res.pat_resolutions.get(pat_id);
-        let written_in = written_in.and_then(TypeDefId::named_by);
+        let written_in = means.and_then(TypeDefId::named_by);
         let is_its_own =
             path.segments.len() == 1 || written_in.as_ref() == union.as_ref().map(Union::def);
         let name = path.segments.last();
@@ -68,6 +74,35 @@ impl InferCtx<'_> {
         }
         self.types.pat_cases.insert(pat_id, way);
         true
+    }
+
+    /// What's wrong with `path` where a `ty` goes, if it's the bare name of a case of that package's union, and `means`
+    /// a type of the project too (Types → What can be a member, rule 6).
+    pub(super) fn names_two_things(
+        &self,
+        path: &Path,
+        means: Option<&Resolution>,
+        ty: &Ty,
+    ) -> Option<Message> {
+        let is_type = matches!(means, Some(Resolution::Item(key)) if key.kind.is_type());
+        let [name] = &*path.segments else { return None };
+        let union = Union::of(self.db, ty).filter(|it| is_type && is_of_a_package(it.def()))?;
+        let (index, _) = union.case_named(name.as_str())?;
+        let (case, found) = (name.clone(), Arg::Ty(self.print_ty(ty)));
+        Some(if let Some(text) = union.text_at(index) {
+            let text = format!("{text:?}");
+            T012::NamesTwoThings { case, found, text }.into()
+        } else {
+            T012::NamesTwoThingsWithoutText { case, found }.into()
+        })
+    }
+
+    /// The same for a type that's `written`: the `Small` of `size is Small`, or the `Circle` of `Circle c => …`.
+    pub(super) fn type_names_two_things(&self, written: TypeRefId, ty: &Ty) -> Option<Message> {
+        let TypeRef::Named { path, .. } = &self.body.types[written] else {
+            return None;
+        };
+        self.names_two_things(path, self.res.type_resolutions.get(written), ty)
     }
 
     /// Whether `path` is the name of the record `ty`, which has no fields: the `Gone` in `Err(Gone)` of a

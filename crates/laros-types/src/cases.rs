@@ -228,6 +228,11 @@ impl Union {
                     || members.any(|member| &*member.tag == text || has_other_name(member)))
     }
 
+    /// The text that the case at `index` is.
+    pub(crate) fn text_at(&self, index: usize) -> Option<&str> {
+        self.declared().get(index).and_then(text_that_is)
+    }
+
     pub(crate) fn cases(&self) -> impl Iterator<Item = Case> {
         (0..self.len()).filter_map(|index| self.case(index))
     }

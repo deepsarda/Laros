@@ -118,6 +118,9 @@ impl InferCtx<'_> {
             }
             return Err(T012::NotTestable { found }.into());
         }
+        if let Some(message) = self.type_names_two_things(target, of) {
+            return Err(message);
+        }
 
         let name = self.member_name_of_type_ref(target).map(Name::new);
         let named = union.as_ref().zip(name.as_ref());
