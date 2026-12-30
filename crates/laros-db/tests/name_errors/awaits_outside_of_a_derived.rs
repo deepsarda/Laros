@@ -2,7 +2,7 @@
 //! a lambda (Language specification → Expressions → await, rule 1). In a function of a file's top level,
 //! in an `impl` and in a test nothing has to say that a call is waited for (Calls, rule 6).
 
-use laros_diagnostics::messages::S205;
+use laros_diagnostics::messages::{S205, S208};
 
 use crate::{Expected, assert_errors, error};
 
@@ -157,6 +157,79 @@ fn an_await_where_each_call_is_waited_for_is_taken_out() {
         println!("{code}");
         let file = format!("{IMPORT}\n{code}\n");
         assert_errors(&[(path, &file), POSTS], &[not_needed()]);
+    }
+}
+
+/// In a component the same variable is right, so the `derived` has the one error, and its `await` none, on a line of its
+/// own too. What stands below it has its own.
+#[test]
+fn a_derived_in_a_function_has_no_second_error_at_its_await() {
+    let not_in_a_function = || error(S208::NotInAFunction { word: "derived" });
+    let slip = "«derived» Post post = await getPost(slug)";
+    let right = "derived Post post = await getPost(slug)";
+    // A line has only its first error, so these two lines could have two.
+    let on_two_lines = "«derived» Post post =\n    await getPost(slug)";
+    let in_a_file = |line: &str| {
+        format!("function string f(string slug) {{\n  {line}\n  return post.title\n}}")
+    };
+    let below = "Post other = «await» getPost(slug)";
+    let in_a_component = |inside: &str| {
+        format!(
+            "component A(string slug) {{\n  function void add() {{\n    {inside}\n  }}\n  <p>a</p>\n}}"
+        )
+    };
+    for (path, code, expected) in [
+        ("lib/a.lr", in_a_file(slip), vec![not_in_a_function()]),
+        (
+            "lib/a.server.lr",
+            in_a_file(slip),
+            vec![not_in_a_function()],
+        ),
+        (
+            "lib/a.lr",
+            in_a_file(on_two_lines),
+            vec![not_in_a_function()],
+        ),
+        (
+            "ui/a.component.lr",
+            in_a_component(on_two_lines),
+            vec![not_in_a_function()],
+        ),
+        // Each call there is waited for, so an ordinary variable needs no `await`.
+        (
+            "lib/a.lr",
+            in_a_file(&format!("{slip}\n  {below}")),
+            vec![not_in_a_function(), not_needed()],
+        ),
+        (
+            "lib/a.lr",
+            in_a_file(&format!("{below}\n  {slip}")),
+            vec![not_needed(), not_in_a_function()],
+        ),
+        (
+            "ui/a.component.lr",
+            in_a_component(slip),
+            vec![not_in_a_function()],
+        ),
+        (
+            "ui/a.component.lr",
+            in_a_component(&format!("{slip}\n    {below}")),
+            vec![not_in_a_function(), anywhere_else()],
+        ),
+        (
+            "ui/a.component.lr",
+            format!("component A(string slug) {{\n  effect {{ {slip} }}\n  <p>a</p>\n}}"),
+            vec![not_in_a_function()],
+        ),
+        (
+            "ui/a.component.lr",
+            format!("component A(string slug) {{\n  {right}\n  <p>@{{post.title}}</p>\n}}"),
+            vec![],
+        ),
+    ] {
+        println!("{code}");
+        let file = format!("{IMPORT}\n{code}\n");
+        assert_errors(&[(path, &file), POSTS], &expected);
     }
 }
 

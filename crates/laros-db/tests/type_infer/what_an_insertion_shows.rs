@@ -25,7 +25,8 @@ component Shown(
   Markup greeting, List<Markup> parts, SafeHtml bio, Pii<string> email, Pii<number> pin, Pii<PlainDate> born,
   Async<string> title, PlainDate day, PlainTime opening, PlainDateTime meeting, ZonedDateTime start, Instant placed, Instant now,
   Duration pause, Size upload, Percent share, Money<Inr> price, string label(),
-  string? nickname, number? left, Markup? footer
+  string? nickname, number? left, Markup? footer, List<string>? toppings, SafeHtml? html, Pii<number>? amount,
+  Pii<string>? phone
 ) {",
     after: "}\n",
     beside: &[],
@@ -267,6 +268,11 @@ fn a_value_that_may_be_null_says_what_shows_instead() {
             maybe_null("footer", "Markup?"),
             "<footer>@{footer ?? nothing}</footer>",
         ),
+        (
+            "<p>@{«toppings»}</p>",
+            maybe_null("toppings", "List<string>?"),
+            "<p>@{toppings ?? nothing}</p>",
+        ),
         // Tested first.
         (
             "<div>@{«nickname»}</div>",
@@ -322,6 +328,55 @@ fn a_value_that_may_be_null_says_what_shows_instead() {
             "footer ?? nothing",
         ),
     ]);
+}
+
+/// `nothing` is markup, and `""` a text. Neither has one type with a `SafeHtml` or with private data that's a number, so
+/// the advice is only to test the value.
+#[test]
+fn a_value_that_may_be_null_is_tested_first_where_nothing_can_stand_for_it() {
+    let to_test = |shown, ty| T028::MaybeNullToTest { shown, ty }.into();
+    SHOWN.assert_mistakes(vec![
+        (
+            "<div>@{«html»}</div>",
+            to_test("html", "SafeHtml?"),
+            "<div>@if (html != null) { <b>@{html}</b> }</div>",
+        ),
+        (
+            "<p>@{«amount»}</p>",
+            to_test("amount", "number?"),
+            "<div>@if (amount != null) { <p>@{amount}</p> }</div>",
+        ),
+        // Of its own kind, something can stand there.
+        (
+            "<p>@{«amount»} left</p>",
+            to_test("amount", "number?"),
+            "<p>@{amount ?? 0} left</p>",
+        ),
+    ]);
+}
+
+/// The test that the advice names works for each kind of value, private data too, where `is string` is an error.
+#[test]
+fn a_value_thats_tested_for_null_is_shown() {
+    for (value, ty) in [
+        ("nickname", "string"),
+        ("left", "number"),
+        ("footer", "Markup"),
+        ("toppings", "List<string>"),
+        ("html", "SafeHtml"),
+        ("amount", "Pii<number>"),
+        ("phone", "Pii<string>"),
+    ] {
+        SHOWN.assert_types(&[(
+            &format!("<div>@if ({value} != null) {{ <p>@{{{value}}}</p> }}</div>"),
+            &[
+                &format!("{value}: {ty}?"),
+                &format!("null: {ty}?"),
+                &format!("{value} != null: boolean"),
+                &format!("{value}: {ty}"),
+            ],
+        )]);
+    }
 }
 
 /// "In a string, the value must be a text value", so what stands there for `null` is one too.
