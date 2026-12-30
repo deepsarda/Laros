@@ -73,12 +73,8 @@ const NOT_YET: [&str; 7] = [
     "action", "formFor", "draftOf", "send", "report", "render", "request",
 ];
 
-/// The types that the spec gives functions and whose files have none yet. This list only gets shorter: a file
-/// that has functions and is still on it fails, and one that isn't on it is compared.
-const WITHOUT_FUNCTIONS: &str = "";
-
-/// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3).
-const WITHOUT_A_SIGNATURE: [&str; 2] = ["Async.all", "Async.settled"];
+/// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3, 1.15).
+const WITHOUT_A_SIGNATURE: [&str; 3] = ["Async.all", "Async.settled", "Link.here"];
 
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/std_lib/files");
 
@@ -100,12 +96,9 @@ fn sources() -> impl Iterator<Item = Source> {
 }
 
 impl Source {
-    /// Whether it can only have types: it's on the list, or it's one of several types.
+    /// Whether it's one of several types, which can have no functions.
     fn is_without_functions(&self) -> bool {
-        let is_listed = WITHOUT_FUNCTIONS
-            .split(' ')
-            .any(|it| it == owner(self.file));
-        is_listed || matches!(self.file.owner(), LibraryOwner::Types(_))
+        matches!(self.file.owner(), LibraryOwner::Types(_))
     }
 
     /// The chapters that its comments name, like `1.4`.
@@ -158,7 +151,11 @@ impl Source {
             }
         }
         let owners = declared::owners(self.file);
-        said.retain(|entry| owners.contains(&entry.owner.as_str()));
+        said.retain(|entry| {
+            let name = format!("{}.{}", entry.owner, entry.name);
+            let has_a_signature = !WITHOUT_A_SIGNATURE.contains(&name.as_str());
+            has_a_signature && owners.contains(&entry.owner.as_str())
+        });
         said
     }
 }
@@ -219,6 +216,7 @@ fn names_declared(file: &LibraryFile) -> BTreeSet<String> {
 /// a value whose type code can't write or gives a name of its own.
 fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
     match owner(file) {
+        "BoundaryContext" => vec!["ctx"],
         "Collection" => vec!["content.<Collection>", "entry"],
         "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
         "Draft" => vec!["d"],
@@ -278,25 +276,11 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
 }
 
 #[test]
-fn each_type_on_the_list_of_those_without_functions_still_has_none() {
-    let mut listed = Vec::new();
+fn a_file_of_several_types_has_no_functions() {
     for source in sources().filter(Source::is_without_functions) {
-        let functions: Vec<_> = declared::functions(source.file).collect();
-        let name = source.name;
-        assert!(
-            functions.is_empty(),
-            "{name} has functions: take it off the list, and they're compared"
-        );
-        if matches!(source.file.owner(), LibraryOwner::Std(_)) {
-            listed.push(owner(source.file));
-        }
+        let functions = declared::functions(source.file).count();
+        assert_eq!(functions, 0, "{}: no type would have them", source.name);
     }
-    listed.sort_unstable();
-    assert_eq!(
-        listed.join(" "),
-        WITHOUT_FUNCTIONS,
-        "each has a file, and stands here once, sorted by name"
-    );
 }
 
 #[test]

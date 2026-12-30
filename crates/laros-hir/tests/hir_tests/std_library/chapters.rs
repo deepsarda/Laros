@@ -13,9 +13,10 @@ const COMPARES: [&str; 3] = [
 
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 9] = [
+const CALLED: [(&str, &str); 10] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
+    ("ctx", "BoundaryContext"),
     ("d", "Draft<T>"),
     ("entry", "Entry"),
     ("form", "Form<I, T, E>"),
@@ -170,6 +171,10 @@ fn entries_on(
     called.extend(declared_value(heading));
     let types: Vec<&str> = code(column("Type")).collect();
     for (at, text) in signatures.into_iter().enumerate() {
+        // `Url(string literal)` is how the type's literal is written, and no function.
+        if text.ends_with("(string literal)") {
+            continue;
+        }
         called.extend(declared_value(text));
         let on_a_value = called.iter().find_map(|(name, ty)| {
             let (returns, member) = text.split_once(&format!("{name}."))?;
@@ -222,10 +227,11 @@ fn entries_on(
         }
         entry.row = format!("`{text}`");
         // `Set(T items…)` makes a `Set<T>`, so it's on the name of the type and on no value.
-        let makes = value.filter(|it| it.split('<').next() == Some(&entry.name));
-        if let Some(makes) = makes.filter(|_| entry.params.is_some()) {
+        let is_of_a_type = entry.name.starts_with(char::is_uppercase) && entry.params.is_some();
+        if is_of_a_type && entry.owner.is_empty() {
             entry.name.clone_into(&mut entry.owner);
-            entry.returns = entry.returns.or_else(|| Some(makes.to_owned()));
+            let makes = value.filter(|it| it.split('<').next() == Some(&entry.name));
+            entry.returns = entry.returns.or_else(|| makes.map(str::to_owned));
         }
         match value {
             Some(ty) if entry.owner.is_empty() => all.push(on(ty, entry)),

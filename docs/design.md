@@ -13985,11 +13985,11 @@ error: `ignoreCase` needs `true` or `false` written right here
 | --- | --- | --- | --- | --- |
 | `Url(string literal)` | A literal, checked when you compile: `http` or `https`; `@{}` values encoded | `Url("https://api.example.com/v1/users/@{id}")` | v1 | `new URL(text)` |
 | `Url? Url.parse(string text)` | An absolute `http` or `https` URL from text, or `null` | `Url.parse(s.url ?? "")` | v1 | `new URL`, which throws |
-| `scheme`, `host`, `number? port`, `path`, `Map<string, List<string>> query`, `string? hash`, `text` | Its parts | `site.host == "github.com"` | v1 | `URL`'s fields |
-| `Url with(path: string, query: Map<string, List<string>>, hash: string?)` | A copy with parts changed; each an option | `api.with(path: "/v1/orders")` | v1 | setting `pathname` |
+| `string scheme`, `string host`, `number? port`, `string path`, `Map<string, List<string>> query`, `string? hash`, `string text` | Its parts | `site.host == "github.com"` | v1 | `URL`'s fields |
+| `Url with(path: string = url.path, query: Map<string, List<string>> = url.query, hash: string? = url.hash)` | A copy of `url` with parts changed; one left out stays as it is | `api.with(path: "/v1/orders")` | v1 | setting `pathname` |
 | `Url withQuery(string name, string value)` | A copy with one query parameter set | `search.withQuery("page", "@{n}")` | v1 | `searchParams.set` |
 | `Url? resolve(string relative)` | A relative address resolved against this one; `null` when the result isn't `http` or `https` | `base.resolve("../img.png")` | v1 | `new URL(rel, base)` |
-| `Url.encode(string text)`, `string? Url.decode(string text)` | Encodes text for one part of a URL, and back | `Url.encode(q)` | v1 | `encodeURIComponent` |
+| `string Url.encode(string text)`, `string? Url.decode(string text)` | Encodes text for one part of a URL, and back | `Url.encode(q)` | v1 | `encodeURIComponent` |
 
 ```
 error: a Url is a web address, and this one starts with ftp: (files.server.lr:9). A Url is http or https.
@@ -15452,7 +15452,7 @@ IncomingSms sms = req.form<IncomingSms>()?           <!-- Twilio sends its webho
 
 | | |
 | --- | --- |
-| **Signature** | `Response(number status, body: B? = null, type: string? = null, headers: Map<string, string> = {}, download: string? = null, cache: Caching = NoStore)` |
+| **Signature** | `Response Response(number status, body: B? = null, type: string? = null, headers: Map<string, string> = {}, download: string? = null, cache: Caching = NoStore)` |
 | **Runs** | server |
 | **Reads · writes · fails** | Writes the answer. **Every raw-route answer carries `X-Content-Type-Options: nosniff` and a fixed policy that runs no script, whatever its type**, with `sandbox` on a body that isn't a `SafeHtml` but opens as a page: Security → **Output and the Content Security Policy**, under **Every answer of a raw route**. A `@masked` variable read straight into its body or a header is a compile error (chapter 4) |
 | **Status** | v1 |
