@@ -224,3 +224,128 @@ fn a_function_gives_a_labeled_list_only_where_it_says_so() {
         vec![("return users.map((User u) => «u.email»)", labeled("string"))],
     );
 }
+
+/// A person has one address or two, or none that may be shown: each branch of the lambda is a list of its own.
+#[test]
+fn a_lambda_that_chooses_between_lists_gives_labeled_items() {
+    const WITH_PHONES: Around = Around {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+record User { string name; Pii<string> email; Pii<string>? phone; List<Pii<string>>? older }
+function void show(List<User> users, Pii<List<string>> hidden, boolean all) {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        WITH_PHONES,
+        &[
+            (
+                "List<Pii<string>> reached = users.flatMap((User u) => if (u.phone == null) [u.email] else [u.email, u.phone])",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.phone: Pii<string>?",
+                    "null: Pii<string>?",
+                    "u.phone == null: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "[u.email]: List<Pii<string>>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "u: User",
+                    "u.phone: Pii<string>",
+                    "[u.email, u.phone]: List<Pii<string>>",
+                    "if (u.phone == null) [u.email] else [u.email, u.phone]: List<Pii<string>>",
+                    "(User u) => if (u.phone == null) [u.email] else [u.email, u.phone]: (User) => List<Pii<string>>",
+                    "users.flatMap((User u) => if (u.phone == null) [u.email] else [u.email, u.phone]): List<Pii<string>>",
+                ],
+            ),
+            (
+                "List<Pii<string>> reached = users.flatMap((User u) => if (all) [u.email] else [])",
+                &[
+                    "users: List<User>",
+                    "all: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "[u.email]: List<Pii<string>>",
+                    "[]: List<string>",
+                    "if (all) [u.email] else []: List<Pii<string>>",
+                    "(User u) => if (all) [u.email] else []: (User) => List<Pii<string>>",
+                    "users.flatMap((User u) => if (all) [u.email] else []): List<Pii<string>>",
+                ],
+            ),
+            (
+                "List<Pii<string>> reached = users.flatMap((User u) => { return if (all) [u.email] else [] })",
+                &[
+                    "users: List<User>",
+                    "all: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "[u.email]: List<Pii<string>>",
+                    "[]: List<string>",
+                    "if (all) [u.email] else []: List<Pii<string>>",
+                    "(User u) => { return if (all) [u.email] else [] }: (User) => List<Pii<string>>",
+                    "users.flatMap((User u) => { return if (all) [u.email] else [] }): List<Pii<string>>",
+                ],
+            ),
+            (
+                "List<Pii<string>> reached = users.flatMap((User u) => match (all) {\ntrue => [u.email]\nfalse => []\n})",
+                &[
+                    "users: List<User>",
+                    "all: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "[u.email]: List<Pii<string>>",
+                    "[]: List<string>",
+                    "match (all) { true => [u.email] false => [] }: List<Pii<string>>",
+                    "(User u) => match (all) { true => [u.email] false => [] }: (User) => List<Pii<string>>",
+                    "users.flatMap((User u) => match (all) { true => [u.email] false => [] }): List<Pii<string>>",
+                ],
+            ),
+            (
+                "List<Pii<string>> reached = users.flatMap((User u) => u.older ?? [])",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.older: List<Pii<string>>?",
+                    "[]: List<string>",
+                    "u.older ?? []: List<Pii<string>>",
+                    "(User u) => u.older ?? []: (User) => List<Pii<string>>",
+                    "users.flatMap((User u) => u.older ?? []): List<Pii<string>>",
+                ],
+            ),
+            // The whole takes the label, whether its items have it or not.
+            (
+                "Pii<List<string>> reached = users.flatMap((User u) => if (all) hidden else [u.name])",
+                &[
+                    "users: List<User>",
+                    "all: boolean",
+                    "hidden: Pii<List<string>>",
+                    "u: User",
+                    "u.name: string",
+                    "[u.name]: List<string>",
+                    "if (all) hidden else [u.name]: Pii<List<string>>",
+                    "(User u) => if (all) hidden else [u.name]: (User) => Pii<List<string>>",
+                    "users.flatMap((User u) => if (all) hidden else [u.name]): Pii<List<string>>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<string> reached = users.flatMap((User u) => if (all) [«u.email»] else [])",
+                labeled("string"),
+            ),
+            (
+                "List<Pii<string>> reached = «users.flatMap((User u) => if (all) hidden else [])»",
+                vec![
+                    T010::Mismatch {
+                        found: "Pii<List<string>>",
+                        expected: "List<Pii<string>>",
+                    }
+                    .into(),
+                ],
+            ),
+        ],
+    );
+}
