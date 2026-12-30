@@ -9,8 +9,10 @@ use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng};
 use crate::invariants::{ENTRIES, entry_named, errors_in_place, file, parse};
 use crate::silent::check_not_silent;
 
-/// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
-pub(crate) const CASES: usize = 2_500;
+/// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it. There are enough for
+/// [`crate::words_after`]: the rarest pair it counts is in them about 15 times, so no change to the generator makes it
+/// miss one by chance.
+pub(crate) const CASES: usize = 5_000;
 
 /// The name of the run, which picks its texts.
 pub(crate) const NAME: &str = "well-formed syntax";
