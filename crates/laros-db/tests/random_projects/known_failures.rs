@@ -55,3 +55,18 @@ fn a_variable_made_twice_has_a_place_for_its_quick_fix_wherever_its_type_stands(
         assert_passes(&Input::one("lib/a.lr", text), check_project);
     }
 }
+
+/// A component's parameter that has only a type, and a tag of it with something that's no attribute. Neither has a name,
+/// and every error has a place all the same.
+#[test]
+fn a_parameter_and_an_attribute_without_names_have_a_place_for_each_error() {
+    for (path, text) in [
+        ("routes/(app)/todos/page.lr", "age Theme((=>void`\n\t<Theme"),
+        (
+            "lib/chip.component.lr",
+            "component Chip(() => void) { <p>a</p> }\ncomponent B() { <Chip ( /> }\n",
+        ),
+    ] {
+        assert_passes(&Input::one(path, text), check_project);
+    }
+}

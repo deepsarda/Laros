@@ -3,11 +3,12 @@
 //! `laros fix` puts the `on:` in front. A function prop that gives something back is no event, and has no `on:`.
 
 use laros_db::{ItemId, infer};
-use laros_diagnostics::messages::{T023, T026};
+use laros_diagnostics::messages::{S020, S078, T023, T026};
 
 use crate::programs::{
     Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, unmarked, wrong_errors,
 };
+use crate::rows_in_a_project::assert_files;
 use crate::{item_key, make_db};
 
 const PATH: &str = "ui/show.component.lr";
@@ -207,4 +208,37 @@ fn what_is_no_event_stands_without_on() {
         })
         .collect();
     assert_no_row_is_wrong(right.len(), &wrong);
+}
+
+/// While both are half typed, neither the prop nor what stands in the tag has a name, and they aren't the same one.
+#[test]
+fn what_has_no_name_in_a_tag_is_not_the_event_without_a_name() {
+    let kind = "parameter";
+    let (component, event) = ("Chip", "click");
+    assert_files(
+        &[],
+        vec![
+            (
+                PATH,
+                "component Chip(() => void«») { <p>a</p> }\ncomponent B() { <Chip «(» /> }\n",
+                vec![S020::NameAfterAType { kind }.into(), S078 {}.into()],
+            ),
+            (
+                PATH,
+                "\
+component Chip(() => void click) { <button on:click=@{click}>a</button> }
+component B() { <Chip «click»=@{() => { }} /> }
+",
+                vec![T023::EventWithoutOn { component, event }.into()],
+            ),
+            (
+                PATH,
+                "\
+component Chip(() => void click) { <button on:click=@{click}>a</button> }
+component B() { <Chip on:click=@{() => { }} /> }
+",
+                vec![],
+            ),
+        ],
+    );
 }
