@@ -1,6 +1,8 @@
 //! What the operators give: `!`, `-` and `await` in front of a value, and `&&`, `||` and `??` between two.
 //! Comparing is in [`super::compare`], and arithmetic in [`super::units`].
 
+use std::slice::from_ref;
+
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
 use laros_hir::{BinaryOp, ExprId, UnaryOp};
@@ -177,7 +179,7 @@ impl InferCtx<'_> {
         let joined = self.type_as_one(
             sides.len(),
             expected,
-            |at| Some(sides[at]),
+            |at| from_ref(&sides[at]),
             |this, at, expected| {
                 if at == 1 {
                     return this.type_or_check(rhs, expected);

@@ -76,6 +76,14 @@ pub struct Conversion {
     pub behind_null: bool,
 }
 
+impl Conversion {
+    /// The way of an `actual` into the union `expected`, which it fits by this `path`.
+    pub(super) const fn new(path: Vec<(TypeDefId, usize)>, actual: &Ty, expected: &Ty) -> Self {
+        let behind_null = matches!((actual, expected), (Ty::Nullable(_), Ty::Nullable(_)));
+        Self { path, behind_null }
+    }
+}
+
 /// What one use of a generic function makes of it. Which function that is, `members` and the resolved names say.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Instantiation {
@@ -155,6 +163,9 @@ pub struct BodyTypes {
     /// Each value that enters a union where it stands. The error that a `?` passes on and a tested name have
     /// maps of their own below, since in `Account a = load()?` the value enters one union and the error another.
     pub conversions: BTreeMap<ExprId, Conversion>,
+    /// Each expression that holds values which enter a union one by one: the list of a `for` whose variable has the
+    /// union's type, and a call in `Async.settled` or a read in `Async.all` beside one that gives the union.
+    pub inner_conversions: BTreeMap<ExprId, Conversion>,
     /// Each `?` whose error enters the union that the function's errors are.
     pub error_conversions: BTreeMap<ExprId, Conversion>,
     /// Each name and field path that a test made a member of its union, with the cases it's read out of,
@@ -191,6 +202,7 @@ impl BodyTypes {
             pat_cases: _,
             members: _,
             conversions: _,
+            inner_conversions: _,
             error_conversions: _,
             read_out_of: _,
             crossings,

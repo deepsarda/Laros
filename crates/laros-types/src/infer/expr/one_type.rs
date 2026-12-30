@@ -197,15 +197,19 @@ impl InferCtx<'_> {
     }
 
     /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
-    /// fits (the same section, rule 3). `value` gives the expression of one, or the last one of a block that has one.
+    /// fits (the same section, rule 3). `given` has the expression of one, or for a block those that it may end in.
     /// Those that can't say their own type are read last, by the others' type, and an `Ok(…)` before a `null`.
-    pub(in crate::infer) fn type_as_one(
+    pub(in crate::infer) fn type_as_one<'v>(
         &mut self,
         count: usize,
         expected: Option<&Ty>,
-        value: impl Fn(usize) -> Option<ExprId>,
+        given: impl Fn(usize) -> &'v [ExprId],
         mut read: impl FnMut(&mut Self, usize, Option<&Ty>) -> Ty,
     ) -> Result<Ty, (Ty, Ty)> {
+        let value = |at: usize| match given(at) {
+            [value] => Some(*value),
+            _ => None,
+        };
         // An address may have other types than the `Link` that's expected of it, so it says its own.
         let says_its_own = self.scope.address.is_some();
         if let Some(expected) = said_by(expected).filter(|_| !says_its_own) {
@@ -252,12 +256,17 @@ impl InferCtx<'_> {
             }
             joined = self.join_with_unify(&types, FitSite::Normal);
         }
-        let Some(expected) = expected else {
-            return of_first.and(joined);
+        let joined = if let Some(expected) = expected {
+            // Nobody says that they have one type, so it's no error if they don't. One that's no address has its error
+            // already.
+            let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
+            joined.ok().filter(is_right).unwrap_or(Ty::Unknown)
+        } else {
+            of_first.and(joined)?
         };
-        // Nobody says that they have one type, so it's no error if they don't. One that's no address has its error
-        // already.
-        let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
-        Ok(joined.ok().filter(is_right).unwrap_or(Ty::Unknown))
+        // Of the left side of a `??`, what's behind the `null` goes in.
+        let or_null = Ty::nullable(joined.clone());
+        self.note_ways_into((0..count).flat_map(given).copied(), &or_null);
+        Ok(joined)
     }
 }

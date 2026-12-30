@@ -94,10 +94,8 @@ impl InferCtx<'_> {
         match fit {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => true,
             FitResult::IntoUnion(path) => {
-                let behind_null = matches!(a, Ty::Nullable(_)) && matches!(e, Ty::Nullable(_));
-                self.types
-                    .conversions
-                    .insert(expr_id, Conversion { path, behind_null });
+                let way = Conversion::new(path, &a, &e);
+                self.types.conversions.insert(expr_id, way);
                 true
             }
             FitResult::Mismatch if self.is_other_address(&a, &e) => true,
@@ -110,6 +108,38 @@ impl InferCtx<'_> {
                 }
                 false
             }
+        }
+    }
+
+    /// The way of an `actual` into `expected`, if that's a union which it enters.
+    fn way_into(&self, actual: &Ty, expected: &Ty) -> Option<Conversion> {
+        let [actual, expected] = [actual, expected].map(|ty| self.unifier.resolve_deep(ty));
+        match fits(self.db, &actual, &expected, FitSite::Normal) {
+            FitResult::IntoUnion(path) => Some(Conversion::new(path, &actual, &expected)),
+            FitResult::Exact | FitResult::Narrowed | FitResult::Unknown | FitResult::Mismatch => {
+                None
+            }
+        }
+    }
+
+    /// Notes which of the `values` enter a union as a `joined`, the type that nobody wrote and that each of them fits.
+    pub(in crate::infer) fn note_ways_into(
+        &mut self,
+        values: impl IntoIterator<Item = ExprId>,
+        joined: &Ty,
+    ) {
+        for value in values {
+            let ty = self.types.expr_ty.get(value);
+            if let Some(way) = ty.and_then(|ty| self.way_into(ty, joined)) {
+                self.types.conversions.insert(value, way);
+            }
+        }
+    }
+
+    /// Notes whether what `holder` holds, an `actual`, enters a union as a `joined`.
+    pub(in crate::infer) fn note_way_of_held(&mut self, holder: ExprId, actual: &Ty, joined: &Ty) {
+        if let Some(way) = self.way_into(actual, joined) {
+            self.types.inner_conversions.insert(holder, way);
         }
     }
 

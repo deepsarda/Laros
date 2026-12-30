@@ -61,6 +61,7 @@ impl InferCtx<'_> {
         if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok() {
             self.check_items(items, &items_r, &actual_elem, &declared_elem);
         }
+        self.note_way_of_held(items, &actual_elem, &declared_elem);
 
         let elem_ty = if declared_elem.is_unknown() {
             actual_elem

@@ -20,6 +20,8 @@ use super::said_by;
 pub(in crate::infer) struct OfLambda {
     /// The type of each value that's read: of a `return`, and of the last line.
     pub(in crate::infer) types: Vec<Ty>,
+    /// The value of each `return`.
+    pub(in crate::infer) returned: Vec<ExprId>,
     /// The values that can't say their own type, with what holds where each stands. `None` where none has to wait.
     waiting: Option<Vec<(ExprId, NarrowEnv)>>,
     /// Whether what's read is an arm of a `match`, whose last line is the value of the `match`.
@@ -32,6 +34,7 @@ impl OfLambda {
     pub(in crate::infer) const fn new() -> Self {
         Self {
             types: Vec::new(),
+            returned: Vec::new(),
             waiting: None,
             is_in_an_arm: false,
             errors: Vec::new(),
@@ -129,6 +132,11 @@ impl InferCtx<'_> {
                 }
                 Ty::Unknown
             });
+            let last = self.body.given_by_block(inner.block);
+            self.note_ways_into(
+                inner_scope.of_lambda.returned.into_iter().chain(last),
+                &joined,
+            );
             if !is_around {
                 self.check_errors_of_lambda(expr_id, &errors, &joined);
             }

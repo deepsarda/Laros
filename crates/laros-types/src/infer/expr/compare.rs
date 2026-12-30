@@ -136,6 +136,8 @@ impl InferCtx<'_> {
         } else if tests_equality && let Some(message) = self.error_of_equality(op, &left, &right) {
             self.emit_expr(expr_id, message);
         }
+        self.note_ways_into([lhs], &right);
+        self.note_ways_into([rhs], &left);
         Ty::BOOLEAN
     }
 

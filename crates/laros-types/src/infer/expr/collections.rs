@@ -1,6 +1,7 @@
 //! Lists, maps and records that are written out: `[]`, `{ ... }`, `{}`, `Record { ... }`.
 
 use std::collections::BTreeMap;
+use std::slice::from_ref;
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
@@ -69,7 +70,7 @@ impl InferCtx<'_> {
         let item_type = self.type_as_one(
             items.len(),
             elem_exp.as_ref(),
-            |at| Some(items[at]),
+            |at| from_ref(&items[at]),
             |this, at, expected| this.type_or_check(items[at], expected),
         );
         match item_type {
@@ -142,7 +143,7 @@ impl InferCtx<'_> {
         let key = self.type_as_one(
             keys.len(),
             key_exp.as_ref(),
-            |at| Some(keys[at]),
+            |at| from_ref(&keys[at]),
             |this, at, expected| this.type_or_check(keys[at], expected),
         );
         let key = key.unwrap_or_else(|(first, second)| {
@@ -153,7 +154,7 @@ impl InferCtx<'_> {
         let value = self.type_as_one(
             entries.len(),
             val_exp.as_ref(),
-            |at| Some(entries[at].1),
+            |at| from_ref(&entries[at].1),
             |this, at, expected| this.type_or_check(entries[at].1, expected),
         );
         let value = value.unwrap_or_else(|(first, second)| {

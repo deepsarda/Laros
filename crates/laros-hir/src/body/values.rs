@@ -1,7 +1,7 @@
 //! Which of the values written in a body an expression gives (Language specification → Statements → Blocks and
 //! their values).
 
-use super::model::{BinaryOp, BlockId, Body, ElseBranch, Expr, ExprId, MatchArmBody, Stmt};
+use super::model::{BinaryOp, BlockId, Body, ElseBranch, Expr, ExprId, MatchArmBody, Stmt, StmtId};
 
 impl Body {
     /// Each value that `value` may turn out to be, in written order: itself, or those that a choice or a block gives,
@@ -67,10 +67,18 @@ impl Body {
     }
 
     /// The value on the last line of `block`, or those of each branch where that's an `if` with an `else`.
-    fn given_by_block(&self, block: BlockId) -> Vec<ExprId> {
+    #[must_use]
+    pub fn given_by_block(&self, block: BlockId) -> Vec<ExprId> {
+        let last = self.blocks[block].stmts.last();
+        last.map_or_else(Vec::new, |&last| self.given_by_last(last))
+    }
+
+    /// The values that `last` gives, the last statement of a block, as [`Self::given_by_block`] says it.
+    #[must_use]
+    pub fn given_by_last(&self, last: StmtId) -> Vec<ExprId> {
         let last_of = |block: BlockId| self.blocks[block].stmts.last().copied();
         let mut given = Vec::new();
-        let mut left = Vec::from_iter(last_of(block));
+        let mut left = vec![last];
         while let Some(last) = left.pop() {
             if let Stmt::Expr(value) = self.stmts[last] {
                 given.push(value);

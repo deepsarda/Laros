@@ -3,6 +3,7 @@
 //! library declares them.
 
 use std::collections::BTreeSet;
+use std::slice::from_ref;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
@@ -181,6 +182,9 @@ impl InferCtx<'_> {
         let Some(error) = self.own_error(call, "Async.all", &errors) else {
             return Ty::Unknown;
         };
+        for (&read, held) in reads.iter().zip(&values) {
+            self.note_way_of_held(read, held, &value);
+        }
         std_adt_named("Async", [list_of(value), error, Ty::Void])
     }
 
@@ -226,7 +230,7 @@ impl InferCtx<'_> {
                 let ty = self.type_expr(value, None);
                 outcomes.push(self.outcome_of(&ty));
             }
-            self.settled(call, outcomes)
+            self.settled(call, values, outcomes)
         } else if is_unused {
             // Each one is as on a line of its own, so they needn't have one type.
             for &value in values {
@@ -268,7 +272,7 @@ impl InferCtx<'_> {
             self.type_as_one(
                 values.len(),
                 item.as_ref(),
-                |at| Some(values[at]),
+                |at| from_ref(&values[at]),
                 |this, at, expected| this.type_or_check(values[at], expected),
             )
         };
@@ -330,7 +334,7 @@ impl InferCtx<'_> {
         }
         if settles {
             let outcome = self.outcome_of(&gives);
-            return self.settled(call, vec![outcome]);
+            return self.settled(call, &[], vec![outcome]);
         }
         if !is_unused {
             return list_of(gives);
@@ -342,8 +346,8 @@ impl InferCtx<'_> {
         Ty::Void
     }
 
-    /// What `Async.settled` gives for calls with these `outcomes`.
-    fn settled(&mut self, call: ExprId, outcomes: Vec<Outcome>) -> Ty {
+    /// What `Async.settled` gives for calls with these `outcomes`: the `calls`, or a function's for each item.
+    fn settled(&mut self, call: ExprId, calls: &[ExprId], outcomes: Vec<Outcome>) -> Ty {
         let (values, errors): (Vec<Ty>, Vec<Ty>) = outcomes.into_iter().unzip();
         let value = match self.join_with_unify(&values, FitSite::Normal) {
             Ok(value) => value,
@@ -356,6 +360,9 @@ impl InferCtx<'_> {
         let Some(error) = self.own_error(call, "Async.settled", &errors) else {
             return Ty::Unknown;
         };
+        for (&call, held) in calls.iter().zip(&values) {
+            self.note_way_of_held(call, held, &value);
+        }
         let error = std_adt_named("RequestError", [error]);
         list_of(std_adt_named("Result", [value, error]))
     }

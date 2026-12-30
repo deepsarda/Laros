@@ -67,7 +67,10 @@ impl InferCtx<'_> {
         };
         let Some(expected) = expected else {
             return match self.join_with_unify(&[then_ty, else_ty], FitSite::Normal) {
-                Ok(joined) => joined,
+                Ok(joined) => {
+                    self.note_ways_into(self.body.given_by_last(stmt_id), &joined);
+                    joined
+                }
                 Err((first, second)) => {
                     let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
                     self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });
