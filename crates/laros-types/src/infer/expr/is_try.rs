@@ -31,24 +31,20 @@ impl InferCtx<'_> {
         let val_r = self.unifier.resolve_deep(&val_ty);
         let (tested, is_labeled) = peel_pii(&val_r);
         if !tested.contains_unknown() {
-            self.check_is(expr_id, value, tested, target);
-        }
-        // What a test narrows keeps the label, and so does the answer (Types → Labels, rule 6).
-        if let Some(narrowing) = self
-            .types
-            .narrowings
-            .get_mut(&expr_id)
-            .filter(|_| is_labeled)
-        {
-            for (_, to) in narrowing.if_true.iter_mut().chain(&mut narrowing.if_false) {
-                to.ty = apply_pii(to.ty.clone(), true);
-            }
+            self.check_is(expr_id, value, (tested, is_labeled), target);
         }
         apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
     }
 
     /// Checks whether `value`, of the type `tested`, may be tested for `target`, and notes what the test narrows.
-    fn check_is(&mut self, expr_id: ExprId, value: ExprId, tested: &Ty, target: TypeRefId) {
+    /// That keeps the label of one that `is_labeled`, and so does the answer (Types → Labels, rule 6).
+    fn check_is(
+        &mut self,
+        expr_id: ExprId,
+        value: ExprId,
+        (tested, is_labeled): (&Ty, bool),
+        target: TypeRefId,
+    ) {
         // Check `a is b` where `b` resolved to a local value instead of a type or union case.
         if let Some(Resolution::Local(_)) = self.res.type_resolutions.get(target) {
             let name = match &self.body.types[target] {
@@ -82,9 +78,13 @@ impl InferCtx<'_> {
         let is_live = tested.behind_null().is_live();
         // On a live value it's a plain test (rule 7).
         if let Some((place, (holds, fails))) = place.zip(says).filter(|_| !is_live) {
-            let if_false = fails.map(|fails| (place.clone(), fails));
+            let label = |says: Narrowed| Narrowed {
+                ty: apply_pii(says.ty, is_labeled),
+                case: says.case,
+            };
+            let if_false = fails.map(|fails| (place, label(fails)));
             let narrowing = Narrowing {
-                if_true: vec![(place, holds)],
+                if_true: self.says_of(value, label(holds)),
                 if_false: if_false.into_iter().collect(),
             };
             self.types.narrowings.insert(expr_id, narrowing);
@@ -314,7 +314,25 @@ impl InferCtx<'_> {
 
     /// Whether the `ty` of `expr` is known and never `null`, and it isn't a test that says so.
     fn is_never_null(&self, expr: ExprId, ty: &Ty) -> bool {
-        !may_be_null(ty) && !ty.contains_unknown() && !self.tested_for_null.contains(&expr)
+        !may_be_null(ty) && !ty.contains_unknown() && !self.is_tested(expr)
+    }
+
+    /// Whether it's a test that says that `expr` isn't `null`: one of `expr` itself, or of what's in front of a `?.`
+    /// in its chain, like the `post` of `post?.title.trim()`.
+    pub(super) fn is_tested(&self, expr: ExprId) -> bool {
+        let mut is_tested = self.tested_for_null.contains(&expr);
+        let mut step = &self.body.exprs[expr];
+        while let Expr::Field { base: inner, .. }
+        | Expr::Index { base: inner, .. }
+        | Expr::Call { callee: inner, .. }
+        | Expr::Try(inner)
+        | Expr::ChainEnd(inner) = step
+        {
+            is_tested |= matches!(step, Expr::Field { optional: true, .. })
+                && self.tested_for_null.contains(inner);
+            step = &self.body.exprs[*inner];
+        }
+        is_tested
     }
 
     /// What's in the `value` of `operand` where that's a `Result`, whose error the `?` in `try_expr` passes on.
@@ -408,7 +426,7 @@ impl InferCtx<'_> {
 }
 
 /// Whether a value of the type `ty` may be `null`, or nobody knows.
-const fn may_be_null(ty: &Ty) -> bool {
+pub(super) const fn may_be_null(ty: &Ty) -> bool {
     matches!(
         ty,
         Ty::Nullable(_) | Ty::JsValue | Ty::Param(_) | Ty::Var(_)

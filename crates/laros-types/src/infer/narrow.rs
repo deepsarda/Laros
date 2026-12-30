@@ -288,7 +288,8 @@ impl NarrowEnv {
         child
     }
 
-    /// Extracts a [`Place`] from a name or a field path (`x`, `d.conflict`, `Shop.cart`). Each kind of name is listed
+    /// Extracts a [`Place`] from a name or a field path (`x`, `d.conflict`, `Shop.cart`). `d?.conflict` is the same
+    /// one, since a test that finds a value there says that `d` isn't `null` either. Each kind of name is listed
     /// here and in [`PlaceRoot::of_name`], so that a new one has to say whether it narrows.
     pub(super) fn expr_place(body: &Body, res: &BodyResolution, expr_id: ExprId) -> Option<Place> {
         let mut fields = Vec::new();
@@ -299,11 +300,7 @@ impl NarrowEnv {
                 Expr::Path(path) if path.segments.len() == 1 => {
                     break PlaceRoot::of_name(res.expr_resolutions.get(cur)?, &mut fields)?;
                 }
-                Expr::Field {
-                    base,
-                    name,
-                    optional: false,
-                } => match res.member_resolutions.get(cur) {
+                Expr::Field { base, name, .. } => match res.member_resolutions.get(cur) {
                     // `lib.last`, of a file that's imported whole, is the same place as an imported `last`.
                     Some(ProjectMember::Shared(key)) => break PlaceRoot::of_item(key)?,
                     Some(ProjectMember::EnvVar { config, name }) => {
@@ -326,7 +323,6 @@ impl NarrowEnv {
                 | Expr::Path(_)
                 | Expr::Lit(_)
                 | Expr::Call { .. }
-                | Expr::Field { optional: true, .. }
                 | Expr::Index { .. }
                 | Expr::ChainEnd(_)
                 | Expr::Unary { .. }
@@ -387,6 +383,30 @@ impl InferCtx<'_> {
                 }
             }
         }
+    }
+
+    /// What a test says where only a `value` that isn't `null` passes it: that it's `what`, and that nothing in front
+    /// of a `?.` in it is `null` either, like the `post` of `post?.author`.
+    pub(super) fn says_of(&self, value: ExprId, what: Narrowed) -> Vec<(Place, Narrowed)> {
+        let place_of = |step| NarrowEnv::expr_place(self.body, self.res, step);
+        let Some(place) = place_of(value) else {
+            return Vec::new();
+        };
+        let in_front = steps(self.body, value).filter_map(|step| {
+            if let Expr::Field {
+                base,
+                optional: true,
+                ..
+            } = self.body.exprs[step]
+                && let Ty::Nullable(ty) = self.unifier.resolve_deep(self.types.expr_ty.get(base)?)
+            {
+                let ty = ty.as_ref().clone();
+                Some((place_of(base)?, Narrowed { ty, case: None }))
+            } else {
+                None
+            }
+        });
+        std::iter::once((place, what)).chain(in_front).collect()
     }
 
     /// Takes in what a test says, for the code that it covers. A function, a lambda or an effect of a component

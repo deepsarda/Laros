@@ -8,7 +8,8 @@ use crate::fits::{Part, apply_pii, fit_each_other, holds_label, no_equality, one
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
-use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::super::narrow::{Narrowed, Narrowing};
+use super::is_try::may_be_null;
 use super::units::error_of_currencies;
 
 impl InferCtx<'_> {
@@ -38,7 +39,18 @@ impl InferCtx<'_> {
                         let right = self.type_expr(rhs, Some(&left));
                         (left, right)
                     };
-                self.type_comparison(expr_id, op, (lhs, &left), (rhs, &right))
+                let ty = self.type_comparison(expr_id, op, (lhs, &left), (rhs, &right));
+                let [left, right] = [left, right].map(|ty| self.unifier.resolve_deep(&ty));
+                // What's equal to a value isn't `null`.
+                for (side, ty, other) in [(lhs, &left, &right), (rhs, &right, &left)] {
+                    if let Ty::Nullable(value) = ty
+                        && !may_be_null(other)
+                        && !other.contains_unknown()
+                    {
+                        self.note_value(expr_id, op == BinaryOp::Eq, side, value);
+                    }
+                }
+                ty
             }
         }
     }
@@ -62,20 +74,8 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
         if let Ty::Nullable(value) = ty {
-            if let Some(place) = NarrowEnv::expr_place(self.body, self.res, other) {
-                let ty = value.as_ref().clone();
-                let is_there = Narrowing {
-                    if_true: vec![(place, Narrowed { ty, case: None })],
-                    if_false: Vec::new(),
-                };
-                let narrowing = if op == BinaryOp::Ne {
-                    is_there
-                } else {
-                    is_there.negate()
-                };
-                self.types.narrowings.insert(expr_id, narrowing);
-            }
-        } else if !ty.contains_var() {
+            self.note_value(expr_id, op == BinaryOp::Ne, other, &value);
+        } else if !ty.contains_var() && !self.is_tested(other) {
             let may_be_null = |_: &Self, value: &Ty| matches!(value, Ty::Nullable(_));
             if let Some(message) = self.held_inside(&ty, may_be_null) {
                 self.emit_expr(other, message);
@@ -85,6 +85,19 @@ impl InferCtx<'_> {
             }
         }
         Ty::BOOLEAN
+    }
+
+    /// Notes that `value`, which may be `null`, is a `ty` where `test` gives `there`.
+    fn note_value(&mut self, test: ExprId, there: bool, value: ExprId, ty: &Ty) {
+        let ty = ty.clone();
+        let is_there = Narrowing {
+            if_true: self.says_of(value, Narrowed { ty, case: None }),
+            if_false: Vec::new(),
+        };
+        if !is_there.if_true.is_empty() {
+            let narrowing = if there { is_there } else { is_there.negate() };
+            self.types.narrowings.insert(test, narrowing);
+        }
     }
 
     /// The type of `left op right`, whose sides have these types: a `boolean`, with a label if one of them holds one.
