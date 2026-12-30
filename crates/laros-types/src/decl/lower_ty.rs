@@ -8,8 +8,8 @@ use laros_diagnostics::{
     messages::{L001, S035, T001, T002, T045},
 };
 use laros_hir::{
-    Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, StdStatus,
-    TypeRef, TypeRefId,
+    Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, StdKind,
+    StdStatus, TypeRef, TypeRefId,
 };
 
 use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
@@ -49,6 +49,20 @@ pub(super) fn resolve_namespace_item(
     let member_name = &segments[1];
     let exports = db.file_exports(file)?;
     exports.get(member_name).map(|entry| entry.item.clone())
+}
+
+/// Whether `name` is a case of `of`, as `Expired` is in `OrderError.Expired`, or a type by itself, as `Usd` is in
+/// `Currency.Usd`. `None` where `of` has neither. It reads what the declaration writes, and not what that
+/// means, so a declaration may ask it about itself.
+fn is_a_case(db: &dyn DeclDb, of: &TypeDefId, name: &Name) -> Option<bool> {
+    if of.is_std(StdId::CURRENCY) {
+        return CurrencyId::of(name.as_str()).map(|_| false);
+    }
+    let key = of.key()?;
+    let body = db.signature_body(key);
+    let mut types = body.signature_types.members.iter().filter_map(|it| it.ty);
+    let is_type = types.any(|ty| body.written_type(ty).as_deref() == Some(name.as_str()));
+    (key.kind == ItemKind::Union).then_some(!is_type)
 }
 
 impl TyLowerCtx<'_> {
@@ -93,6 +107,18 @@ impl TyLowerCtx<'_> {
         let Some(res) = self.resolution.type_resolutions.get(ty_id) else {
             return Ty::Unknown;
         };
+        // A type of the project or of the library has no dot (Types → Writing types, rule 6).
+        let is_type = matches!(res, Resolution::Item(key) if key.kind.is_type())
+            || matches!(res, Resolution::Std(id) if id.kind() == StdKind::Type);
+        if let (Some(def), true, [of, last, ..]) = (TypeDefId::named_by(res), is_type, segments) {
+            let (of, last, name) = (of.clone(), last.clone(), join_segments(segments));
+            match is_a_case(self.db, &def, &last) {
+                Some(true) => self.emit_body(T002::Case { name, union: of }, ty_id),
+                Some(false) => self.emit_body(T002::Alone { name: last, of }, ty_id),
+                None => self.emit_body(T002::NothingInIt { name: last, of }, ty_id),
+            }
+            return Ty::Unknown;
+        }
 
         match res {
             Resolution::TypeParam(name) => {
@@ -445,7 +471,7 @@ pub(super) fn signature_body_ref(item: &ItemKey) -> BodyRef {
     }
 }
 
-pub(super) fn join_segments(segments: &[Name]) -> String {
+pub(crate) fn join_segments(segments: &[Name]) -> String {
     let mut out = String::new();
     for (i, seg) in segments.iter().enumerate() {
         if i > 0 {

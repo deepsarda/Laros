@@ -114,6 +114,36 @@ messages! {
             text: "`«name»` is an `interface`, not a type",
             help: ["To take any type that can do it, write a type parameter, for example: `function void show<T>(T value) where T is «name» { … }`."],
         }
+        // `OrderError.Expired order`, as with a member of TypeScript's `enum`.
+        Case {
+            holes: [name, union],
+            text: "`«name»` is a case, not a type",
+            help: ["Write `«union»`, which is the type of all its cases."],
+        }
+        // `Money<Currency.Usd>`
+        Alone {
+            holes: [name, of],
+            text: "`«name»` is a type by itself, so nothing goes in front of it",
+            help: [
+                "Write it alone: `«name»`.",
+                "If any member of `«of»` may stand there, write `«of»`.",
+            ],
+        }
+        // `User.Name`, as with TypeScript's `User["name"]`.
+        NothingInIt {
+            holes: [name, of],
+            text: "There's no type called `«name»` in `«of»`",
+            help: [
+                "Write just `«of»`, which is the whole type.",
+                "For the type of a field, write that type itself, for example: `string`.",
+            ],
+        }
+        // `OrderError.Expired x => …`, `Slow x => …`
+        CaseInAPattern {
+            holes: [case, pattern],
+            text: "`«case»` is a case, not a type, so no name goes behind it",
+            help: ["Write `«pattern»`."],
+        }
     }
     T003 {
         NotAnInterface {

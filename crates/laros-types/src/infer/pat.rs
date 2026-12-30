@@ -3,13 +3,14 @@
 //! whole `match` stays silent about it.
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T010, T025};
+use laros_diagnostics::messages::{T002, T010, T025};
 use laros_diagnostics::{Arg, BodyNode};
-use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
+use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, Resolution, TypeRef, TypeRefId};
 
-use crate::cases::{Way, way_to};
+use crate::cases::{Case, Union, Way, way_to};
+use crate::decl::join_segments;
 use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::case_pat::Written;
@@ -229,8 +230,17 @@ impl InferCtx<'_> {
         local: LocalId,
         scrutinee: &Ty,
     ) -> Option<Ty> {
-        let ty = self.lower_type_ref(written);
         let matched = Matched::of(scrutinee);
+        if let Some((case, mut held)) = self.case_as_a_type(written, &matched.ty) {
+            if let [(name, _)] = held.fields.as_mut_slice() {
+                *name = self.body.locals[local].name.clone();
+            }
+            let pattern = held.as_pattern(self.db, &|ty| self.print_ty(ty));
+            self.emit_pat(pat_id, T002::CaseInAPattern { case, pattern });
+            self.bind(local, Ty::Unknown);
+            return None;
+        }
+        let ty = self.lower_type_ref(written);
         self.bind(local, apply_pii(ty.clone(), matched.is_labeled));
         if ty == *scrutinee {
             return Some(ty);
@@ -250,6 +260,23 @@ impl InferCtx<'_> {
             self.emit_pat(pat_id, message);
         }
         is_member.then_some(ty)
+    }
+
+    /// The case that a pattern has as a type, with a name behind it, and how it's written there: `OrderError.Expired x`,
+    /// or `Slow x` where the `matched` union has that case and no type is called that. The `F034` of the name gives way
+    /// to its error, which is about more of the line.
+    fn case_as_a_type(&self, written: TypeRefId, matched: &Ty) -> Option<(String, Case)> {
+        let TypeRef::Named { path, .. } = &self.body.types[written] else {
+            return None;
+        };
+        let union = match (self.res.type_resolutions.get(written)?, path.segments.len()) {
+            (Resolution::Unknown, 1) => Union::of(self.db, matched)?,
+            (_, 1) => return None,
+            (of, _) => Union::of(self.db, &Ty::adt(TypeDefId::named_by(of)?, []))?,
+        };
+        let (_, case) = union.case_named(path.segments.last()?.as_str())?;
+        let written = join_segments(&path.segments);
+        case.member.is_none().then_some((written, case))
     }
 
     fn type_null_pat(&mut self, pat_id: PatId, scrutinee: &Ty) -> Option<Ty> {

@@ -1423,6 +1423,16 @@ T002.anything-else: `«name»` is «kind», not a type
     - Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type.
 T002.interface: `«name»` is an `interface`, not a type
     - To take any type that can do it, write a type parameter, for example: `function void show<T>(T value) where T is «name» { … }`.
+T002.case: `«name»` is a case, not a type
+    - Write `«union»`, which is the type of all its cases.
+T002.alone: `«name»` is a type by itself, so nothing goes in front of it
+    - Write it alone: `«name»`.
+    - If any member of `«of»` may stand there, write `«of»`.
+T002.nothing-in-it: There's no type called `«name»` in `«of»`
+    - Write just `«of»`, which is the whole type.
+    - For the type of a field, write that type itself, for example: `string`.
+T002.case-in-a-pattern: `«case»` is a case, not a type, so no name goes behind it
+    - Write `«pattern»`.
 T003.not-an-interface: `«name»` isn't an `interface`
     - Write the name of an `interface` here, like `Comparable`.
 T003.live-not-a-constraint: `Live` is built in and can't be written as a constraint or implemented by hand
