@@ -117,6 +117,7 @@ mod amounts_and_their_currency;
 mod an_entry_by_its_key;
 mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
+mod an_index_of_what_may_be_missing;
 mod an_item_by_its_index;
 mod arguments_of_attributes;
 mod attributes_and_bindings;

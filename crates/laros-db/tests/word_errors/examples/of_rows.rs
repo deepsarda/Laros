@@ -125,6 +125,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "name ?? \"none\"",
             "name.orBug(\"checked before\")",
             "names.orBug(\"checked before\")",
+            "names[0]",
             "user?.name",
         ],
     ),

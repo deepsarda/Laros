@@ -187,9 +187,9 @@ boolean v = !open
 function void f(List<string>? names) {
   log.info("a", v: names«?.»[0])
 }
---- corrected
+--- after the quick fix
 function void f(List<string>? names) {
-  if (names != null) { log.info("a", v: names[0]) }
+  log.info("a", v: names[0])
 }
 --- lookalike
 function void f(List<string>? names) {

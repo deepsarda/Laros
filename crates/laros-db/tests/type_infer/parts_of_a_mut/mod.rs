@@ -5,6 +5,7 @@ mod after_a_test_for_null;
 mod after_an_updating_call;
 mod by_its_owner;
 mod by_others;
+mod where_nothing_may_be;
 
 use laros_diagnostics::messages::{T015, T016};
 

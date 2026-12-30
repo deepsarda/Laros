@@ -161,6 +161,16 @@ fn an_object_with_any_names_and_nothing_else_is_a_map() {
                 "points()[\"tea\"]: Result<number?, JsError>",
             ],
         ),
+        (
+            "function Result<number?, JsError> sketch() { return totals()[\"tea\"][\"june\"] }",
+            &[
+                "totals(): Map<string, Map<string, number>>",
+                "\"tea\": string",
+                "totals()[\"tea\"]: Map<string, number>?",
+                "\"june\": string",
+                "totals()[\"tea\"][\"june\"]: Result<number?, JsError>",
+            ],
+        ),
     ]);
     DRAWING.assert_mistakes(vec![
         (

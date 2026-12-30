@@ -1,6 +1,7 @@
 //! "`map[key]` returns `V?`: `null` when there's no entry for the key. That's the one way to read an entry" (Language
 //! specification → Expressions → Member access and indexing, rule 3). What sets an entry is in
-//! [`crate::parts_of_a_mut`], and a map of a package in [`crate::binding_files`].
+//! [`crate::parts_of_a_mut`], a map of a package in [`crate::binding_files`], and a map that may be missing in
+//! [`crate::an_index_of_what_may_be_missing`].
 
 use laros_diagnostics::messages::{T010, T024};
 
@@ -13,7 +14,7 @@ const IN_SHOW: Around = Around {
 newtype UserId(string)
 union Color = Red | Green
 record User { string name; Map<string, number> scores }
-function void show(Map<string, number> counts, Map<UserId, User> users, Map<Color, string> names, Map<string, number?> known, Map<string, number>? maybe, Pii<Map<string, string>> phones, Map<string, Pii<string>> emails, Map<string, List<string>> tags, List<string> words, string word, string? nickname, UserId id, User? user, number i) {
+function void show(Map<string, number> counts, Map<UserId, User> users, Map<Color, string> names, Map<string, number?> known, Pii<Map<string, string>> phones, Map<string, Pii<string>> emails, List<string> words, string word, string? nickname, UserId id, User? user, number i) {
   ",
     after: "\n}\n",
 };
@@ -241,49 +242,5 @@ fn what_is_read_from_personal_data_has_the_label() {
             "string? phone = «phones[word]»",
             vec![T010::LabelBehindNull { inner: "string" }.into()],
         )],
-    );
-}
-
-/// An entry of a map of maps or lists may be missing too, so it's one of those.
-#[test]
-fn a_map_or_a_list_that_may_be_null_is_not_read_with_brackets() {
-    let may_be_null = |found| -> Vec<Says> { vec![T024::MaybeNull { found }.into()] };
-    assert_rows(
-        IN_SHOW,
-        &[
-            (
-                "if (maybe != null) { number? n = maybe[word] }",
-                &[
-                    "maybe: Map<string, number>?",
-                    "null: Map<string, number>?",
-                    "maybe != null: boolean",
-                    "maybe: Map<string, number>",
-                    "word: string",
-                    "maybe[word]: number?",
-                ],
-            ),
-            (
-                "string? first = (tags[word] ?? [])[0]",
-                &[
-                    "tags: Map<string, List<string>>",
-                    "word: string",
-                    "tags[word]: List<string>?",
-                    "[]: List<string>",
-                    "tags[word] ?? []: List<string>",
-                    "0: number",
-                    "(tags[word] ?? [])[0]: string?",
-                ],
-            ),
-        ],
-        vec![
-            (
-                "number? n = «maybe[word]»",
-                may_be_null("Map<string, number>?"),
-            ),
-            (
-                "string? first = «tags[word][0]»",
-                may_be_null("List<string>?"),
-            ),
-        ],
     );
 }
