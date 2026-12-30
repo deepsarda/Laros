@@ -168,6 +168,18 @@ fn uses_without_a_question_mark_names_only_what_is_always_there() {
             "@public\nexpose function string greeting() uses «Viewer» { return \"Hello\" }",
             may_be_missing("Viewer"),
         ),
+        // The `requires` that's there stays in the help.
+        (
+            SERVER,
+            "expose function string greeting() requires Admin uses «Viewer» { return \"Hello\" }",
+            vec![
+                T033::MayBeMissing {
+                    value: "Viewer",
+                    requires: "requires Admin, Viewer",
+                }
+                .into(),
+            ],
+        ),
         // Reading it is no second mistake.
         (
             SERVER,
@@ -197,6 +209,11 @@ fn uses_without_a_question_mark_names_only_what_is_always_there() {
         (
             SERVER,
             "expose function string greeting() requires Viewer { return Viewer.name }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "expose function string greeting() requires Admin, Viewer { return Viewer.name }",
             vec![],
         ),
         (

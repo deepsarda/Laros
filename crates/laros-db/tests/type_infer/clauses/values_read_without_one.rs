@@ -156,6 +156,70 @@ component Badge() uses Theme {
     ]);
 }
 
+/// What's written there already stays, and the new value goes behind it: a function has one `requires` and one `uses`.
+#[test]
+fn a_value_goes_into_the_clause_that_is_there() {
+    let visitor = |uses| -> Vec<Message> {
+        let error = T033::ClauseMissingGate {
+            value: "Viewer",
+            requires: "requires Admin, Viewer",
+            uses,
+        };
+        vec![error.into()]
+    };
+    let store = |uses| -> Vec<Message> {
+        let value = "Theme";
+        vec![T033::ClauseMissing { value, uses }.into()]
+    };
+    let cart = |uses| -> Vec<Message> {
+        let value = "Cart";
+        vec![T033::ClauseMissingMaybe { value, uses }.into()]
+    };
+    assert_errors(vec![
+        (
+            SERVER,
+            "expose function string mine() requires Admin { return «Viewer».name }",
+            visitor("uses Viewer?"),
+        ),
+        (
+            SERVER,
+            "expose function string mine() requires Admin uses Cart? { return «Viewer».name }",
+            visitor("uses Cart?, Viewer?"),
+        ),
+        (
+            SERVER,
+            "expose function boolean isEmpty() requires Admin uses Rollout { return «Cart» == null }",
+            cart("uses Rollout, Cart?"),
+        ),
+        (
+            COMPONENT,
+            "component Badge() uses Location { <p>@{if («Theme».dark) Location.path else \"\"}</p> }",
+            store("uses Location, Theme"),
+        ),
+        // Each thing that the help says.
+        (
+            SERVER,
+            "expose function string mine() requires Admin, Viewer { return Viewer.name }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "expose function string mine() requires Admin uses Cart?, Viewer? { return Viewer?.name ?? \"\" }",
+            vec![],
+        ),
+        (
+            SERVER,
+            "expose function boolean isEmpty() requires Admin uses Rollout, Cart? { return Cart == null }",
+            vec![],
+        ),
+        (
+            COMPONENT,
+            "component Badge() uses Location, Theme { <p>@{if (Theme.dark) Location.path else \"\"}</p> }",
+            vec![],
+        ),
+    ]);
+}
+
 /// "A helper function can't write one, whether it's private, `export`ed or in an ordinary file. Neither can a `db/`
 /// function, a `@validate` method, a store or a lambda."
 #[test]
