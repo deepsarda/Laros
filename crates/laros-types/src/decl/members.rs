@@ -228,11 +228,15 @@ impl<'a> Earlier<'a> {
             })
         };
         let of_one = takes_only_its_own(ty);
-        let candidates = self.types.iter();
-        let candidates =
-            candidates.filter(|(of, _)| of_one.is_none() || of.is_none() || **of == of_one);
+        let candidates: Vec<_> = if of_one.is_some() {
+            let may_fit = [of_one, None].into_iter();
+            may_fit.filter_map(|of| self.types.get(&of)).collect()
+        } else {
+            self.types.values().collect()
+        };
         candidates
-            .filter_map(|(_, types)| first_of(types))
+            .into_iter()
+            .filter_map(first_of)
             .min_by_key(|it| it.0)
     }
 }
