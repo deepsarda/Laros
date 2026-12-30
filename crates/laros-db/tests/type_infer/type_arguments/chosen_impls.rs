@@ -154,19 +154,25 @@ fn a_call_runs_the_impl_of_the_type_that_the_parameter_became() {
         ),
         ("string label = «both(user, version)»", "User", "Comparable"),
         ("Plain? last = «user.best(plains)»", "Plain", "Comparable"),
-        (
-            "List<Plain> rising = «plains.sorted()»",
-            "Plain",
-            "Comparable",
-        ),
     ]);
-    // Only amounts of one currency that's known have an order.
-    for row in [
-        "Money<Currency>? most = «largest(amounts)»",
-        "List<Money<Currency>> rising = «amounts.sorted()»",
+    // Only amounts of one currency that's known have an order. And the library has a function that takes what to go by.
+    let amounts = || T013::AmountsWithoutOrder {}.into();
+    let plains = T013::NoOrder {
+        callee: "sorted",
+        ty: "Plain",
+        by: "sortedBy",
+        item: "p",
+        field: "text",
+    };
+    for (row, says) in [
+        ("Money<Currency>? most = «largest(amounts)»", amounts()),
+        (
+            "List<Money<Currency>> rising = «amounts.sorted()»",
+            amounts(),
+        ),
+        ("List<Plain> rising = «plains.sorted()»", plains.into()),
     ] {
         let source = SHOW.source(row);
-        let says = T013::AmountsWithoutOrder {}.into();
         assert_eq!(wrong_errors(SHOW.program(&source), &[says]), None, "{row}");
     }
 }

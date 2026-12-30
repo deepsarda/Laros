@@ -2,7 +2,7 @@
 
 use laros_diagnostics::messages::{T010, T014};
 
-use crate::programs::Says;
+use crate::programs::{Says, number_for_duration};
 use crate::rows_in_a_project::InProject;
 
 const CONFIG: &str = "\
@@ -134,7 +134,7 @@ fn a_default_has_the_type_of_its_variable() {
         ),
         (
             "    Duration timeout = «10»",
-            mismatch("number", "Duration"),
+            number_for_duration("10").into(),
             "    Duration timeout = 10s",
         ),
         (

@@ -57,6 +57,17 @@ impl InProject<'_> {
         assert_no_row_is_wrong(rows.len(), &wrong);
     }
 
+    /// Checks right rows whose types say nothing more than that they fit.
+    pub(crate) fn assert_right(&self, rows: &[&str]) {
+        let mut wrong = Vec::new();
+        for row in rows {
+            if let Err(errors) = types_of_all_expressions(self.program(&self.source(row))) {
+                wrong.push(format!("{row}\n  is right, and has:\n{errors}"));
+            }
+        }
+        assert_no_row_is_wrong(rows.len(), &wrong);
+    }
+
     /// Checks mistakes: a row with its one place marked, what the error says, and the correct row that looks most
     /// like it, which has none.
     pub(crate) fn assert_mistakes(&self, rows: Vec<(&str, Says, &str)>) {

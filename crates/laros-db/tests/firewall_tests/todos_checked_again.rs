@@ -141,16 +141,17 @@ fn another_name_of_a_prop_checks_the_page_that_gives_it_again() {
 }
 
 /// The import has the one error, which `name_errors_after_an_edit` is about: nothing that the page gives the component
-/// has another.
+/// has another. Nothing asks for the `type_decl` of a component, but a tag that gives it a `Password`.
 #[test]
 fn a_renamed_component_checks_the_page_that_imports_it_again() {
+    let new = &["signature", "decl_checks", "infer", "match_report"];
     assert_edits(
         PROJECT,
         &[edit(
             ITEM,
             "component TodoItem",
             "component TodoRow",
-            &[("TodoRow", NEW), ("Todos", CHECKED)],
+            &[("TodoRow", new), ("Todos", CHECKED)],
         )],
     );
 }

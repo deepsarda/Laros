@@ -62,6 +62,19 @@ pub(crate) fn does_not_fit(found: &str, expected: &str) -> Message {
     }
 }
 
+/// What's said of the number `value`, written right there, where a `Duration` goes.
+pub(crate) fn number_for_duration(value: &str) -> Message {
+    T010::OneStepAway {
+        found: "number",
+        expected: "Duration",
+        before: "",
+        value,
+        after: "ms",
+        why: " for milliseconds. A length that's always the same has its unit behind it, like `30s`",
+    }
+    .into()
+}
+
 /// The checker's errors on a declaration, in the order of their places. Of two that begin at one place, the longer
 /// comes first.
 fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {

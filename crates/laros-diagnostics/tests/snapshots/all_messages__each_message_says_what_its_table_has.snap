@@ -1459,6 +1459,8 @@ T010.missing-ok: This has to be a `Result`, and it's only the value
     - Put it in `Ok( )`, for example: `return Ok(count)`.
 T010.missing-err: This has to be a `Result`, and it's only the error
     - Put it in `Err( )`, for example: `return Err(NotFound)`.
+T010.one-step-away: Expected `«expected»`, and `«value»` has the type `«found»`
+    - Write `«before»«value»«after»`«why».
 T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
     - For another site, write `Link.from(…)` with a `Url`.
@@ -1526,6 +1528,8 @@ T011.open-currency: `«op»` needs two amounts in one currency, and a `Money<Cur
 T011.money-divided: Dividing an amount of money by a number can leave a part of its smallest coin
     - To share it out, use `.split`, whose parts add up to the whole, for example: `total.split(3)`.
     - To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.
+T011.money-times-a-fraction: `*` multiplies an amount of money by a whole number, and `«factor»` isn't one
+    - To take a part of it, say how it rounds, for example: `«amount».times(«factor», rounding: Nearest)`.
 T011.calendar-move: A `«calendar»` moves with `.«method»(...)`, so a calendar day and 24 hours can't be mixed up
     - Name the unit, for example: `meeting.«method»(days: 1)`, which keeps the time of day.
     - For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.
@@ -1578,6 +1582,9 @@ T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found
     - Write «expected» inside `< >` after `«callee»`.
 T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
+T013.no-order: `«callee»` needs items that have an order, and a `«ty»` has none
+    - Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.
+    - Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.
 T013.amounts-without-order: These amounts may be in different currencies, so nothing says which is larger
     - If they're all in one, say which, for example: `List<Money<Inr>>`.
     - Otherwise sort by a converted amount, for example: `amounts.sortedBy((Money<Currency> a) => a.converted(to: Inr, rate: rateOf(a.currency), rounding: Nearest))`.
@@ -1645,6 +1652,8 @@ T015.given-twice: `«callee»` gets `«name»` twice here
     - Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.
 T015.missing-arg: Missing required argument `«name»` for `«callee»`
     - Pass a value for `«name»`.
+T015.missing-choice: `«callee»` has no default for `«name»`, so you have to choose one
+    - Add it to the call, for example: `«name»: «case»`.
 T015.no-length: `@length` doesn't say how long it may be
     - Write the least, the most or both, for example: `@length(min: 1, max: 100)`.
 T015.no-tags: `«callee»` doesn't say which data it's about
@@ -2046,6 +2055,10 @@ T042.amount: An amount of money has no text form, so it can't be «place»
     - Take the amount as a `string`, and make it with `Money.of`, for example: `Money.of(input.price, Inr)`.
 T042.list-in-a-form: The field `«field»` of a form can't be a list
     - For a group of checkboxes, use a `Set`, for example: `Set<«item»> «field»`.
+T043.kept: `«name»` is «what», and its type holds a `Password`, which lives only in a form until it's sent
+    - Bind the input to a form field instead: `field=@{form.«field»}`.
+T043.kept-by-a-tag: `«component»` keeps `«name»` as state, and here `«param»` is «what», which lives only in a form until it's sent
+    - Pass `«component»` a value that isn't a `Password`, or bind the input to a form field.
 T044.other-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
     - Call it `«folder»`, like the folder in brackets.
     - Or rename that folder after it.

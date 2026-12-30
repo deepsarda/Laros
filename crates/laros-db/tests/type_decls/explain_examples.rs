@@ -400,6 +400,22 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T043,
+        path: "components/a.component.lr",
+        breaking: concat!(
+            "component Pin() {\n",
+            "  mut Password? pin = null\n",
+            "  <button on:click=@{() => pin = null}>Clear</button>\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "component Pin() {\n",
+            "  mut string? pin = null\n",
+            "  <button on:click=@{() => pin = null}>Clear</button>\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",

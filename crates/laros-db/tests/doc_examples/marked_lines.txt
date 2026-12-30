@@ -176,8 +176,7 @@ function void work(Pii<string> email) {
 «example»
 
 === mut
-?? none
-   types: a `Password` that a component keeps
+!! T043.kept  field: pin, name: pin, what: state
 --- ui/a.component.lr
 component Pin() {
 «example»
@@ -185,8 +184,7 @@ component Pin() {
 }
 
 === mut 2
-?? none
-   types: a `Password` that a component keeps, by what its `T` is
+!! T043.kept-by-a-tag  component: Picker, name: current, param: T, what: a `Password`
 --- ui/a.component.lr
 component Picker<T>(T pick()) {
   mut T? current = null

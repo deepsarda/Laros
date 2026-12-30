@@ -4,7 +4,7 @@
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T015};
 
-use crate::programs::Says;
+use crate::programs::{Says, number_for_duration};
 use crate::rows_in_a_project::InProject;
 
 use super::{mismatch, missing_argument, near_member, no_member};
@@ -256,7 +256,7 @@ fn a_value_of_another_type_than_the_metric_holds() {
     SERVER.assert_mistakes(vec![
         (
             "checkoutTime.record(«1200», labels)",
-            mismatch("number", "Duration"),
+            number_for_duration("1200").into(),
             "checkoutTime.record(1200ms, labels)",
         ),
         (

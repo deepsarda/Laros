@@ -2,7 +2,7 @@
 
 use laros_diagnostics::messages::{T010, T014, T015, T040};
 
-use crate::programs::Says;
+use crate::programs::{Says, number_for_duration};
 use crate::rows_in_a_project::InProject;
 
 /// An exposed function behind the row.
@@ -135,12 +135,12 @@ fn a_limit_takes_a_rate_a_duration_or_a_size() {
         ),
         (
             "@deadline(«5»)",
-            mismatch("number", "Duration"),
+            number_for_duration("5").into(),
             "@deadline(5s)",
         ),
         (
             "@fresh(«10»)",
-            mismatch("number", "Duration"),
+            number_for_duration("10").into(),
             "@fresh(10m)",
         ),
         (
@@ -162,7 +162,7 @@ fn a_limit_takes_a_rate_a_duration_or_a_size() {
     COOKIE.assert_mistakes(vec![
         (
             "@maxAge(«30»)",
-            mismatch("number", "Duration"),
+            number_for_duration("30").into(),
             "@maxAge(30d)",
         ),
         (

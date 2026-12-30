@@ -79,7 +79,7 @@ fn an_empty_set_where_a_text_is_expected_is_a_mismatch_and_not_asked_for_its_ite
         infer_diags_rendered(&db, "lib/a.lr", "bad"),
         vec![RenderedDiag::expected(
             T010::Mismatch {
-                found: "Set<Unknown>",
+                found: "Set",
                 expected: "string",
             },
             "lib/a.lr",
