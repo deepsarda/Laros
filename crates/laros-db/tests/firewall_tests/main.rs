@@ -39,6 +39,7 @@ mod places_of_attribute_names;
 mod programs_that_differ;
 mod project_names;
 mod provided_values;
+mod saved_types_of_packages;
 mod signature_types;
 mod type_declarations;
 mod what_a_file_holds;

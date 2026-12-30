@@ -239,6 +239,20 @@ fn load_project_and_check_exclude_ignored_directories_and_keep_root_laros_npm_js
     assert_eq!(parsed, serde_json::json!({ "diagnostics": [] }));
 }
 
+/// The `/` in such a name makes a folder: `.laros/npm/@charts/kit.json` for `@charts/kit`.
+#[test]
+fn load_project_reads_the_saved_files_of_packages_with_a_scope() {
+    let project = TempProject::new("scopes");
+    project.write(".laros/npm/@charts/kit.json", "{}");
+    project.write(".laros/npm/@charts/kit.lr", "function (\n");
+    project.write(".laros/npm/charts/kit.json", "{}");
+    let db = laros_cli::load_project(project.path()).expect("load_project succeeds");
+    let is_there = |path: &str| db.source_file(&FilePath::new(path).unwrap()).is_some();
+    assert!(is_there(".laros/npm/@charts/kit.json"));
+    assert!(!is_there(".laros/npm/@charts/kit.lr"));
+    assert!(!is_there(".laros/npm/charts/kit.json"));
+}
+
 #[test]
 fn check_non_utf8_laros_file_emits_exact_s001_json_without_panicking() {
     let project = TempProject::new("bad-utf8");
