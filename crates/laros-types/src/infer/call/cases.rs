@@ -108,7 +108,7 @@ impl InferCtx<'_> {
                     }
                     continue;
                 }
-                (Expr::Lit(_) | Expr::Missing, _) => continue,
+                (Expr::Lit(_), _) => continue,
                 (_, Some("pattern")) => self.emit_expr(arg.value, T015::PatternNotWritten {}),
                 (_, Some(name @ ("ignoreCase" | "multiline" | "dotAll"))) => {
                     self.emit_expr(arg.value, T015::FlagNotWritten { name });

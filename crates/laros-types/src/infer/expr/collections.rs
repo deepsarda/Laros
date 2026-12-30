@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{Expr, ExprId, MapKey, TypeRefId};
+use laros_hir::{ExprId, MapKey, TypeRefId};
 
 use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, generic_record_of_literal};
@@ -120,12 +120,8 @@ impl InferCtx<'_> {
         let object = object.filter(|ty| has_names && ty.behind_null().is_unknown());
         if object.is_some() || has_names {
             let value_ty = val_exp.or_else(|| expected.as_ref().map(|_| Ty::Unknown));
-            // One error is enough, also where a part of the braces was lost to an error.
-            let mut has_an_error = object.is_some()
-                || entries.iter().any(|(key, value)| {
-                    matches!(key, MapKey::Name(name) if name.is_missing())
-                        || matches!(self.body.exprs[*value], Expr::Missing)
-                });
+            // One error is enough.
+            let mut has_an_error = object.is_some();
             for (at, (key, value)) in (0..).zip(entries) {
                 match key {
                     MapKey::Name(name) => {
@@ -316,7 +312,7 @@ impl InferCtx<'_> {
         let mut meant = Vec::new();
         for (at, (name, value)) in written.iter().enumerate() {
             let mut name = name.clone();
-            if field_of(&name).is_none() && !name.is_missing() && !has_lost_part {
+            if field_of(&name).is_none() && !has_lost_part {
                 let node = name_in(expr_id, at);
                 let near = self.emit_no_field(node, object, &name, &fields, &left);
                 name = near.unwrap_or(name);
@@ -327,9 +323,6 @@ impl InferCtx<'_> {
                 let _ = self.type_expr(*value, None);
             }
             meant.push(name);
-        }
-        if names().any(Name::is_missing) {
-            return;
         }
         for field in declared {
             let is_written = meant.contains(&field.name);

@@ -235,8 +235,7 @@ impl InferCtx<'_> {
         let is_field = |name: &Name| fields.iter().any(|(field, _)| field == name);
         let mut given = Vec::with_capacity(args.len());
         for (at, arg) in args.iter().enumerate() {
-            let name = arg.name.as_ref().filter(|_| !arg.is_lost());
-            let Some(name) = name.filter(|name| !is_field(name)) else {
+            let Some(name) = arg.name.as_ref().filter(|name| !is_field(name)) else {
                 given.push(arg.clone());
                 continue;
             };

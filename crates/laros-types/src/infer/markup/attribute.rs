@@ -127,10 +127,12 @@ impl InferCtx<'_> {
                 }
                 // An unknown name has its error.
                 Some(Resolution::Unknown) => true,
-                _ => matches!(self.body.exprs[value], Expr::Missing | Expr::Refused { .. }),
+                _ => false,
             },
-            AttrValue::Missing => true,
-            AttrValue::Bare | AttrValue::Text(_) | AttrValue::TextWithHoles(_) => false,
+            AttrValue::Bare
+            | AttrValue::Text(_)
+            | AttrValue::TextWithHoles(_)
+            | AttrValue::Missing => false,
         };
         if !is_right {
             self.emit_at(at, T026::NotARef {});
@@ -164,12 +166,9 @@ impl InferCtx<'_> {
         let of_html = is_handler_attribute(name.as_str()).then_some("onclick");
         let mut words = [name.as_str()].into_iter().chain(of_html);
         if let Some(row) = words.find_map(|word| words::row(word, Place::Attribute)) {
-            // Where its value is refused, the parser has asked the table.
-            if !matches!(at.attr.value, AttrValue::Missing) {
-                let anchor = self.anchor_of(at);
-                self.diagnostics
-                    .push(Diagnostic::of_word(row, name.as_str(), anchor));
-            }
+            let anchor = self.anchor_of(at);
+            self.diagnostics
+                .push(Diagnostic::of_word(row, name.as_str(), anchor));
             self.read_attribute(at.attr);
             return;
         }

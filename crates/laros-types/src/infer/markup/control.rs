@@ -67,9 +67,7 @@ impl InferCtx<'_> {
         };
         let AttrValue::Value(variable) = field.attr.value else {
             self.read_attribute(field.attr);
-            if !matches!(field.attr.value, AttrValue::Missing) {
-                self.emit_at(field, T027::NoVariable {});
-            }
+            self.emit_at(field, T027::NoVariable {});
             return None;
         };
         let ty = self.type_bound(variable)?;

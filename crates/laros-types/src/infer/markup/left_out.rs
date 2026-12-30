@@ -161,7 +161,7 @@ impl InferCtx<'_> {
             AttrPrefix::Style => "style",
             AttrPrefix::Plain | AttrPrefix::On => return false,
         };
-        // Half typed, it has the parser's error.
+        // Half typed, it has no name yet.
         if !at.attr.name.is_missing() {
             let (component, name) = (component.clone(), at.attr.name.as_str());
             let binding = Name::new(&format!("{kind}:{name}"));

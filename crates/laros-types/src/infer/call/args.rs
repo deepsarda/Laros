@@ -83,14 +83,12 @@ impl InferCtx<'_> {
     ) -> Vec<(ExprId, Ty)> {
         let callee = called.map_or_else(|it| it, |it| it.name);
         let mut waiting = Vec::new();
-        // One lost to an error may have stood for several, so what's behind it can be for any parameter.
-        let has_lost = args.iter().any(CallArg::is_lost);
-        // The same for a parameter, which has no name then.
+        // A parameter lost to an error has no name, and may have stood for several.
         let has_lost_param = params.iter().any(|(name, _, _)| name.is_missing());
         let mut provided = vec![false; params.len()];
         let of = params_of(params, args);
         let mut left = args.iter().zip(&of).filter(|(_, param)| param.is_none());
-        let has_too_many = !has_lost && left.clone().any(|(arg, _)| arg.name.is_none());
+        let has_too_many = left.clone().any(|(arg, _)| arg.name.is_none());
         let has_unknown_name = left.any(|(arg, _)| arg.name.is_some());
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
         let without_arg = without_arg.map(|(_, (name, _, is_option))| (name.clone(), *is_option));
@@ -110,7 +108,6 @@ impl InferCtx<'_> {
                     wanted = ty;
                 }
             } else if let Some(name) = &arg.name
-                && !arg.is_lost()
                 && !has_lost_param
             {
                 let at = self.name_of_arg(expr_id, arg.value);
@@ -135,7 +132,7 @@ impl InferCtx<'_> {
         }
 
         // A name that's unknown may be meant for the parameter that's missing.
-        if has_lost || has_unknown_name {
+        if has_unknown_name {
             return open;
         }
         for (idx, (pname, ty, is_option)) in params.iter().enumerate() {
@@ -214,7 +211,7 @@ impl InferCtx<'_> {
         let written = &self.body.exprs[reason];
         let is_there =
             matches!(written, Expr::Lit(Literal::String(text)) if !text.trim().is_empty());
-        if !is_there && !matches!(written, Expr::Missing) {
+        if !is_there {
             let callee = callee.to_owned();
             self.emit_expr(reason, T015::ReasonNotWritten { callee });
         }
@@ -236,22 +233,20 @@ impl InferCtx<'_> {
         params: &[Ty],
         args: &[CallArg],
     ) {
-        // Either of the two may stand for any parameter, so nothing is known about the others.
-        let mut has_lost = false;
+        // One with a name may stand for any parameter, so nothing is known about the others.
         let mut has_name = false;
         for (at, arg) in args.iter().enumerate() {
-            has_lost |= arg.is_lost();
-            if let Some(name) = arg.name.as_ref().filter(|_| !arg.is_lost()) {
+            if let Some(name) = &arg.name {
                 has_name = true;
                 self.emit_no_parameter(name_in(expr_id, at), callee, name, &[]);
             }
-            let param = params.get(at).filter(|_| !has_lost && !has_name);
+            let param = params.get(at).filter(|_| !has_name);
             let expected = param.unwrap_or(&Ty::Unknown);
             let _ = self.check_expr(arg.value, expected, FitSite::Normal);
         }
         // Nothing can be passed for a `void`.
         let least = params.iter().filter(|ty| **ty != Ty::Void).count();
-        if !has_lost && !has_name && !(least..=params.len()).contains(&args.len()) {
+        if !has_name && !(least..=params.len()).contains(&args.len()) {
             self.emit_wrong_count(expr_id, callee, params.len(), args.len());
         }
     }

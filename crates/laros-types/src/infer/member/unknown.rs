@@ -120,9 +120,6 @@ impl InferCtx<'_> {
         let Some(&Resolution::Std(id)) = self.res.expr_resolutions.get(base) else {
             return;
         };
-        if name.is_missing() {
-            return;
-        }
         if id.is_function() {
             let (function, name) = (id.name(), name.clone());
             self.emit_expr(expr_id, T014::OnFunction { function, name });

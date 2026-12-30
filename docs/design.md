@@ -29843,7 +29843,7 @@ pub enum Pat {
 | **Applies the white-space rules to markup text**, once, for the emitters and the parse-back check | Language specification → **Markup**, under **Whitespace in text** |
 | **Reads `@if`, `@for`, `@match` as `if`, `for`, `match`** | Language specification → **Statements**, under **Grammar** |
 | **Sorts each attribute by form**: text, text with holes, a value, or bare, with its `on:`, `class:` or `style:` split off | Language specification → **Markup**, under **Attributes** and **Bindings** |
-| **Puts `Missing` where an error node stands** for a statement or a value, and still makes body data of what it holds. Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's attributes, it leaves one with no name and no value, so type checking doesn't say that what was lost there is missing. A comma too many leaves none, and a list with no closing bracket leaves one more. In an element's content it leaves no marker | **Error nodes**, rule 1 |
+| **Puts `Missing` where an error node stands** for a statement or a value, and still makes body data of what it holds. Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's attributes, it leaves one with no name and no value. It may have stood for several, so nobody knows which parameter an argument behind it is for. A comma too many leaves none, and a list with no closing bracket leaves one more. In an element's content it leaves no marker | **Error nodes**, rule 1 |
 
 **A block's role, by where it sits:**
 

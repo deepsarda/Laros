@@ -25,13 +25,10 @@ impl InferCtx<'_> {
             return;
         }
         let mut value = expr;
-        if let Expr::Block(block) = self.body.exprs[expr] {
-            match self.last_stmt_expr(block) {
-                Some(last_line) => value = last_line,
-                // It ends in no value, and has its error from the tree.
-                None if found == Ty::Void => return,
-                None => {}
-            }
+        if let Expr::Block(block) = self.body.exprs[expr]
+            && let Some(last_line) = self.last_stmt_expr(block)
+        {
+            value = last_line;
         }
         let closed = self.still_closed(&found, |_, _| true);
         let message = closed.unwrap_or_else(|| self.why_not_shown(value, &found));

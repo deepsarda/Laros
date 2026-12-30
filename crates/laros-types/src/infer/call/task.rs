@@ -83,12 +83,7 @@ impl InferCtx<'_> {
         };
         let wanted = expected.map(|expected| self.unifier.resolve_deep(expected));
         let wanted = wanted.as_ref().and_then(Task::of);
-        let task = if first.is_lost() {
-            None
-        } else {
-            self.check_task(expr_id, helper, first.value, wanted.as_ref())
-        };
-        let Some(task) = task else {
+        let Some(task) = self.check_task(expr_id, helper, first.value, wanted.as_ref()) else {
             self.read_args(options);
             return Ty::Unknown;
         };

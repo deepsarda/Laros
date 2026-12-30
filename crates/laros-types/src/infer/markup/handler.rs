@@ -3,7 +3,7 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T023, T026};
 use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit};
-use laros_hir::{AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Stmt};
+use laros_hir::{AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId};
 
 use crate::decl::ParamSig;
 use crate::fits::{Border, FitSite, across};
@@ -82,8 +82,6 @@ impl InferCtx<'_> {
                     let given = if takes_it { param.clone() } else { event };
                     expected = Ty::func([given], Ty::Void);
                 }
-                // A parameter without a type has an error of its own.
-                _ if self.has_param_without_type(value) => {}
                 params => {
                     let found = match params.len() {
                         1 => "1 value".to_owned(),
@@ -160,7 +158,7 @@ impl InferCtx<'_> {
         let ty = self.unifier.resolve_deep(ty);
         if matches!(ty.behind_null(), Ty::Fn(_)) || ty.contains_unknown() || ty == Ty::Never {
             self.check_fit_and_record(value, &ty, expected, FitSite::Normal);
-        } else if !self.is_change(value) {
+        } else {
             let found = Arg::Ty(self.print_ty(&ty));
             let event = written(name);
             self.emit_expr(value, T026::NotAFunction { event, found });
@@ -181,15 +179,6 @@ impl InferCtx<'_> {
             at.index as u32,
             T026::NotAFunction { event, found },
         );
-    }
-
-    /// Whether `value` is an assignment, which has its error for standing in `@{ }`.
-    fn is_change(&self, value: ExprId) -> bool {
-        let Expr::Block(block) = self.body.exprs[value] else {
-            return false;
-        };
-        let last = self.body.blocks[block].stmts.last();
-        last.is_some_and(|&last| matches!(self.body.stmts[last], Stmt::Assign { .. }))
     }
 }
 

@@ -120,7 +120,7 @@ impl InferCtx<'_> {
                 None => true,
             }
         } else {
-            matches!(exprs[call], Expr::Missing)
+            false
         }
     }
 
@@ -336,9 +336,7 @@ impl InferCtx<'_> {
             this.check_block(inner.block, Some(&ret_ty))
         });
 
-        if !self.check_end(inner.block, &body_ty, &ret_ty)
-            && inner.name.as_ref().is_some_and(|n| !n.is_missing())
-        {
+        if !self.check_end(inner.block, &body_ty, &ret_ty) {
             self.emit_stmt(
                 stmt_id,
                 T017::MissingReturn {

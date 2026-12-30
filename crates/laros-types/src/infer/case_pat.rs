@@ -75,9 +75,8 @@ impl InferCtx<'_> {
         let fields = case.fields.iter().map(|(_, ty)| ty.clone());
         self.check_inner_pats(args, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
         if let Some(message) = self.wrong_count(pat_id, &case, args.len()) {
-            // `Rect(w, ` broke off, or its declaration did, so nobody knows how many it was going to have.
-            let broke_off = args.iter().any(|&arg| self.body.pats[arg] == Pat::Missing);
-            if !broke_off && !self.has_lost_part(&matched.ty) {
+            // Its declaration may have broken off, so nobody knows how many it was going to have.
+            if !self.has_lost_part(&matched.ty) {
                 self.emit_pat(pat_id, message);
             }
             return false;

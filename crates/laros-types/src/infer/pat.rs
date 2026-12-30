@@ -297,16 +297,13 @@ impl InferCtx<'_> {
             self.types.pat_cases.insert(pat_id, Vec::new());
             return Some(class);
         }
-        // `RateError(` broke off, so nobody knows what was going to be in it.
-        if !args.iter().any(|&arg| body.pats[arg] == Pat::Missing) {
-            let name = self.print_ty(&class);
-            let near = T012::NotMemberNear {
-                near: Name::new(&format!("{name} value")),
-                target: Arg::Ty(name),
-                found: Arg::Ty(self.print_ty(matched)),
-            };
-            self.emit_pat(pat_id, near);
-        }
+        let name = self.print_ty(&class);
+        let near = T012::NotMemberNear {
+            near: Name::new(&format!("{name} value")),
+            target: Arg::Ty(name),
+            found: Arg::Ty(self.print_ty(matched)),
+        };
+        self.emit_pat(pat_id, near);
         None
     }
 

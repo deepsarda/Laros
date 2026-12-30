@@ -6,7 +6,7 @@ mod nearly;
 
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{Expr, ExprId, InnerBodyId, LocalId, TypeRef};
+use laros_hir::{Expr, ExprId, InnerBodyId, LocalId};
 
 use crate::fits::{
     Border, FitResult, FitSite, Misfit, across, fits, is_of_javascript, is_std_named,
@@ -109,15 +109,6 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Whether `value` is a lambda that leaves off the type of a parameter, which is an error.
-    pub(in crate::infer) fn has_param_without_type(&self, value: ExprId) -> bool {
-        let Expr::Lambda(lambda) = self.body.exprs[value] else {
-            return false;
-        };
-        let mut types = self.body.inner[lambda].params.iter().map(|&(_, ty)| ty);
-        types.any(|ty| matches!(self.body.types[ty], TypeRef::Missing))
-    }
-
     /// Gives the error of a lambda that has more or fewer parameters than it's called with. `false` where it has as
     /// many, or where no function is expected.
     fn emit_lambda_count(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty) -> bool {
@@ -130,8 +121,7 @@ impl InferCtx<'_> {
         let may_be_fewer = given.is_foreign();
         let [found, given] = [written, given].map(|it| passed_params(&it.params).count());
         let is_right = found == given || may_be_fewer && found < given;
-        // One without a type has its error, so what's written may be meant otherwise.
-        if is_right || self.has_param_without_type(expr_id) {
+        if is_right {
             return false;
         }
         let count = |params| match params {
@@ -176,8 +166,7 @@ impl InferCtx<'_> {
     /// Gives the parameter `local` its error if it's `written` as another type than the one that it's `given`.
     pub(in crate::infer) fn check_param_type(&mut self, local: LocalId, written: &Ty, given: &Ty) {
         let name = &self.body.locals[local].name;
-        // One without a name has its error, and no place for another.
-        if written == given || name.is_missing() {
+        if written == given {
             return;
         }
         let [written, given] = [written, given].map(|ty| Arg::Ty(self.print_ty(ty)));

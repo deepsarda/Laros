@@ -69,14 +69,9 @@ impl InferCtx<'_> {
             _ => return None,
         };
         let is_unused = self.unused == Some(call);
-        let mut has_no_place = args
-            .iter()
-            .enumerate()
-            .filter(|(_, arg)| arg.name.is_some());
-        if let Some((at, arg)) = has_no_place.next() {
-            if let Some(name) = arg.name.as_ref().filter(|_| !arg.is_lost()) {
-                self.emit_no_parameter(name_in(call, at), callee, name, &[]);
-            }
+        let mut names = args.iter().map(|arg| arg.name.as_ref()).enumerate();
+        if let Some((at, name)) = names.find_map(|(at, name)| Some((at, name?))) {
+            self.emit_no_parameter(name_in(call, at), callee, name, &[]);
             self.read_args(args);
             return Some(Ty::Unknown);
         }

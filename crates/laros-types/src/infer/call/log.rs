@@ -13,11 +13,8 @@ impl InferCtx<'_> {
     /// Types the values of the log line `call` with its `level`. Its message is a text that's written right there,
     /// and each value behind it has a name.
     pub(super) fn call_log(&mut self, call: ExprId, level: &Name, args: &[CallArg]) {
-        // A refused part has its error.
-        let is_written = |arg: &CallArg| {
-            let value = &self.body.exprs[arg.value];
-            matches!(value, Expr::Lit(Literal::String(_)) | Expr::Refused { .. })
-        };
+        let is_written =
+            |arg: &CallArg| matches!(self.body.exprs[arg.value], Expr::Lit(Literal::String(_)));
         if !args.first().is_some_and(is_written) {
             let at = args.first().map_or(call, |arg| arg.value);
             let call = format!("log.{level}");
