@@ -16848,6 +16848,8 @@ string shown = match (charge.status) {                   <!-- Succeeded, Pending
 }
 ```
 
+The case of an object holds the whole object: `PaymentDone(done) => done.amount`.
+
 **A `match` on a package's union names every case the package lists, and `Unlisted`.** A `_` arm there is a compile error, as on a union of your own. Code that handles a few kinds of a long union, like one event of Stripe's 268, tests them with `is`: `if (event is CheckoutSessionCompleted) { … }`. See Language specification → **Patterns**, under **Name every case**.
 
 #### Building a package's object, and receiving into your types
@@ -28358,7 +28360,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 22 | `package_places` | package | `PackageFile` | Where each of its builds can load is the same | **here** |
 | | **Type checking** | | | | |
 | 23 | `signature` | item | `item`, `signature_body`, `body_resolution` | The types it states are the same. A record's fields aren't part of its type's id, so a field added to a type a parameter holds leaves this equal | **Type checking** |
-| 24 | `type_decl`, `impls_of`, `decl_checks`, `inhabited` | type or item | `item`, `signature_body`, `body_resolution`, `file_scope`, and each other; for `impls_of`, `file_items` | The fields, members, tags and base are the same | **Type checking** |
+| 24 | `type_decl`, `impls_of`, `decl_checks`, `inhabited`; `once_per_app`, and behind it `provided` and `signed_in` | type or item; none, type and none | `item`, `signature_body`, `body_resolution`, `file_scope`, and each other; for `impls_of`, `file_items`; for `once_per_app`, the `file_items` of the server files, and the `signature` of the session and of each provider | The fields, members, tags and base are the same; no provider, session or tag came, went or changed its type | **Type checking** |
 | 25 | `infer` | item | `body`, `body_resolution`, `body_kinds`; its `signature`, and `signature_body` where that has an attribute or a default; the `signature_body` of the union that a form can fail with, for its `@field`; the `signature` of everything it calls, and for `self`, of the `impl` it's in; the `type_decl` of each type whose members it reads, and of a component that a tag gives a `Password`; its `item`, where it reads a provided value that no clause names; `binding_types` and package exports where it crosses | Every type, conversion, crossing and narrowing came out the same. A changed literal, a renamed local, reworded text | **Type checking** |
 | 26 | `generic_obligations`, `obligation_errors` | item | `infer`; callees' obligations | The obligations are the same | **Type checking** |
 | 27 | `match_report`, `catch_report`, `catch_infer` | item; item and block | `infer`; `covered_everywhere`; for a boundary, its content's `summary` | Every arm's verdict is the same | **Type checking** |
