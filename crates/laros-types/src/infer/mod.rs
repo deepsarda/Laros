@@ -35,7 +35,7 @@ use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
     Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ElementId, ExprId,
-    InnerBodyId, LocalId, PatId, Resolution, StdId, TypeRefId,
+    InnerBodyId, LocalId, PatId, StdId, TypeRefId,
 };
 
 use crate::cases::CasePath;
@@ -575,15 +575,9 @@ impl InferCtx<'_> {
     /// The union that the name `base` means, one of the project or of the library: `Shape` in `Shape.Circle`,
     /// `Result` in `Result.Ok(1)`.
     fn union_named(&self, base: ExprId) -> Option<TypeDefId> {
-        let named = self.res.expr_resolutions.get(base)?;
-        let def = if let Resolution::Item(key) = named {
-            TypeDefId::Item(key.clone())
-        } else if let Resolution::Std(id) = named {
-            TypeDefId::Std(*id)
-        } else {
-            return None;
-        };
-        let is_union = def.key()?.kind == ItemKind::Union;
+        let def = TypeDefId::named_by(self.res.expr_resolutions.get(base)?)?;
+        // No file declares the cases of `Currency`, only its facts.
+        let is_union = def.is_std(StdId::CURRENCY) || def.key()?.kind == ItemKind::Union;
         is_union.then_some(def)
     }
 

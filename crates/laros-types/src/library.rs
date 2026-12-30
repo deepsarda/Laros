@@ -42,15 +42,18 @@ pub(crate) fn written_args(id: StdId, args: &[Ty]) -> &[Ty] {
 }
 
 /// The type whose members a value of type `ty` has, with its type arguments: `string`, whose facts and
-/// functions are in the library's file for it, as well as `List<T>` and a project's record. `None` for
-/// what has no members, like a `boolean`.
+/// functions are in the library's file for it, as well as `List<T>` and a project's record. `Bgn` has
+/// those of `Currency`. `None` for what has no members, like a `boolean`.
 #[must_use]
 pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
     match ty {
         Ty::Prim(Prim::String) => Some((TypeDefId::Std(StdId::STRING), &[])),
         Ty::Prim(Prim::Number) => Some((TypeDefId::Std(StdId::NUMBER), &[])),
         Ty::JsValue => Some((TypeDefId::Std(StdId::JS_VALUE), &[])),
-        Ty::Adt(adt) => Some((adt.def.clone(), &adt.args)),
+        Ty::Adt(adt) => Some(match &adt.def {
+            TypeDefId::Currency(_) => (TypeDefId::Std(StdId::CURRENCY), &[]),
+            TypeDefId::Item(_) | TypeDefId::Std(_) => (adt.def.clone(), &adt.args),
+        }),
         Ty::Prim(Prim::Boolean)
         | Ty::Void
         | Ty::Never

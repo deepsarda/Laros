@@ -1,7 +1,7 @@
 //! Nominal type identity shared across `Ty`, `stdlib`, and declaration queries.
 
 use laros_base::ItemKey;
-use laros_hir::{CurrencyId, LibraryFile, LibraryOwner, StdId};
+use laros_hir::{CurrencyId, LibraryFile, LibraryOwner, Resolution, StdId};
 
 /// Identity of a nominal type declaration: a user item, a built-in standard library type, or an
 /// ISO 4217 currency record.
@@ -32,6 +32,23 @@ impl TypeDefId {
         match self {
             Self::Item(key) => Some(key),
             Self::Std(_) | Self::Currency(_) => None,
+        }
+    }
+
+    /// The type of the project or of the library that a name before a dot means: `Shape` in `Shape.Circle`.
+    #[must_use]
+    pub fn named_by(name: &Resolution) -> Option<Self> {
+        match name {
+            Resolution::Item(key) => Some(Self::Item(key.clone())),
+            Resolution::Std(id) => Some(Self::Std(*id)),
+            Resolution::Local(_)
+            | Resolution::Currency(_)
+            | Resolution::CaseWaiting
+            | Resolution::FieldWaiting
+            | Resolution::External(_)
+            | Resolution::TypeParam(_)
+            | Resolution::SelfType
+            | Resolution::Unknown => None,
         }
     }
 

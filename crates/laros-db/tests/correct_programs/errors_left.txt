@@ -1,24 +1,8 @@
-Errors left in correct programs: 68
+Errors left in correct programs: 3
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T014  3
-apps/board  T014  7
-apps/chat  T014  8
 apps/desk  T010  2
-apps/desk  T014  1
-apps/docs  T014  6
-apps/formula  T014  1
-apps/habits  T014  1
-apps/notes  T014  9
-apps/snake  T014  9
-apps/studio  T014  11
-apps/team  T014  2
 apps/weather  T011  1
-design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  3
-mistakes/A `ref` used above its declaration/corrected  T014  1
-mistakes/A `ref` used above its declaration/lookalike  T014  1
-mistakes/An event's type from React/corrected  T014  1
-mistakes/An event's type from React/lookalike  T014  1

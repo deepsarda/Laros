@@ -26,7 +26,9 @@ impl InferCtx<'_> {
         input: Option<&Ty>,
     ) -> bool {
         let union = Union::of(self.db, &matched.ty);
-        let written_in = self.union_written_before(pat_id);
+        // `Shape` in `Shape.Circle(r)`.
+        let written_in = self.res.pat_resolutions.get(pat_id);
+        let written_in = written_in.and_then(TypeDefId::named_by);
         let is_its_own =
             path.segments.len() == 1 || written_in.as_ref() == union.as_ref().map(Union::def);
         let name = path.segments.last();
@@ -61,22 +63,6 @@ impl InferCtx<'_> {
         }
         self.pat_cases.insert(pat_id, way);
         true
-    }
-
-    /// The union before the dot, `Shape` in `Shape.Circle(r)`.
-    fn union_written_before(&self, pat_id: PatId) -> Option<TypeDefId> {
-        match self.res.pat_resolutions.get(pat_id)? {
-            Resolution::Item(key) => Some(TypeDefId::Item(key.clone())),
-            Resolution::Std(id) => Some(TypeDefId::Std(*id)),
-            Resolution::Local(_)
-            | Resolution::Currency(_)
-            | Resolution::CaseWaiting
-            | Resolution::FieldWaiting
-            | Resolution::External(_)
-            | Resolution::TypeParam(_)
-            | Resolution::SelfType
-            | Resolution::Unknown => None,
-        }
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has

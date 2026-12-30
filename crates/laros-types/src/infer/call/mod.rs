@@ -13,7 +13,7 @@ mod type_params;
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015, T041};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
-use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, TypeRefId};
+use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::{FitSite, fits};
@@ -137,11 +137,21 @@ impl InferCtx<'_> {
             return;
         }
         for arg in args {
-            // It waits for the type that's expected, like the case of any union.
-            if let Expr::Path(path) = &self.body.exprs[arg.value]
-                && let Some(Resolution::CaseWaiting | Resolution::Currency(_)) =
-                    self.res.expr_resolutions.get(arg.value)
-                && let Some(currency) = path.segments.first()
+            let found = self.res.expr_resolutions.get(arg.value);
+            let named = if let Expr::Path(path) = &self.body.exprs[arg.value] {
+                // It waits for the type that's expected, like the case of any union.
+                let is_case = matches!(
+                    found,
+                    Some(Resolution::CaseWaiting | Resolution::Currency(_))
+                );
+                path.segments.first().filter(|_| is_case)
+            } else if let Expr::Field { base, name, .. } = &self.body.exprs[arg.value] {
+                let union = self.union_named(*base);
+                union.filter(|it| it.is_std(StdId::CURRENCY)).map(|_| name)
+            } else {
+                None
+            };
+            if let Some(currency) = named
                 && CurrencyId::of(currency.as_str()).is_some_and(CurrencyId::is_withdrawn)
             {
                 let currency = currency.clone();

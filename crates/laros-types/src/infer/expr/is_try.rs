@@ -3,14 +3,14 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T012, T019};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRefId};
+use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRef, TypeRefId};
 
 use crate::cases::Union;
 use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
     std_adt_named,
 };
-use crate::ty::{Prim, Ty};
+use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::call::Together;
@@ -111,8 +111,15 @@ impl InferCtx<'_> {
         let name = self.member_name_of_type_ref(target).map(Name::new);
         let named = union.as_ref().zip(name.as_ref());
         let named = named.and_then(|(union, name)| union.case_named(name.as_str()));
+        // `Plan` in `plan is Plan.Free` only says whose `Free`.
+        let has_dot = matches!(&self.body.types[target], TypeRef::Named { path, .. } if path.segments.len() > 1);
+        let written_in = self.res.type_resolutions.get(target).filter(|_| has_dot);
+        let written_in = written_in.and_then(TypeDefId::named_by);
+        let is_of_union = written_in.is_some_and(|it| union.as_ref().map(Union::def) == Some(&it));
+        let named = named.filter(|_| is_of_union || !has_dot);
         let found_in = if union.is_some() { of } else { tested };
-        let is_type = self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
+        let is_type =
+            !is_of_union && self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
         let (index, holds) =
             if let Some((index, _)) = named.as_ref().filter(|(_, case)| case.member.is_none()) {
                 let ty = of.clone();
