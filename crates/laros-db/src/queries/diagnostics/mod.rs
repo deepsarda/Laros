@@ -4,7 +4,7 @@
 //!   [`front_end_diagnostics`], [`decl_checks`], and the markup's [`parse_back`] and [`fit_checks`]. Type
 //!   checking of bodies and match exhaustiveness come here too.
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
-//!   (import cycles, constant cycles, layout fit, project-level config checks, and `bindings/*.ts`).
+//!   (constant cycles, layout fit, project-level config checks, and `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
 //!   and `Anchor::Project`), applies `@allow(lint, "reason")` suppression, `one_per_line`, and
 //!   rename quick fixes, then places and sorts the result.
@@ -120,8 +120,8 @@ pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// Still empty: it's the place for `import_cycles`,
-/// `constant_cycles`, `layout_fit`, project-level config checks, and `bindings/*.ts` checks.
+/// Still empty: it's the place for `constant_cycles`, `layout_fit`, project-level config checks, and
+/// `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
 pub fn project_and_route_diagnostics(_db: &dyn Db) -> Arc<[Diagnostic]> {
     Arc::from([])

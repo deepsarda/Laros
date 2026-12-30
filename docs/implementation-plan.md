@@ -183,7 +183,7 @@ flowchart LR
 
 ### Phase 2 — Type Checking, Match Exhaustiveness & Parse-Back (`laros-types`, `laros-parse-back`, `laros-oxc`)
 - Interned type representation (`Unknown` error suppression, built-in types, `Result`, `Async`, `Stream`, `Pii`, `Password`, records, unions, newtypes, generics, interfaces).
-- Bidirectional checking, generic inference, narrowing (`is`, `null`, `Result`), `fits` conversions, import-cycle detection.
+- Bidirectional checking, generic inference, narrowing (`is`, `null`, `Result`), `fits` conversions.
 - The match check: every case covered and named, and no arm that can never match.
 - `laros-oxc` wrapper for reading `bindings/*.ts` exports + `.laros/npm/*.json` package translator.
 - `laros-parse-back` (`html5ever`) for markup rules 9 & 10, cross-component `misfits`/`fit_checks`, and `layout_fit`, verified with `html5lib-tests`.
