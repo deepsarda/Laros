@@ -22,7 +22,7 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
 use super::call::{Called, InnerFunction};
-use super::narrow::{NarrowEnv, Place};
+use super::narrow::NarrowEnv;
 use super::result::MemberRef;
 
 /// What a name behind a `.` is.
@@ -71,7 +71,7 @@ impl InferCtx<'_> {
         if let Some(proj) = self.res.member_resolutions.get(expr_id) {
             self.types.members.insert(expr_id, MemberRef::ProjectMember);
             let ty = self.type_project_member(expr_id, proj);
-            let ty = self.type_of_field(expr_id, ty);
+            let ty = self.type_of_place(expr_id, ty);
             return self.record_expr_ty(expr_id, ty);
         }
 
@@ -161,7 +161,7 @@ impl InferCtx<'_> {
         self.types.members.insert(expr_id, member);
 
         let ty = self.end_of_step(expr_id, ty, null_skips_it);
-        let ty = self.type_of_field(expr_id, ty);
+        let ty = self.type_of_place(expr_id, ty);
         self.record_expr_ty(expr_id, ty)
     }
 
@@ -189,13 +189,14 @@ impl InferCtx<'_> {
         Ty::nullable(ty)
     }
 
-    /// The type of the name or the field path `expr_id`, which code reads at `place`: the `declared` one, or what a
-    /// test made of it. Where that's a member of the declared union, it notes the cases that the value is read out of.
-    /// What a test says of a `Field` is about its value, so [`read_field`](Self::read_field) asks for it.
-    pub(super) fn type_of_place(&mut self, expr_id: ExprId, place: &Place, declared: Ty) -> Ty {
+    /// The type of `expr_id` where code reads or calls it: the `declared` one, or what a test made of the name or the
+    /// field path that it is. Where that's a member of the declared union, it notes the cases that the value is read
+    /// out of. What a test says of a `Field` is about its value, so [`read_field`](Self::read_field) asks for it.
+    pub(super) fn type_of_place(&mut self, expr_id: ExprId, declared: Ty) -> Ty {
         // It may have been read before, by another type.
         self.types.read_out_of.remove(&expr_id);
-        let tested = self.narrow.get(place);
+        let place = NarrowEnv::expr_place(self.body, self.res, expr_id);
+        let tested = place.and_then(|place| self.narrow.get(&place));
         let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
         if has_value && matches!(declared, Ty::Nullable(_)) {
             self.tested_for_null.insert(expr_id);
@@ -217,15 +218,6 @@ impl InferCtx<'_> {
             self.types.read_out_of.insert(expr_id, cases);
         }
         ty
-    }
-
-    /// The same for a field that code reads or calls. One that no path of names leads to, like `list[0].save`, never
-    /// narrows, so it has its `declared` type.
-    pub(super) fn type_of_field(&mut self, expr_id: ExprId, declared: Ty) -> Ty {
-        match NarrowEnv::expr_place(self.body, self.res, expr_id) {
-            Some(place) => self.type_of_place(expr_id, &place, declared),
-            None => declared,
-        }
     }
 
     /// The member `name` that the `step` behind `base` reads or calls, or an error at that step. `on` is what

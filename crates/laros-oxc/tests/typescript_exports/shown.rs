@@ -23,12 +23,20 @@ pub(crate) fn shown(file: &TsFile) -> String {
         types,
     } = file;
     let mut out = String::new();
-    for (name, JsExport { ty, value }) in exports {
+    for (name, export) in exports {
+        let JsExport {
+            ty,
+            value,
+            can_change,
+        } = export;
         write!(out, "export {name}").unwrap();
         for (kind, ty) in [("type", ty), ("value", value)] {
             if let Some(ty) = ty {
                 write!(out, " {kind} {}", of_type(ty)).unwrap();
             }
+        }
+        if *can_change {
+            out.push_str(", can change");
         }
         out.push('\n');
     }

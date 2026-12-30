@@ -124,6 +124,6 @@ impl InferCtx<'_> {
         if matches!(ty, Ty::Nullable(_)) {
             value = Ty::nullable(value);
         }
-        self.type_of_field(expr, value)
+        self.type_of_place(expr, value)
     }
 }

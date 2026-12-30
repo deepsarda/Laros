@@ -235,7 +235,7 @@ export type Row{at} = {{ id: string; title: string; left: number | null; sent?: 
 fn size_and_depth(file: &TsFile) -> (usize, usize) {
     let TsFile { exports, types, .. } = file;
     let mut roots: Vec<&JsType> = Vec::new();
-    for JsExport { ty, value } in exports.values() {
+    for JsExport { ty, value, .. } in exports.values() {
         roots.extend(ty);
         roots.extend(value);
     }

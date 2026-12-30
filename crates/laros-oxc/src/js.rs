@@ -23,6 +23,9 @@ pub struct JsExport {
     #[serde(rename = "type")]
     pub ty: Option<JsType>,
     pub value: Option<JsType>,
+    /// Whether it's declared with `let` or `var`, so that its own file can assign it at any time.
+    #[serde(default, rename = "canChange")]
+    pub can_change: bool,
 }
 
 /// A class, an interface or an object type.

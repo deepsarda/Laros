@@ -46,7 +46,7 @@ const UTILITIES: &[&str] = &[
 /// The type of the export `it` of `text`.
 fn type_of_it(text: &str) -> Option<JsType> {
     let mut file = read_typescript(text).expect("correct TypeScript");
-    let JsExport { ty, value } = file.exports.remove("it").expect("the export");
+    let JsExport { ty, value, .. } = file.exports.remove("it").expect("the export");
     assert_eq!(value, None, "{text}");
     ty
 }

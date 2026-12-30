@@ -194,7 +194,7 @@ impl InferCtx<'_> {
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
                 self.types.members.insert(callee, member);
-                let ty = self.type_of_field(callee, ty);
+                let ty = self.type_of_place(callee, ty);
                 let name = name.as_str();
                 self.call_value(expr_id, callee, name, &ty, type_args, args, expected)
             }

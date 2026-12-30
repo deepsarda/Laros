@@ -82,6 +82,7 @@ impl<'a> Translator<'a> {
         PackageExport {
             ty: ty.map(|ty| self.ty(ty, &[])),
             value: export.value.as_ref().map(|value| self.ty(value, &[])),
+            can_change: export.can_change,
         }
     }
 

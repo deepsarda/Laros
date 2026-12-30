@@ -15,18 +15,59 @@ use laros_hir::{
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
 use crate::library::provided_type;
+use crate::packages::{WHOLE, place_of_import};
 use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::{Code, steps};
+use super::member::written_path;
 
-/// Root of a narrowable path (`local` variable/parameter, or a declaration's name).
+/// What a path starts at that a test can say something about.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PlaceRoot {
     Local(LocalId),
-    /// A file's constant, a store, or the type of a provided value (`Viewer`). A cookie isn't here: the code that
-    /// tests it can also set it.
+    /// A file's constant, a store, the type of a provided value (`Viewer`), or the config, whose variables are its
+    /// fields. A cookie isn't here: the code that tests it can also set it.
     Item(ItemKey),
+    /// `self` in a method.
+    SelfValue,
+    /// What a package or a binding file exports, by the path at which its exports are looked up.
+    Export {
+        path: String,
+        name: Name,
+    },
+}
+
+impl PlaceRoot {
+    fn of_item(key: &ItemKey) -> Option<Self> {
+        (key.kind != ItemKind::Cookie).then(|| Self::Item(key.clone()))
+    }
+
+    /// What the name that means `resolution` starts, with the `fields` behind it, from the last one to the first. A
+    /// whole binding file isn't a value itself, so its field `limit` is the start, as an imported `limit` is.
+    fn of_name(resolution: &Resolution, fields: &mut Vec<Name>) -> Option<Self> {
+        match resolution {
+            Resolution::Local(local) => Some(Self::Local(*local)),
+            Resolution::Item(key) => Self::of_item(key),
+            Resolution::Std(id) => Self::of_item(&provided_type(*id)?.key),
+            Resolution::External(binding) => {
+                let (path, name) = place_of_import(binding)?;
+                let whole = name == WHOLE;
+                let name = if whole {
+                    fields.pop()?
+                } else {
+                    Name::new(name)
+                };
+                Some(Self::Export { path, name })
+            }
+            Resolution::TypeParam(_)
+            | Resolution::SelfType
+            | Resolution::Currency(_)
+            | Resolution::CaseWaiting
+            | Resolution::FieldWaiting
+            | Resolution::Unknown => None,
+        }
+    }
 }
 
 /// A narrowable variable or field path (`user`, `d.conflict`).
@@ -44,25 +85,6 @@ impl Place {
             fields: Vec::new(),
         }
     }
-
-    #[must_use]
-    pub fn item(key: ItemKey) -> Self {
-        Self {
-            root: PlaceRoot::Item(key),
-            fields: Vec::new(),
-        }
-    }
-
-    /// The place as it's written, like `user.address`.
-    pub(super) fn text(&self, body: &Body) -> String {
-        let root = match &self.root {
-            PlaceRoot::Local(local) => body.locals[*local].name.as_str(),
-            PlaceRoot::Item(key) => key.name.ident().map_or("the value", Name::as_str),
-        };
-        let fields = self.fields.iter().map(Name::as_str);
-        let path: Vec<&str> = std::iter::once(root).chain(fields).collect();
-        path.join(".")
-    }
 }
 
 /// What an assignment changes: `user.address`, with everything below it. Of a list or a map that it changes an
@@ -74,25 +96,21 @@ pub(super) struct ChangedPlace {
 }
 
 impl ChangedPlace {
-    /// What an assignment to `target` changes, if it starts at a variable. No test speaks of anything else.
+    /// What an assignment to `target` changes, if a test can say something about it.
     pub(super) fn of_target(body: &Body, res: &BodyResolution, target: ExprId) -> Option<Self> {
-        let mut steps: Vec<ExprId> = steps(body, target).collect();
-        let Some(Resolution::Local(local)) = res.expr_resolutions.get(steps.pop()?) else {
-            return None;
-        };
-        let mut changed = Self {
-            place: Place::local(*local),
-            only_below: false,
-        };
-        for step in steps.into_iter().rev() {
-            if let Expr::Field { name, .. } = &body.exprs[step] {
-                changed.place.fields.push(name.clone());
+        let list_of = |step: ExprId| {
+            if let Expr::Index { base, .. } = body.exprs[step] {
+                Some(base)
             } else {
-                changed.only_below = true;
-                break;
+                None
             }
-        }
-        Some(changed)
+        };
+        // `a.rows` in `a.rows[i].cells[j]`, since no test says anything about an item.
+        let list = steps(body, target).filter_map(list_of).last();
+        Some(Self {
+            place: NarrowEnv::expr_place(body, res, list.unwrap_or(target))?,
+            only_below: list.is_some(),
+        })
     }
 
     fn holds(&self, place: &Place) -> bool {
@@ -187,6 +205,8 @@ pub(super) enum NarrowLifetime {
     /// Reactive state (`url mut`, `local mut`, `derived`, `source`, prop, store field, markup
     /// loop var): valid in markup & initializers, invalidated inside handlers/timers/closures.
     Reactive,
+    /// The `export let` of a binding file, which that file can assign at any time.
+    Never,
 }
 
 /// Active narrowing state threaded through statements and expressions.
@@ -260,7 +280,7 @@ impl NarrowEnv {
                 NarrowLifetime::Immutable => {
                     child.active.insert(place.clone(), narrowed.clone());
                 }
-                NarrowLifetime::FunctionMut | NarrowLifetime::Reactive => {
+                NarrowLifetime::FunctionMut | NarrowLifetime::Reactive | NarrowLifetime::Never => {
                     child.end_by_handler(place.clone(), narrowed.clone());
                 }
             }
@@ -268,40 +288,39 @@ impl NarrowEnv {
         child
     }
 
-    /// Extracts a [`Place`] from a bare local or field-access chain (`x`, `d.conflict`, `Shop.cart`).
+    /// Extracts a [`Place`] from a name or a field path (`x`, `d.conflict`, `Shop.cart`). Each kind of name is listed
+    /// here and in [`PlaceRoot::of_name`], so that a new one has to say whether it narrows.
     pub(super) fn expr_place(body: &Body, res: &BodyResolution, expr_id: ExprId) -> Option<Place> {
         let mut fields = Vec::new();
         let mut cur = expr_id;
-        loop {
+        let root = loop {
             match &body.exprs[cur] {
+                Expr::SelfValue => break PlaceRoot::SelfValue,
                 Expr::Path(path) if path.segments.len() == 1 => {
-                    let root = match res.expr_resolutions.get(cur) {
-                        Some(Resolution::Local(local)) => PlaceRoot::Local(*local),
-                        Some(Resolution::Item(key)) if key.kind != ItemKind::Cookie => {
-                            PlaceRoot::Item(key.clone())
-                        }
-                        Some(Resolution::Std(id)) => {
-                            PlaceRoot::Item(provided_type(*id)?.key.clone())
-                        }
-                        _ => return None,
-                    };
-                    fields.reverse();
-                    return Some(Place { root, fields });
+                    break PlaceRoot::of_name(res.expr_resolutions.get(cur)?, &mut fields)?;
                 }
                 Expr::Field {
                     base,
                     name,
                     optional: false,
-                } => {
+                } => match res.member_resolutions.get(cur) {
                     // `lib.last`, of a file that's imported whole, is the same place as an imported `last`.
-                    if let Some(ProjectMember::Shared(key)) = res.member_resolutions.get(cur) {
-                        fields.reverse();
-                        let root = PlaceRoot::Item(key.clone());
-                        return (key.kind != ItemKind::Cookie).then_some(Place { root, fields });
+                    Some(ProjectMember::Shared(key)) => break PlaceRoot::of_item(key)?,
+                    Some(ProjectMember::EnvVar { config, name }) => {
+                        fields.push(name.clone());
+                        break PlaceRoot::Item(config.clone());
                     }
-                    fields.push(name.clone());
-                    cur = *base;
-                }
+                    Some(
+                        ProjectMember::DbFile(_)
+                        | ProjectMember::DbFunction(_)
+                        | ProjectMember::Collection(_)
+                        | ProjectMember::Unknown,
+                    ) => return None,
+                    None => {
+                        fields.push(name.clone());
+                        cur = *base;
+                    }
+                },
                 Expr::Missing
                 | Expr::Refused { .. }
                 | Expr::Path(_)
@@ -328,10 +347,11 @@ impl NarrowEnv {
                 | Expr::Raise(_)
                 | Expr::NotFound
                 | Expr::Nothing
-                | Expr::Null
-                | Expr::SelfValue => return None,
+                | Expr::Null => return None,
             }
-        }
+        };
+        fields.reverse();
+        Some(Place { root, fields })
     }
 }
 
@@ -354,7 +374,18 @@ impl InferCtx<'_> {
             {
                 NarrowLifetime::Reactive
             }
-            PlaceRoot::Item(_) => NarrowLifetime::Immutable,
+            PlaceRoot::Item(_) | PlaceRoot::SelfValue => NarrowLifetime::Immutable,
+            PlaceRoot::Export { path, name } => {
+                let exports = self.db.package_exports(path);
+                let export = exports
+                    .as_ref()
+                    .and_then(|them| them.get(path, name.as_str()));
+                if export.is_some_and(|export| export.can_change) {
+                    NarrowLifetime::Never
+                } else {
+                    NarrowLifetime::Immutable
+                }
+            }
         }
     }
 
@@ -364,10 +395,15 @@ impl InferCtx<'_> {
     pub(super) fn narrow_by(&mut self, tested: &[(Place, Narrowed)]) {
         let runs_later = !matches!(self.scope.running.code, Code::Item);
         for (place, narrowed) in tested {
-            if runs_later && self.lifetime_of(place) == NarrowLifetime::Reactive {
-                self.narrow.end_by_handler(place.clone(), narrowed.clone());
-            } else {
+            let holds = match self.lifetime_of(place) {
+                NarrowLifetime::Immutable | NarrowLifetime::FunctionMut => true,
+                NarrowLifetime::Reactive => !runs_later,
+                NarrowLifetime::Never => false,
+            };
+            if holds {
                 self.narrow.apply(place.clone(), narrowed.clone());
+            } else {
+                self.narrow.end_by_handler(place.clone(), narrowed.clone());
             }
         }
     }
@@ -406,8 +442,9 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         base: ExprId,
     ) -> bool {
-        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) {
-            let name = place.text(self.body);
+        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base)
+            && let Some(name) = written_path(self.body, base)
+        {
             if self.narrow.ended_by_loop(&place).is_some() {
                 self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
                 return true;

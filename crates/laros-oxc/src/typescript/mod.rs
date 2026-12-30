@@ -120,6 +120,8 @@ enum DeclaredValue<'a> {
         ty: Option<&'a TSType<'a>>,
         value: Option<&'a Expression<'a>>,
         nothrow: bool,
+        /// Whether it's a `let` or a `var`.
+        can_change: bool,
     },
     /// A class, an enum or a namespace.
     Unread,
@@ -184,6 +186,7 @@ impl<'a> File<'a> {
                 ty: None,
                 value: Some(value),
                 nothrow,
+                can_change: false,
             };
             self.values.insert(DEFAULT, value);
         } else if let ExportDefaultDeclarationKind::FunctionDeclaration(function) = declaration {
@@ -210,6 +213,7 @@ impl<'a> File<'a> {
                         ty: own.and(ty).map(|ty| &ty.type_annotation),
                         value: own.and(variable.init.as_ref()),
                         nothrow,
+                        can_change: !variables.kind.is_const(),
                     };
                     self.values.insert(name.name.as_str(), value);
                     names.push(name.name.as_str());

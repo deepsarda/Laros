@@ -28,7 +28,7 @@ use super::InferCtx;
 use super::assign::{Code, StepUse};
 use super::call::Called;
 use super::markup::AddressOf;
-use super::narrow::{NarrowLifetime, Place};
+use super::narrow::NarrowLifetime;
 use super::pat::Matched;
 use super::text::{mistake_in_text, text_of, type_of_text};
 
@@ -115,7 +115,10 @@ impl InferCtx<'_> {
                 }
                 Ty::Never
             }
-            Expr::SelfValue => self.self_ty.clone().unwrap_or(Ty::Unknown),
+            Expr::SelfValue => {
+                let declared = self.self_ty.clone().unwrap_or(Ty::Unknown);
+                self.type_of_place(expr_id, declared)
+            }
             Expr::Path(path) => self.type_path(expr_id, &path, expected),
             Expr::Call {
                 callee,
@@ -213,7 +216,7 @@ impl InferCtx<'_> {
                 }
                 let declared = self.types.local_ty.get(local_id).cloned();
                 let declared = declared.unwrap_or(Ty::Unknown);
-                self.type_of_place(expr_id, &Place::local(local_id), declared)
+                self.type_of_place(expr_id, declared)
             }
             Resolution::Item(key) => {
                 let wanted = expected.map(|it| Matched::of(&self.unifier.resolve_deep(it)).ty);
@@ -225,25 +228,24 @@ impl InferCtx<'_> {
                     return Ty::Unknown;
                 }
                 let declared = self.type_of_item(expr_id, &key);
-                self.type_of_place(expr_id, &Place::item(key), declared)
+                self.type_of_place(expr_id, declared)
             }
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => {
                 self.type_field_name(expr_id, path.segments.last(), expected)
             }
-            Resolution::External(binding) => self.type_of_import(&binding),
+            Resolution::External(binding) => {
+                let declared = self.type_of_import(&binding);
+                self.type_of_place(expr_id, declared)
+            }
             Resolution::Std(std_id) => {
                 if let Some(case) = self.case_named_like(std_id, expected) {
                     return self.type_named_case(expr_id, case);
                 }
-                if let Some(provided) = provided_type(std_id) {
+                if provided_type(std_id).is_some() {
                     let declared = self.type_of_provided(expr_id, &TypeDefId::Std(std_id));
-                    return self.type_of_place(
-                        expr_id,
-                        &Place::item(provided.key.clone()),
-                        declared,
-                    );
+                    return self.type_of_place(expr_id, declared);
                 }
                 let record = self.library_record(std_id);
                 let ty = record.or_else(|| type_of_module(self.db, std_id));

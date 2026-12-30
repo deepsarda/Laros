@@ -51,6 +51,8 @@ pub struct PackageExports(BTreeMap<String, BTreeMap<Name, PackageExport>>);
 pub struct PackageExport {
     pub ty: Option<Ty>,
     pub value: Option<Ty>,
+    /// Whether the value can be another one later, as that of an `export let` can.
+    pub can_change: bool,
 }
 
 impl PackageTypes {
@@ -78,7 +80,14 @@ impl PackageTypes {
             types.insert(name.clone(), whole);
             let args = Vec::new();
             let value = Some(JsType::Named { name, args });
-            exports.insert(WHOLE.to_owned(), JsExport { ty: None, value });
+            exports.insert(
+                WHOLE.to_owned(),
+                JsExport {
+                    ty: None,
+                    value,
+                    can_change: false,
+                },
+            );
         }
         let entry = format!("./{}", file.as_str());
         let exports = BTreeMap::from([(entry, exports)]);

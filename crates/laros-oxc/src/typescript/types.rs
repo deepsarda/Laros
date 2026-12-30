@@ -66,10 +66,24 @@ impl<'a> Reader<'a> {
                 ty = Some(JsType::Unread);
             }
             let value = file.values.get(&**name);
+            let can_change = matches!(
+                value,
+                Some(DeclaredValue::Constant {
+                    can_change: true,
+                    ..
+                })
+            );
             let value = value.map(|value| self.value(name, value));
             let is_import = file.imports.contains_key(&**name);
             let value = value.or_else(|| is_import.then_some(JsType::Unread));
-            exports.insert(exported.clone(), JsExport { ty, value });
+            exports.insert(
+                exported.clone(),
+                JsExport {
+                    ty,
+                    value,
+                    can_change,
+                },
+            );
         }
         while let Some(name) = self.wanted.pop() {
             let object = match file.types.get(name) {
@@ -103,7 +117,9 @@ impl<'a> Reader<'a> {
                 let forms = forms.collect();
                 return self.function(name, forms);
             }
-            DeclaredValue::Constant { ty, value, nothrow } => (ty, value, *nothrow),
+            DeclaredValue::Constant {
+                ty, value, nothrow, ..
+            } => (ty, value, *nothrow),
             DeclaredValue::Unread => return JsType::Unread,
         };
         let (params, returns) = if let Some(TSType::TSFunctionType(it)) = ty {
