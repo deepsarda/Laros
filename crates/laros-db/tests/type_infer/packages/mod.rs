@@ -9,6 +9,7 @@
 mod a_case_without_its_unions_name;
 mod a_package_imported_whole;
 mod answers_with_data_and_error;
+mod braces_behind_the_name_of_their_type;
 mod braces_for_one_of_several_objects;
 mod calls_in_a_database_file;
 pub(crate) mod cases_behind_their_unions_name;
