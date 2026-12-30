@@ -3,7 +3,7 @@
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
-    messages::{L001, S035, T001, T002, T014, T045},
+    messages::{L001, S035, T001, T002, T010, T014, T045},
     nearest_name,
 };
 use laros_hir::{
@@ -13,7 +13,8 @@ use laros_hir::{
 
 use crate::cases::Union;
 use crate::library::{
-    is_an_interface, is_written_with_braces, left_off, type_of_the_language, type_params_of,
+    is_an_interface, is_written_with_braces, left_off, members_of, type_of_the_language,
+    type_params_of,
 };
 use crate::packages::{
     is_of_a_package, names_of_types, path_of_binding_file, type_named, type_of_browser,
@@ -317,9 +318,6 @@ impl TyLowerCtx<'_> {
         }
 
         let Some(params) = type_params_of(std_id) else {
-            if std_id.kind() == StdKind::Type {
-                return Ty::Unknown;
-            }
             self.emit_body(
                 T002::AnythingElse {
                     name: join_segments(segments),
@@ -351,6 +349,19 @@ impl TyLowerCtx<'_> {
 
         let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower(a)).collect();
         lowered.extend(params[found..].iter().filter_map(left_off));
+
+        // Its type argument is one currency, or `Currency` (Types → Money and Currency, rule 1).
+        if std_id == StdId::MONEY
+            && let ([currency], [at]) = (&mut lowered[..], args)
+            && !matches!(currency, Ty::Param(_))
+            && !currency.contains_unknown()
+            && members_of(currency).is_none_or(|(def, _)| !def.is_std(StdId::CURRENCY))
+            && let Some(found) = self.body.written_type(*at)
+        {
+            let [found, expected] = [found.as_str(), "Currency"].map(|ty| Arg::Ty(ty.into()));
+            self.emit_body(T010::Mismatch { found, expected }, *at);
+            *currency = Ty::Unknown;
+        }
 
         if name == "Pii" {
             let inner = lowered.into_iter().next().unwrap_or(Ty::Unknown);
@@ -568,11 +579,12 @@ pub(crate) const fn item_kind_label(kind: ItemKind) -> &'static str {
     }
 }
 
+/// What a name of the library is that no library file declares as a type. One that the table lists as a type, like
+/// `Optimistic`, only stands in front of a dot, as a module does.
 const fn std_kind_label(kind: StdKind) -> &'static str {
     match kind {
         StdKind::Api => "a built-in function",
-        StdKind::Type => "a type",
         StdKind::Component => "a built-in component",
-        StdKind::Module => "a module",
+        StdKind::Type | StdKind::Module => "a module",
     }
 }
