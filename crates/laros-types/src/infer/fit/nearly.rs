@@ -8,7 +8,9 @@ use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, NoteId};
 use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Literal};
 
 use crate::cases::Union;
-use crate::fits::{FitResult, FitSite, as_async_ty, as_list_ty, as_result_ty, fits, needed_of};
+use crate::fits::{
+    FitResult, FitSite, as_async_ty, as_list_ty, as_result_ty, fits, needed_of, peel_pii,
+};
 use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
@@ -106,7 +108,7 @@ impl InferCtx<'_> {
     /// Gives the text `expr` its error where an `expected` goes that a text can be made into. Gives whether it is
     /// one.
     pub(in crate::infer) fn emit_text_for(&mut self, expr: ExprId, expected: &Ty) -> bool {
-        if *expected.behind_null() == Ty::NUMBER {
+        if *peel_pii(expected.behind_null()).0 == Ty::NUMBER {
             let message = self.text_for_amount(expr);
             self.emit_expr(expr, message.unwrap_or(T010::TextForNumber {}.into()));
             return true;
@@ -130,7 +132,8 @@ impl InferCtx<'_> {
         let Literal::String(text) = literal else {
             return None;
         };
-        let union = Union::of(self.db, expected.behind_null())?;
+        let (expected, _) = peel_pii(expected.behind_null());
+        let union = Union::of(self.db, expected)?;
         let (_, case) = union.case_named(text).filter(|it| it.1.fields.is_empty())?;
         let at = self.anchor_at(node);
         let edit = Edit::unsafe_replace(at.clone(), case.name.as_str());

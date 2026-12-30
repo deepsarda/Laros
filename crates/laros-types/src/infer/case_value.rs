@@ -1,6 +1,8 @@
 //! The cases of a union where code makes values of them, with the union's name or without: `Shape.Circle(2)`,
 //! `Circle(2)`, `Blank` (Language specification → Types → Unions). What a pattern means by one is in `case_pat`.
 
+use std::iter;
+
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Arg, BodyNode};
@@ -12,7 +14,6 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::case_pat::{Written, word_of_another_language};
-use super::pat::Matched;
 use super::result::MemberRef;
 
 /// A case that code names to make a value of it.
@@ -108,7 +109,8 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let case = self.bare_case(expr_id, expr_id, path, expected);
-        case.map_or(Ty::Unknown, |case| self.type_named_case(expr_id, case))
+        let ty = case.map_or(Ty::Unknown, |case| self.type_named_case(expr_id, case));
+        self.type_of_written(ty, expected, iter::empty())
     }
 
     /// The same for one that's called: `Circle(2)`.
@@ -125,7 +127,8 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         };
         // Its union is the expected type itself, with all its type parameters.
-        self.call_named_case(expr_id, case, args, None)
+        let ty = self.call_named_case(expr_id, case, args, None);
+        self.type_of_written(ty, expected, args.iter().map(|arg| arg.value))
     }
 
     /// The record without fields that the library's name `id` is a value of: `NotFound`.
@@ -176,7 +179,7 @@ impl InferCtx<'_> {
             return None;
         };
         // A value needs no label to go where one is expected, and none of its cases is `null`.
-        let wanted = Matched::of(&expected).ty;
+        let wanted = self.expected_of_written(Some(&expected))?;
         // An amount in one currency expects that one: `amount.currency == Inr`.
         let of_currency = || {
             let case = self.case_named(&Ty::std_adt(StdId::CURRENCY, []), name);

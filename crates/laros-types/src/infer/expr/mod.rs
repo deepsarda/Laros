@@ -15,11 +15,12 @@ pub(super) use units::{currency_of, written_number};
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId, Literal, Resolution, StdKind, StrPart};
+use laros_hir::{Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
 
 use crate::cases::Union;
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
+    with_labeled_parts,
 };
 use crate::library::{provided_type, type_of_module, type_params_of};
 use crate::ty::{Prim, Ty, TypeDefId};
@@ -54,9 +55,35 @@ impl InferCtx<'_> {
     }
 
     /// What's `expected` of a value that's written out, like `[Low]`, or a `Low` on its own. It needs no label to go
-    /// where one is expected, and it isn't `null`.
+    /// where one is expected, though each of its parts may have one, and it isn't `null`.
     pub(super) fn expected_of_written(&self, expected: Option<&Ty>) -> Option<Ty> {
-        Some(Matched::of(&self.unifier.resolve_deep(expected?)).ty)
+        let Matched { ty, is_labeled } = Matched::of(&self.unifier.resolve_deep(expected?));
+        Some(if is_labeled {
+            with_labeled_parts(&ty)
+        } else {
+            ty
+        })
+    }
+
+    /// The type of a value that's written out where an `expected` goes and is a `ty` there. It has labels of a labeled
+    /// place only if one of its `parts` has one itself: what a lambda gives is personal then.
+    pub(super) fn type_of_written(
+        &self,
+        ty: Ty,
+        expected: Option<&Ty>,
+        mut parts: impl Iterator<Item = ExprId>,
+    ) -> Ty {
+        let is_labeled =
+            expected.is_some_and(|it| Matched::of(&self.unifier.resolve_deep(it)).is_labeled);
+        let has_label = |part: ExprId| {
+            let ty = self.types.expr_ty.get(part);
+            ty.is_some_and(|ty| self.unifier.resolve_deep(ty).contains_label())
+        };
+        if is_labeled && !parts.any(has_label) {
+            ty.without_labels()
+        } else {
+            ty
+        }
     }
 
     /// Synthesizes (or checks using optional `expected` context) the type of `expr_id`.
@@ -158,8 +185,18 @@ impl InferCtx<'_> {
             }
             Expr::Lambda(ib_id) => self.type_lambda(expr_id, ib_id, expected, None),
             Expr::Block(block_id) => self.check_block(block_id, expected),
-            Expr::List(items) => self.type_list(expr_id, &items, expected),
-            Expr::Map(entries) => self.type_map(expr_id, &entries, expected),
+            Expr::List(items) => {
+                let ty = self.type_list(expr_id, &items, expected);
+                self.type_of_written(ty, expected, items.iter().copied())
+            }
+            Expr::Map(entries) => {
+                let ty = self.type_map(expr_id, &entries, expected);
+                let parts = entries.iter().flat_map(|(key, value)| match key {
+                    MapKey::Value(key) => vec![*key, *value],
+                    MapKey::Name(_) => vec![*value],
+                });
+                self.type_of_written(ty, expected, parts)
+            }
             Expr::EmptyBraces => self.type_empty_braces(expr_id, expected),
             Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields, expected),
             Expr::Str { parts, tag } => {
