@@ -19,6 +19,7 @@ unused_dependencies = "allow"
 # Nothing else uses these libraries through this crate.
 [dependencies]
 allocator-api2 = "0.2"
+bitflags = { version = "2", features = ["std"] }
 fastrand = "2"
 hashbrown = { version = "0.17", features = ["raw-entry"] }
 memchr = "2"
@@ -41,13 +42,13 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [target.'cfg(unix)'.dependencies]
-bitflags = { version = "2", features = ["std"] }
 rustix = { workspace = true, features = ["default", "fs"] }
 
 # The same again for what runs during the build, as macros do. Cargo reads these only for a crate with
 # a build script, so there is an empty one.
 [build-dependencies]
 allocator-api2 = "0.2"
+bitflags = { version = "2", features = ["std"] }
 fastrand = "2"
 hashbrown = { version = "0.17", features = ["raw-entry"] }
 memchr = "2"
@@ -70,5 +71,4 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [target.'cfg(unix)'.build-dependencies]
-bitflags = { version = "2", features = ["std"] }
 rustix = { workspace = true, features = ["default", "fs"] }
