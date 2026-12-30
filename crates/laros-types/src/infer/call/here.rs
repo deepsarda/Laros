@@ -1,14 +1,13 @@
 //! `Link.here(page: 2)`: the address of this page with some of its `url` fields changed (API reference → 1.15 `Link`).
 //! What it takes depends on the body it stands in, so no file of the library declares it.
 
-use std::collections::BTreeMap;
-
 use laros_base::Name;
 use laros_hir::{CallArg, ExprId, ItemKind, StdId, Stmt, ValueKind};
 
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::args::AskedParam;
 
 impl InferCtx<'_> {
     /// Types the call `call` of `Link.here`. `None` for any other function of the library.
@@ -25,7 +24,7 @@ impl InferCtx<'_> {
         let fields = self.url_fields();
         let is_field = |arg: &CallArg| {
             let name = arg.name.as_ref();
-            name.is_none_or(|name| fields.iter().any(|(field, _, _)| field == name))
+            name.is_none_or(|name| fields.iter().any(|field| field.name == *name))
         };
         // A component names those of each page that renders it, too, and doesn't see them.
         let in_a_component = self.item.kind == ItemKind::Component;
@@ -34,12 +33,12 @@ impl InferCtx<'_> {
             .cloned()
             .partition(|arg| !in_a_component || is_field(arg));
         self.read_args(&of_a_page);
-        self.check_args(call, "Link.here", &fields, &args, &BTreeMap::new());
+        self.check_args_simple(call, "Link.here", &fields, &args);
         Some(Ty::std_adt(StdId::LINK, []))
     }
 
     /// The `url` fields of the body, with their types, as options: each may be left out.
-    fn url_fields(&self) -> Vec<(Name, Ty, bool)> {
+    fn url_fields(&self) -> Vec<AskedParam> {
         let values = self.body.stmts.iter().filter_map(|(_, stmt)| {
             if let Stmt::Value {
                 kind: ValueKind::UrlMut,
@@ -54,7 +53,7 @@ impl InferCtx<'_> {
         });
         let field = |local| {
             let name = self.body.locals[local].name.clone();
-            (name, self.declared_ty(local), true)
+            AskedParam::new(name, self.declared_ty(local), true)
         };
         values.map(field).collect()
     }

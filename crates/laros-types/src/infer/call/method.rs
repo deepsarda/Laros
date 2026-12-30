@@ -16,6 +16,7 @@ use super::super::member::Member;
 use super::super::narrow::ChangedPlace;
 use super::super::near_names::{left_of, name_in};
 use super::super::result::MemberRef;
+use super::args::AskedParam;
 use super::function::{Called, Receiver};
 
 impl InferCtx<'_> {
@@ -245,7 +246,8 @@ impl InferCtx<'_> {
             self.read_args(std::slice::from_ref(arg));
         }
         let options = fields.iter().cloned();
-        let options: Vec<(Name, Ty, bool)> = options.map(|(name, ty)| (name, ty, true)).collect();
+        let options = options.map(|(name, ty)| AskedParam::new(name, ty, true));
+        let options: Vec<_> = options.collect();
         self.check_args_simple(call, "with", &options, &given);
     }
 }

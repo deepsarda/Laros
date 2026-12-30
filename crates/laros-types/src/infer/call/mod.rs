@@ -29,6 +29,7 @@ use crate::ty::{FnOf, Ty, TypeDefId};
 use super::InferCtx;
 use super::expr::said_by;
 
+pub(in crate::infer) use args::AskedParam;
 pub(in crate::infer) use function::{Called, InnerFunction};
 pub(in crate::infer) use together::Together;
 pub(in crate::infer) use type_params::TypeParams;
@@ -216,7 +217,8 @@ impl InferCtx<'_> {
                         }
                     })
                     .unwrap_or(Ty::Unknown);
-                self.check_args_simple(expr_id, &name, &[(Name::new("value"), inner, false)], args);
+                let value = AskedParam::new(Name::new("value"), inner, false);
+                self.check_args_simple(expr_id, &name, &[value], args);
                 Ty::adt(TypeDefId::Item(key.clone()), [])
             }
             // It puts a member's value into its case (Language specification → Types → Using one type where another is
@@ -232,7 +234,8 @@ impl InferCtx<'_> {
                 // A value can't be held against a type parameter that nothing has said yet.
                 let is_open = union.contains_var();
                 let value = if is_open { Ty::Unknown } else { union.clone() };
-                self.check_args_simple(expr_id, &name, &[(Name::new("value"), value, false)], args);
+                let value = AskedParam::new(Name::new("value"), value, false);
+                self.check_args_simple(expr_id, &name, &[value], args);
                 union
             }
             ItemSignatureKind::Function(sig) => {

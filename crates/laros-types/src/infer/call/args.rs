@@ -16,19 +16,38 @@ use super::super::member::written_path;
 use super::super::near_names::name_in;
 use super::function::Called;
 
+/// A parameter, as one call asks for it.
+#[derive(Clone)]
+pub(in crate::infer) struct AskedParam {
+    pub(in crate::infer) name: Name,
+    pub(in crate::infer) ty: Ty,
+    /// Whether it's an option, which a call passes by its name, and may leave out if it has a default.
+    pub(in crate::infer) is_option: bool,
+}
+
+impl AskedParam {
+    pub(in crate::infer) const fn new(name: Name, ty: Ty, is_option: bool) -> Self {
+        Self {
+            name,
+            ty,
+            is_option,
+        }
+    }
+}
+
 /// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
 /// parameter, and for each one without a name behind one that's lost to an error. An option that has its name in the
 /// call is for no other argument.
-pub(super) fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
+pub(super) fn params_of(params: &[AskedParam], args: &[CallArg]) -> Vec<Option<usize>> {
     let is_named = |name| args.iter().any(|arg| arg.name.as_ref() == Some(name));
-    let is_free = |at: &usize| !(params[*at].2 && is_named(&params[*at].0));
+    let is_free = |at: &usize| !(params[*at].is_option && is_named(&params[*at].name));
     let mut places = (0..params.len()).filter(is_free);
     let mut has_lost = false;
     let param_of = |arg: &CallArg| {
         has_lost |= arg.is_lost();
         match &arg.name {
             _ if arg.is_lost() => None,
-            Some(name) => params.iter().position(|(param, _, _)| param == name),
+            Some(name) => params.iter().position(|param| param.name == *name),
             None if has_lost => None,
             None => places.next(),
         }
@@ -37,10 +56,10 @@ pub(super) fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Op
 }
 
 /// Each argument that has a parameter, with the type of it.
-pub(super) fn with_param_types(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<(ExprId, Ty)> {
+pub(super) fn with_param_types(params: &[AskedParam], args: &[CallArg]) -> Vec<(ExprId, Ty)> {
     let of = params_of(params, args).into_iter();
     of.zip(args)
-        .filter_map(|(param, arg)| Some((arg.value, params[param?].1.clone())))
+        .filter_map(|(param, arg)| Some((arg.value, params[param?].ty.clone())))
         .collect()
 }
 
@@ -49,19 +68,18 @@ impl InferCtx<'_> {
         &mut self,
         expr_id: ExprId,
         callee: &str,
-        params: &[(Name, Ty, bool)],
+        params: &[AskedParam],
         args: &[CallArg],
     ) {
         self.check_args(expr_id, callee, params, args, &BTreeMap::new());
     }
 
-    /// Checks `args` against `params`: a name, a type, and whether it's an option, which is passed by name. An
-    /// argument in `read` was typed already.
+    /// Checks `args` against `params`. An argument in `read` was typed already.
     pub(in crate::infer) fn check_args(
         &mut self,
         expr_id: ExprId,
         callee: &str,
-        params: &[(Name, Ty, bool)],
+        params: &[AskedParam],
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) {
@@ -77,35 +95,35 @@ impl InferCtx<'_> {
         &mut self,
         expr_id: ExprId,
         called: Result<&Called<'_>, &str>,
-        params: &[(Name, Ty, bool)],
+        params: &[AskedParam],
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) -> Vec<(ExprId, Ty)> {
         let callee = called.map_or_else(|it| it, |it| it.name);
         let mut waiting = Vec::new();
         // A parameter lost to an error has no name, and may have stood for several.
-        let has_lost_param = params.iter().any(|(name, _, _)| name.is_missing());
+        let has_lost_param = params.iter().any(|param| param.name.is_missing());
         let mut provided = vec![false; params.len()];
         let of = params_of(params, args);
         let mut left = args.iter().zip(&of).filter(|(_, param)| param.is_none());
         let has_too_many = left.clone().any(|(arg, _)| arg.name.is_none());
         let has_unknown_name = left.any(|(arg, _)| arg.name.is_some());
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
-        let without_arg = without_arg.map(|(_, (name, _, is_option))| (name.clone(), *is_option));
+        let without_arg = without_arg.map(|(_, param)| (param.name.clone(), param.is_option));
         let without_arg: Vec<(Name, bool)> = without_arg.collect();
 
         for (place, (arg, param)) in args.iter().zip(of).enumerate() {
             let mut wanted = &Ty::Unknown;
             let callee = callee.to_owned();
             if let Some(param) = param {
-                let (name, ty, is_option) = &params[param];
-                let name = name.clone();
+                let it = &params[param];
+                let name = it.name.clone();
                 if std::mem::replace(&mut provided[param], true) {
                     self.emit_expr(arg.value, T015::GivenTwice { name, callee });
-                } else if *is_option && arg.name.is_none() && !has_too_many && !has_lost_param {
+                } else if it.is_option && arg.name.is_none() && !has_too_many && !has_lost_param {
                     self.emit_without_name(expr_id, called, params, args, (place, param));
                 } else {
-                    wanted = ty;
+                    wanted = &it.ty;
                 }
             } else if let Some(name) = &arg.name
                 && !has_lost_param
@@ -135,14 +153,14 @@ impl InferCtx<'_> {
         if has_unknown_name {
             return open;
         }
-        for (idx, (pname, ty, is_option)) in params.iter().enumerate() {
-            let is_required = called.is_ok_and(|it| it.has_required_option(pname));
+        for (param, was_provided) in params.iter().zip(provided) {
+            let is_required = called.is_ok_and(|it| it.has_required_option(&param.name));
             // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
             let may_be_left_off =
-                *is_option && !is_required || self.unifier.resolve_deep(ty) == Ty::Void;
-            if !provided[idx] && !may_be_left_off && !pname.is_missing() {
-                let (callee, name) = (callee.to_owned(), pname.clone());
-                let union = Union::of(self.db, ty);
+                param.is_option && !is_required || self.unifier.resolve_deep(&param.ty) == Ty::Void;
+            if !was_provided && !may_be_left_off && !param.name.is_missing() {
+                let (callee, name) = (callee.to_owned(), param.name.clone());
+                let union = Union::of(self.db, &param.ty);
                 let case = union.and_then(|union| {
                     let mut cases = union.cases();
                     Some(cases.find(|case| case.holds_nothing(self.db))?.name)
@@ -164,15 +182,16 @@ impl InferCtx<'_> {
         &mut self,
         call: ExprId,
         called: Result<&Called<'_>, &str>,
-        params: &[(Name, Ty, bool)],
+        params: &[AskedParam],
         args: &[CallArg],
         (place, at): (usize, usize),
     ) {
-        let (name, ty, _) = &params[at];
-        let could_be = |(it, of, is_option): &&(Name, Ty, bool)| {
-            *is_option && of == ty && args.iter().all(|arg| arg.name.as_ref() != Some(it))
+        let AskedParam { name, ty, .. } = &params[at];
+        let could_be = |it: &&AskedParam| {
+            let is_named = args.iter().any(|arg| arg.name.as_ref() == Some(&it.name));
+            it.is_option && it.ty == *ty && !is_named
         };
-        let names: Vec<&Name> = params.iter().filter(could_be).map(|it| &it.0).collect();
+        let names: Vec<&Name> = params.iter().filter(could_be).map(|it| &it.name).collect();
         // Once it has a name, a value behind it would be for the parameter before its own.
         let is_last = args[place + 1..].iter().all(|arg| arg.name.is_some());
         let has_fix = is_last && called.is_ok_and(|it| it.on.is_some());
@@ -185,11 +204,12 @@ impl InferCtx<'_> {
             && let Expr::Call { callee: path, .. } = &self.body.exprs[call]
             && let Some(path) = written_path(self.body, *path)
         {
-            let is_shown = |(it, _, is_option): &&(Name, Ty, bool)| {
-                !is_option || it == name || called.has_required_option(it)
+            let is_shown = |it: &&AskedParam| {
+                !it.is_option || it.name == *name || called.has_required_option(&it.name)
             };
             let shown = params.iter().filter(is_shown);
-            let shown = shown.map(|it| format!("{}{}", it.0, if it.2 { ": …" } else { "" }));
+            let shown =
+                shown.map(|it| format!("{}{}", it.name, if it.is_option { ": …" } else { "" }));
             let form = format!("{path}({})", shown.collect::<Vec<_>>().join(", "));
             let name = name.clone();
             error.message = T015::OptionOfModule { name, callee, form }.into();

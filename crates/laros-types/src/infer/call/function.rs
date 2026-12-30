@@ -18,7 +18,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::TypeParams;
-use super::args::{params_of, with_param_types};
+use super::args::{AskedParam, params_of, with_param_types};
 
 /// The function that a call means.
 pub(in crate::infer) struct Called<'a> {
@@ -190,20 +190,21 @@ impl InferCtx<'_> {
             let ty = called.in_this_call(&param.ty, &targs);
             let is_option = param.has_default && at >= options_from;
             let is_option = is_option || called.has_required_option(&param.name);
-            (param.name.clone(), ty, is_option)
+            AskedParam::new(param.name.clone(), ty, is_option)
         });
-        let mut params: Vec<(Name, Ty, bool)> = params.collect();
+        let mut params: Vec<AskedParam> = params.collect();
         if called.takes_many
-            && let Some((name, list, _)) = params.pop()
+            && let Some(AskedParam { name, ty: list, .. }) = params.pop()
         {
             // What a package's takes may be a `JsValue` as a whole, and then each of them is one.
             let list = self.unifier.resolve_deep(&list);
             let item = as_list_ty(&list).unwrap_or(&list);
+            let item = AskedParam::new(name, item.clone(), false);
             let further = by_position.saturating_sub(params.len());
-            params.extend(iter::repeat_n((name, item.clone(), false), further));
+            params.extend(iter::repeat_n(item, further));
         }
         // Nothing can be passed for a `void`: `signups.add()` of a `Counter<void>`.
-        params.retain(|(_, ty, _)| self.unifier.resolve_deep(ty) != Ty::Void);
+        params.retain(|param| self.unifier.resolve_deep(&param.ty) != Ty::Void);
         // What the value before the `.` says is put in first: the `Async` of a stream is that stream.
         let known: Vec<Ty> = targs
             .iter()
@@ -231,13 +232,11 @@ impl InferCtx<'_> {
         if let Some(expected) = expected.and_then(|ty| self.expected_inside(expr_id, ty)) {
             self.unifier.solve_vars(&ret, expected);
         }
-        let asked = params.into_iter().map(|(name, ty, has_default)| {
-            let ty = called.asks_for(&name, &ty);
-            (name, ty, has_default)
-        });
-        let mut asked: Vec<(Name, Ty, bool)> = asked.collect();
-        let has_labeled = self.let_labeled_in(called, &mut asked, args, &mut read);
-        let waiting = self.check_args_but_open(expr_id, Ok(called), &asked, args, &read);
+        for param in &mut params {
+            param.ty = called.asks_for(&param.name, &param.ty);
+        }
+        let has_labeled = self.let_labeled_in(called, &mut params, args, &mut read);
+        let waiting = self.check_args_but_open(expr_id, Ok(called), &params, args, &read);
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
         let is_open = |ty| self.unifier.resolve_deep(ty).contains_var();
         let open: Vec<bool> = targs.iter().map(is_open).collect();
@@ -264,8 +263,8 @@ impl InferCtx<'_> {
         let written = called
             .library
             .map_or(&[][..], |it| &it.marks.written_params);
-        for (param, arg) in params_of(&asked, args).into_iter().zip(args) {
-            if !has_mistake && param.is_some_and(|it| written.contains(&asked[it].0)) {
+        for (param, arg) in params_of(&params, args).into_iter().zip(args) {
+            if !has_mistake && param.is_some_and(|it| written.contains(&params[it].name)) {
                 self.check_reason(called.name, arg.value);
             }
         }
@@ -321,7 +320,7 @@ impl InferCtx<'_> {
     fn let_labeled_in(
         &mut self,
         called: &Called<'_>,
-        asked: &mut [(Name, Ty, bool)],
+        asked: &mut [AskedParam],
         args: &[CallArg],
         read: &mut BTreeMap<ExprId, Ty>,
     ) -> bool {
@@ -330,7 +329,7 @@ impl InferCtx<'_> {
         }
         let mut has_labeled = false;
         for (at, arg) in params_of(asked, args).into_iter().zip(args) {
-            let Some((name, asked, _)) = at.and_then(|at| asked.get_mut(at)) else {
+            let Some(AskedParam { name, ty, .. }) = at.and_then(|at| asked.get_mut(at)) else {
                 continue;
             };
             let mut params = called.sig.params.iter();
@@ -340,12 +339,12 @@ impl InferCtx<'_> {
             if called.library.is_some()
                 && matches!(&param.ty, Ty::Fn(it) if as_list_ty(&it.ret).is_some())
             {
-                has_labeled |= self.let_labeled_list_in(asked, arg.value, read);
+                has_labeled |= self.let_labeled_list_in(ty, arg.value, read);
             }
             if !called.passes_label_on(param) {
                 continue;
             }
-            let plain = self.unifier.resolve_deep(asked);
+            let plain = self.unifier.resolve_deep(ty);
             // A type that's still open becomes that of the argument, with its label.
             if plain.contains_var() {
                 continue;
@@ -361,7 +360,7 @@ impl InferCtx<'_> {
             let labeled = Ty::pii(plain.clone());
             let fits = |expected: &Ty| fits(self.db, &given_now, expected, FitSite::Normal).is_ok();
             if !fits(&plain) && fits(&labeled) {
-                *asked = labeled;
+                *ty = labeled;
                 has_labeled = true;
             }
         }

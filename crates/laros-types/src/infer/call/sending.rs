@@ -11,6 +11,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::assign::Code;
+use super::args::AskedParam;
 
 impl InferCtx<'_> {
     /// Types a call of `send`, whose answer is whether anybody is still there to read the stream.
@@ -20,7 +21,7 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T018::SendTogether { callee });
             self.read_args(args);
         } else if let Some(chunk) = self.scope.sends.clone() {
-            let chunk = (Name::new("chunk"), chunk, false);
+            let chunk = AskedParam::new(Name::new("chunk"), chunk, false);
             self.check_args_simple(expr_id, "send", &[chunk], args);
         } else {
             self.say_no_stream(expr_id);
@@ -32,7 +33,7 @@ impl InferCtx<'_> {
     /// Types a call of `report`, in a function with a `reports` clause.
     pub(in crate::infer::call) fn call_report(&mut self, expr_id: ExprId, args: &[CallArg]) -> Ty {
         if let Some(status) = self.scope.reports.clone() {
-            let status = (Name::new("status"), status, false);
+            let status = AskedParam::new(Name::new("status"), status, false);
             self.check_args_simple(expr_id, "report", &[status], args);
         } else {
             self.emit_expr(expr_id, T018::ReportWithoutClause {});

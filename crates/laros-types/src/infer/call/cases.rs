@@ -14,7 +14,7 @@ use super::super::InferCtx;
 use super::super::expr::said_by;
 use super::super::text::{mistake_in_regex, written_as_text};
 use super::TypeParams;
-use super::args::with_param_types;
+use super::args::{AskedParam, with_param_types};
 
 impl InferCtx<'_> {
     pub(in crate::infer::call) fn call_std(
@@ -135,10 +135,9 @@ impl InferCtx<'_> {
         if let Some(expected) = said_by(expected) {
             self.unifier.solve_vars(of, expected);
         }
-        let params: Vec<(Name, Ty, bool)> = fields
-            .into_iter()
-            .map(|(name, ty)| (name, ty, false))
-            .collect();
+        let params = fields.into_iter();
+        let params = params.map(|(name, ty)| AskedParam::new(name, ty, false));
+        let params: Vec<_> = params.collect();
         let mut read = BTreeMap::new();
         if let Ty::Adt(adt) = of
             && let Some(key) = adt.def.key()

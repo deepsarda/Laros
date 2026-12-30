@@ -23,6 +23,7 @@ use super::super::fit::step_to;
 use super::super::member::written_path;
 use super::super::near_names::left_of;
 use super::super::result::MemberRef;
+use super::args::AskedParam;
 use super::function::{Called, Receiver};
 
 /// One declaration of a function.
@@ -264,8 +265,8 @@ impl InferCtx<'_> {
         let Some(form) = forms.first() else { return };
         let open = vec![Ty::Unknown; form.sig().type_params.len()];
         let params = form.params().iter();
-        let params: Vec<(Name, Ty, bool)> = params
-            .map(|it| (it.name.clone(), it.ty.subst_params(&open), true))
+        let params: Vec<_> = params
+            .map(|it| AskedParam::new(it.name.clone(), it.ty.subst_params(&open), true))
             .collect();
         self.check_args(value, "head", &params, &arg, &read);
         if let Some(data) = form.function.marks.data {

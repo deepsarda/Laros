@@ -13,6 +13,7 @@ use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::call::AskedParam;
 
 impl InferCtx<'_> {
     pub(super) fn check_signature(&mut self) {
@@ -137,7 +138,7 @@ impl InferCtx<'_> {
         };
         let name = key.name.ident().map_or("tag", Name::as_str);
         let params: Vec<_> = (params.iter())
-            .map(|param| (param.name.clone(), param.ty.clone(), param.has_default))
+            .map(|it| AskedParam::new(it.name.clone(), it.ty.clone(), it.has_default))
             .collect();
         self.check_args_simple(value, name, &params, args);
     }

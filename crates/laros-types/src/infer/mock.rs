@@ -1,7 +1,5 @@
 //! `mock f => value` in a test (Language specification → Statements → Statements in a test, rules 3 to 7).
 
-use std::collections::BTreeMap;
-
 use laros_base::Name;
 use laros_hir::{Expr, ExprId, Resolution};
 
@@ -10,6 +8,7 @@ use crate::fits::{FitSite, as_stream_ty, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
+use super::call::AskedParam;
 use super::given::live;
 
 impl InferCtx<'_> {
@@ -63,7 +62,7 @@ impl InferCtx<'_> {
         let Some(params) = params_of_state(name.as_str(), &states) else {
             return false;
         };
-        self.check_args(value, name.as_str(), &params, args, &BTreeMap::new());
+        self.check_args_simple(value, name.as_str(), &params, args);
         self.record_expr_ty(value, states);
         true
     }
@@ -71,7 +70,7 @@ impl InferCtx<'_> {
 
 /// What the state `name` of a live value is built from in a test (API reference → 19.1): the value or the error first,
 /// then its details, each with a default.
-fn params_of_state(name: &str, states: &Ty) -> Option<Vec<(Name, Ty, bool)>> {
+fn params_of_state(name: &str, states: &Ty) -> Option<Vec<AskedParam>> {
     let Ty::Adt(adt) = states else { return None };
     let [value, error, ..] = &adt.args[..] else {
         return None;
@@ -80,30 +79,22 @@ fn params_of_state(name: &str, states: &Ty) -> Option<Vec<(Name, Ty, bool)>> {
     let chunks = as_stream_ty(states).map(|(chunk, _)| std_adt_named("List", [chunk.clone()]));
     let partial = chunks.as_ref().or(adt.args.get(2)).cloned();
     let named = |name| std_adt_named(name, []);
-    let params = match name {
+    let required = |name, ty| AskedParam::new(Name::new(name), ty, false);
+    let option = |name, ty| AskedParam::new(Name::new(name), ty, true);
+    Some(match name {
         "Pending" => vec![
-            ("why", named("WaitReason"), true),
-            ("slow", Ty::Prim(Prim::Boolean), true),
-            ("partial", Ty::nullable(partial?), true),
+            option("why", named("WaitReason")),
+            option("slow", Ty::BOOLEAN),
+            option("partial", Ty::nullable(partial?)),
         ],
         "Done" => vec![
-            ("value", chunks.unwrap_or_else(|| value.clone()), false),
-            ("freshness", named("Freshness"), true),
+            required("value", chunks.unwrap_or_else(|| value.clone())),
+            option("freshness", named("Freshness")),
         ],
         "Failed" => vec![
-            (
-                "error",
-                std_adt_named("RequestError", [error.clone()]),
-                false,
-            ),
-            ("attempt", Ty::Prim(Prim::Number), true),
+            required("error", std_adt_named("RequestError", [error.clone()])),
+            option("attempt", Ty::Prim(Prim::Number)),
         ],
         _ => return None,
-    };
-    let params = params.into_iter();
-    Some(
-        params
-            .map(|(name, ty, has_default)| (Name::new(name), ty, has_default))
-            .collect(),
-    )
+    })
 }
