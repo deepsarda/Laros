@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use laros_base::FilePath;
 use laros_db::{
     ItemId, LarosDb, LarosFile, body_resolution, file_items, file_scope, package_exports,
     signature_resolution,
@@ -35,6 +36,16 @@ fn has_types(db: &LarosDb, path: &str) -> bool {
     file.is_some_and(|file| package_exports(db, file).is_some())
 }
 
+/// Whether every export of the binding file `file` is read. `import * as` has them all, and nothing where the file
+/// hands on what another one exports, which isn't read yet.
+fn is_read(db: &LarosDb, file: &FilePath) -> bool {
+    let exports = db
+        .source_file(file)
+        .and_then(|text| package_exports(db, text));
+    let path = format!("~/{}", file.as_str());
+    exports.is_some_and(|exports| exports.get(&path, "*").is_some())
+}
+
 /// Whether something in `file` names `dom`.
 fn uses_dom(db: &LarosDb, file: LarosFile) -> bool {
     let dom = Resolution::Std(StdId::DOM);
@@ -62,7 +73,7 @@ pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<
         FileBinding::BindingFileExport { file, .. }
         | FileBinding::ImportedNamespace {
             target: ImportTarget::BindingFile(file),
-        } => Some(format!("{program}: {}", file.as_str())),
+        } => (!is_read(db, file)).then(|| format!("{program}: {}", file.as_str())),
         FileBinding::LocalItem(_)
         | FileBinding::ImportedItem(_)
         | FileBinding::ImportedNamespace { .. }
