@@ -109,6 +109,7 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
 ///
 /// Combines [`front_end_diagnostics`] with what the types and the markup of each declaration have wrong, in the
 /// order of the declarations. The types in a body wait until its declaration [is written right](written_wrong).
+/// The types also settle some names that name lookup found nowhere, whose errors go.
 #[salsa::tracked(returns(clone))]
 pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let front_end = front_end_diagnostics(db, file);
@@ -118,8 +119,12 @@ pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic
     for item in tree.all_items() {
         let item_id = ItemId::new(db, item.key.clone());
         out.extend(decl_checks(db, item_id).iter().cloned());
+        let types = infer(db, item_id);
+        for name in types.block.settled.iter().chain(&types.signature.settled) {
+            out.retain(|error| error.anchor != *name);
+        }
         if !wrong.contains(&item.key) {
-            out.extend(infer(db, item_id).diagnostics.iter().cloned());
+            out.extend(types.diagnostics.iter().cloned());
             out.extend(match_report(db, item_id).diagnostics.iter().cloned());
         }
         out.extend(parse_back(db, item_id).iter().cloned());

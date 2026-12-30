@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ArenaMap, ItemKey, Name};
-use laros_diagnostics::{BodyPart, Diagnostic};
+use laros_diagnostics::{Anchor, BodyPart, Diagnostic};
 use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
 
 use crate::cases::CasePath;
@@ -175,6 +175,9 @@ pub struct BodyTypes {
     pub plain_try_sites: Vec<PlainTrySite>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
     pub field_reads: BTreeSet<ExprId>,
+    /// Each name that only the expected type knows, like the `System` of `System { content: q }`. Name lookup's
+    /// error, that nothing is called that, doesn't hold for one.
+    pub settled: Vec<Anchor>,
 }
 
 impl BodyTypes {
@@ -196,6 +199,7 @@ impl BodyTypes {
             tag_type_args,
             plain_try_sites,
             field_reads: _,
+            settled: _,
         } = self;
         let narrowings = narrowings.values_mut();
         let narrowed = narrowings.flat_map(|it| it.if_true.iter_mut().chain(&mut it.if_false));

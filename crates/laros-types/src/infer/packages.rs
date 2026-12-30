@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T018, T019};
-use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
+use laros_diagnostics::{BodyNode, nearest_name};
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
     MapKey, Path, Resolution, TypeRef, TypeRefId, classify_file_kind,
@@ -383,6 +383,11 @@ impl InferCtx<'_> {
             .extend(fields.iter().map(|&(_, value)| value));
         self.build_fields(expr_id, &object, fields, |name| *name == told_by);
         self.types.cases.insert(expr_id, (of.def().clone(), index));
+        if *means == Resolution::Unknown {
+            let (ty, segment) = (written.into_raw(), 0);
+            let name = self.anchor_at(BodyNode::TypeSegment { ty, segment });
+            self.types.settled.push(name);
+        }
         Some(union)
     }
 
