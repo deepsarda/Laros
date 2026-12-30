@@ -13639,8 +13639,9 @@ A `number` has no other members. Arithmetic is in `math`, display in `format.num
 The callbacks of `map`, `filter`, `forEach`, `count`, `any`, `all`, `find` and `indexWhere` may take a second parameter, the position: `names.map((string n, number i) => "@{i + 1}. @{n}")`.
 
 ```
-error: sorted() needs items that are Comparable, and User isn't.
-       Use sortedBy((User u) => u.username), or sortedWith(...).
+error: `sorted` needs items that have an order, and a `User` has none
+       Say what to go by, for example: `sortedBy((User u) => u.username)`.
+       Or give a `User` an order of its own, with `impl Comparable for User`.
 ```
 
 ### 1.5 `Map<K, V>`

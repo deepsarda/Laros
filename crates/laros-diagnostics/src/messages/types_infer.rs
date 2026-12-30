@@ -384,6 +384,14 @@ messages! {
             text: "`«ty»` doesn't implement `«interface»`",
             help: ["Use a type that implements `«interface»`, or add `impl «interface» for «ty»`."],
         }
+        NoOrder {
+            holes: [callee, ty, by, item, field],
+            text: "`«callee»` needs items that have an order, and a `«ty»` has none",
+            help: [
+                "Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.",
+                "Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.",
+            ],
+        }
         AmountsWithoutOrder {
             holes: [],
             text: "These amounts may be in different currencies, so nothing says which is larger",

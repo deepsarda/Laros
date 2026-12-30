@@ -7,15 +7,16 @@ use std::rc::Rc;
 use laros_base::Name;
 use laros_diagnostics::messages::T013;
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{ExprId, StdId};
+use laros_hir::{Expr, ExprId, LibraryFile, StdId};
 
-use crate::decl::{ConstraintSig, FnSig};
+use crate::decl::{ConstraintSig, DeclDb, FieldDecl, FnSig, TypeDeclKind};
 use crate::fits::{ImplOf, impl_of, peel_pii};
+use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::call::InnerFunction;
-use super::result::Instantiation;
+use super::result::{Instantiation, MemberRef};
 
 /// The type parameters that code sees, and what the `where`s around it promise of them: the declaration's, and then
 /// those of each inner function around it.
@@ -97,8 +98,11 @@ impl InferCtx<'_> {
         let found = self.impl_of(ty, interface);
         if found.is_none() {
             let is_money = matches!(peel_pii(ty).0, Ty::Adt(adt) if adt.def.is_std(StdId::MONEY));
-            let message: Message = if is_money && interface.is_std(StdId::COMPARABLE) {
+            let has_no_order = interface.is_std(StdId::COMPARABLE);
+            let message: Message = if is_money && has_no_order {
                 T013::AmountsWithoutOrder {}.into()
+            } else if let Some(error) = self.sorts_no_records(expr, ty).filter(|_| has_no_order) {
+                error
             } else {
                 T013::ConstraintNotMet {
                     ty: Arg::Ty(self.print_ty(ty)),
@@ -109,6 +113,38 @@ impl InferCtx<'_> {
             self.emit_expr(expr, message);
         }
         found
+    }
+
+    /// The error of a call like `users.sorted()`, where a `ty` is a record without an order: `sortedBy` takes what
+    /// to go by. `None` where the library has no such function, or no field of the record has an order.
+    fn sorts_no_records(&self, call: ExprId, ty: &Ty) -> Option<Message> {
+        let Expr::Call { callee, .. } = self.body.exprs[call] else {
+            return None;
+        };
+        let (Expr::Field { name, .. }, Some(MemberRef::StdMember { key, .. })) =
+            (&self.body.exprs[callee], self.members.get(&callee))
+        else {
+            return None;
+        };
+        let by = Name::new(&format!("{name}By"));
+        LibraryFile::forms(LibraryFile::at(&key.file)?.owner(), &by, true).first()?;
+        let declared = self.db.type_decl(members_of(ty)?.0.key()?)?;
+        let TypeDeclKind::Record { fields, .. } = &declared.kind else {
+            return None;
+        };
+        let comparable = TypeDefId::Std(StdId::COMPARABLE);
+        let has_order = |field: &&FieldDecl| impl_of(self.db, &field.ty, &comparable).is_some();
+        let field = fields.iter().find(has_order)?.name.clone();
+        let ty = self.print_ty(ty);
+        let item = ty.chars().next()?.to_lowercase().to_string();
+        let error = T013::NoOrder {
+            callee: name.clone(),
+            ty: Arg::Ty(ty),
+            by,
+            item,
+            field,
+        };
+        Some(error.into())
     }
 
     /// The `impl` of `interface` that `ty` has here, where a type parameter has those that the `where` around it
