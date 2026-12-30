@@ -22,6 +22,7 @@ use crate::std_lib::{CurrencyId, StdKind, lookup_std, std_names};
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
 use super::lookup::{Namespace, Place};
+use super::words::is_type_of_another_language;
 
 /// What a name found nowhere was written as, which decides what it could have meant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,9 +196,11 @@ impl ResolveCtx<'_> {
                 for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
                     search.look_through(names);
                 }
-                let std = std_names(self.std_scope);
-                let std = std.filter(|&(name, kind)| wanted.takes(std_sort(name, kind)));
-                search.look_at(std.map(|(name, _)| name));
+                if !(wanted.takes(Sort::Type) && is_type_of_another_language(name)) {
+                    let std = std_names(self.std_scope);
+                    let std = std.filter(|&(name, kind)| wanted.takes(std_sort(name, kind)));
+                    search.look_at(std.map(|(name, _)| name));
+                }
             }
             search.found().map(Name::new)
         };

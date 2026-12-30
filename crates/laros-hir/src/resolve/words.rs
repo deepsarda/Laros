@@ -60,6 +60,12 @@ pub(super) fn is_word(name: &Name) -> bool {
     name.as_str() != "None" && row(name.as_str(), Place::Name).is_some()
 }
 
+/// Whether `name` is a type of another language, which is no misspelled one of the library: `Option` isn't `Action`.
+pub(super) fn is_type_of_another_language(name: &Name) -> bool {
+    let right = right_name(name, true);
+    row(right.as_ref().unwrap_or(name).as_str(), Place::Type).is_some()
+}
+
 impl ResolveCtx<'_> {
     /// Reports `name` at `at`, found nowhere as `namespace` says, when the table of words has a row for
     /// it there, and says whether it has.
