@@ -26,21 +26,27 @@ use super::member::written_path;
 
 impl InferCtx<'_> {
     /// The type of the value that `binding` imports: of a file by its kind (API reference → 13.3 → Imported
-    /// files, and their types). Nothing is known of a package's value whose types nobody has saved.
-    pub(super) fn type_of_import(&self, binding: &FileBinding) -> Ty {
+    /// files, and their types). Nothing is known of a package's value whose types nobody has saved. `None` for a name that's
+    /// only a type, like that of an interface.
+    pub(super) fn type_of_import(&self, binding: &FileBinding) -> Option<Ty> {
         if let FileBinding::Asset { kind, .. } = binding {
-            return match kind {
+            return Some(match kind {
                 AssetKind::Image => std_adt_named("ImageAsset", []),
                 AssetKind::MediaOrBinary => std_adt_named("FileAsset", []),
                 // A component, which has no type as a value.
                 AssetKind::Svg => Ty::Unknown,
-            };
+            });
         }
-        let value = place_of_import(binding).and_then(|(path, name)| {
+        let found = place_of_import(binding).and_then(|(path, name)| {
             let exports = self.db.package_exports(&path)?;
-            exports.get(&path, name)?.value.clone()
+            exports.get(&path, name).cloned()
         });
-        value.unwrap_or(Ty::Unknown)
+        let Some(export) = found else {
+            return Some(Ty::Unknown);
+        };
+        // One that isn't read may be a value too.
+        let is_type = export.ty.is_some_and(|ty| !ty.is_unknown());
+        export.value.or((!is_type).then_some(Ty::Unknown))
     }
 
     /// The type in front of the last name of `path`, whose first name `means` this: `Shape` in `Shape.Circle`.

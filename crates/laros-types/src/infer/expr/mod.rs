@@ -279,7 +279,11 @@ impl InferCtx<'_> {
                 self.type_field_name(expr_id, path.segments.last(), expected)
             }
             Resolution::External(binding) => {
-                let declared = self.type_of_import(&binding);
+                let Some(declared) = self.type_of_import(&binding) else {
+                    let name = path.segments.last().map_or("", Name::as_str);
+                    self.emit_expr(expr_id, T010::TypeForAValue { name });
+                    return Ty::Unknown;
+                };
                 self.type_of_place(expr_id, declared)
             }
             Resolution::Std(std_id) => {
