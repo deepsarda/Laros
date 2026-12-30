@@ -15,7 +15,7 @@ use crate::lost_parts::{errors_of_all_stages, unmarked};
 
 /// A server file, since only there code has a cookie.
 const PATH: &str = "lib/a.server.lr";
-/// The forms and drafts are in a component.
+/// The forms, drafts and streams are in a component.
 const COMPONENT: &str = "ui/a.component.lr";
 /// The name of the cookie in the rows of `Cookie`, which is no name in code, so an error says what the code says.
 const COOKIE: &str = "city";
@@ -32,6 +32,7 @@ use Laros::{Called, Instead};
 const NO_COPY: &str = "values are immutable in Laros";
 const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
 const IS_ITS_VALUE: &str = "The field itself gives its value, for example: `form.email`";
+const ALREADY_SENDS: &str = "A stream sends its own updates, so leave this out";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
@@ -73,6 +74,7 @@ const ROWS: &[Row] = &[
     ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
+    ("Stream", &["poll"], Instead(ALREADY_SENDS, "<button on:click=@{() => answer.refresh()}>Ask again</button>"), "<button on:click=@{() => «answer.WORD»(5s)}>Ask again</button>"),
     ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
     ("number", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{size}\")"), "log.info(\"v\", v: «size.WORD»())"),
     ("string", &["len", "size"], Called("length"), "log.info(\"v\", v: «word.WORD»)"),
@@ -90,11 +92,13 @@ const ROWS: &[Row] = &[
 /// The errors in a component with `line`, for the types that only a component or a page has, and in a function with
 /// it for all others.
 fn errors(ty: &str, line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
-    if ["Draft", "Field", "Form"].contains(&ty) {
+    if ["Draft", "Field", "Form", "Stream"].contains(&ty) {
         let marked = format!(
             "record SignUp {{ string email }}
 record SignUpError {{}}
-component Fields(Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email) {{
+component Fields(
+  Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email, Stream<string, SignUpError> answer
+) {{
   <input field=@{{email}} />
   {line}
 }}
