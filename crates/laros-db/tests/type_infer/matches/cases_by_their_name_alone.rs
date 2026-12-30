@@ -3,6 +3,8 @@
 
 use laros_diagnostics::messages::{T012, T015};
 
+use crate::programs::{Program, types_of_all_expressions};
+
 use super::{In, also_catches, assert_errors, assert_right, left_out, never_matches, not_a_case};
 
 #[test]
@@ -350,5 +352,30 @@ fn an_arm_below_a_name_alone_that_takes_its_values_can_never_match() {
                 vec![never_matches()],
             ),
         ],
+    );
+}
+
+/// A type parameter is a member like any other type, and its name alone takes it.
+#[test]
+fn the_name_of_a_type_parameter_alone_takes_its_value() {
+    let work = Program {
+        path: "lib/a.lr",
+        item: "work",
+        source: "\
+record Guest { string? nickname }
+union Found<T> = type T | type Guest
+function number work<T>(Found<T> found) { return match (found) { T => 1; Guest => 2 } }
+",
+        beside: &[],
+    };
+    let types = types_of_all_expressions(work).expect("it's right");
+    assert_eq!(
+        types,
+        [
+            "found: Found<T>",
+            "1: number",
+            "2: number",
+            "match (found) { T => 1; Guest => 2 }: number",
+        ]
     );
 }

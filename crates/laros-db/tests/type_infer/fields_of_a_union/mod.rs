@@ -7,6 +7,8 @@ mod set_without_a_test;
 mod that_need_a_test;
 mod without_a_test;
 
+pub(crate) use without_a_test::fields;
+
 use laros_diagnostics::messages::T014;
 use laros_types::FieldStands;
 

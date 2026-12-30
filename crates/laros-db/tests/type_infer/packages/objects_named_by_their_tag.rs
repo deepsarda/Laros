@@ -8,6 +8,7 @@ use laros_diagnostics::messages::{T002, T010, T012, T014, T015, T025};
 use laros_hir::ExprId;
 use laros_types::{BodyTypes, TypeDeclKind, UnionMemberKind};
 
+use crate::fields_of_a_union::fields;
 use crate::into_a_union_and_back::ways;
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -491,4 +492,33 @@ fn an_arm_for_a_tagged_object_narrows_the_matched_value() {
             ],
         ),
     ]);
+}
+
+/// The code that's made from a read needs to know where the field stands: each of a package's objects has it itself, also
+/// where a test has ruled some of them out.
+#[test]
+fn a_read_behind_a_test_is_kept_with_the_place_of_the_field() {
+    let of_the_object = "id of every CheckoutPaidEvent | CheckoutExpiredEvent, in its value";
+    EVENTS.assert_kept(
+        BodyPart::Block,
+        fields,
+        &[
+            (
+                "function string work(StripeEvent event) { return «event.id» }",
+                &[of_the_object],
+            ),
+            (
+                "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted) { return \"\" }\n  return «event.id»\n}",
+                &[of_the_object],
+            ),
+            (
+                "function string work(StripeEvent event) {\n  if (event is Unlisted) { return \"\" }\n  return «event.id»\n}",
+                &[of_the_object],
+            ),
+            (
+                "function string work(StripeEvent event) { return if (event is Unlisted) «event.id» else \"\" }",
+                &[of_the_object],
+            ),
+        ],
+    );
 }

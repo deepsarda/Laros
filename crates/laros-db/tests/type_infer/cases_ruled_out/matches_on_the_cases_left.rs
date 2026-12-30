@@ -158,3 +158,15 @@ fn a_test_for_one_currency_takes_no_arm_away() {
         "function string work(Price price) {\n  if (price is Money<Usd>) { return \"dollars\" }\n  return match (price) { Money<Currency> sum => sum.decimal; OnRequest => \"\" }\n}",
     ]);
 }
+
+/// Only the tree itself was tested: each side of a `Node` may still be `Empty`.
+#[test]
+fn a_part_of_the_same_union_still_needs_an_arm_for_the_case_that_is_gone() {
+    VISITORS.assert_mistakes(vec![(
+        "union Tree = Leaf(number n) | Node(Tree left, Tree right) | Empty
+function number work(Tree tree) {\n  if (tree is Empty) { return 0 }\n  return «match (tree) { Leaf(n) => n; Node(Leaf(n), _) => n; Node(Node(_, _), _) => 2 }»\n}",
+        left_out("`Node(Empty, _)`", "Node(Empty, right)"),
+        "union Tree = Leaf(number n) | Node(Tree left, Tree right) | Empty
+function number work(Tree tree) {\n  if (tree is Empty) { return 0 }\n  return match (tree) { Leaf(n) => n; Node(Leaf(n), _) => n; Node(Node(_, _), _) => 2; Node(Empty, _) => 0 }\n}",
+    )]);
+}

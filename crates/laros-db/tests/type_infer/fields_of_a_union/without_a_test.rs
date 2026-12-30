@@ -274,7 +274,7 @@ fn a_test_gives_the_field_of_its_case() {
 }
 
 /// Which field each name behind a dot is, for the code that's made from it.
-pub(super) fn fields(_: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+pub(crate) fn fields(_: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let fields = types.members.iter().map(|(id, member)| {
         let says = if let MemberRef::Field { owner, index } = member {
             format!("field {index} of {}", owner.name())

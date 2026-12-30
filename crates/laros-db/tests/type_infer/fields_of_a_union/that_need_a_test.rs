@@ -220,3 +220,29 @@ function string id(Visitor who) { return «who.id» }
     ];
     assert_files(&[], vec![("lib/a.lr", file, says)]);
 }
+
+/// "The result carries the label" (Types → Labels, rule 1): a member `type Pii<User>` has it on each of its fields.
+#[test]
+fn a_field_of_a_labeled_member_has_its_label() {
+    UNIONS.assert_mistakes(vec![(
+        "union Contact = type Pii<User> | type Team | Nobody(string id)
+function string work(Contact contact) { return «contact.id» }",
+        T014::FieldOfTwoTypes {
+            r#type: "Contact",
+            name: "id",
+            first: "Pii<string>",
+            case: "Pii<User>",
+            second: "string",
+            other: "Team",
+            value: "contact",
+        }
+        .into(),
+        "union Contact = type Pii<User> | type Team | Nobody(string id)
+function Pii<string> work(Contact contact) { return if (contact is Pii<User>) contact.id else contact.id }",
+    )]);
+    UNIONS.assert_types(&[(
+        "union Contact = type Pii<User> | type Pii<Admin>
+function Pii<string> work(Contact contact) { return contact.id }",
+        &["contact: Contact", "contact.id: Pii<string>"],
+    )]);
+}

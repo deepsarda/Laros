@@ -430,3 +430,38 @@ fn a_function_of_the_project_takes_what_it_declares() {
         ],
     );
 }
+
+/// `counts[email] = 1` puts the address into the map, like `counts.set(email, 1)`. "It takes no personal data", unless the
+/// map has the label itself.
+#[test]
+fn an_entry_is_set_by_a_labeled_key_only_in_a_labeled_map() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "mut Pii<Map<string, string>> left = phones\n  left[email] = name",
+                &[
+                    "phones: Map<string, string>",
+                    "left: Pii<Map<string, string>>",
+                    "email: Pii<string>",
+                    "left[email]: Pii<string>",
+                    "name: string",
+                ],
+            ),
+            (
+                "mut Map<string, string> left = phones\n  left[name] = name",
+                &[
+                    "phones: Map<string, string>",
+                    "left: Map<string, string>",
+                    "name: string",
+                    "left[name]: string",
+                    "name: string",
+                ],
+            ),
+        ],
+        vec![(
+            "mut Map<string, string> left = phones\n  left[«email»] = name",
+            labeled("string"),
+        )],
+    );
+}
