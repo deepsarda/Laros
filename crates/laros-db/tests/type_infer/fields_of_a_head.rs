@@ -12,7 +12,6 @@ const PAGE: InProject<'static> = InProject {
     before: "\
 import hero from \"./hero.png\"
 record Article { string headline }
-function ImageAsset cover() { return hero }
 page Tea(string? name) {
   head {",
     after: "  }\n  <p>Hi</p>\n}",
@@ -50,7 +49,7 @@ fn each_field_of_a_page_takes_the_type_of_its_row() {
         ("title: \"Tea\"", &["\"Tea\": string"]),
         ("title: name", &["name: string?"]),
         ("description: name", &["name: string?"]),
-        ("image: cover()", &["cover(): ImageAsset"]),
+        ("image: hero", &["hero: ImageAsset"]),
         (
             "image: Url(\"https://tea.example/hero.png\")",
             &[

@@ -28,6 +28,7 @@
 //! - `chunks_of_a_stream.rs`: what `send(…)` gives in the function of a stream.
 //! - `what_send_and_report_take.rs`: the chunk of a `Stream`, the record of a `reports`, and where neither works.
 //! - `addresses_as_text.rs`: `href="/about"`, `Url site = "https://example.com"`, and the texts that are no address.
+//! - `imported_files.rs`: the type of `import hero from "./hero.png"`, by the kind of file, and where it goes.
 //! - `values_as_text.rs`: `Duration wait = "30s"`, `getByRole("button")` and `"Asia/Kolkata"`, and the texts that are none.
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
@@ -104,6 +105,7 @@ mod fields_of_a_head;
 mod fits;
 mod functions_given_to_an_option;
 mod how_long_a_narrowing_lasts;
+mod imported_files;
 mod infer_core;
 mod into_a_union_and_back;
 mod keys_in_braces;
