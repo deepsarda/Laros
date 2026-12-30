@@ -154,6 +154,7 @@ mod fields_of_self_after_a_test;
 mod files_that_import_from_each_other;
 mod fits;
 mod functions_given_to_an_option;
+mod functions_given_to_sorted;
 mod how_long_a_narrowing_lasts;
 mod http_in_browser_code;
 mod imported_files;
