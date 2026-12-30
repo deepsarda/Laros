@@ -230,13 +230,16 @@ fn fits_inner(
 
 /// Whether an `actual` is written for JavaScript, or decoded from it, where an `expected` is: one of the two is a
 /// `JsValue`, or a list or a set of them, also behind a `?` (API reference → 7.3 → `JsValue`). Only a place that
-/// `takes_labels` takes what holds a `Pii`; one is always read into a type that has it.
+/// `takes_labels` takes what holds a `Pii`; one is always read into a type that has it. None takes a `Password`.
 #[must_use]
 pub(crate) fn crosses(db: &dyn DeclDb, actual: &Ty, expected: &Ty, takes_labels: bool) -> bool {
     laros_base::maybe_grow(|| match (actual, expected) {
         (Ty::JsValue, Ty::JsValue | Ty::Void) | (Ty::Void | Ty::Never, _) => false,
         (Ty::JsValue, _) => true,
-        (_, Ty::JsValue) => takes_labels || !holds_label(db, actual),
+        (_, Ty::JsValue) => {
+            !actual.any_node(&|part| is_std_named(part, "Password"))
+                && (takes_labels || !holds_label(db, actual))
+        }
         (Ty::Nullable(actual), Ty::Nullable(expected)) => {
             crosses(db, actual, expected, takes_labels)
         }

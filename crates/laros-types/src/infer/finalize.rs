@@ -257,6 +257,11 @@ impl InferCtx<'_> {
             // How many parameters it has is known, whatever their types are.
             return !self.emit_lambda_count(expr_id, &a, &e);
         }
+        // It needs a reason in every package, a database's too, whatever type the package says that it takes.
+        if self.joined.contains(&expr_id) && is_std_named(a.behind_null(), "Password") {
+            self.emit_expr(expr_id, T010::PasswordToPackage {});
+            return false;
+        }
         // A database's package may read a `Pii`.
         let takes_labels = self.goes_to_the_database(expr_id);
         let a = if takes_labels {

@@ -75,6 +75,14 @@ messages! {
             text: "`«ty»` has a `«label»` in `«field»`, and a package gets the plain value",
             help: ["Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal(\"…\")`."],
         }
+        PasswordToPackage {
+            holes: [],
+            text: "A package can't have a `Password` as it is",
+            help: [
+                "To store it, keep its hash: `crypto.hashPassword(password)`.",
+                "To pass it on, say why: `password.reveal(\"…\")`.",
+            ],
+        }
         UnreadableNull {
             holes: [],
             text: "`null` doesn't say what type it is, and nothing here expects one",

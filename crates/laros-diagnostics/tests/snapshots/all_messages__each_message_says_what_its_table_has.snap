@@ -1385,6 +1385,9 @@ T010.label-behind-null: This is a `Pii<«inner»>?`, and a `«inner»?` is expec
     - Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label.
 T010.label-inside: `«ty»` has a `«label»` in `«field»`, and a package gets the plain value
     - Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal("…")`.
+T010.password-to-package: A package can't have a `Password` as it is
+    - To store it, keep its hash: `crypto.hashPassword(password)`.
+    - To pass it on, say why: `password.reveal("…")`.
 T010.unreadable-null: `null` doesn't say what type it is, and nothing here expects one
     - Declare it with a nullable type first, for example: `string? name = null`.
 T010.unreadable-empty-list: `[]` doesn't say what it holds, and nothing here expects a type
