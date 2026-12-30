@@ -206,6 +206,17 @@ impl CurrencyId {
         CURRENCIES[self.index()].0
     }
 
+    /// The digits after the point, from ISO 4217: 2 where 100 of the smallest coin make 1.
+    #[must_use]
+    pub fn minor_digits(self) -> usize {
+        match self.name() {
+            "Bif" | "Byr" | "Clp" | "Djf" | "Gnf" | "Isk" | "Jpy" | "Kmf" | "Krw" | "Pyg"
+            | "Rwf" | "Ugx" | "Vnd" | "Vuv" | "Xaf" | "Xof" | "Xpf" => 0,
+            "Bhd" | "Iqd" | "Jod" | "Kwd" | "Lyd" | "Omr" | "Tnd" => 3,
+            _ => 2,
+        }
+    }
+
     /// Whether ISO 4217 has withdrawn it. A withdrawn currency stays in `Currency`, and
     /// decodes, formats, compares and adds as before.
     #[must_use]

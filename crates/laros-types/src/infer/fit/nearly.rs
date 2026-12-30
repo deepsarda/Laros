@@ -107,7 +107,8 @@ impl InferCtx<'_> {
     /// one.
     pub(in crate::infer) fn emit_text_for(&mut self, expr: ExprId, expected: &Ty) -> bool {
         if *expected.behind_null() == Ty::NUMBER {
-            self.emit_expr(expr, T010::TextForNumber {});
+            let message = self.text_for_amount(expr);
+            self.emit_expr(expr, message.unwrap_or(T010::TextForNumber {}.into()));
             return true;
         }
         let Expr::Lit(literal) = &self.body.exprs[expr] else {

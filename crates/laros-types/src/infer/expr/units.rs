@@ -94,17 +94,20 @@ pub(super) fn error_of_currencies(op: BinaryOp, left: &Ty, right: &Ty) -> Option
     }
 }
 
-/// Whether `expr` is a number that's written there and isn't whole, like `0.5` or `-1.5`.
-fn is_fraction(body: &Body, expr: ExprId) -> bool {
+/// The number that `expr` is, if it's written there, like `0.5` or `-1.5`.
+pub(in crate::infer) fn written_number(body: &Body, expr: ExprId) -> Option<f64> {
     if let Expr::Unary {
         op: UnaryOp::Neg,
         operand,
     } = body.exprs[expr]
     {
-        return is_fraction(body, operand);
+        return written_number(body, operand).map(|value| -value);
     }
-    matches!(&body.exprs[expr], Expr::Lit(Literal::Number(value))
-        if value.to_f64().is_some_and(|value| value.fract() != 0.0))
+    if let Expr::Lit(Literal::Number(value)) = &body.exprs[expr] {
+        value.to_f64()
+    } else {
+        None
+    }
 }
 
 impl InferCtx<'_> {
@@ -157,7 +160,9 @@ impl InferCtx<'_> {
             (Number, Mul, Money(_)) => Some((sides[1].0, sides[0].0)),
             _ => None,
         };
-        if let Some((amount, factor)) = product.filter(|it| is_fraction(self.body, it.1)) {
+        let is_fraction =
+            |expr| written_number(self.body, expr).is_some_and(|value| value.fract() != 0.0);
+        if let Some((amount, factor)) = product.filter(|it| is_fraction(it.1)) {
             let amount = written_path(self.body, amount).unwrap_or_else(|| "total".to_owned());
             let factor = self.quote(factor);
             return Err(T011::MoneyTimesAFraction { amount, factor }.into());

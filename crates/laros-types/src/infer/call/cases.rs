@@ -75,6 +75,9 @@ impl InferCtx<'_> {
             if let Some(first) = args.first() {
                 self.check_names_of_form_fields(first.value, &ret);
             }
+            if std_id == StdId::MONEY {
+                self.check_amount(args, &ret);
+            }
             return ret;
         }
         // The type's name around its text: `PlainDate("2026-10-03")`.

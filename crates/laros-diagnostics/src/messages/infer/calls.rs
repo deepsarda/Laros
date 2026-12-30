@@ -188,6 +188,35 @@ messages! {
             text: "`split` needs a text to split at, and this one is empty",
             help: ["To get each character, write `.characters` instead, for example: `name.characters`."],
         }
+        // `Money(19.99, Usd)`
+        PriceForAmount {
+            holes: [number, coins, currency],
+            text: "`Money` takes a whole number of the smallest coin, like cents or paise, and `«number»` isn't one",
+            help: ["For «number», write `Money(«coins», «currency»)`."],
+        }
+        // `Money(19.99, currency)`, and `Money(19.999, Usd)`
+        PartOfACoin {
+            holes: [number],
+            text: "`Money` takes a whole number of the smallest coin, like cents or paise, and `«number»` isn't one",
+            help: ["Write how many of them it is, for example: `Money(1999, Usd)` for 19.99 dollars."],
+        }
+        // `Money(19.99, Jpy)`
+        AmountWithoutCoins {
+            holes: [number, currency],
+            text: "`Money` takes a whole number, and `«number»` isn't one",
+            help: ["`«currency»` has no coin smaller than 1, so write the amount without a fraction, for example: `Money(1500, «currency»)`."],
+        }
+        AmountTooLarge {
+            holes: [],
+            text: "This number is too large for `Money`, which counts exactly up to 9007199254740991",
+            help: ["Check whether it has too many digits. It counts the smallest coin, so `Money(1999, Usd)` is 19.99 dollars."],
+        }
+        // `Money("19.99", Usd)`
+        TextForAmount {
+            holes: [text, currency],
+            text: "This is a `string`, and `Money` takes a number, which counts the smallest coin, like cents or paise",
+            help: ["Write `Money.of(«text», «currency»)` instead. It reads an amount like `19.99`, and gives `null` when the text isn't one."],
+        }
         MessageNotWritten {
             holes: [call],
             text: "`«call»` needs its message written right here, in quotes and without `@{ }`",

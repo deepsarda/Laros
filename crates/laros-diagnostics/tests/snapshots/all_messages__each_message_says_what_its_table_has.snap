@@ -1766,6 +1766,16 @@ T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
 T015.split-at-nothing: `split` needs a text to split at, and this one is empty
     - To get each character, write `.characters` instead, for example: `name.characters`.
+T015.price-for-amount: `Money` takes a whole number of the smallest coin, like cents or paise, and `«number»` isn't one
+    - For «number», write `Money(«coins», «currency»)`.
+T015.part-of-a-coin: `Money` takes a whole number of the smallest coin, like cents or paise, and `«number»` isn't one
+    - Write how many of them it is, for example: `Money(1999, Usd)` for 19.99 dollars.
+T015.amount-without-coins: `Money` takes a whole number, and `«number»` isn't one
+    - `«currency»` has no coin smaller than 1, so write the amount without a fraction, for example: `Money(1500, «currency»)`.
+T015.amount-too-large: This number is too large for `Money`, which counts exactly up to 9007199254740991
+    - Check whether it has too many digits. It counts the smallest coin, so `Money(1999, Usd)` is 19.99 dollars.
+T015.text-for-amount: This is a `string`, and `Money` takes a number, which counts the smallest coin, like cents or paise
+    - Write `Money.of(«text», «currency»)` instead. It reads an amount like `19.99`, and gives `null` when the text isn't one.
 T015.message-not-written: `«call»` needs its message written right here, in quotes and without `@{ }`
     - Put the value behind a name, for example: `«call»("signed up", plan: user.plan)`. All lines of one kind then have the same message, and you can search for it.
 T015.log-unnamed-arg: `log` calls take named fields after the message
