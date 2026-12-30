@@ -143,7 +143,7 @@ pub struct BodyTypes {
     pub cases: BTreeMap<ExprId, (TypeDefId, usize)>,
     /// The way from the matched value to the case that a pattern means: one step for `Circle(r)`,
     /// two for `User u` on an `Actor`. A pattern that takes the value itself, like `User u` on a
-    /// `User?`, has none.
+    /// `User?`, has none, and the name of a record without fields has one of no steps.
     pub pat_cases: BTreeMap<PatId, CasePath>,
     /// Concrete resolved member for every field/method expression.
     pub members: BTreeMap<ExprId, MemberRef>,

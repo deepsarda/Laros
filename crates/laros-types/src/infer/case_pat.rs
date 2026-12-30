@@ -6,7 +6,7 @@ use laros_diagnostics::messages::{T012, T014, T015, T022};
 use laros_diagnostics::{Arg, Message, nearest_name};
 use laros_hir::{Pat, PatId, Path, Resolution};
 
-use crate::cases::{Case, Union};
+use crate::cases::{Case, Union, is_empty_record};
 use crate::fits::apply_pii;
 use crate::library::facts_of_a_failed_run;
 use crate::ty::{Ty, TypeDefId};
@@ -37,6 +37,10 @@ impl InferCtx<'_> {
             let (index, case) = union.case_named(name.as_str())?;
             Some((vec![(union.def().clone(), index)], case))
         });
+        if union.is_none() && args.is_empty() && self.is_record_named(path, &matched.ty) {
+            self.pat_cases.insert(pat_id, Vec::new());
+            return true;
+        }
         let Some((way, mut case)) = found else {
             self.check_inner_pats(args, []);
             if self.should_be_a_case(pat_id, matched) {
@@ -63,6 +67,14 @@ impl InferCtx<'_> {
         }
         self.pat_cases.insert(pat_id, way);
         true
+    }
+
+    /// Whether `path` is the name of the record `ty`, which has no fields: the `Gone` in `Err(Gone)` of a
+    /// `Result<void, Gone>`. It takes every value of the type, as its name makes one.
+    fn is_record_named(&self, path: &Path, ty: &Ty) -> bool {
+        let Ty::Adt(adt) = ty else { return false };
+        matches!(&*path.segments, [name] if name.as_str() == adt.def.name())
+            && is_empty_record(self.db, ty)
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has

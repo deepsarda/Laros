@@ -182,7 +182,10 @@ impl<'a> Lowering<'a> {
                     this.literal(literal, number)
                 }),
                 Pat::Case { args, .. } => {
-                    let (_, case) = *self.inferred.pat_cases.get(&pat)?.first()?;
+                    let Some(&(_, case)) = self.inferred.pat_cases.get(&pat)?.first() else {
+                        // A record without fields, like the `Gone` in `Err(Gone)`.
+                        return self.inside(number, &[], &mut |_, _| Some(Shape::Any));
+                    };
                     self.inside(number, &[], &mut |this, number| {
                         this.case(case, args, number)
                     })

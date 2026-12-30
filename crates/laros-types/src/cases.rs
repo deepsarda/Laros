@@ -8,6 +8,7 @@ use laros_hir::CurrencyId;
 
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, fits};
+use crate::library::is_written_with_braces;
 use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
 
 /// The way from a value to one of its cases, outermost first: the union, and which of its
@@ -56,18 +57,20 @@ impl Case {
     }
 }
 
-fn is_empty_record(db: &dyn DeclDb, ty: &Ty) -> bool {
+/// Whether `ty` is a record without fields, whose name alone is its value: `NotFound`.
+pub(crate) fn is_empty_record(db: &dyn DeclDb, ty: &Ty) -> bool {
     let Ty::Adt(adt) = ty else {
         return false;
     };
-    match &adt.def {
-        TypeDefId::Currency(_) => true,
-        TypeDefId::Std(_) => false,
-        TypeDefId::Item(key) => db.type_decl(key).is_some_and(|decl| {
-            matches!(&decl.kind, TypeDeclKind::Record { fields, .. } if fields.is_empty())
-                && !decl.has_lost_part
-        }),
+    if matches!(adt.def, TypeDefId::Currency(_)) {
+        return true;
     }
+    let key = adt.def.key().filter(|_| is_written_with_braces(&adt.def));
+    let declared = key.and_then(|key| db.type_decl(key));
+    declared.is_some_and(|decl| {
+        matches!(&decl.kind, TypeDeclKind::Record { fields, .. } if fields.is_empty())
+            && !decl.has_lost_part
+    })
 }
 
 /// A union and what its type parameters stand for.
