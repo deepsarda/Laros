@@ -106,6 +106,11 @@ fn it_goes_around_the_whole_loop_or_branch() {
                 vec![rows(TR)],
                 "<table><tbody>@if (b) { <tr><td>1</td></tr> } else { <tr><td>2</td></tr> }</tbody></table>",
             ),
+            (
+                "<table>@match (mode) { Dark => <«tr»><td>1</td></tr>\n Light => <tr><td>2</td></tr> }</table>",
+                vec![rows(TR)],
+                "<table><tbody>@match (mode) { Dark => <tr><td>1</td></tr>\n Light => <tr><td>2</td></tr> }</tbody></table>",
+            ),
             // The row above the loop goes into the same one.
             (
                 "<table><«tr»><th>Name</th></tr>@for (string s of xs; key s) { <tr><td>@{s}</td></tr> }</table>",

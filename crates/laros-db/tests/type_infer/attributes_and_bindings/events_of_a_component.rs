@@ -86,7 +86,7 @@ fn an_event_of_the_browser_reaches_no_component_without_a_prop_for_it() {
 }
 
 #[test]
-fn an_event_that_is_nearly_called_that() {
+fn a_misspelled_event_is_mended_and_stays_an_event() {
     let near = |component: &str, prop: &str, near: &str| -> Says {
         T023::NearProp {
             component,
@@ -95,7 +95,7 @@ fn an_event_that_is_nearly_called_that() {
         }
         .into()
     };
-    IN_SHOW.assert_mistakes(vec![
+    IN_SHOW.assert_mended(vec![
         (
             r#"<Chip label="a" «on:clik»=@{() => log.info("a")} />"#,
             near("Chip", "clik", "click"),
