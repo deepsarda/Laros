@@ -272,6 +272,7 @@ fn another_answer_of_a_provider_checks_only_who_uses_its_type_again() {
                     ("", &["providers"]),
                     ("type:Cart", &["provided"]),
                     ("type:Rollout", &["provided"]),
+                    ("type:Viewer", &["provided"]),
                     ("cart", &["signature", "decl_checks"]),
                     ("cart", CHECKED),
                     ("inCart", &["decl_checks"]),

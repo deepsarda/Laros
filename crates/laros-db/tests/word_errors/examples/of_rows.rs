@@ -355,7 +355,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
         ONLY_FOR_SOME,
         &[
             "expose function void save() requires Viewer { … }",
-            "function List<Todo> mine() requires Viewer { … }",
+            "expose function List<Todo> mine() requires Viewer { … }",
         ],
     ),
     (

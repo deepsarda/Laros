@@ -275,13 +275,13 @@ const RIGHT: &[(&str, &str, &str, &str)] = &[
         "actsFor",
         "an `expose function`",
         "lib/a.server.lr",
-        "newtype UserId(string)\nrecord Admin { UserId userId }\n@actsFor(UserId)\nexpose function string nameOf(UserId user) requires Admin { return \"Mira\" }\n",
+        "newtype UserId(string)\nrecord Admin { UserId userId }\n@provides function Result<Admin, Denial> admin() { return Err(Forbidden) }\n@actsFor(UserId)\nexpose function string nameOf(UserId user) requires Admin { return \"Mira\" }\n",
     ),
     (
         "actsFor",
         "a raw route",
         "routes/a/route.server.lr",
-        "newtype UserId(string)\nrecord Admin { UserId userId }\n@get @actsFor(UserId)\nfunction Response one(Request req, UserId user) requires Admin { return Response.text(\"1\") }\n",
+        "newtype UserId(string)\nrecord Admin { UserId userId }\n@provides function Result<Admin, Denial> admin() { return Err(Forbidden) }\n@get @actsFor(UserId)\nfunction Response one(Request req, UserId user) requires Admin { return Response.text(\"1\") }\n",
     ),
     (
         "deadline",
@@ -299,7 +299,7 @@ const RIGHT: &[(&str, &str, &str, &str)] = &[
         "pushDevice",
         "an `expose function`",
         "lib/a.server.lr",
-        "record Viewer { string userId }\n@pushDevice\nexpose function void saveDevice(PushSubscription device) requires Viewer { }\n",
+        "record Viewer { string userId }\n@provides function Result<Viewer, Denial> viewer() { return Err(Unauthenticated) }\n@pushDevice\nexpose function void saveDevice(PushSubscription device) requires Viewer { }\n",
     ),
     (
         "provides",
@@ -365,7 +365,7 @@ const RIGHT: &[(&str, &str, &str, &str)] = &[
         "device",
         "an `expose function`",
         "lib/a.server.lr",
-        "record Viewer { string userId }\n@device @fresh(1h)\nexpose function List<string> mine() requires Viewer { return [] }\n",
+        "record Viewer { string userId }\n@provides function Result<Viewer, Denial> viewer() { return Err(Unauthenticated) }\n@device @fresh(1h)\nexpose function List<string> mine() requires Viewer { return [] }\n",
     ),
     (
         "clock",

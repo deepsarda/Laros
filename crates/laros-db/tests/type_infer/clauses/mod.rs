@@ -4,16 +4,18 @@
 mod the_function_that_knows_the_visitor;
 mod values_read_without_one;
 mod what_each_may_name;
+mod where_a_clause_goes;
 
 use laros_diagnostics::Message;
 
-use crate::RenderedDiag;
-use crate::lost_parts::{errors_in_the_project, unmarked};
+use crate::rows_in_a_project::assert_files;
 
 const PAGE: &str = "routes/cart/page.lr";
 const LAYOUT: &str = "routes/layout.lr";
 const COMPONENT: &str = "ui/badge.component.lr";
 const SERVER: &str = "routes/orders.server.lr";
+const DATABASE: &str = "db/orders.lr";
+const LIBRARY: &str = "lib/names.lr";
 
 /// Values of each kind: `Viewer` is who's signed in, the provider of `Admin` can turn a caller away, `Cart` may be
 /// missing and turns nobody away, `Rollout` is always there, and so is the store `Theme`.
@@ -100,36 +102,12 @@ fn assert_errors(rows: Vec<Row>) {
 /// The same beside other files, with what `head` puts above each program.
 #[track_caller]
 fn assert_errors_beside(beside: &[(&str, &str)], head: impl Fn(&str) -> String, rows: Vec<Row>) {
-    let mut wrong = Vec::new();
-    let count = rows.len();
-    for (path, program, says) in rows {
+    let with_head = |(path, program, says): Row| {
         let marked = format!("{}{program}\n", head(program));
-        let (text, expected) = unmarked(path, &marked, &says);
-        let mut files = vec![(path, text.as_str())];
-        files.extend(beside);
-        let found = errors_in_the_project(&files);
-        if found != expected {
-            wrong.push(format!(
-                "{program}\n  expected:{}\n  found:{}",
-                listed(&expected),
-                listed(&found)
-            ));
-        }
-    }
-    crate::programs::assert_no_row_is_wrong(count, &wrong);
-}
-
-fn listed(errors: &[RenderedDiag]) -> String {
-    let line = |e: &RenderedDiag| {
-        let place = e.text.as_deref().unwrap_or("no place");
-        let help = e.fix.replace('\n', " / ");
-        format!(
-            "\n    {} in {} at `{place}`: {}\n      {help}",
-            e.code, e.file, e.message
-        )
+        (path, marked, says)
     };
-    if errors.is_empty() {
-        return " none".to_owned();
-    }
-    errors.iter().map(line).collect()
+    let rows: Vec<_> = rows.into_iter().map(with_head).collect();
+    let files = rows.iter();
+    let files = files.map(|(path, marked, says)| (*path, marked.as_str(), says.clone()));
+    assert_files(beside, files.collect());
 }

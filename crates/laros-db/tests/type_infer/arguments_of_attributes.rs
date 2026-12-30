@@ -9,7 +9,7 @@ use crate::rows_in_a_project::InProject;
 const EXPOSED: InProject<'static> = InProject {
     path: "lib/a.server.lr",
     item: "signIn",
-    before: "record SignIn { string email; string password }\nrecord Viewer { string userId }",
+    before: "record SignIn { string email; string password }\nrecord Viewer { string userId }\n@provides function Result<Viewer, Denial> viewer() { return Err(Unauthenticated) }",
     after: "expose function void signIn(SignIn input) requires Viewer { }",
     beside: &[],
     without_a_type: &[],

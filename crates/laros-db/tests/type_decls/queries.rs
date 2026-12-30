@@ -2,6 +2,7 @@
 
 use laros_base::Name;
 use laros_db::{ItemId, TypeDefKeyId, impls_of, signature, type_decl};
+use laros_diagnostics::Code;
 use laros_hir::{StdId, StdKind};
 use laros_types::{
     CallableSig, CaseFieldDecl, FieldDecl, ImplBlockInfo, ImplMethodInfo, ImplsOf,
@@ -549,7 +550,8 @@ fn imported_types_namespace_requires_clauses_and_union_tags_lower_nominally() {
         ("components/cart.store.lr", store_src),
         ("lib/app.lr", app_src),
     ]);
-    assert_eq!(placed_codes(&db), vec![]);
+    // A helper can't write the two clauses, and they're lowered all the same.
+    assert_eq!(placed_codes(&db), vec![Code::S209, Code::S209]);
 
     let m_user_def = TypeDefId::Item(item_key_by_name(&db, "lib/m.lr", "User"));
     let m_iface_def = TypeDefId::Item(item_key_by_name(&db, "lib/m.lr", "MyInterface"));

@@ -4,10 +4,7 @@
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::T033;
 
-use super::{COMPONENT, LAYOUT, PAGE, SERVER, assert_errors};
-
-const DATABASE: &str = "db/orders.lr";
-const LIBRARY: &str = "lib/names.lr";
+use super::{COMPONENT, DATABASE, LAYOUT, LIBRARY, PAGE, SERVER, assert_errors};
 
 fn visitor_read(place: &str) -> Vec<Message> {
     let value = "Viewer";

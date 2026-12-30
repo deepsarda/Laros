@@ -17,8 +17,8 @@ fn the_brace_of_every_declaration_with_a_body_may_start_a_line() {
         ("expose function void f() requires Viewer", "{ a() }"),
         ("function T f<T>(T x) where T is Comparable", "{ return x }"),
         ("function void f() reports NotFound", "{ a() }"),
-        ("function void f() uses Db, Clock", "{ a() }"),
-        ("function void f() uses Viewer?", "{ a() }"),
+        ("expose function void f() uses Db, Clock", "{ a() }"),
+        ("expose function void f() uses Viewer?", "{ a() }"),
         ("page P()", "{ <p>a</p> }"),
         ("page P(string id) requires Viewer", "{ <p>a</p> }"),
         ("layout L(Markup children)", "{ <p>a</p> }"),
@@ -60,7 +60,7 @@ fn each_clause_may_start_a_line_and_so_may_what_follows_its_word_or_a_comma() {
         ("uses Db", ", Viewer? { }"),
     ];
     for (header, clauses) in [
-        ("function T f<T>(T x)", &with_requires[..]),
+        ("expose function T f<T>(T x)", &with_requires[..]),
         ("page P(string id)", &with_requires),
         ("layout L(Markup children)", &with_requires),
         // It has no `requires`.
@@ -70,7 +70,7 @@ fn each_clause_may_start_a_line_and_so_may_what_follows_its_word_or_a_comma() {
             assert_goes_on(Entry::File, format!("{header} {first}").trim_end(), second);
         }
     }
-    let function = "function T f<T, U>(T x)";
+    let function = "expose function T f<T, U>(T x)";
     for (first, second) in [
         ("", "where T is Comparable { }"),
         ("", "reports NotFound { }"),
@@ -182,7 +182,7 @@ fn headers_with_each_part_on_a_line_of_its_own() {
             "{\n",
             "  <h1>Todos</h1>\n",
             "}\n",
-            "export function List<T> largest<\n",
+            "expose function List<T> largest<\n",
             "  T,\n",
             "  U,\n",
             ">(\n",
@@ -242,7 +242,7 @@ fn braces_of_types_and_of_other_declarations_on_the_next_line() {
             "  User\n",
             "{\n",
             "  function string name()\n",
-            "    uses Db\n",
+            "    reports NotFound\n",
             "  {\n",
             "    return self.first\n",
             "  }\n",

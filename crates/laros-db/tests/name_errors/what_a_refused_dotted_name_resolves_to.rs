@@ -7,13 +7,14 @@ use laros_base::Name;
 use laros_db::{
     ItemId, LarosDb, body, body_resolution, file_items, signature_body, signature_resolution,
 };
+use laros_diagnostics::messages::S209;
 use laros_hir::{
     Body, BodyResolution, Expr, FileBinding, ImportTarget, Pat, Path, ProjectMember, Resolution,
     TypeRef,
 };
 
 use crate::types_through_star::{LIB, lib};
-use crate::{Expected, assert_errors, fp, near_in_file, unmark};
+use crate::{Expected, assert_errors, error, fp, near_in_file, unmark};
 
 /// Another file that a name may lead to, a binding file.
 const OWN: (&str, &str) = ("bindings/own.ts", "export class Thing {}\n");
@@ -134,8 +135,13 @@ fn a_refused_dotted_type_of_a_signature_resolves_to_nothing() {
         &["lib.Shap = unknown", "lib.Todo = unknown"],
     );
     assert_names(
-        "function void f<T>(T a) where T is «lib.Named» requires lib.«Shap» { }\n",
-        &[lib("Named"), no_shap()],
+        "function void f<T>(T a) where T is «lib.Named» «requires lib.«Shap»» { }\n",
+        &[
+            lib("Named"),
+            // Such a function can't have the clause either, whatever it names.
+            error(S209::ClauseNotHere { clause: "requires" }),
+            no_shap(),
+        ],
         &["lib.Named = unknown", "lib.Shap = unknown"],
     );
 }

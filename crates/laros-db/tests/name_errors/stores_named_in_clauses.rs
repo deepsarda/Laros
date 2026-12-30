@@ -91,20 +91,3 @@ fn a_uses_clause_is_offered_a_store_or_a_type_of_the_file_and_no_function_or_com
         assert_errors(&[("lib/a.test.lr", &file)], &[expected]);
     }
 }
-
-/// A function written in a body has clauses of its own.
-#[test]
-fn a_function_in_a_body_is_offered_a_store_in_its_uses_clause_alone() {
-    let file = format!(
-        "{IMPORT}component A() {{\n  {}\n  {}\n  <p>a</p>\n}}\n",
-        "function void one() uses «Crat» { }", "function void two(«Crat» c) requires «Crat» { }",
-    );
-    assert_errors(
-        &[("components/a.component.lr", &file), STORE],
-        &[
-            no_type_near("Crat", "Cart"),
-            no_type("Crat"),
-            no_type("Crat"),
-        ],
-    );
-}

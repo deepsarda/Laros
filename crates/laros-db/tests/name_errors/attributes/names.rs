@@ -17,7 +17,7 @@ fn assert_names(path: &str, text: &str, rows: &[(&str, &str, Expected)]) {
 
 #[test]
 fn a_type_that_a_limit_counts_by_is_looked_up_like_any_type() {
-    let text = "record Viewer { string userId }\n§\nexpose function number one() requires Viewer { return 1 }\n";
+    let text = "record Viewer { string userId }\n@provides function Result<Viewer, Denial> viewer() { return Err(Unauthenticated) }\n§\nexpose function number one() requires Viewer { return 1 }\n";
     assert_names(
         "lib/a.server.lr",
         text,

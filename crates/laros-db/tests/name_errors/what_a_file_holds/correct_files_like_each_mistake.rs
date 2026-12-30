@@ -213,7 +213,10 @@ fn a_file_with_the_declaration_it_must_have_has_no_error() {
 
 #[test]
 fn a_page_or_a_layout_with_parts_of_every_kind_in_its_head_is_the_one_its_file_must_have() {
-    let viewer = ("lib/viewer.server.lr", "record Viewer { string id }\n");
+    let viewer = (
+        "lib/viewer.server.lr",
+        "record Viewer { string id }\n@provides\nfunction Viewer viewer() { return Viewer { id: \"a\" } }\n",
+    );
     for (path, head) in [
         ("routes/blog/[slug]/page.lr", "page Post(string slug)"),
         (

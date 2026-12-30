@@ -8,7 +8,7 @@ page Todos()
 {
   <h1>Todos</h1>
 }
-export function List<T> largest<
+expose function List<T> largest<
   T,
   U,
 >(
@@ -82,7 +82,7 @@ SOURCE_FILE@0..515
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
   FUNCTION_DECL@52..260
-    KW_EXPORT@52..58 "export"
+    KW_EXPOSE@52..58 "expose"
     WHITESPACE@58..59 " "
     KW_FUNCTION@59..67 "function"
     WHITESPACE@67..68 " "

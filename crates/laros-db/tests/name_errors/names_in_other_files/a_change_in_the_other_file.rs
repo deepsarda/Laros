@@ -15,8 +15,8 @@ const EXPORTED: &str = "export function number total() { return 1 }\n";
 const CLIENT: &str = "lib/shop.client.lr";
 const DB: &str = "db/shop.lr";
 const LIMIT: &str = "number limit = 5\n";
-/// What a clause names that lets in whoever is signed in.
-const VIEWER: &str = "record Viewer { string id }\n";
+/// What a clause names that lets in whoever is signed in, and where it comes from.
+const VIEWER: &str = "record Viewer { string id }\n@provides\nfunction Viewer viewer() { return Viewer { id: \"a\" } }\n";
 /// Where the errors say to move what's no component.
 const OWN: &str = "lib/words.lr";
 
