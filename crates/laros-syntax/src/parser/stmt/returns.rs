@@ -145,14 +145,17 @@ pub(super) fn parse_refused_return(p: &mut Parser<'_>, list: StmtList) -> bool {
         p.with_blanks_behind(word),
         if lacks_braces { "{ " } else { "" }.to_owned(),
     )];
+    let mut end = last.end();
     // `return (<p/>)`: all of it stands in the parentheses.
-    if close == Some(usize::from(last.end())) {
+    if close == Some(usize::from(end)) {
         let semi = p.at(SyntaxKind::SEMI).then(|| p.current_range());
         let close = semi.map_or(last, |semi| last.cover(semi));
         changes.extend([value, close].map(|paren| (paren, String::new())));
+        // The `}` comes behind what that takes out: two changes of one quick fix can't overlap.
+        end = close.end();
     }
     if lacks_braces {
-        changes.push((TextRange::empty(last.end()), " }".to_owned()));
+        changes.push((TextRange::empty(end), " }".to_owned()));
     }
     p.give_edit(error, changes);
     true
