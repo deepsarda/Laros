@@ -47,8 +47,13 @@ pub(crate) enum Misfit {
 /// What's wrong with a field of the two objects.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Why {
-    /// Both have it, and what it `has` doesn't go where the other has an `expected`.
-    Differs { has: Ty, expected: Ty },
+    /// Both have it, and what it `has` doesn't go where the other has an `expected`. Where one of the two objects is a
+    /// `tuple`, it's the item at the place of the other's field.
+    Differs {
+        has: Ty,
+        expected: Ty,
+        tuple: Option<Ty>,
+    },
     /// The value needs it and doesn't have it.
     Missing,
     /// The value has it, and the package doesn't declare it.
@@ -378,14 +383,16 @@ impl Walk<'_> {
         // Nobody can change a field of two types that are both a package's.
         let is_yours = wanted.functions.is_none() || given.functions.is_none();
         // The first item of a tuple is the first field of a record of yours.
+        let mut tuple = None;
         if is_yours {
-            let (tuple, record) = if is_tuple(&given.fields) {
-                (&mut given.fields, &wanted.fields)
+            let (ty, items, record) = if is_tuple(&given.fields) {
+                (from, &mut given.fields, &wanted.fields)
             } else {
-                (&mut wanted.fields, &given.fields)
+                (to, &mut wanted.fields, &given.fields)
             };
-            if is_tuple(tuple) {
-                for (item, field) in tuple.iter_mut().zip(record) {
+            if is_tuple(items) {
+                tuple = Some(ty);
+                for (item, field) in items.iter_mut().zip(record) {
                     item.name = field.name.clone();
                 }
             }
@@ -434,7 +441,15 @@ impl Walk<'_> {
                     return inner;
                 }
                 let (has, expected) = (has.clone(), field.ty.clone());
-                misfit(field, Why::Differs { has, expected })
+                let tuple = tuple.cloned();
+                misfit(
+                    field,
+                    Why::Differs {
+                        has,
+                        expected,
+                        tuple,
+                    },
+                )
             })?;
         }
 

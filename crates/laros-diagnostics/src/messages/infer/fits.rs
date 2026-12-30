@@ -220,6 +220,11 @@ messages! {
                 "Or give `«field»` the other type in your own record.",
             ],
         }
+        ItemDiffers {
+            holes: [record, tuple, field, item, written],
+            text: "The fields of `«record»` go by the order of the items in `«tuple»`, so `«field»` should be a `«item»`, and it's a `«written»`",
+            help: ["Write the fields of `«record»` in the same order as the items, each with the type of its item."],
+        }
         // A package's texts where a union of yours is expected, whose cases are those words in other letters.
         TextsNotNamed {
             holes: [found, expected, line],

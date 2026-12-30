@@ -160,9 +160,14 @@ impl InferCtx<'_> {
         };
         let is_received = !is_of_javascript(&to);
         let print = |ty: &Ty| Arg::Ty(self.print_ty(ty));
+        let tuple_is_given = matches!(&why, Why::Differs { tuple: Some(it), .. } if *it == from);
         let (from, to) = (print(&from), print(&to));
         Some(match why {
-            Why::Differs { has, expected } => {
+            Why::Differs {
+                has,
+                expected,
+                tuple,
+            } => {
                 let line = self.line_that_names(&has, &expected);
                 let found = Arg::Ty(self.print_given(&has, &expected));
                 let expected = print(&expected);
@@ -174,6 +179,21 @@ impl InferCtx<'_> {
                         to,
                         expected,
                         line,
+                    };
+                    return Some(error.into());
+                }
+                if tuple.is_some() {
+                    let (tuple, item, record, written) = if tuple_is_given {
+                        (from, found, to, expected)
+                    } else {
+                        (to, expected, from, found)
+                    };
+                    let error = T010::ItemDiffers {
+                        record,
+                        tuple,
+                        field,
+                        item,
+                        written,
                     };
                     return Some(error.into());
                 }
