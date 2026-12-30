@@ -10,7 +10,8 @@ const IN_SHOW: Around = Around {
     item: "show",
     before: "\
 string letters = \"^[a-z]+$\"
-function void show(string title, string search, boolean isOn, List<string> titles) {
+function void show(string title, string search, boolean isOn, List<string> titles, string? maybe, number count,
+  boolean? isMaybeOn) {
   ",
     after: "\n}\n",
 };
@@ -21,6 +22,14 @@ fn no_pattern() -> Says {
 
 fn no_flag(name: &'static str) -> Says {
     T015::FlagNotWritten { name }.into()
+}
+
+fn no_text(found: &'static str) -> Says {
+    T010::Mismatch {
+        found,
+        expected: "string",
+    }
+    .into()
 }
 
 #[test]
@@ -54,6 +63,16 @@ fn a_pattern_is_a_text_in_quotes_without_values() {
                     "title.includes(search): boolean",
                 ],
             ),
+            (
+                "boolean isThere = title.includes(maybe ?? \"\")",
+                &[
+                    "title: string",
+                    "maybe: string?",
+                    "\"\": string",
+                    "maybe ?? \"\": string",
+                    "title.includes(maybe ?? \"\"): boolean",
+                ],
+            ),
         ],
         vec![
             (
@@ -77,17 +96,10 @@ fn a_pattern_is_a_text_in_quotes_without_values() {
                 "List<string> found = titles.filter((string t) => t.includes(regex(«search», ignoreCase: true)))",
                 vec![no_pattern()],
             ),
-            // A literal of another type has only the error about its type.
-            (
-                "Regex five = regex(«5»)",
-                vec![
-                    T010::Mismatch {
-                        found: "number",
-                        expected: "string",
-                    }
-                    .into(),
-                ],
-            ),
+            // Of another type, or where it may be `null`, it has the error about that alone.
+            ("Regex a = regex(«maybe»)", vec![no_text("string?")]),
+            ("Regex a = regex(«count»)", vec![no_text("number")]),
+            ("Regex a = regex(«5»)", vec![no_text("number")]),
         ],
     );
 }
@@ -133,6 +145,16 @@ fn a_flag_is_true_or_false() {
             (
                 "Regex a = regex(\"^a\", ignoreCase: true, dotAll: «title == \"a\"»)",
                 vec![no_flag("dotAll")],
+            ),
+            (
+                "Regex a = regex(\"^a\", ignoreCase: «isMaybeOn»)",
+                vec![
+                    T010::Mismatch {
+                        found: "boolean?",
+                        expected: "boolean",
+                    }
+                    .into(),
+                ],
             ),
             // The pattern is there, and the flag has no name.
             (

@@ -132,6 +132,16 @@ fn an_allow_silences_nothing_else() {
             "@allow(withdrawnCurrency, \"an invoice from 2024\")\nMoney<Bgn> old = Money(500, Bgn)\nMoney<Bgn> fee = Money(500, «Bgn»)\n",
             withdrawn("Bgn"),
         ),
+        (
+            LR,
+            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  Money<Bgn> old = Money(500, Bgn)\n  Money<Bgn> fee = Money(500, «Bgn»)\n  log.info((old + fee).decimal)\n}\n",
+            withdrawn("Bgn"),
+        ),
+        (
+            LR,
+            "record Order {\n  @allow(withdrawnCurrency, \"an invoice from 2024\") Money<Bgn> old = Money(500, Bgn)\n  Money<Bgn> fee = Money(500, «Bgn»)\n}\n",
+            withdrawn("Bgn"),
+        ),
         // One for another lint.
         (
             LR,
@@ -155,7 +165,6 @@ fn an_allow_silences_nothing_else() {
 
 /// "Any declaration, or a field of a record" may have an `@allow`.
 #[test]
-#[ignore = "waits for `@allow` on what's declared inside a body, a record or a store"]
 fn an_allow_may_stand_on_a_variable_a_field_and_a_mut() {
     let rows = [
         (
