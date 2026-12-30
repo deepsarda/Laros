@@ -41,9 +41,12 @@ impl ResolveCtx<'_> {
             self.report_with(T010::CurrencyNotExpected { name }, at, Some(edit));
             return;
         }
-        // The nearest name that may stand here, or with none near, the keyword that this one misspells.
-        let near = self
-            .nearest_name_of_kind(name, wanted)
+        // The nearest name that may stand here, or with none near, the keyword that this one misspells. In a type, a
+        // currency's own name lacks what's in front of it: `Price<Usd>`.
+        let currency = CurrencyId::of(name.as_str()).filter(|_| wanted == Wanted::Type);
+        let near = currency
+            .map(|it| Name::new(&format!("Currency.{}", it.name())))
+            .or_else(|| self.nearest_name_of_kind(name, wanted))
             .or_else(|| self.nearest_keyword(name, at));
         let is_type = matches!(wanted, Wanted::Type | Wanted::Used);
         if let Some(near) = near {

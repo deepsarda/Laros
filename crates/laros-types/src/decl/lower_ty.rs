@@ -138,7 +138,13 @@ impl TyLowerCtx<'_> {
         let Some(res) = self.resolution.type_resolutions.get(ty_id) else {
             return Ty::Unknown;
         };
-        // A type of the project or of the library has no dot (Types → Writing types, rule 6), nor has a case of a
+        // `Price<Currency.Usd>` (Types → Money and Currency, rule 2)
+        if let (Resolution::Std(StdId::CURRENCY), [_, name], []) = (res, segments, args)
+            && let Some(currency) = CurrencyId::of(name.as_str())
+        {
+            return Ty::adt(TypeDefId::Currency(currency), []);
+        }
+        // Any other type of the project or of the library has no dot (Types → Writing types, rule 6), nor has a case of a
         // package's union.
         let is_import = matches!(res, Resolution::External(_));
         let is_type = is_import

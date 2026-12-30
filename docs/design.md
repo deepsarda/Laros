@@ -8030,7 +8030,7 @@ FunctionType = "(" List(Type) ")" "=>" ( Type | "void" ) .
 3. **A type's name starts uppercase, in the grammar**: `TypeName` ends in a `type_identifier` (**Lexical structure**, under **Names**). The primitive types and `never` are the lowercase exceptions. So `let x = 3` is never a value of a type called `let`, and `head { … }` is never a record literal.
 4. `void` isn't a type that a variable, a field or a parameter can have, so `Type` never produces it. It's written as a return type, and as a type argument: see **void and never**. `Self` is written only inside an interface: see **Interfaces**.
 5. **There's no `|` in a type.** "One of these types" is a union, and a union has a name: declare `union Account = type User | type Admin`, then write `Account`. See **Unions**.
-6. **A dotted name is a type from an npm package or from `dom`**, read through the name its import brought in: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`. A type of your own never has a dot, also when its file is imported whole: with `import * as lib from "./lib"`, `lib.Todo` is an error that says to import it by name, `import { Todo } from "./lib"`. See **Modules**.
+6. **A dotted name is a type from an npm package or from `dom`**, read through the name its import brought in: `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`. **A currency has one too**, everywhere but in `Money`'s `< >`: `Price<Currency.Usd>`, and `Money<Usd>` (see **Money and Currency**, rule 2). A type of your own never has a dot, also when its file is imported whole: with `import * as lib from "./lib"`, `lib.Todo` is an error that says to import it by name, `import { Todo } from "./lib"`. See **Modules**.
 
 ### Primitive types
 

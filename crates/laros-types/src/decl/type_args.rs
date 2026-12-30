@@ -2,7 +2,7 @@
 
 use laros_base::ItemKind;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T001, T010};
+use laros_diagnostics::messages::{T001, T002, T010};
 use laros_hir::{Body, BodyResolution, Resolution, StdId, TypeRef, TypeRefId};
 
 use crate::fits::is_std_named;
@@ -17,6 +17,15 @@ impl TyLowerCtx<'_> {
     /// `Unknown` from here on, so that nothing else is said about it.
     pub(super) fn check_args(&mut self, of: StdId, args: &[TypeRefId], lowered: &mut [Ty]) {
         for (n, (ty, &at)) in lowered.iter_mut().zip(args).enumerate() {
+            // `Money<Currency.Usd>`: here a currency is written bare (rule 2).
+            if of == StdId::MONEY
+                && is_currency(ty)
+                && let TypeRef::Named { path, .. } = &self.body.types[at]
+                && let [of, name] = &path.segments[..]
+            {
+                let (name, of) = (name.clone(), of.clone());
+                self.emit_body(T002::Alone { name, of }, at);
+            }
             let expected = match (of.name(), n) {
                 _ if matches!(ty, Ty::Param(_)) || ty.contains_unknown() => continue,
                 // One currency, or `Currency` (Types → Money and Currency, rule 1).
