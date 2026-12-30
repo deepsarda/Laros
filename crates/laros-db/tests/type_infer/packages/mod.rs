@@ -7,6 +7,7 @@
 mod calls_in_a_database_file;
 mod one_result_for_a_chain;
 mod overloads_and_options;
+mod where_nobody_decides;
 
 use laros_diagnostics::messages::{T010, T017, T019};
 
