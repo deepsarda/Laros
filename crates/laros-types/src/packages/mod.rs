@@ -13,7 +13,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey, Name};
 
 use crate::decl::{ItemSignature, TypeDecl};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";
@@ -95,4 +95,9 @@ pub fn saved_file_of(path: &str) -> Option<FilePath> {
 #[must_use]
 pub fn is_saved_file(file: &FilePath) -> bool {
     file.as_str().starts_with(FOLDER)
+}
+
+/// Whether `def` is a type of a package.
+pub(crate) fn is_of_a_package(def: &TypeDefId) -> bool {
+    def.key().is_some_and(|key| is_saved_file(&key.file))
 }

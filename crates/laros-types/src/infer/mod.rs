@@ -6,6 +6,7 @@ mod call;
 mod case_pat;
 mod case_value;
 mod constraints;
+mod crossing;
 mod db;
 mod declare;
 mod expr;

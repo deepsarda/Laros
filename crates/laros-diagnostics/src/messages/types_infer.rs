@@ -122,6 +122,29 @@ messages! {
                 "To pass it on, say why: `password.reveal(\"…\")`.",
             ],
         }
+        FieldDiffers {
+            holes: [from, field, found, to, expected],
+            text: "`«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`",
+            help: [
+                "Build the `«to»` field by field, and convert `«field»` there.",
+                "Or give `«field»` the other type in your own record.",
+            ],
+        }
+        FieldNotReceived {
+            holes: [to, field, from],
+            text: "`«to»` needs `«field»`, and `«from»` has no such field",
+            help: ["If it may be missing, write a `?` behind its type in `«to»`, or give it a default there."],
+        }
+        FieldNotGiven {
+            holes: [to, field, from],
+            text: "`«to»` needs `«field»`, and `«from»` has no such field",
+            help: ["Add it to `«from»`, or write the package's object here in braces: `{ «field»: … }`."],
+        }
+        FieldNotTaken {
+            holes: [to, field, from],
+            text: "`«to»` takes no `«field»`, and `«from»` has one",
+            help: ["Write the package's object here in braces, with only the fields that it takes."],
+        }
         UnreadableNull {
             holes: [],
             text: "`null` doesn't say what type it is, and nothing here expects one",

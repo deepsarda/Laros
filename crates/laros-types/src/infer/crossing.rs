@@ -1,0 +1,137 @@
+//! Values that go into a package or come out of one, and what's wrong with one that can't (API reference → 7.3 →
+//! Building a package's object, and receiving into your types).
+
+use laros_base::Name;
+use laros_diagnostics::messages::{T010, T020};
+use laros_diagnostics::{Arg, Message};
+use laros_hir::{Expr, ExprId};
+
+use crate::fits::{Border, FitSite, Misfit, Why, across, fits, is_of_javascript, label_in};
+use crate::ty::Ty;
+
+use super::InferCtx;
+
+impl InferCtx<'_> {
+    /// Where the `value`, of the type `from`, crosses if a `to` is expected of it.
+    pub(super) fn border_of(&self, value: ExprId, from: &Ty, to: &Ty) -> Border {
+        if self.goes_to_the_database(value) {
+            return Border::IntoDatabase;
+        }
+        let call = if let Expr::Try(call) = self.body.exprs[value] {
+            call
+        } else {
+            value
+        };
+        self.border_between(from, to, self.ends_in_a_result(call))
+    }
+
+    /// Where a `from` crosses if a `to` is expected. A plain type may be one that a call into a package gives.
+    pub(super) fn border_between(&self, from: &Ty, to: &Ty, is_given: bool) -> Border {
+        let is_received = (is_given || is_of_javascript(from)) && !is_of_javascript(to);
+        if is_received && self.is_in_db() {
+            Border::FromDatabase
+        } else {
+            Border::Anywhere
+        }
+    }
+
+    /// Whether the `value`, of the type `ty`, can be used where an `expected` is.
+    pub(super) fn is_taken(&self, value: ExprId, ty: &Ty, expected: &Ty, site: FitSite) -> bool {
+        let border = self.border_of(value, ty, expected);
+        fits(self.db, ty, expected, site).is_ok() || across(self.db, ty, expected, border).is_ok()
+    }
+
+    /// Checks the `items` of a `for`, a `many`, that aren't what it `declares`. Each is made one on its way out of a
+    /// package, as where a variable holds the whole list.
+    pub(super) fn check_items(&mut self, items: ExprId, many: &Ty, item: &Ty, declares: &Ty) {
+        let held = many_of(many, declares);
+        let border = self.border_of(items, many, &held);
+        let mistake = match across(self.db, many, &held, border) {
+            Ok(()) => {
+                self.crossings.insert(items, held);
+                return;
+            }
+            Err(misfit) => self.mistake_of_crossing(misfit),
+        };
+        let mistake = mistake.unwrap_or_else(|| {
+            let [declared, actual] = [declares, item].map(|ty| Arg::Ty(self.print_ty(ty)));
+            T020::ElementMismatch { declared, actual }.into()
+        });
+        self.emit_expr(items, mistake);
+    }
+
+    /// The error for a value that can't cross. `None` where it isn't about a field, so the two types say it all.
+    pub(super) fn mistake_of_crossing(&self, misfit: Misfit) -> Option<Message> {
+        let Misfit::Field {
+            field,
+            from,
+            to,
+            why,
+        } = misfit
+        else {
+            return None;
+        };
+        let is_received = !is_of_javascript(&to);
+        let print = |ty: &Ty| Arg::Ty(self.print_ty(ty));
+        let (from, to) = (print(&from), print(&to));
+        Some(match why {
+            Why::Differs { has, expected } => {
+                let (found, expected) = (print(&has), print(&expected));
+                T010::FieldDiffers {
+                    from,
+                    field,
+                    found,
+                    to,
+                    expected,
+                }
+                .into()
+            }
+            Why::Missing if is_received => T010::FieldNotReceived { to, field, from }.into(),
+            Why::Missing => T010::FieldNotGiven { to, field, from }.into(),
+            Why::NotDeclared => T010::FieldNotTaken { to, field, from }.into(),
+        })
+    }
+
+    /// Gives the error of a value that leaves Laros with a label in it. `false` where it has none.
+    pub(super) fn emit_label_that_leaves(
+        &mut self,
+        expr_id: ExprId,
+        ty: &Ty,
+        site: FitSite,
+    ) -> bool {
+        let Some((path, label)) = label_in(self.db, ty) else {
+            return false;
+        };
+        if path.is_empty() {
+            let plain = if let Ty::Fn(function) = ty {
+                Ty::func(function.params.clone(), function.ret.without_labels())
+            } else {
+                ty.without_labels()
+            };
+            self.emit_fit_error(expr_id, ty, &plain, site);
+            return true;
+        }
+        let path: Vec<&str> = path.iter().map(Name::as_str).collect();
+        self.emit_expr(
+            expr_id,
+            T010::LabelInside {
+                ty: Arg::Ty(self.print_ty(ty)),
+                label: Arg::Ty(self.print_ty(&label)),
+                field: path.join("."),
+            },
+        );
+        true
+    }
+}
+
+/// What `many` is if it holds `item`s.
+fn many_of(many: &Ty, item: &Ty) -> Ty {
+    let Ty::Adt(collection) = many else {
+        return many.clone();
+    };
+    let mut args = collection.args.to_vec();
+    if let Some(first) = args.first_mut() {
+        *first = item.clone();
+    }
+    Ty::adt(collection.def.clone(), args)
+}

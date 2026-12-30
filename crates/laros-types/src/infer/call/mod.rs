@@ -19,11 +19,11 @@ use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId}
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::library::forms_of;
+use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::expr::said_by;
-use super::packages::is_of_a_package;
 
 pub(in crate::infer) use function::{Called, InnerFunction};
 pub(in crate::infer) use together::Together;

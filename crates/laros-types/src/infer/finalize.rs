@@ -1,11 +1,11 @@
 //! Finalization (`into_result`), `fits` recording, and diagnostic emission helpers for [`InferCtx`].
 
-use laros_base::{ArenaMap, Name};
+use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
 
-use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, label_in, peel_pii};
+use crate::fits::{Border, FitResult, FitSite, Misfit, across, fits, is_std_named, peel_pii};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -262,22 +262,33 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T010::PasswordToPackage {});
             return false;
         }
-        // A database's package may read a `Pii`.
-        let takes_labels = self.goes_to_the_database(expr_id);
-        let a = if takes_labels {
+        let border = self.border_of(expr_id, &a, &e);
+        let a = if border == Border::IntoDatabase {
             peel_pii(&a).0.clone()
         } else {
             a
         };
-        if crosses(self.db, &a, &e, takes_labels) {
-            self.crossings.insert(expr_id, e);
-            return true;
-        }
         let fit = fits(self.db, &a, &e, site);
+        let mut misfit = Misfit::Types;
+        if !fit.is_ok() {
+            match across(self.db, &a, &e, border) {
+                Ok(()) => {
+                    self.crossings.insert(expr_id, e);
+                    return true;
+                }
+                Err(why) => misfit = why,
+            }
+        }
         // The parameter of a package may be a type that has labels, like the `T` of a function that takes anything.
-        let leaves =
-            crosses(self.db, &a, &e, true) || (fit.is_ok() && self.joined.contains(&expr_id));
-        if leaves && !takes_labels && self.emit_label_that_leaves(expr_id, &a, site) {
+        let leaves = if fit.is_ok() {
+            self.joined.contains(&expr_id)
+        } else {
+            across(self.db, &a, &e, Border::IntoDatabase).is_ok()
+        };
+        if leaves
+            && border != Border::IntoDatabase
+            && self.emit_label_that_leaves(expr_id, &a, site)
+        {
             return false;
         }
         match fit {
@@ -290,36 +301,14 @@ impl InferCtx<'_> {
             }
             FitResult::Mismatch if self.is_other_address(&a, &e) => true,
             FitResult::Mismatch => {
-                self.emit_fit_error(expr_id, &a, &e, site);
+                if let Some(mistake) = self.mistake_of_crossing(misfit) {
+                    self.emit_expr(expr_id, mistake);
+                } else {
+                    self.emit_fit_error(expr_id, &a, &e, site);
+                }
                 false
             }
         }
-    }
-
-    /// Gives the error of a value that leaves Laros with a label in it. `false` where it has none.
-    fn emit_label_that_leaves(&mut self, expr_id: ExprId, ty: &Ty, site: FitSite) -> bool {
-        let Some((path, label)) = label_in(self.db, ty) else {
-            return false;
-        };
-        if path.is_empty() {
-            let plain = if let Ty::Fn(function) = ty {
-                Ty::func(function.params.clone(), function.ret.without_labels())
-            } else {
-                ty.without_labels()
-            };
-            self.emit_fit_error(expr_id, ty, &plain, site);
-            return true;
-        }
-        let path: Vec<&str> = path.iter().map(Name::as_str).collect();
-        self.emit_expr(
-            expr_id,
-            T010::LabelInside {
-                ty: Arg::Ty(self.print_ty(ty)),
-                label: Arg::Ty(self.print_ty(&label)),
-                field: path.join("."),
-            },
-        );
-        true
     }
 
     /// Whether `value` is a lambda that leaves off the type of a parameter, which is an error.
@@ -412,12 +401,18 @@ impl InferCtx<'_> {
             return None;
         };
         let is_right = fits(self.db, inner, expected, site).is_ok()
-            || crosses(self.db, inner, expected, false);
+            || across(self.db, inner, expected, Border::Anywhere).is_ok();
         let inner = Arg::Ty(self.print_ty(inner));
         is_right.then(|| T010::LabelNeedsReveal { inner }.into())
     }
 
-    fn emit_fit_error(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty, site: FitSite) {
+    pub(super) fn emit_fit_error(
+        &mut self,
+        expr_id: ExprId,
+        actual: &Ty,
+        expected: &Ty,
+        site: FitSite,
+    ) {
         if let Some(mistake) = self.mistake_of_label(actual, expected, site) {
             self.emit_expr(expr_id, mistake);
             return;
@@ -476,9 +471,7 @@ impl InferCtx<'_> {
             return;
         }
 
-        let does = |this: &Self, value: &Ty| {
-            fits(this.db, value, expected, site).is_ok() || crosses(this.db, value, expected, false)
-        };
+        let does = |this: &Self, value: &Ty| this.is_taken(expr_id, value, expected, site);
         if let Some(message) = self.held_inside(actual, does) {
             self.emit_expr(expr_id, message);
             return;

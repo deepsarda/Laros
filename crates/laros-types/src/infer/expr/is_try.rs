@@ -10,12 +10,12 @@ use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
     std_adt_named,
 };
+use crate::packages::is_of_a_package;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::call::Together;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
-use super::super::packages::is_of_a_package;
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
 

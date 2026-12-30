@@ -49,6 +49,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `boolean loading = posts is Pending` has no error where `posts` is a constant, as in `Async<List<Post>> posts = listPosts()`, though `loading` never changes. Where `posts` is a `derived`, it has one.
 - `Async<List<Note>> notes = Async.all(ids, (string id) => getNote(id, query))` in a component, where `query` is a prop, has no error, though it's asked for once. What a lambda reads counts only where the library's function gives plain data, and `Async.all` gives an `Async`.
 - A value of a package that nobody knows the shape of (a `JsValue`): `value == null` on it, `.map((Doctor d) => …)` on a list of them, and `users.items?.name` say too little about how to give it a type.
+- A `number` read into a `Money<Inr>` from a database, or anything into an `Owned<UserId>`, only says that the two don't fit. The two errors that the design prints for them (chapter 7.3, "A database call's value, when you compile") come with the types of the binding files, and so do the words "in bindings/db.ts" and the lint `unreadField`.
 - A `Result` written into markup only says that `@{ }` can't show it, and not that it needs a `?` or a `match` first.
 - `Pii<string> | Markup`, a union of a private text and markup: a plain text fits both, and gets the first.
 - Two answers about private data that don't match: `names.has(email)` is a `Pii<boolean>`, and `names.any((string n) => n == email)` a plain `boolean`. And `users.appended(people[0] ?? User { … })` is refused, though both parts would fit.

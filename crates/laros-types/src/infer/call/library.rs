@@ -12,7 +12,7 @@ use laros_hir::{
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
-use crate::fits::{FitSite, as_list_ty, crosses, fits, for_a_labeled, with_labeled_answer};
+use crate::fits::{FitSite, as_list_ty, for_a_labeled, with_labeled_answer};
 use crate::packages::is_saved_file;
 use crate::ty::Ty;
 
@@ -303,7 +303,6 @@ impl InferCtx<'_> {
             if tys.all(|ty| Some(ty) == first) || !self.is_read_alone(arg.value) {
                 continue;
             }
-            let db = self.db;
             // A text is what the parameter says: a `string`, or the `Link` of `link(href: "/icon.svg")`.
             if self.is_text_literal(arg.value) {
                 narrow(forms, |form| {
@@ -312,8 +311,7 @@ impl InferCtx<'_> {
                         let text = Literal::String(Default::default());
                         let ty = self.type_lit(&text, Some(&wanted));
                         has_shape(&wanted, &ty, &mut form.given)
-                            || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
-                            || crosses(db, &ty, &wanted, false)
+                            || self.is_taken(arg.value, &ty, &wanted, FitSite::Normal)
                     })
                 });
                 continue;
@@ -332,8 +330,7 @@ impl InferCtx<'_> {
                         with_labeled_answer(wanted, wanted)
                     });
                     has_shape(&wanted, ty, &mut form.given)
-                        || fits(db, ty, &wanted, FitSite::Normal).is_ok()
-                        || crosses(db, ty, &wanted, false)
+                        || self.is_taken(arg.value, ty, &wanted, FitSite::Normal)
                 });
                 if is_found {
                     break;

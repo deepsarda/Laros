@@ -1416,6 +1416,15 @@ T010.label-inside: `«ty»` has a `«label»` in `«field»`, and a package gets
 T010.password-to-package: A package can't have a `Password` as it is
     - To store it, keep its hash: `crypto.hashPassword(password)`.
     - To pass it on, say why: `password.reveal("…")`.
+T010.field-differs: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
+    - Build the `«to»` field by field, and convert `«field»` there.
+    - Or give `«field»` the other type in your own record.
+T010.field-not-received: `«to»` needs `«field»`, and `«from»` has no such field
+    - If it may be missing, write a `?` behind its type in `«to»`, or give it a default there.
+T010.field-not-given: `«to»` needs `«field»`, and `«from»` has no such field
+    - Add it to `«from»`, or write the package's object here in braces: `{ «field»: … }`.
+T010.field-not-taken: `«to»` takes no `«field»`, and `«from»` has one
+    - Write the package's object here in braces, with only the fields that it takes.
 T010.unreadable-null: `null` doesn't say what type it is, and nothing here expects one
     - Declare it with a nullable type first, for example: `string? name = null`.
 T010.unreadable-empty-list: `[]` doesn't say what it holds, and nothing here expects a type

@@ -8,7 +8,7 @@ use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
 use crate::cases::{Way, way_to};
-use crate::fits::{apply_pii, crosses, std_adt_named};
+use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -238,7 +238,8 @@ impl InferCtx<'_> {
             return None;
         }
         // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
-        if crosses(self.db, &matched.ty, &ty, false) {
+        let border = self.border_between(&matched.ty, &ty, false);
+        if !is_of_javascript(&ty) && across(self.db, &matched.ty, &ty, border).is_ok() {
             return Some(ty);
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;

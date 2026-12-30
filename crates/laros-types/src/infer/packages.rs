@@ -14,18 +14,13 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
-use crate::packages::is_saved_file;
-use crate::ty::{Ty, TypeDefId};
+use crate::packages::is_of_a_package;
+use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::Code;
 use super::member::written_path;
 use super::near_names::left_of;
-
-/// Whether `def` is a type of a package.
-pub(in crate::infer) fn is_of_a_package(def: &TypeDefId) -> bool {
-    def.key().is_some_and(|key| is_saved_file(&key.file))
-}
 
 impl InferCtx<'_> {
     /// The type of the value that `binding` imports. Nothing is known of one whose types nobody has saved.
@@ -69,7 +64,7 @@ impl InferCtx<'_> {
         self.joined.contains(&value) && self.is_in_db()
     }
 
-    fn is_in_db(&self) -> bool {
+    pub(super) fn is_in_db(&self) -> bool {
         classify_file_kind(&self.item.file).kind == FileKind::Database
     }
 
@@ -122,7 +117,7 @@ impl InferCtx<'_> {
         std_adt_named("Result", [value, std_adt_named("JsError", [])])
     }
 
-    fn ends_in_a_result(&self, expr: ExprId) -> bool {
+    pub(super) fn ends_in_a_result(&self, expr: ExprId) -> bool {
         self.may_throw.contains(&expr) && !self.joined.contains(&expr)
     }
 

@@ -8,11 +8,11 @@ use laros_hir::{AssignOp, BinaryOp, Body, Expr, ExprId, LibraryFile, LocalId, Re
 
 use crate::fits::{FitSite, as_field_ty, fits};
 use crate::library::is_written_with_braces;
+use crate::packages::is_of_a_package;
 use crate::ty::Ty;
 
 use super::InferCtx;
 use super::narrow::{ChangedPlace, NarrowEnv};
-use super::packages::is_of_a_package;
 use super::result::MemberRef;
 
 /// What an assignment does to a variable, a field or an item on the way to what it assigns.

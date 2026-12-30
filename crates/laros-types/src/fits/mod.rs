@@ -2,6 +2,7 @@
 //! (Language specification → Types → Using one type where another is expected;
 //! Compiler → 11. Type checking → The fits test, and the conversions it records).
 
+mod across;
 mod equality;
 mod impls;
 mod labels;
@@ -15,6 +16,7 @@ use laros_hir::{StdId, StdKind};
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
+pub(crate) use across::{Border, Misfit, Why, across, is_of_javascript};
 pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
@@ -173,7 +175,7 @@ fn fits_inner(
             return FitResult::Exact;
         }
 
-        // Rule 11, a package's class where its parent is expected, isn't here yet: no saved file says a parent.
+        // Rule 11, a package's value where another type is expected, is [`across`]: such a value is made anew.
 
         // Rule 9: `expected` is a union and `actual` fits one of its type-case members.
         if site == FitSite::Normal
@@ -229,33 +231,6 @@ fn fits_inner(
         }
 
         FitResult::Mismatch
-    })
-}
-
-/// Whether an `actual` is written for JavaScript, or decoded from it, where an `expected` is: one of the two is a
-/// `JsValue`, or a list or a set of them, also behind a `?` (API reference → 7.3 → `JsValue`). Only a place that
-/// `takes_labels` takes what holds a `Pii`; one is always read into a type that has it. None takes a `Password`.
-#[must_use]
-pub(crate) fn crosses(db: &dyn DeclDb, actual: &Ty, expected: &Ty, takes_labels: bool) -> bool {
-    laros_base::maybe_grow(|| match (actual, expected) {
-        (Ty::JsValue, Ty::JsValue | Ty::Void) | (Ty::Void | Ty::Never, _) => false,
-        (Ty::JsValue, _) => true,
-        (_, Ty::JsValue) => {
-            !actual.any_node(&|part| is_std_named(part, "Password"))
-                && (takes_labels || !holds_label(db, actual))
-        }
-        (Ty::Nullable(actual), Ty::Nullable(expected)) => {
-            crosses(db, actual, expected, takes_labels)
-        }
-        (_, Ty::Nullable(expected)) => crosses(db, actual, expected, takes_labels),
-        (Ty::Adt(from), Ty::Adt(to)) if from.def == to.def => {
-            let holds_values = ["List", "Set", "Map", "Result"];
-            let mut args = from.args.iter().zip(&to.args);
-            holds_values.iter().any(|name| from.def.is_std_named(name))
-                && from.args != to.args
-                && args.all(|(from, to)| from == to || crosses(db, from, to, takes_labels))
-        }
-        _ => false,
     })
 }
 

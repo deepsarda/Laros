@@ -9,7 +9,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T018, T020, T021, T028};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
-use crate::fits::{FitSite, apply_pii, crosses, fits, is_result_ty, peel_pii, std_adt_named};
+use crate::fits::{FitSite, apply_pii, fits, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -430,24 +430,8 @@ impl InferCtx<'_> {
         };
 
         let is_known = !declared_elem.contains_unknown() && !actual_elem.contains_unknown();
-        if let Ty::Adt(collection) = &items_r
-            && is_known
-            && crosses(self.db, &actual_elem, &declared_elem, false)
-        {
-            // Each item is decoded, as where a variable holds the whole list.
-            let mut args = collection.args.to_vec();
-            args[0] = declared_elem.clone();
-            let ty = Ty::adt(collection.def.clone(), args);
-            self.crossings.insert(items, ty);
-        } else if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok()
-        {
-            self.emit_expr(
-                items,
-                T020::ElementMismatch {
-                    declared: Arg::Ty(self.print_ty(&declared_elem)),
-                    actual: Arg::Ty(self.print_ty(&actual_elem)),
-                },
-            );
+        if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok() {
+            self.check_items(items, &items_r, &actual_elem, &declared_elem);
         }
 
         let elem_ty = if declared_elem.is_unknown() {

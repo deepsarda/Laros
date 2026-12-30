@@ -7,12 +7,11 @@ use laros_hir::{AttrValue, Expr, ExprId, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::FitSite;
-use crate::packages::DOM;
+use crate::packages::{DOM, is_of_a_package};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::member::Member;
-use super::super::packages::is_of_a_package;
 use super::attribute::At;
 
 impl InferCtx<'_> {

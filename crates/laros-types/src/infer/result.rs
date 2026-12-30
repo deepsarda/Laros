@@ -156,7 +156,7 @@ pub struct BodyTypes {
     /// outermost first: the `who` of `who.name` behind `who is Admin`. Its type is the member's.
     pub read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
     /// Each value that goes into JavaScript in its JSON form, or comes out of it and is decoded, with the type of its
-    /// place. One of the two types is a `JsValue`, or a list or a set of them.
+    /// place. One of the two types is a package's or a `JsValue`, or holds one, or a database's package gave the value.
     pub crossings: BTreeMap<ExprId, Ty>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
