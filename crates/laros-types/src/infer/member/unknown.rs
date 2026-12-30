@@ -5,7 +5,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
 use laros_diagnostics::{Arg, nearest_name};
-use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution};
+use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::{functions_of, is_written_with_braces, members_of};
@@ -14,16 +14,20 @@ use crate::ty::{Ty, TypeDefId};
 use super::super::InferCtx;
 
 impl InferCtx<'_> {
-    /// Says at `expr_id` that `base`, of the type `ty`, has no member `name`.
+    /// Says at `expr_id` that `base`, of the type `ty`, which may stand behind a `Pii`, has no member `name`.
     pub(super) fn report_no_member(
         &mut self,
         expr_id: ExprId,
         base: ExprId,
-        ty: &Ty,
+        (ty, is_pii): (&Ty, bool),
         narrowed_case: Option<usize>,
         name: &Name,
     ) {
-        let members = self.names_of_members(base, ty, narrowed_case);
+        let mut members = self.names_of_members(base, ty, narrowed_case);
+        if is_pii {
+            let of_the_label = LibraryOwner::Std(StdId::PII);
+            members.extend(LibraryFile::names_of_functions(of_the_label, true).cloned());
+        }
         let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
         let def = members_of(ty).map(|(def, _)| def);
         let key = def.as_ref().and_then(TypeDefId::key);

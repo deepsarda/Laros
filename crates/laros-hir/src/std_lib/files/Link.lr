@@ -1,2 +1,5 @@
 <!-- `Link` (API reference → 1.15). -->
 record Link { string text; Url absolute }
+
+function Link? parse(string text) {}
+function Link from(Url url) {}

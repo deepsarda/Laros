@@ -83,6 +83,9 @@ impl InferCtx<'_> {
             if let Some(ty) = self.call_together(expr_id, std_id, name, args, expected) {
                 return ty;
             }
+            if let Some(ty) = self.call_link_here(expr_id, std_id, name, args) {
+                return ty;
+            }
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
             if let Some(ret) = self.call_library(
                 expr_id, callee, name, forms, None, type_args, args, expected,

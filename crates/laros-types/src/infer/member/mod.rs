@@ -269,6 +269,14 @@ impl InferCtx<'_> {
         name: &Name,
     ) -> Option<Member> {
         let (peeled, is_pii) = peel_pii(receiver);
+        if is_pii {
+            // The label has a function of its own, which takes it off: `email.reveal("…")`.
+            let forms = LibraryFile::forms(LibraryOwner::Std(StdId::PII), name, true);
+            if !forms.is_empty() {
+                let (on, is_pii) = (receiver.clone(), false);
+                return Some(Member::Library { forms, on, is_pii });
+            }
+        }
         // An `Owned<T>` has the members of its `T`.
         let base_ty = if let Ty::Owned(inner) = peeled {
             inner
@@ -328,7 +336,7 @@ impl InferCtx<'_> {
             return None;
         }
 
-        self.report_no_member(expr_id, base_expr, base_ty, narrowed_case, name);
+        self.report_no_member(expr_id, base_expr, (base_ty, is_pii), narrowed_case, name);
         None
     }
 

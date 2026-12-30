@@ -8,3 +8,11 @@ record Url {
   string? hash
   string text
 }
+
+function Url? parse(string text) {}
+function string encode(string text) {}
+function string? decode(string text) {}
+
+function Url with(Url url, string path = url.path, Map<string, List<string>> query = url.query, string? hash = url.hash) {}
+function Url withQuery(Url url, string name, string value) {}
+function Url? resolve(Url url, string relative) {}

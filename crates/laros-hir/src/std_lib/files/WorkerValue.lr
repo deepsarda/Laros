@@ -1,2 +1,4 @@
 <!-- `WorkerValue<T>` (API reference → 15.3). -->
 record WorkerValue<T> { T value }
+
+function WorkerValue<T> WorkerValue<T>(T value) {}

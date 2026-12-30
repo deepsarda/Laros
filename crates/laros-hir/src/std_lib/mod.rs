@@ -128,6 +128,10 @@ impl StdId {
     pub const CURRENCY: Self = Self::must("Currency");
     /// The type `Money<C>`, whose type argument is a currency.
     pub const MONEY: Self = Self::must("Money");
+    /// The label `Pii<T>` of personal data.
+    pub const PII: Self = Self::must("Pii");
+    /// The type `Link`.
+    pub const LINK: Self = Self::must("Link");
     pub const DURATION: Self = Self::must("Duration");
     pub const SIZE: Self = Self::must("Size");
     pub const PERCENT: Self = Self::must("Percent");

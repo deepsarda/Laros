@@ -75,7 +75,7 @@ const NOT_YET: [&str; 7] = [
 
 /// The types that the spec gives functions and whose files have none yet. This list only gets shorter: a file
 /// that has functions and is still on it fails, and one that isn't on it is compared.
-const WITHOUT_FUNCTIONS: &str = "BoundaryContext Link Password Pii Response Url WorkerValue";
+const WITHOUT_FUNCTIONS: &str = "";
 
 /// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3).
 const WITHOUT_A_SIGNATURE: [&str; 2] = ["Async.all", "Async.settled"];

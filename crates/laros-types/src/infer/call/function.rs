@@ -9,7 +9,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
-use crate::decl::{DeclDb, FnSig, ItemSignatureKind, Runs, TypeParamSig};
+use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
 use crate::fits::{FitResult, FitSite, as_list_ty, fits, for_a_labeled, with_labeled_answer};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
@@ -111,6 +111,18 @@ impl<'a> Called<'a> {
 
 fn mentions(ty: &Ty, param: &TypeParamSig) -> bool {
     ty.any_node(&|part| matches!(part, Ty::Param(id) if *id == param.id))
+}
+
+/// Whether only options that a call with these `args` leaves out name the type parameter `param`, so that nothing of
+/// that type is there: the body in `Response(404)` (Language specification → Types → The expected type, rule 2).
+fn is_only_of_options_left_out(sig: &FnSig, args: &[CallArg], param: &TypeParamSig) -> bool {
+    let is_left_out = |of: &ParamSig| {
+        let is_given = |arg: &CallArg| arg.name.as_ref() == Some(&of.name);
+        of.has_default && !args.iter().any(is_given)
+    };
+    let has_constraint = sig.constraints.iter().any(|it| it.param == param.id);
+    let mut naming = sig.params.iter().filter(|it| mentions(&it.ty, param));
+    !has_constraint && !mentions(&sig.return_ty, param) && naming.all(is_left_out)
 }
 
 impl InferCtx<'_> {
@@ -218,7 +230,11 @@ impl InferCtx<'_> {
             }
             let is_known = !was_open || !(found.contains_var() || found.contains_unknown());
             // Otherwise that mistake is the reason, and it has its error.
-            if !is_known && !has_mistake && !called.is_of_the_receiver(param) {
+            if !is_known
+                && !has_mistake
+                && !called.is_of_the_receiver(param)
+                && !is_only_of_options_left_out(sig, args, param)
+            {
                 self.emit_expr(
                     expr_id,
                     T013::UninferredTypeParam {
