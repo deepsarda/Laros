@@ -9,7 +9,7 @@ use laros_hir::LibraryFunction;
 
 use super::functions::{as_value, given_by};
 use super::{
-    FitSite, MOST_AROUND, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in,
+    FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in, stops_at,
 };
 use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind};
@@ -139,17 +139,21 @@ impl Walk<'_> {
                 None
             }
         });
-        let around = self.open.iter().filter(|it| **it == declared).count();
-        if around >= MOST_AROUND && declared != [None, None] {
+        let is_declared = declared != [None, None];
+        if is_declared && stops_at(&declared, &self.open) {
             return Ok(());
         }
         if self.known.len() >= MOST_TYPES {
             return Err(Misfit::TooLarge);
         }
         self.known.insert(both.clone(), Ok(()));
-        self.open.push(declared);
+        if is_declared {
+            self.open.push(declared);
+        }
         let answer = self.parts(from, to);
-        self.open.pop();
+        if is_declared {
+            self.open.pop();
+        }
         if answer.is_err() {
             self.known.insert(both, answer.clone());
         }

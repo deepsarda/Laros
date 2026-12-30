@@ -10,7 +10,7 @@ use laros_hir::ExprId;
 
 use crate::cases::Union;
 use crate::decl::UnionMemberKind;
-use crate::fits::{MOST_AROUND, MOST_TYPES, apply_pii};
+use crate::fits::{MOST_TYPES, apply_pii, stops_at};
 use crate::library::{is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId};
 
@@ -179,8 +179,7 @@ impl InferCtx<'_> {
             return;
         };
         cases.is_open |= cases.asked.len() > MOST_TYPES || self.has_lost_part(ty);
-        let times = cases.around.iter().filter(|it| *it == union.def()).count();
-        if cases.is_open || times >= MOST_AROUND {
+        if cases.is_open || stops_at(union.def(), &cases.around) {
             return;
         }
         cases.around.push(union.def().clone());

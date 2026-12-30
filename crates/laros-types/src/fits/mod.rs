@@ -40,9 +40,16 @@ pub(crate) use written::{FormOf, KeptAs, WrittenIn, without_json_form, without_t
 /// arguments, so that each level has twice as many.
 pub(crate) const MOST_TYPES: usize = 10_000;
 
-/// How many times a walk reads a declaration inside itself. A generic type can have itself inside with a longer type
-/// argument each time, without an end. Once isn't enough, since the next type argument can be the wrong one.
-pub(crate) const MOST_AROUND: usize = 5;
+/// How many declarations a walk reads inside themselves, one within the other. Generic types can have each other inside
+/// with a longer type argument each time, without an end. One isn't enough, since the next type argument can be the
+/// wrong one.
+const MOST_INSIDE_THEMSELVES: usize = 4;
+
+/// Whether a walk stops in front of the declaration `next`, with those `around` it that it's reading.
+pub(crate) fn stops_at<T: Ord>(next: &T, around: &[T]) -> bool {
+    let different: BTreeSet<&T> = around.iter().collect();
+    around.contains(next) && around.len() - different.len() >= MOST_INSIDE_THEMSELVES
+}
 
 /// Where a [`fits`] check takes place.
 ///

@@ -2,9 +2,10 @@
 //! specification → Types → What can be a member, rule 1; Generic unions, rule 3).
 
 use std::cell::OnceCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use std::iter::successors;
 
-use laros_base::ItemKind;
+use laros_base::{ItemKey, ItemKind};
 use laros_diagnostics::messages::T034;
 use laros_diagnostics::{Arg, Message};
 
@@ -14,25 +15,28 @@ use crate::ty::{Ty, print_ty};
 use super::DeclDb;
 use super::type_decl::TypeDeclKind;
 
-/// How often one declaration's members are opened, with other type arguments each time.
-const MOST_OF_ONE_UNION: u32 = 16;
+/// How many unions are opened inside themselves, all counted together. Generic ones can hold each other with ever bigger
+/// type arguments, without an end.
+const MOST_OPENED_AGAIN: u32 = 16;
 
 /// `ty` and the types that are known to fit it: what's behind a label, and the members of a union, as deep as they go.
 pub(super) fn all_that_fit(db: &dyn DeclDb, ty: &Ty) -> Vec<Ty> {
     let mut all = vec![ty.clone()];
     let mut seen = BTreeSet::from([ty.clone()]);
-    // A generic union may hold itself with ever bigger type arguments, so each is opened a few times only.
-    let mut opened = BTreeMap::new();
+    // By type, the one that it's in. The first is in none.
+    let mut is_in = vec![None];
+    let mut opened_again = 0;
     let mut next = 0;
     while let Some(ty) = all.get(next).cloned() {
-        next += 1;
         let within = if let Ty::Pii(inner) = &ty {
             vec![(**inner).clone()]
         } else if let Ty::Adt(union) = &ty {
-            let times = opened.entry(union.def.clone()).or_insert(0);
-            *times += 1;
-            let members = (*times <= MOST_OF_ONE_UNION).then(|| members_of_union(db, union));
-            let members = members.flatten().into_iter().flatten();
+            let mut around = successors(is_in[next], |at| is_in[*at]);
+            let is_same = |at| matches!(&all[at], Ty::Adt(other) if other.def == union.def);
+            opened_again += u32::from(around.any(is_same));
+            let is_opened = opened_again <= MOST_OPENED_AGAIN;
+            let members = is_opened.then(|| members_of_union(db, union)).flatten();
+            let members = members.into_iter().flatten();
             members.map(|(_, member)| member).collect()
         } else {
             Vec::new()
@@ -40,8 +44,10 @@ pub(super) fn all_that_fit(db: &dyn DeclDb, ty: &Ty) -> Vec<Ty> {
         for ty in within {
             if seen.insert(ty.clone()) {
                 all.push(ty);
+                is_in.push(Some(next));
             }
         }
+        next += 1;
     }
     all
 }
@@ -60,9 +66,14 @@ fn members_of_union(db: &dyn DeclDb, union: &crate::ty::AdtTy) -> Option<Vec<(Ty
 }
 
 /// The type of a value that fits both `x` and `y`, where `x` or `y` is that type. A type that nobody knows says
-/// nothing.
+/// nothing. What fits a union fits one of its members, and [`all_that_fit`] has those too.
 pub(super) fn fits_the_other<'t>(db: &dyn DeclDb, x: &'t Ty, y: &'t Ty) -> Option<&'t Ty> {
+    let is_a_union = |key: &ItemKey| key.kind == ItemKind::Union;
+    let is_union = |ty: &Ty| matches!(ty, Ty::Adt(adt) if adt.def.key().is_some_and(is_a_union));
     let goes_in = |from: &Ty, to: &Ty| {
+        if is_union(to) {
+            return from == to && !to.contains_unknown();
+        }
         let fit = fits(db, from, to, FitSite::Normal);
         fit.is_ok() && fit != FitResult::Unknown
     };
