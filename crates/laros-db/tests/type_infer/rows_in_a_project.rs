@@ -3,7 +3,7 @@
 use laros_diagnostics::Message;
 
 use crate::RenderedDiag;
-use crate::lost_parts::{errors_in_the_project, unmarked};
+use crate::lost_parts::{errors_in_the_project, shown_in_the_project, unmarked};
 use crate::programs::{
     Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, types_of_all_expressions,
     wrong_errors,
@@ -117,13 +117,28 @@ pub(crate) type File<'a> = (&'a str, &'a str, Vec<Message>);
 /// have the errors at its marks, and no other.
 #[track_caller]
 pub(crate) fn assert_files(beside: &[(&str, &str)], rows: Vec<File<'_>>) {
+    assert_errors_by(errors_in_the_project, beside, rows);
+}
+
+/// The same for the errors that people see, of which a line has one.
+#[track_caller]
+pub(crate) fn assert_shown(beside: &[(&str, &str)], rows: Vec<File<'_>>) {
+    assert_errors_by(shown_in_the_project, beside, rows);
+}
+
+#[track_caller]
+fn assert_errors_by(
+    errors: fn(&[(&str, &str)]) -> Vec<RenderedDiag>,
+    beside: &[(&str, &str)],
+    rows: Vec<File<'_>>,
+) {
     let count = rows.len();
     let mut wrong = Vec::new();
     for (path, marked, says) in rows {
         let (text, expected) = unmarked(path, marked, &says);
         let mut files = vec![(path, text.as_str())];
         files.extend(beside);
-        let found = errors_in_the_project(&files);
+        let found = errors(&files);
         if found != expected {
             let (expected, found) = (listed(&expected), listed(&found));
             wrong.push(format!(

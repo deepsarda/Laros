@@ -28,6 +28,7 @@
 //! - `a_type_around_its_text.rs`: `PlainDate("2026-10-03")`, for where nothing says which type is expected.
 //! - `cases_behind_their_unions_name.rs`: `Plan.Free`, and a slip in the name of the case.
 //! - `cases_without_their_unions_name.rs`: `Free` alone, which the type that's expected says the union of.
+//! - `a_case_where_a_type_goes`: `OrderError.Expired x`, where the type is `OrderError`, and other types with a dot.
 //! - `cases_inside_another_case`: `Full` alone, where it goes in an `App(Full)`.
 //! - `calls_of_a_unions_name.rs`: `Account(asha)`, for where nothing says which type is expected.
 //! - `patterns_of_a_regex.rs`: a pattern and its flags, which are written right where `regex` is called.
@@ -94,6 +95,7 @@
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
+mod a_case_where_a_type_goes;
 mod a_misspelled_field_or_prop;
 mod a_misspelled_option;
 mod a_result_that_nothing_takes;

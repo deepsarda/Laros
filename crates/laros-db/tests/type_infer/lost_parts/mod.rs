@@ -7,10 +7,11 @@
 mod in_calls_and_values;
 mod in_declarations;
 
-use laros_db::{ItemId, file_diagnostics, file_items, infer, match_report};
+use laros_db::{DbLocate, ItemId, LarosDb, file_diagnostics, file_items, infer, match_report};
 use laros_diagnostics::{
-    Message, NoSource,
+    Diagnostic, LineMap, Locate, Message, NoSource,
     messages::T015,
+    one_per_line,
     words::{Place, row},
 };
 
@@ -75,9 +76,28 @@ pub(super) fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> 
 
 /// The same, for all `files` of a project: those of the first one stand first.
 pub(super) fn errors_in_the_project(files: &[(&str, &str)]) -> Vec<RenderedDiag> {
+    errors_by(files, |_, _, errors| errors)
+}
+
+/// Of the [errors of a project](errors_in_the_project) those that people see: a line has one.
+pub(super) fn shown_in_the_project(files: &[(&str, &str)]) -> Vec<RenderedDiag> {
+    errors_by(files, |db, text, errors| {
+        let locate = DbLocate::new(db);
+        one_per_line(
+            errors,
+            |error| locate.range(&error.anchor),
+            &LineMap::new(text),
+        )
+    })
+}
+
+fn errors_by(
+    files: &[(&str, &str)],
+    choose: impl Fn(&LarosDb, &str, Vec<Diagnostic>) -> Vec<Diagnostic>,
+) -> Vec<RenderedDiag> {
     let db = make_db(files);
     let mut errors = Vec::new();
-    for (path, _) in files {
+    for (path, text) in files {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         let mut found = file_diagnostics(&db, file).to_vec();
         found.retain(|error| !error.repeats);
@@ -88,7 +108,7 @@ pub(super) fn errors_in_the_project(files: &[(&str, &str)]) -> Vec<RenderedDiag>
             found.extend(inferred.diagnostics.iter().cloned());
             found.extend(match_report(&db, item).diagnostics.iter().cloned());
         }
-        let mut found = render_diags(&db, &found);
+        let mut found = render_diags(&db, &choose(&db, text, found));
         found.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
         errors.append(&mut found);
     }
