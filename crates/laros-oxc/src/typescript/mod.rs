@@ -5,7 +5,7 @@ mod classes;
 mod members;
 mod types;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
@@ -71,6 +71,7 @@ pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
             types: BTreeMap::new(),
             values: BTreeMap::new(),
             imports: BTreeMap::new(),
+            only_types: BTreeSet::new(),
             exports: Vec::new(),
             from_others: BTreeMap::new(),
             exports_more: false,
@@ -101,8 +102,10 @@ struct File<'a> {
     values: BTreeMap<&'a str, DeclaredValue<'a>>,
     /// The module and the name in it that an imported name stands for. No name is the whole module.
     imports: BTreeMap<&'a str, (&'a str, Option<String>)>,
-    /// Each exported name, with the name it has in the file.
-    exports: Vec<(String, String)>,
+    /// The imported names that are no values: `import type { Row }`.
+    only_types: BTreeSet<&'a str>,
+    /// Each exported name, with the name it has in the file, and whether that's only a type: `export type { Row }`.
+    exports: Vec<(String, String, bool)>,
     /// What it exports of others, by its name: `export { name } from "…"`.
     from_others: BTreeMap<String, JsExport>,
     exports_more: bool,
@@ -155,19 +158,25 @@ impl<'a> File<'a> {
                 };
                 let local = specifier.name().as_str();
                 self.imports.insert(local, (path, name));
+                let is_type = matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(it) if it.import_kind.is_type());
+                if is_type || import.import_kind.is_type() {
+                    self.only_types.insert(local);
+                }
             }
         } else if let Statement::ExportDeclaration(export) = statement {
             for name in self.declare(&export.declaration, nothrow) {
-                self.exports.push((name.to_owned(), name.to_owned()));
+                self.exports.push((name.to_owned(), name.to_owned(), false));
             }
         } else if let Statement::ExportNamedDeclaration(export) = statement {
             for it in &export.specifiers {
-                let names = (it.exported.to_string(), it.local.to_string());
+                let is_type = export.export_kind.is_type() || it.export_kind.is_type();
+                let names = (it.exported.to_string(), it.local.to_string(), is_type);
                 self.exports.push(names);
             }
         } else if let Statement::ExportDefaultDeclaration(export) = statement {
             let name = self.declare_default(&export.declaration, nothrow);
-            self.exports.push((DEFAULT.to_owned(), name.to_owned()));
+            self.exports
+                .push((DEFAULT.to_owned(), name.to_owned(), false));
         } else if let Statement::ExportFromDeclaration(export) = statement {
             let path = export.source.value.as_str().unwrap_or_default();
             for it in &export.specifiers {

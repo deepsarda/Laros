@@ -55,7 +55,8 @@ impl<'a> Reader<'a> {
     pub(super) fn read(mut self) -> TsFile {
         let file = self.file;
         let mut exports = file.from_others.clone();
-        for (exported, name) in &file.exports {
+        for (exported, name, only_type) in &file.exports {
+            let is_value = !only_type && !file.only_types.contains(&**name);
             let is_type = file.types.contains_key(&**name) || file.imports.contains_key(&**name);
             let mut ty = is_type.then(|| self.named(name, Vec::new()));
             if let Some(DeclaredType::Alias(it)) = file.types.get(&**name)
@@ -65,7 +66,7 @@ impl<'a> Reader<'a> {
                 // `Maybe<T> = T | null` depends on what it's given where it's used, which isn't read yet.
                 ty = Some(JsType::Unread);
             }
-            let value = file.values.get(&**name);
+            let value = file.values.get(&**name).filter(|_| is_value);
             let can_change = matches!(
                 value,
                 Some(DeclaredValue::Constant {
@@ -74,7 +75,7 @@ impl<'a> Reader<'a> {
                 })
             );
             let value = value.map(|value| self.value(name, value));
-            let import = file.imports.get(&**name);
+            let import = file.imports.get(&**name).filter(|_| is_value);
             let import = import.map(|(path, name)| value_of(path, name.clone()));
             let value = value.or(import);
             exports.insert(
