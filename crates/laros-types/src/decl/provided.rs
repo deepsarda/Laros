@@ -9,8 +9,9 @@ use crate::fits::as_result_ty;
 use crate::library::provided_type;
 use crate::ty::{Ty, TypeDefId, print_ty};
 
+use super::lower_signature::resolve_def;
 use super::lower_ty::signature_body_ref;
-use super::signature::{FnSig, resolve_def};
+use super::signature::FnSig;
 use super::{DeclDb, ItemSignatureKind};
 
 /// What code gets that names a store, or a type with a provider.

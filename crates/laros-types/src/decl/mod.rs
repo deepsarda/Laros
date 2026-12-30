@@ -12,6 +12,7 @@ mod exposed;
 mod implements;
 mod impls;
 mod inhabited;
+mod lower_signature;
 mod lower_ty;
 mod members;
 mod page_params;
@@ -28,6 +29,7 @@ pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
 pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
+pub use lower_signature::{compute_signature, signature_of_inner};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub(crate) use lower_ty::{is_told, item_kind_label};
 pub use provided::{Provided, SignedIn, provided_by};
@@ -35,7 +37,6 @@ pub(crate) use provided::{clause_with, is_marked, may_use, shown_as, without_fai
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
-    compute_signature, signature_of_inner,
 };
 pub use store_decl::compute_store_decl;
 pub use type_decl::{

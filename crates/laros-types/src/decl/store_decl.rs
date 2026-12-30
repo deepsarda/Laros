@@ -10,8 +10,8 @@ use laros_diagnostics::{BodyPart, BodyRef};
 use laros_hir::{Body, BodyResolution, Stmt};
 
 use super::DeclDb;
+use super::lower_signature::signature_of_inner;
 use super::lower_ty::lower_body_type_ref;
-use super::signature::signature_of_inner;
 use super::type_decl::{StoreFunctionDecl, StoreValueDecl, TypeDecl, TypeDeclKind};
 
 /// The [`TypeDecl`] of the store or the component `key`, from its own block `body` and the names in it. `None` if
