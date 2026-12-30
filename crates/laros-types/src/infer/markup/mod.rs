@@ -19,7 +19,7 @@ use laros_hir::{
 };
 
 use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
-use crate::fits::{FitSite, fits};
+use crate::fits::{FitSite, fits, has_text_form};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
@@ -82,6 +82,7 @@ impl InferCtx<'_> {
 
         // A generic component's tag is a call with its attributes as named arguments.
         let mut read = BTreeMap::new();
+        let mut found_without_code = BTreeMap::new();
         let component_params = component.map(|sig: CallableSig| {
             let targs = self.fresh_type_args(&sig.type_params);
             let mut params = sig.params;
@@ -96,12 +97,16 @@ impl InferCtx<'_> {
                 Some((value, type_of(&attr.name)?.clone()))
             });
             let values: Vec<(ExprId, Ty)> = values.collect();
-            let plain = (elem.attrs.iter()).filter(|attr| attr.prefix == AttrPrefix::Plain);
-            let without_code = plain.filter_map(|attr| {
-                let param = type_of(&attr.name)?;
-                Some((param.clone(), type_without_code(&attr.value, param)?))
-            });
-            let without_code: Vec<(Ty, Ty)> = without_code.collect();
+            let mut without_code = Vec::new();
+            for (index, attr) in elem.attrs.iter().enumerate() {
+                if attr.prefix == AttrPrefix::Plain
+                    && let Some(param) = type_of(&attr.name)
+                    && let Some(found) = self.type_without_code(&attr.value, param)
+                {
+                    without_code.push((param.clone(), found.clone()));
+                    found_without_code.insert(index, found);
+                }
+            }
             let of = TypeParams {
                 of: elem.tag.as_str(),
                 params: &sig.type_params,
@@ -124,20 +129,16 @@ impl InferCtx<'_> {
         });
         let attrs = elem.attrs.iter().enumerate();
         for (attr_idx, attr) in attrs.filter(|_| elem.is_component) {
-            // It's no prop: a new value starts the component over.
-            if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
-                if let AttrValue::Value(key) = attr.value {
-                    self.check_key(key);
-                } else {
-                    self.read_attribute(attr);
-                }
-                continue;
-            }
             let at = At {
                 element: elem_id,
                 index: attr_idx,
                 attr,
             };
+            // It's no prop: a new value starts the component over.
+            if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
+                self.check_text(&at, &attr.name, has_text_form);
+                continue;
+            }
             if takes_events && attr.prefix == AttrPrefix::On {
                 self.check_handler(&at);
                 continue;
@@ -164,17 +165,20 @@ impl InferCtx<'_> {
                 self.emit_element_attr(elem_id, attr_idx as u32, message);
             }
 
-            if let Some(expected) = &expected_prop_ty {
-                if attr.prefix == AttrPrefix::Plain {
-                    self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
-                } else if attr.prefix == AttrPrefix::On {
-                    self.check_event_without_code(&at);
-                }
+            if expected_prop_ty.is_some() && attr.prefix == AttrPrefix::On {
+                self.check_event_without_code(&at);
             }
             match &attr.value {
-                AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
-                AttrValue::TextWithHoles(parts) => {
-                    let _ = self.type_text(parts, expected_prop_ty.as_ref());
+                AttrValue::Bare
+                | AttrValue::Text(_)
+                | AttrValue::TextWithHoles(_)
+                | AttrValue::Missing => {
+                    let found = found_without_code.remove(&attr_idx);
+                    if let Some((expected, found)) = expected_prop_ty.as_ref().zip(found) {
+                        self.check_prop_without_code(&at, &elem, expected, &found);
+                    } else {
+                        self.read_attribute(attr);
+                    }
                 }
                 AttrValue::Value(expr_id) => {
                     if let Some(expected) = expected_prop_ty.as_ref() {
@@ -288,35 +292,30 @@ impl InferCtx<'_> {
         })
     }
 
-    /// Checks a prop of the type `expected` whose attribute has no `@{ }`: a text in quotes, or its name
-    /// alone, which is `true` (Language specification → Markup → Attributes).
-    fn check_prop_without_code(
-        &mut self,
-        elem_id: ElementId,
-        attr_idx: u32,
-        elem: &Element,
-        expected: &Ty,
-    ) {
-        let attr = &elem.attrs[attr_idx as usize];
+    /// Checks a prop of the type `expected` whose attribute is a text in quotes or its name alone, and so is a
+    /// `found` (Language specification → Markup → Attributes).
+    fn check_prop_without_code(&mut self, at: &At<'_>, elem: &Element, expected: &Ty, found: &Ty) {
+        let attr = at.attr;
         let expected = self.unifier.resolve_deep(expected);
-        let Some(found) = type_without_code(&attr.value, &expected) else {
-            return;
-        };
         let mistake = match &attr.value {
-            AttrValue::Text(text) => mistake_in_text(&found, text),
-            AttrValue::TextWithHoles(parts) => mistake_in_text(&found, &text_of(parts)),
+            AttrValue::Text(text) => mistake_in_text(found, text),
+            AttrValue::TextWithHoles(parts) => mistake_in_text(found, &text_of(parts)),
             AttrValue::Bare | AttrValue::Value(_) | AttrValue::Missing => None,
         };
         if let Some(mistake) = mistake {
-            self.emit_element_attr(elem_id, attr_idx, mistake);
+            self.emit_at(at, mistake);
         }
-        if expected.contains_var() || fits(self.db, &found, &expected, FitSite::Normal).is_ok() {
+        if expected.contains_var() || fits(self.db, found, &expected, FitSite::Normal).is_ok() {
+            return;
+        }
+        if let Some(mistake) = self.mistake_of_label(found, &expected, FitSite::Normal) {
+            self.emit_at(at, mistake);
             return;
         }
         let expected = Arg::Ty(self.print_ty(&expected));
         if matches!(attr.value, AttrValue::Bare) {
-            let found = Arg::Ty(self.print_ty(&found));
-            self.emit_element_attr(elem_id, attr_idx, T010::Mismatch { found, expected });
+            let found = Arg::Ty(self.print_ty(found));
+            self.emit_at(at, T010::Mismatch { found, expected });
         } else {
             let component = elem.tag.clone();
             let prop = attr.name.clone();
@@ -325,17 +324,18 @@ impl InferCtx<'_> {
                 prop,
                 expected,
             };
-            self.emit_element_attr(elem_id, attr_idx, no_text);
+            self.emit_at(at, no_text);
         }
     }
-}
 
-/// The type of an attribute's value where it has no `@{ }`: a text in quotes, read where `expected` is, or its name alone.
-fn type_without_code(value: &AttrValue, expected: &Ty) -> Option<Ty> {
-    match value {
-        AttrValue::Value(_) | AttrValue::Missing => None,
-        AttrValue::Bare => Some(Ty::Prim(Prim::Boolean)),
-        AttrValue::Text(_) => Some(type_of_text(Some(expected), false)),
-        AttrValue::TextWithHoles(_) => Some(type_of_text(Some(expected), true)),
+    /// The type of an attribute that's a text in quotes, read where an `expected` is, or its name alone, which is
+    /// `true`.
+    fn type_without_code(&mut self, value: &AttrValue, expected: &Ty) -> Option<Ty> {
+        match value {
+            AttrValue::Value(_) | AttrValue::Missing => None,
+            AttrValue::Bare => Some(Ty::Prim(Prim::Boolean)),
+            AttrValue::Text(_) => Some(type_of_text(Some(expected), false)),
+            AttrValue::TextWithHoles(parts) => Some(self.type_text(parts, Some(expected))),
+        }
     }
 }

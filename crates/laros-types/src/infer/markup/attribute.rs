@@ -138,7 +138,9 @@ impl InferCtx<'_> {
         );
         match Kind::of(tag, name.as_str()) {
             // The script of a custom element says itself what a text in quotes means.
-            Kind::OnOff if is_in_quotes && tag.contains('-') => self.read_attribute(at.attr),
+            Kind::OnOff if is_in_quotes && tag.contains('-') => {
+                self.check_text(at, name, is_text_value);
+            }
             Kind::OnOff if is_in_quotes => {
                 let attribute = name.clone();
                 self.emit_at(at, T026::OffInQuotes { attribute });
@@ -157,7 +159,12 @@ impl InferCtx<'_> {
     }
 
     /// Checks an attribute that's written as a text, and named `name`. `takes` says which types it takes.
-    fn check_text(&mut self, at: &At<'_>, name: &Name, takes: impl Fn(&dyn DeclDb, &Ty) -> bool) {
+    pub(super) fn check_text(
+        &mut self,
+        at: &At<'_>,
+        name: &Name,
+        takes: impl Fn(&dyn DeclDb, &Ty) -> bool,
+    ) {
         match &at.attr.value {
             AttrValue::Value(value) => {
                 let ty = self.type_of_any(*value);
@@ -175,7 +182,7 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Checks the key of a component or of a loop's row: anything that has one text.
+    /// Checks the key of a loop's row: anything that has one text.
     pub(in crate::infer) fn check_key(&mut self, value: ExprId) {
         let ty = self.type_of_any(value);
         if let Some(mistake) = self.mistake_of_text(&Name::new("key"), &ty, has_text_form) {
@@ -317,12 +324,14 @@ impl InferCtx<'_> {
                 }
                 return;
             }
-            AttrValue::TextWithHoles(parts) => {
-                let _ = self.type_text(parts, Some(choice));
-            }
-            AttrValue::Text(_) | AttrValue::Bare | AttrValue::Missing => {}
+            AttrValue::Text(_)
+            | AttrValue::TextWithHoles(_)
+            | AttrValue::Bare
+            | AttrValue::Missing => {}
         }
-        self.check_prop_without_code(at.element, at.index as u32, elem, choice);
+        if let Some(found) = self.type_without_code(&at.attr.value, choice) {
+            self.check_prop_without_code(at, elem, choice, &found);
+        }
     }
 
     /// Checks an attribute that takes one type, `expected`.

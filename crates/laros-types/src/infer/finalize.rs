@@ -394,13 +394,25 @@ impl InferCtx<'_> {
         has_mistake
     }
 
+    /// The error of an `actual` that only its label keeps from being an `expected`.
+    pub(super) fn mistake_of_label(
+        &self,
+        actual: &Ty,
+        expected: &Ty,
+        site: FitSite,
+    ) -> Option<Message> {
+        let Ty::Pii(inner) = actual else {
+            return None;
+        };
+        let is_right = fits(self.db, inner, expected, site).is_ok()
+            || crosses(self.db, inner, expected, false);
+        let inner = Arg::Ty(self.print_ty(inner));
+        is_right.then(|| T010::LabelNeedsReveal { inner }.into())
+    }
+
     fn emit_fit_error(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty, site: FitSite) {
-        if let Ty::Pii(inner) = actual
-            && (fits(self.db, inner, expected, site).is_ok()
-                || crosses(self.db, inner, expected, false))
-        {
-            let inner = Arg::Ty(self.print_ty(inner));
-            self.emit_expr(expr_id, T010::LabelNeedsReveal { inner });
+        if let Some(mistake) = self.mistake_of_label(actual, expected, site) {
+            self.emit_expr(expr_id, mistake);
             return;
         }
         if let (Ty::Nullable(actual), Ty::Nullable(expected)) = (actual, expected)
