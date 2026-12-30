@@ -236,7 +236,10 @@ impl InferCtx<'_> {
             MemberRef::Field { owner, .. } => {
                 is_written_with_braces(owner) || self.is_part_of_handle(target)
             }
-            MemberRef::CaseField { .. } | MemberRef::FormField { .. } | MemberRef::Unknown => true,
+            MemberRef::CaseField { .. }
+            | MemberRef::FormField { .. }
+            | MemberRef::UnnamedField
+            | MemberRef::Unknown => true,
             MemberRef::ImplMethod { .. }
             | MemberRef::StoreFunction { .. }
             | MemberRef::ConstraintMethod { .. }

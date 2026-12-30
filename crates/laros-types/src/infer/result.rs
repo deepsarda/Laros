@@ -17,6 +17,8 @@ use super::narrow::Narrowing;
 pub enum MemberRef {
     /// A field of a `record` or `collection`, or a value of a `store`.
     Field { owner: TypeDefId, index: usize },
+    /// A field that an object of a package may have, though its types don't name it.
+    UnnamedField,
     /// A field of a narrowed union new case (`shape.radius` after `shape is Circle`).
     CaseField {
         union_def: TypeDefId,

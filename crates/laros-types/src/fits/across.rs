@@ -9,10 +9,10 @@ use laros_hir::LibraryFunction;
 
 use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in};
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, Runs, TypeDeclKind, UnionMemberKind};
 use crate::library::{forms_of, is_written_with_braces};
 use crate::packages::is_of_a_package;
-use crate::ty::{FnTy, Ty, TypeDefId};
+use crate::ty::{FnOf, FnTy, Ty, TypeDefId};
 
 /// Where a value crosses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,8 +81,51 @@ pub(crate) fn is_of_javascript(ty: &Ty) -> bool {
     ty.any_node(&|part| {
         *part == Ty::JsValue
             || matches!(part, Ty::Adt(adt) if is_of_a_package(&adt.def))
-            || matches!(part, Ty::Fn(function) if function.is_foreign)
+            || matches!(part, Ty::Fn(function) if function.is_foreign())
     })
+}
+
+/// The type of the function that a package exports, where `ty` is one: that of its first form.
+pub(crate) fn as_function(db: &dyn DeclDb, ty: &Ty) -> Option<Ty> {
+    let Ty::Adt(adt) = ty else {
+        return None;
+    };
+    let key = adt.def.key().filter(|_| is_of_a_package(&adt.def));
+    let decl = key.and_then(|key| db.type_decl(key))?;
+    let TypeDeclKind::Foreign {
+        fields,
+        functions,
+        is_class: false,
+        ..
+    } = &decl.kind
+    else {
+        return None;
+    };
+    let first = functions
+        .first()
+        .filter(|it| fields.is_empty() && !it.on_a_value)?;
+    let function = as_value(db, first, usize::MAX);
+    (!function.contains_unknown()).then_some(function)
+}
+
+/// The type of the function `form` as a value that's called with `given` arguments, without the parameters that it can
+/// do without there. It's `Unknown` for one that takes any number of them.
+fn as_value(db: &dyn DeclDb, form: &LibraryFunction, given: usize) -> Ty {
+    let signature = db.signature(&form.key);
+    let ItemSignatureKind::Function(it) = &signature.kind else {
+        return Ty::Unknown;
+    };
+    if form.takes_many {
+        return Ty::Unknown;
+    }
+    // What stands for a type parameter is found where the function is called.
+    let open = vec![Ty::Unknown; it.type_params.len()];
+    let params = it.params.iter().enumerate();
+    let params = params.filter(|(at, param)| *at < given || !param.has_default);
+    let params = params.map(|(_, param)| param.ty.subst_params(&open));
+    let waits = matches!(it.runs, Runs::Foreign { waits: true, .. });
+    let returns = it.return_ty.subst_params(&open);
+    Ty::function(params.collect(), returns, FnOf::Package { waits })
 }
 
 /// How many times two declarations are compared inside each other. A generic type can have itself inside with a longer
@@ -171,7 +214,7 @@ impl Walk<'_> {
             }
         }
         if let (Ty::Fn(given), Ty::Fn(called)) = (from, to)
-            && (given.is_foreign || called.is_foreign)
+            && (given.is_foreign() || called.is_foreign())
         {
             return self.function(given, called);
         }
@@ -186,7 +229,7 @@ impl Walk<'_> {
             // A function that a package exports can be called in each way that it's declared with.
             let forms = forms_of(self.db, &adt.def, &Name::new(adt.def.name()), false);
             let fits = forms.iter().any(|form| {
-                let Ty::Fn(form) = self.as_value(form, called) else {
+                let Ty::Fn(form) = as_value(self.db, form, called.params.len()) else {
                     return true;
                 };
                 self.function(&form, called).is_ok()
@@ -198,6 +241,12 @@ impl Walk<'_> {
             && let Some(union) = Union::of(self.db, from)
         {
             return self.each_case(&union, to);
+        }
+        if let Some(yours) = Union::of(self.db, from).filter(Union::is_of_names)
+            && let Some(theirs) = Union::of(self.db, to).filter(|it| is_of_a_package(it.def()))
+            && yours.texts_are_in(&theirs)
+        {
+            return Ok(());
         }
         if let Some(members) = self.members(to) {
             let results = members.iter().map(|member| self.value(from, member));
@@ -232,47 +281,28 @@ impl Walk<'_> {
         }
     }
 
-    /// The type of the function `form` as a value, without the parameters that nobody gives where it's `called` and
-    /// that it can do without. It's `Unknown` for one that takes any number of arguments.
-    fn as_value(&self, form: &LibraryFunction, called: &FnTy) -> Ty {
-        let signature = self.db.signature(&form.key);
-        let ItemSignatureKind::Function(it) = &signature.kind else {
-            return Ty::Unknown;
-        };
-        if form.takes_many {
-            return Ty::Unknown;
-        }
-        // What stands for a type parameter is found where the function is called.
-        let open = vec![Ty::Unknown; it.type_params.len()];
-        let (first, last) = it.params.split_at(called.params.len().min(it.params.len()));
-        let params = first
-            .iter()
-            .chain(last.iter().filter(|param| !param.has_default));
-        let params = params.map(|param| param.ty.subst_params(&open)).collect();
-        Ty::function(params, it.return_ty.subst_params(&open), true)
-    }
-
     /// Compares a function with what's `called` in its place. It may leave off the last parameters, and what it gives
     /// isn't read where nothing is expected, as in JavaScript.
     fn function(&mut self, given: &FnTy, called: &FnTy) -> Result<(), Misfit> {
         let mut params = given.params.iter().zip(&called.params);
+        let nobody_waits = given.waits() && !called.waits() && !called.ret.is_unknown();
         let fits = given.params.len() <= called.params.len()
             && params.all(|(takes, gets)| self.value(gets, takes).is_ok())
             && (called.ret == Ty::Void && as_result_ty(&given.ret).is_none()
-                || self.value(&given.ret, &called.ret).is_ok());
+                || !nobody_waits && self.value(&given.ret, &called.ret).is_ok());
         if fits { Ok(()) } else { Err(Misfit::Types) }
     }
 
     /// Whether each value of a package's `union` crosses to a `to`. A text is a `string` there, unless `to` is a union
     /// that has it. One of yours whose cases are only names has to have each of them.
     fn each_case(&mut self, union: &Union, to: &Ty) -> Result<(), Misfit> {
-        let known = Union::of(self.db, to);
-        let has = |text: &str| known.as_ref().is_some_and(|it| it.reads(text));
-        if union.texts().any(|text| !has(text)) {
-            if known.as_ref().is_some_and(Union::is_of_names) {
-                return Err(Misfit::Types);
-            }
-            self.value(&Ty::STRING, to)?;
+        let is_of_texts = |it: &Union| it.is_of_names() || is_of_a_package(it.def());
+        let known = Union::of(self.db, to).filter(is_of_texts);
+        match known {
+            Some(known) if union.texts_are_in(&known) => {}
+            Some(known) if known.is_of_names() => return Err(Misfit::Types),
+            _ if union.texts().next().is_some() => self.value(&Ty::STRING, to)?,
+            _ => {}
         }
         let mut members = union.cases().filter_map(|case| case.member);
         members.try_for_each(|member| self.value(&member, to))

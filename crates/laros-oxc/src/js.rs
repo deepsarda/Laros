@@ -123,6 +123,8 @@ pub enum JsType {
         name: String,
         args: Vec<JsType>,
     },
+    /// An object that only says what each name in it holds: `{ [name: string]: number }`.
+    AnyNames(Box<JsType>),
     Union(Vec<JsType>),
     /// Only this text: `"open"`.
     Text(String),
@@ -142,6 +144,7 @@ impl JsType {
             Self::Named { args: parts, .. }
             | Self::Imported { args: parts, .. }
             | Self::Union(parts) => parts.iter().collect(),
+            Self::AnyNames(value) => vec![value],
             Self::Function(it) => it.parts(),
             Self::String
             | Self::Number

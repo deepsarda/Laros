@@ -14,7 +14,7 @@ use crate::decl::{
     TypeDecl, TypeDeclKind, TypeParamSig, UnionMemberDecl, UnionMemberKind,
 };
 use crate::fits::std_adt_named;
-use crate::ty::{Prim, Ty, TypeDefId, TypeParamId, print_ty};
+use crate::ty::{FnOf, Prim, Ty, TypeDefId, TypeParamId, print_ty};
 
 use super::{PackageExport, PackageTypes, binding_file_at, with_args};
 
@@ -92,7 +92,7 @@ impl<'a> Translator<'a> {
         let mut seen = BTreeSet::from([name]);
         let mut left = VecDeque::from([(object, own_params(&object.type_params))]);
         while let Some((object, in_scope)) = left.pop_front() {
-            it.is_open |= object.is_open;
+            it.takes_any_name |= object.is_open;
             let mut names = BTreeSet::new();
             for field in &object.fields {
                 if !it.names.contains(field.name.as_str()) {
@@ -123,7 +123,7 @@ impl<'a> Translator<'a> {
                         left.push_back((object, params.zip(args).collect()));
                     }
                 } else {
-                    it.is_open = true;
+                    it.has_lost_parent = true;
                 }
             }
         }
@@ -138,11 +138,12 @@ impl<'a> Translator<'a> {
         }
         self.sign(name, ItemKind::Interface, ItemSignatureKind::Interface);
         TypeDecl {
-            has_lost_part: it.is_open,
+            has_lost_part: it.takes_any_name || it.has_lost_parent,
             ..no_mistakes(TypeDeclKind::Foreign {
                 fields: it.fields,
                 functions: it.functions,
                 is_class: !object.news.is_empty(),
+                takes_any_name: it.takes_any_name && !it.has_lost_parent,
                 items: it.items,
             })
         }
@@ -299,6 +300,10 @@ impl<'a> Translator<'a> {
                 let found = in_scope.iter().rfind(|(param, _)| param == name);
                 found.map_or(Ty::JsValue, |(_, ty)| ty.clone())
             }
+            JsType::AnyNames(value) => {
+                let value = self.ty(value, in_scope);
+                std_adt_named("Map", [Ty::STRING, value])
+            }
             JsType::Union(members) => self.union(members, in_scope),
             JsType::Text(_) => self.union(std::slice::from_ref(ty), in_scope),
             JsType::Function(it) => self.callback(it, in_scope),
@@ -360,8 +365,6 @@ impl<'a> Translator<'a> {
         match (name, args.len()) {
             ("Array" | "ReadonlyArray", 1) => std_adt_named("List", args),
             ("Date", 0) => std_adt_named("Instant", []),
-            // `{ [name: string]: T }`.
-            ("Record", 2) if args[0] == Ty::STRING => std_adt_named("Map", args),
             ("Buffer" | "Uint8Array" | "ArrayBuffer", _) => std_adt_named("Bytes", []),
             ("Blob" | "File", 0) => std_adt_named("Upload", []),
             ("AsyncIterable" | "AsyncIterableIterator" | "AsyncGenerator", 1..) => {
@@ -383,12 +386,13 @@ impl<'a> Translator<'a> {
         for param in &it.params {
             params.push(self.optional(&param.ty, param.optional, in_scope));
         }
-        let returns = promised_by(&it.returns).unwrap_or(&it.returns);
-        let mut returns = self.ty(returns, in_scope);
+        let promised = promised_by(&it.returns);
+        let mut returns = self.ty(promised.unwrap_or(&it.returns), in_scope);
         if returns == Ty::JsValue {
             returns = Ty::Unknown;
         }
-        Ty::function(params.into(), returns, true)
+        let waits = promised.is_some();
+        Ty::function(params.into(), returns, FnOf::Package { waits })
     }
 
     fn union(&mut self, members: &[JsType], in_scope: &InScope<'_>) -> Ty {
@@ -464,8 +468,10 @@ struct Foreign<'a> {
     functions: Vec<LibraryFunction>,
     items: Option<Ty>,
     names: BTreeSet<&'a str>,
-    /// Whether it may have other names too.
-    is_open: bool,
+    /// Whether it says that it has other names too.
+    takes_any_name: bool,
+    /// Whether it extends something that can't be read here, which may have any names.
+    has_lost_parent: bool,
 }
 
 /// The type parameters of a type, which stand for themselves in it.

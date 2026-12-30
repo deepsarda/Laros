@@ -19,7 +19,7 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId};
 
-pub(crate) use across::{Border, Misfit, Why, across, is_of_javascript};
+pub(crate) use across::{Border, Misfit, Why, across, as_function, is_of_javascript};
 pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
@@ -170,6 +170,9 @@ fn fits_inner(
             }
             if matches!(b.ret, Ty::Void) && !is_result_ty(&a.ret) {
                 return FitResult::Exact;
+            }
+            if a.waits() && !b.waits() && !b.ret.is_unknown() {
+                return FitResult::Mismatch;
             }
             let ret_fit = fits_inner(db, &a.ret, &b.ret, FitSite::InsideFunctionType, visited);
             return if ret_fit.is_ok() {

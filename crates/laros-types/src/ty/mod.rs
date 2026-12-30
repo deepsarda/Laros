@@ -99,21 +99,40 @@ pub struct AdtTy {
     inside: Inside,
 }
 
+/// Whose function it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum FnOf {
+    Laros,
+    /// One of JavaScript, which a package calls or hands out. One that `waits` gives a promise of its value.
+    Package {
+        waits: bool,
+    },
+}
+
 /// Function type (`(number, string) => boolean`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FnTy {
     pub params: Box<[Ty]>,
     pub ret: Ty,
-    /// Whether it's one of JavaScript, which a package calls or hands out.
-    pub is_foreign: bool,
+    pub of: FnOf,
     inside: Inside,
 }
 
 impl FnTy {
+    /// Whether it's one of JavaScript.
+    pub(crate) fn is_foreign(&self) -> bool {
+        self.of != FnOf::Laros
+    }
+
+    /// Whether it gives a promise of its value, as only one of JavaScript does.
+    pub(crate) fn waits(&self) -> bool {
+        self.of == FnOf::Package { waits: true }
+    }
+
     /// The same function with other types in it.
     fn with(&self, change: impl Fn(&Ty) -> Ty) -> Ty {
         let params: Box<[Ty]> = self.params.iter().map(&change).collect();
-        Ty::function(params, change(&self.ret), self.is_foreign)
+        Ty::function(params, change(&self.ret), self.of)
     }
 }
 
@@ -206,10 +225,10 @@ impl Ty {
     /// Constructs a function type.
     #[must_use]
     pub fn func(params: impl Into<Box<[Self]>>, ret: Self) -> Self {
-        Self::function(params.into(), ret, false)
+        Self::function(params.into(), ret, FnOf::Laros)
     }
 
-    pub(crate) fn function(mut params: Box<[Self]>, mut ret: Self, is_foreign: bool) -> Self {
+    pub(crate) fn function(mut params: Box<[Self]>, mut ret: Self, of: FnOf) -> Self {
         let mut inside = Inside::of(params.iter().chain([&ret]));
         if inside.size > MOST_PARTS {
             params.fill(Self::Unknown);
@@ -219,7 +238,7 @@ impl Ty {
         Self::Fn(Arc::new(FnTy {
             params,
             ret,
-            is_foreign,
+            of,
             inside,
         }))
     }

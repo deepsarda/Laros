@@ -107,7 +107,14 @@ fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
                 write_ty(out, param, names);
             }
             out.push_str(") => ");
-            write_ty(out, &fn_ty.ret, names);
+            // Laros has no promise, but only that tells it from a function that gives the value itself.
+            if fn_ty.waits() {
+                out.push_str("Promise<");
+                write_ty(out, &fn_ty.ret, names);
+                out.push('>');
+            } else {
+                write_ty(out, &fn_ty.ret, names);
+            }
         }
         Ty::Pii(inner) => {
             out.push_str("Pii<");

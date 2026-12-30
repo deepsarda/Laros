@@ -23,7 +23,7 @@ use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::FitSite;
 use crate::library::forms_of;
 use crate::packages::is_of_a_package;
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{FnOf, Ty, TypeDefId};
 
 use super::InferCtx;
 use super::expr::said_by;
@@ -96,7 +96,7 @@ impl InferCtx<'_> {
             expr_id,
             callee,
             callee_ty,
-            |_, value| matches!(value, Ty::Fn(function) if function.is_foreign),
+            |_, value| matches!(value, Ty::Fn(function) if function.is_foreign()),
         );
         self.call_value(
             expr_id, callee, "value", &callee_ty, type_args, args, expected,
@@ -287,11 +287,10 @@ impl InferCtx<'_> {
         match resolved {
             Ty::Fn(fn_ty) => {
                 self.check_args_of_value(expr_id, callee_name, &fn_ty.params, args);
-                let runs = if fn_ty.is_foreign {
-                    let (waits, throws) = (false, true);
-                    Runs::Foreign { waits, throws }
-                } else {
-                    Runs::Caller
+                let throws = true;
+                let runs = match fn_ty.of {
+                    FnOf::Laros => Runs::Caller,
+                    FnOf::Package { waits } => Runs::Foreign { waits, throws },
                 };
                 self.type_given_by(expr_id, runs, fn_ty.ret.clone(), Ty::Void)
             }

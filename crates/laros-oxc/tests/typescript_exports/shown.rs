@@ -167,6 +167,7 @@ fn of_type(ty: &JsType) -> String {
         JsType::Imported { path, name, args } => {
             return format!("\"{path}\".{name}{}", of_args(args));
         }
+        JsType::AnyNames(value) => return format!("{{[name]: {}}}", of_type(value)),
         JsType::Union(members) => {
             let members: Vec<String> = members.iter().map(of_type).collect();
             return format!("({})", members.join(" | "));

@@ -319,6 +319,10 @@ impl InferCtx<'_> {
             return Some(member);
         }
 
+        if self.takes_any_name(base_ty) {
+            let (member, ty) = (MemberRef::UnnamedField, Ty::JsValue);
+            return Some(Member::Value { member, ty });
+        }
         if self.has_lost_part(base_ty) {
             return None;
         }
@@ -342,6 +346,22 @@ impl InferCtx<'_> {
 
         self.report_no_member(expr_id, base_expr, (base_ty, is_pii), narrowed_case, name);
         None
+    }
+
+    /// Whether a `ty` is an object of a package that says that it has other names too: `{ [name: string]: number }`.
+    fn takes_any_name(&self, ty: &Ty) -> bool {
+        let Ty::Adt(adt) = ty else {
+            return false;
+        };
+        let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
+        let kind = decl.as_ref().map(|decl| &decl.kind);
+        matches!(
+            kind,
+            Some(TypeDeclKind::Foreign {
+                takes_any_name: true,
+                ..
+            })
+        )
     }
 
     /// The module of the library that the local variable `base` hides, if it has a member `name`.

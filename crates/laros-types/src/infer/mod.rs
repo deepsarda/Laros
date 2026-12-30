@@ -51,6 +51,7 @@ use laros_hir::{
 };
 
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
+use crate::fits::as_function;
 use crate::ty::{Ty, TypeDefId, print_known};
 
 pub use body::{ReadBody, infer_body};
@@ -215,7 +216,8 @@ impl InferCtx<'_> {
     }
 
     pub(in crate::infer) fn print_ty(&self, ty: &Ty) -> Box<str> {
-        let finalized = self.unifier.finalize_ty(ty);
+        let function = as_function(self.db, ty);
+        let finalized = self.unifier.finalize_ty(function.as_ref().unwrap_or(ty));
         print_known(&finalized, |id| {
             self.around.type_params.get(id.0 as usize).map_or_else(
                 || format!("T{}", id.0 + 1).into_boxed_str(),

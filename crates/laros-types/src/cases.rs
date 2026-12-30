@@ -196,7 +196,7 @@ impl Union {
         Some((index, self.case(index)?))
     }
 
-    /// The texts that are cases of a package's union.
+    /// The texts that are cases of a package's union, or the names of the cases that hold nothing.
     pub(crate) fn texts(&self) -> impl Iterator<Item = &str> {
         self.declared().iter().filter_map(text_that_is)
     }
@@ -215,17 +215,17 @@ impl Union {
         is_yours && members.all(|member| text_that_is(member).is_some())
     }
 
-    /// Whether the `text` that a package gives is one of its cases. One with a `@named` or an error in it may be any.
-    pub(crate) fn reads(&self, text: &str) -> bool {
-        let has_other_name = |member: &UnionMemberDecl| {
-            let mut attrs = member.attrs.iter();
-            attrs.any(|attr| attr.as_str() == "named")
+    /// Whether each text of this union is one of the `other`'s, where both are a package's texts or a project's names. One
+    /// with a `@named` or an error in it may have any.
+    pub(crate) fn texts_are_in(&self, other: &Self) -> bool {
+        let is_named = |attr: &Name| attr.as_str() == "named";
+        let may_have_any = |union: &Self| {
+            let mut members = union.declared().iter();
+            union.has_lost_case() || members.any(|member| member.attrs.iter().any(is_named))
         };
-        let mut members = self.declared().iter();
-        self.case_of_text(text).is_some()
-            || self.is_of_names()
-                && (self.has_lost_case()
-                    || members.any(|member| &*member.tag == text || has_other_name(member)))
+        may_have_any(self)
+            || may_have_any(other)
+            || self.texts().all(|text| other.texts().any(|it| it == text))
     }
 
     /// The text that the case at `index` is.
