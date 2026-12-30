@@ -48,6 +48,12 @@ impl InferCtx<'_> {
             return Ty::Void;
         }
 
+        if let Some(Resolution::Std(std_id)) = self.res.expr_resolutions.get(base)
+            && std_id.name() == "http"
+        {
+            self.check_marked(expr_id, &format!("http.{name}"));
+        }
+
         // `db.trips.add(trip)`, and `lib.parse(text)` of a file that's imported whole.
         let member = self.res.member_resolutions.get(callee).cloned();
         if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {

@@ -141,7 +141,8 @@ impl FileKindResult {
     /// Whether a file of this kind can't be where it is (`F014` to `F019`, and `F052` for one in `db/`
     /// that its name gives another kind). Its error says to move it or to rename it, and a new name may
     /// give it another kind.
-    pub(crate) fn is_in_a_wrong_folder(&self) -> bool {
+    #[must_use]
+    pub fn is_in_a_wrong_folder(&self) -> bool {
         self.diagnostics.iter().any(|diagnostic| {
             let code = diagnostic.code();
             matches!(code, Code::F014 | Code::F015 | Code::F016 | Code::F019)

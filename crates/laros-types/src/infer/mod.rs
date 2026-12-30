@@ -14,6 +14,7 @@ mod field;
 mod finalize;
 mod given;
 mod keys;
+mod marked;
 mod markup;
 mod member;
 mod mock;

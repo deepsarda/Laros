@@ -15,6 +15,7 @@ use crate::keys::KeyParams;
 use crate::ty::TypeDefId;
 
 use super::DeclDb;
+use super::attributes::check_marks;
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
@@ -51,6 +52,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         ItemSignatureKind::Function(fn_sig) => {
             check_default_param_order(key, &fn_sig.params, &mut out);
             check_constraints(db, key, &fn_sig.constraints, &mut out);
+            check_marks(&item, &mut out);
             check_uses(db, key, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
             check_sent(db, key, fn_sig, &body, &mut out);

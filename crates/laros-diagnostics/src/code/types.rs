@@ -168,6 +168,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "Every value goes into exactly one case of a union, and every field and member has one name outside the code: in JSON, in stored data and in what other programs send you. So no value may fit two members, and no two of them may have the same name there. A name that's taken gets another one with `@named`, for example: `@named(\"Staff\") type Employee`.",
             }
+            T035 {
+                meaning: "function that touches data without saying whether it reads or writes",
+                severity: Error,
+                explain: "`@reads(…)` or `@writes(…)` in front of a function says whether it only fetches data or may change something, and Laros goes by it: a read may be tried again, and a save refreshes what's on the page. Every function in `db/` has one of them, and so does a function that calls another service with `http`. Never both: one that does both is a write.",
+            }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",
                 severity: Error,

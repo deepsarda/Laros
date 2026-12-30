@@ -4,6 +4,7 @@
 //! `body_resolution`. Only `ItemTree`, `signature_body`, and `signature_resolution` are consulted. The one
 //! exception is [`compute_store_decl`], which is handed the block of the store itself.
 
+mod attributes;
 mod checks;
 mod db;
 mod implements;
@@ -18,6 +19,7 @@ mod store_decl;
 mod type_decl;
 mod written;
 
+pub(crate) use attributes::is_mark;
 pub use checks::compute_decl_checks;
 pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};

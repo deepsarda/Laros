@@ -222,4 +222,24 @@ messages! {
             help: ["Give one of them another name there, for example: `@named(\"otherName\")`."],
         }
     }
+    T035 {
+        NoMark {
+            holes: [function],
+            text: "`«function»` is in `db/`, and it has neither `@reads` nor `@writes`",
+            help: [
+                "Write `@reads(…)` if it only fetches data, or `@writes(…)` if it changes something.",
+                "If it doesn't touch the database, move it to a file outside `db/`, for example into `lib/`.",
+            ],
+        }
+        BothMarks {
+            holes: [function],
+            text: "`«function»` has both `@reads` and `@writes`",
+            help: ["Keep `@writes(…)` if it changes anything, and `@reads(…)` if it only fetches data."],
+        }
+        CallsAService {
+            holes: [function, call],
+            text: "`«function»` calls `«call»`, but has neither `@reads` nor `@writes`",
+            help: ["Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something."],
+        }
+    }
 }

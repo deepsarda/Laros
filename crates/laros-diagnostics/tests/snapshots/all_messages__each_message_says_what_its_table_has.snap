@@ -1946,6 +1946,13 @@ T034.same-tag: Two members of `«union»` are called `«tag»` outside the code
     - Give one of them another name there, for example: `@named("Staff")`.
 T034.same-field-name: Two fields of `«type»` are called `«name»` outside the code
     - Give one of them another name there, for example: `@named("otherName")`.
+T035.no-mark: `«function»` is in `db/`, and it has neither `@reads` nor `@writes`
+    - Write `@reads(…)` if it only fetches data, or `@writes(…)` if it changes something.
+    - If it doesn't touch the database, move it to a file outside `db/`, for example into `lib/`.
+T035.both-marks: `«function»` has both `@reads` and `@writes`
+    - Keep `@writes(…)` if it changes anything, and `@reads(…)` if it only fetches data.
+T035.calls-a-service: `«function»` calls `«call»`, but has neither `@reads` nor `@writes`
+    - Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something.
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.
