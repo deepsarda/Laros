@@ -120,6 +120,7 @@ mod props_left_out;
 mod regressions;
 mod rows_in_a_project;
 mod soundness;
+mod texts_with_personal_data;
 mod the_expected_type;
 mod type_arguments;
 mod type_parameters_left_open;
