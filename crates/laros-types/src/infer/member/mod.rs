@@ -159,10 +159,8 @@ impl InferCtx<'_> {
         // Record the concrete member reference even when this exact field place is narrowed.
         self.types.members.insert(expr_id, member);
 
-        let mut ty = self.end_of_step(expr_id, ty, null_skips_it);
-        if !optional && let Some(place) = NarrowEnv::expr_place(self.body, self.res, expr_id) {
-            ty = self.type_of_place(expr_id, &place, ty);
-        }
+        let ty = self.end_of_step(expr_id, ty, null_skips_it);
+        let ty = self.type_of_field(expr_id, ty);
         self.record_expr_ty(expr_id, ty)
     }
 
@@ -218,6 +216,15 @@ impl InferCtx<'_> {
             self.types.read_out_of.insert(expr_id, cases);
         }
         ty
+    }
+
+    /// The same for a field that code reads or calls. One that no path of names leads to, like `list[0].save`, never
+    /// narrows, so it has its `declared` type.
+    pub(super) fn type_of_field(&mut self, expr_id: ExprId, declared: Ty) -> Ty {
+        match NarrowEnv::expr_place(self.body, self.res, expr_id) {
+            Some(place) => self.type_of_place(expr_id, &place, declared),
+            None => declared,
+        }
     }
 
     /// The member `name` that the `step` behind `base` reads or calls, or an error at that step. `on` is what

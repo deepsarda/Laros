@@ -14,7 +14,7 @@ mod task;
 mod together;
 mod type_params;
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T015, T041};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
 use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId};
@@ -47,7 +47,7 @@ impl InferCtx<'_> {
             && let Some(res) = self.res.expr_resolutions.get(callee).cloned()
         {
             match res {
-                Resolution::Item(key) => {
+                Resolution::Item(key) if key.kind != ItemKind::Constant => {
                     return self.call_item(expr_id, &key, type_args, args, expected);
                 }
                 Resolution::Std(std_id) => {
@@ -56,7 +56,7 @@ impl InferCtx<'_> {
                 Resolution::CaseWaiting => {
                     return self.call_bare_case(expr_id, callee, path, args, expected);
                 }
-                Resolution::Local(_) | Resolution::External(_) => {
+                Resolution::Local(_) | Resolution::Item(_) | Resolution::External(_) => {
                     let name = path.segments.last().map_or("call", Name::as_str);
                     if let Resolution::Local(local) = res
                         && let Some(inner) = self.inner_functions.get(&local).cloned()
@@ -227,7 +227,7 @@ impl InferCtx<'_> {
                 let called = Called::new(sig, &name);
                 self.call_function(expr_id, &called, type_args, args, expected)
             }
-            // It may hold a function: `() => number roll = …` at the top of a file.
+            // It may hold a function, like `() => number roll = …` in a file that's imported whole: `lib.roll()`.
             ItemSignatureKind::Constant { ty } => self.call_fn_value(expr_id, &name, ty, args),
             ItemSignatureKind::Component(_)
             | ItemSignatureKind::Page(_)

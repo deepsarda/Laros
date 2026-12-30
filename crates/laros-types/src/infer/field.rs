@@ -13,7 +13,6 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::member::Member;
-use super::narrow::NarrowEnv;
 use super::result::MemberRef;
 
 /// The record whose fields a value of the type `def<args>` has as `Field`s: what a form fills in, and what a
@@ -125,9 +124,6 @@ impl InferCtx<'_> {
         if matches!(ty, Ty::Nullable(_)) {
             value = Ty::nullable(value);
         }
-        match NarrowEnv::expr_place(self.body, self.res, expr) {
-            Some(place) => self.type_of_place(expr, &place, value),
-            None => value,
-        }
+        self.type_of_field(expr, value)
     }
 }
