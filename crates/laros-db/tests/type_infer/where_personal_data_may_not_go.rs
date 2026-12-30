@@ -145,7 +145,7 @@ fn a_metric_and_a_cookie_hold_no_personal_data() {
         (
             "made.add(by: «names.has(email)»)",
             T010::Mismatch {
-                found: "Pii<boolean>",
+                found: "boolean",
                 expected: "number",
             }
             .into(),

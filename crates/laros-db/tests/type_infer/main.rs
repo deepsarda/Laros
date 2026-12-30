@@ -103,6 +103,7 @@ mod a_test_with_is;
 mod a_type_around_its_text;
 mod a_visitor_who_may_be_missing;
 mod a_wrong_test_with_is;
+mod a_yes_or_no_about_personal_data;
 mod addresses_as_text;
 mod amounts_and_their_currency;
 mod an_entry_of_a_map;

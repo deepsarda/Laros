@@ -10,9 +10,9 @@ const IN_SHOW: Around = Around {
     path: "lib/a.lr",
     item: "show",
     before: "\
-record User { string name; Pii<string> email }
+record User { string name; Pii<string> email; Pii<boolean> smokes }
 function boolean isAsha(User u) { return u.name == \"Asha\" }
-function Pii<boolean> isMine(User u) { return u.email == \"asha@example.com\" }
+function Pii<boolean> smokes(User u) { return u.smokes }
 function string nameOf(User u) { return u.name }
 function List<User> pick(List<User> users, boolean test(User u)) { return users }
 function List<User> pickLabeled(List<User> users, Pii<boolean> test(User u)) { return users }
@@ -32,8 +32,8 @@ fn mismatch(expected: &str, found: &str) -> Vec<Says> {
     vec![T010::Mismatch { found, expected }.into()]
 }
 
-/// "The test that a function of the library takes is a branch too: it may give a `Pii<boolean>`, and the result has no
-/// label from it" (rule 6).
+/// "No label follows a branch. So `users.find((User u) => u.email == email)` is a plain `User?`" (rule 6). A test that
+/// asks for a stored `Pii<boolean>` is a branch too.
 #[test]
 fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
     assert_rows(
@@ -46,8 +46,8 @@ fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
                     "u: User",
                     "u.email: Pii<string>",
                     "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "u.email == email: boolean",
+                    "(User u) => u.email == email: (User) => boolean",
                     "users.find((User u) => u.email == email): User?",
                 ],
             ),
@@ -58,8 +58,8 @@ fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
                     "u: User",
                     "u.email: Pii<string>",
                     "\"@example.com\": string",
-                    "u.email.endsWith(\"@example.com\"): Pii<boolean>",
-                    "(User u) => u.email.endsWith(\"@example.com\"): (User) => Pii<boolean>",
+                    "u.email.endsWith(\"@example.com\"): boolean",
+                    "(User u) => u.email.endsWith(\"@example.com\"): (User) => boolean",
                     "users.all((User u) => u.email.endsWith(\"@example.com\")): boolean",
                 ],
             ),
@@ -72,10 +72,10 @@ fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
                     "at > 1: boolean",
                     "u: User",
                     "u.email: Pii<string>",
-                    "u.email.isEmpty: Pii<boolean>",
-                    "!u.email.isEmpty: Pii<boolean>",
-                    "at > 1 && !u.email.isEmpty: Pii<boolean>",
-                    "(User u, number at) => at > 1 && !u.email.isEmpty: (User, number) => Pii<boolean>",
+                    "u.email.isEmpty: boolean",
+                    "!u.email.isEmpty: boolean",
+                    "at > 1 && !u.email.isEmpty: boolean",
+                    "(User u, number at) => at > 1 && !u.email.isEmpty: (User, number) => boolean",
                     "users.count((User u, number at) => at > 1 && !u.email.isEmpty): number",
                 ],
             ),
@@ -84,7 +84,7 @@ fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
                 "\
 List<User> some = users.filter((User u) => {
     if (u.name == name) { return false }
-    return u.email == email
+    return u.smokes
   })",
                 &[
                     "users: List<User>",
@@ -94,19 +94,27 @@ List<User> some = users.filter((User u) => {
                     "u.name == name: boolean",
                     "false: boolean",
                     "u: User",
-                    "u.email: Pii<string>",
-                    "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => { if (u.name == name) { return false } return u.email == email }: (User) => Pii<boolean>",
-                    "users.filter((User u) => { if (u.name == name) { return false } return u.email == email }): List<User>",
+                    "u.smokes: Pii<boolean>",
+                    "(User u) => { if (u.name == name) { return false } return u.smokes }: (User) => Pii<boolean>",
+                    "users.filter((User u) => { if (u.name == name) { return false } return u.smokes }): List<User>",
                 ],
             ),
             (
-                "List<User> some = users.filter(isMine)",
+                "List<User> some = users.filter((User u) => u.smokes)",
                 &[
                     "users: List<User>",
-                    "isMine: (User) => Pii<boolean>",
-                    "users.filter(isMine): List<User>",
+                    "u: User",
+                    "u.smokes: Pii<boolean>",
+                    "(User u) => u.smokes: (User) => Pii<boolean>",
+                    "users.filter((User u) => u.smokes): List<User>",
+                ],
+            ),
+            (
+                "List<User> some = users.filter(smokes)",
+                &[
+                    "users: List<User>",
+                    "smokes: (User) => Pii<boolean>",
+                    "users.filter(smokes): List<User>",
                 ],
             ),
             (
@@ -117,8 +125,8 @@ List<User> some = users.filter((User u) => {
                     "u: User",
                     "u.email: Pii<string>",
                     "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "u.email == email: boolean",
+                    "(User u) => u.email == email: (User) => boolean",
                     "left.removeWhere((User u) => u.email == email): void",
                 ],
             ),
@@ -130,12 +138,12 @@ List<User> some = users.filter((User u) => {
                     "e.value: User",
                     "e.value.email: Pii<string>",
                     "email: Pii<string>",
-                    "e.value.email == email: Pii<boolean>",
-                    "(MapEntry<string, User> e) => e.value.email == email: (MapEntry<string, User>) => Pii<boolean>",
+                    "e.value.email == email: boolean",
+                    "(MapEntry<string, User> e) => e.value.email == email: (MapEntry<string, User>) => boolean",
                     "byName.filter((MapEntry<string, User> e) => e.value.email == email): Map<string, User>",
                 ],
             ),
-            // A test that reads nothing personal gives a plain `boolean`.
+            // One that reads nothing personal.
             (
                 "User? one = users.find((User u) => u.name == name)",
                 &[
@@ -301,25 +309,34 @@ fn a_function_of_the_project_that_asks_for_a_boolean_takes_no_labeled_one() {
         IN_SHOW,
         &[
             (
-                "List<User> some = pickLabeled(users, (User u) => u.email == email)",
+                "List<User> some = pickLabeled(users, (User u) => u.smokes)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.smokes: Pii<boolean>",
+                    "(User u) => u.smokes: (User) => Pii<boolean>",
+                    "pickLabeled(users, (User u) => u.smokes): List<User>",
+                ],
+            ),
+            (
+                "(User) => Pii<boolean> test = (User u) => u.smokes",
+                &[
+                    "u: User",
+                    "u.smokes: Pii<boolean>",
+                    "(User u) => u.smokes: (User) => Pii<boolean>",
+                ],
+            ),
+            // A yes or no that's worked out is a plain one.
+            (
+                "List<User> some = pick(users, (User u) => u.email == email)",
                 &[
                     "users: List<User>",
                     "u: User",
                     "u.email: Pii<string>",
                     "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => u.email == email: (User) => Pii<boolean>",
-                    "pickLabeled(users, (User u) => u.email == email): List<User>",
-                ],
-            ),
-            (
-                "(User) => Pii<boolean> test = (User u) => u.email == email",
-                &[
-                    "u: User",
-                    "u.email: Pii<string>",
-                    "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "u.email == email: boolean",
+                    "(User u) => u.email == email: (User) => boolean",
+                    "pick(users, (User u) => u.email == email): List<User>",
                 ],
             ),
             (
@@ -333,15 +350,15 @@ fn a_function_of_the_project_that_asks_for_a_boolean_takes_no_labeled_one() {
         ],
         vec![
             (
-                "List<User> some = pick(users, (User u) => «u.email == email»)",
+                "List<User> some = pick(users, (User u) => «u.smokes»)",
                 labeled("boolean"),
             ),
             (
-                "(User) => boolean test = (User u) => «u.email == email»",
+                "(User) => boolean test = (User u) => «u.smokes»",
                 labeled("boolean"),
             ),
             (
-                "List<User> some = pick(users, «isMine»)",
+                "List<User> some = pick(users, «smokes»)",
                 mismatch("(User) => boolean", "(User) => Pii<boolean>"),
             ),
         ],
@@ -355,15 +372,26 @@ fn a_list_of_what_a_lambda_gives_keeps_the_label() {
         IN_SHOW,
         &[
             (
-                "List<Pii<boolean>> same = users.map((User u) => u.email == email)",
+                "List<Pii<boolean>> all = users.map((User u) => u.smokes)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.smokes: Pii<boolean>",
+                    "(User u) => u.smokes: (User) => Pii<boolean>",
+                    "users.map((User u) => u.smokes): List<Pii<boolean>>",
+                ],
+            ),
+            // A yes or no that's worked out has none to keep.
+            (
+                "List<boolean> same = users.map((User u) => u.email == email)",
                 &[
                     "users: List<User>",
                     "u: User",
                     "u.email: Pii<string>",
                     "email: Pii<string>",
-                    "u.email == email: Pii<boolean>",
-                    "(User u) => u.email == email: (User) => Pii<boolean>",
-                    "users.map((User u) => u.email == email): List<Pii<boolean>>",
+                    "u.email == email: boolean",
+                    "(User u) => u.email == email: (User) => boolean",
+                    "users.map((User u) => u.email == email): List<boolean>",
                 ],
             ),
             (
@@ -379,7 +407,7 @@ fn a_list_of_what_a_lambda_gives_keeps_the_label() {
         ],
         vec![
             (
-                "List<boolean> same = users.map((User u) => «u.email == email»)",
+                "List<boolean> all = users.map((User u) => «u.smokes»)",
                 labeled("boolean"),
             ),
             (
@@ -391,7 +419,7 @@ fn a_list_of_what_a_lambda_gives_keeps_the_label() {
 }
 
 /// "A lambda passed to such a method takes the label on its parameters", and what the method gives has it too
-/// (rule 1).
+/// (rule 1), unless it answers with yes or no (rule 6).
 #[test]
 fn a_lambda_on_a_labeled_list_has_labeled_parameters() {
     let written_plain = || -> Vec<Says> {
@@ -413,8 +441,8 @@ fn a_lambda_on_a_labeled_list_has_labeled_parameters() {
                     "emails: Pii<List<string>>",
                     "e: Pii<string>",
                     "\"@example.com\": string",
-                    "e.endsWith(\"@example.com\"): Pii<boolean>",
-                    "(Pii<string> e) => e.endsWith(\"@example.com\"): (Pii<string>) => Pii<boolean>",
+                    "e.endsWith(\"@example.com\"): boolean",
+                    "(Pii<string> e) => e.endsWith(\"@example.com\"): (Pii<string>) => boolean",
                     "emails.filter((Pii<string> e) => e.endsWith(\"@example.com\")): Pii<List<string>>",
                 ],
             ),
@@ -425,20 +453,31 @@ fn a_lambda_on_a_labeled_list_has_labeled_parameters() {
                     "emails: Pii<List<string>>",
                     "e: Pii<string>",
                     "email: Pii<string>",
-                    "e == email: Pii<boolean>",
-                    "(Pii<string> e) => e == email: (Pii<string>) => Pii<boolean>",
+                    "e == email: boolean",
+                    "(Pii<string> e) => e == email: (Pii<string>) => boolean",
                     "emails.find((Pii<string> e) => e == email): Pii<string>?",
                 ],
             ),
             (
-                "Pii<boolean> all = emails.all((Pii<string> e) => e != name)",
+                "boolean all = emails.all((Pii<string> e) => e != name)",
                 &[
                     "emails: Pii<List<string>>",
                     "e: Pii<string>",
                     "name: string",
-                    "e != name: Pii<boolean>",
-                    "(Pii<string> e) => e != name: (Pii<string>) => Pii<boolean>",
-                    "emails.all((Pii<string> e) => e != name): Pii<boolean>",
+                    "e != name: boolean",
+                    "(Pii<string> e) => e != name: (Pii<string>) => boolean",
+                    "emails.all((Pii<string> e) => e != name): boolean",
+                ],
+            ),
+            (
+                "Pii<number> some = emails.count((Pii<string> e) => e != name)",
+                &[
+                    "emails: Pii<List<string>>",
+                    "e: Pii<string>",
+                    "name: string",
+                    "e != name: boolean",
+                    "(Pii<string> e) => e != name: (Pii<string>) => boolean",
+                    "emails.count((Pii<string> e) => e != name): Pii<number>",
                 ],
             ),
             // No label on the list, and none on the parameter.
@@ -468,8 +507,8 @@ fn a_lambda_on_a_labeled_list_has_labeled_parameters() {
                 labeled("List<string>"),
             ),
             (
-                "boolean all = «emails.all((Pii<string> e) => e != name)»",
-                labeled("boolean"),
+                "number some = «emails.count((Pii<string> e) => e != name)»",
+                labeled("number"),
             ),
         ],
     );

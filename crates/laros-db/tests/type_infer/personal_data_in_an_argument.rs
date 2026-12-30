@@ -1,6 +1,7 @@
-//! Personal data as the argument of a function of the library that's called on a value: `name.endsWith(email)`
-//! (Language specification → Types → Labels, rules 1 and 5). What the function gives has the label then. One that gives
-//! nothing, or changes the value it's called on, has nowhere to put the label, so it takes no personal data.
+//! Personal data as the argument of a function of the library that's called on a value: `names.appended(email)`
+//! (Language specification → Types → Labels, rules 1, 5 and 6). What the function gives has the label then, unless it
+//! answers with yes or no. One that gives nothing, or changes the value it's called on, has nowhere to put the label,
+//! so it takes no personal data.
 
 use laros_diagnostics::messages::T010;
 
@@ -28,20 +29,12 @@ fn labeled_or_null(inner: &str) -> Vec<Says> {
     vec![T010::LabelBehindNull { inner }.into()]
 }
 
-/// "An argument, or the other operand, takes the label" (rule 1).
+/// "An argument, or the other operand, gives it to the result too" (rule 1).
 #[test]
 fn what_a_function_gives_has_the_label_of_its_argument() {
     assert_rows(
         IN_SHOW,
         &[
-            (
-                "Pii<boolean> same = name.endsWith(email)",
-                &[
-                    "name: string",
-                    "email: Pii<string>",
-                    "name.endsWith(email): Pii<boolean>",
-                ],
-            ),
             // The `?` stands outside the label (rule 8).
             (
                 "Pii<User>? one = byName.get(email)",
@@ -86,14 +79,6 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
                     "day.plus(days: age): Pii<PlainDate>",
                 ],
             ),
-            (
-                "Pii<boolean> known = names.has(email)",
-                &[
-                    "names: List<string>",
-                    "email: Pii<string>",
-                    "names.has(email): Pii<boolean>",
-                ],
-            ),
             // A copy with one more item, and one of a map.
             (
                 "Pii<List<string>> all = names.appended(email)",
@@ -124,45 +109,49 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
             ),
             // A text that's built from one is one (rule 2).
             (
-                "Pii<boolean> same = name.startsWith(\"@{email}!\")",
+                "Pii<string> text = name.replaceAll(\"a\", with: \"@{email}!\")",
                 &[
                     "name: string",
+                    "\"a\": string",
                     "email: Pii<string>",
                     "\"@{email}!\": Pii<string>",
-                    "name.startsWith(\"@{email}!\"): Pii<boolean>",
+                    "name.replaceAll(\"a\", with: \"@{email}!\"): Pii<string>",
                 ],
             ),
             // Only one of the two branches has it.
             (
-                "Pii<boolean> same = name.startsWith(if (name.isEmpty) email else \"a\")",
+                "Pii<string> text = name.replaceAll(\"a\", with: if (name.isEmpty) email else \"b\")",
                 &[
                     "name: string",
+                    "\"a\": string",
                     "name: string",
                     "name.isEmpty: boolean",
                     "email: Pii<string>",
-                    "\"a\": string",
-                    "if (name.isEmpty) email else \"a\": Pii<string>",
-                    "name.startsWith(if (name.isEmpty) email else \"a\"): Pii<boolean>",
+                    "\"b\": string",
+                    "if (name.isEmpty) email else \"b\": Pii<string>",
+                    "name.replaceAll(\"a\", with: if (name.isEmpty) email else \"b\"): Pii<string>",
                 ],
             ),
             // Both have it.
             (
-                "Pii<boolean> same = email.endsWith(user.email)",
+                "Pii<string> text = email.replaceAll(\"a\", with: user.email)",
                 &[
                     "email: Pii<string>",
+                    "\"a\": string",
                     "user: User",
                     "user.email: Pii<string>",
-                    "email.endsWith(user.email): Pii<boolean>",
+                    "email.replaceAll(\"a\", with: user.email): Pii<string>",
                 ],
             ),
             // Neither has it.
             (
-                "boolean same = name.endsWith(user.name)",
+                "string text = name.replaceAll(\"a\", with: user.name)",
                 &[
                     "name: string",
+                    "\"a\": string",
                     "user: User",
                     "user.name: string",
-                    "name.endsWith(user.name): boolean",
+                    "name.replaceAll(\"a\", with: user.name): string",
                 ],
             ),
             (
@@ -183,19 +172,8 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
                     "names.appendedAll([\"a\", name]): List<string>",
                 ],
             ),
-            // A branch may test it, and what it decides has no label (rule 6).
-            (
-                "if (name.endsWith(email)) { string plain = name }",
-                &[
-                    "name: string",
-                    "email: Pii<string>",
-                    "name.endsWith(email): Pii<boolean>",
-                    "name: string",
-                ],
-            ),
         ],
         vec![
-            ("boolean same = «name.endsWith(email)»", labeled("boolean")),
             ("User? one = «byName.get(email)»", labeled_or_null("User")),
             (
                 "string text = «name.replaceAll(\"a\", with: email)»",
@@ -211,7 +189,7 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
             ),
             // The label is no reason to take another type.
             (
-                "Pii<boolean> same = name.endsWith(«age»)",
+                "boolean same = name.endsWith(«age»)",
                 vec![
                     T010::Mismatch {
                         found: "Pii<number>",
@@ -221,6 +199,46 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
                 ],
             ),
         ],
+    );
+}
+
+/// "A yes or no that's worked out has no label", also one that a function answers (rule 6).
+#[test]
+fn an_answer_of_yes_or_no_has_no_label_from_its_argument() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "boolean same = name.endsWith(email)",
+                &[
+                    "name: string",
+                    "email: Pii<string>",
+                    "name.endsWith(email): boolean",
+                ],
+            ),
+            (
+                "boolean known = names.has(email)",
+                &[
+                    "names: List<string>",
+                    "email: Pii<string>",
+                    "names.has(email): boolean",
+                ],
+            ),
+            (
+                "boolean same = email.endsWith(user.email)",
+                &[
+                    "email: Pii<string>",
+                    "user: User",
+                    "user.email: Pii<string>",
+                    "email.endsWith(user.email): boolean",
+                ],
+            ),
+        ],
+        // How many there are is no yes or no.
+        vec![(
+            "number many = «emails.count((Pii<string> e) => e == email)»",
+            labeled("number"),
+        )],
     );
 }
 
@@ -401,7 +419,7 @@ fn a_function_of_the_project_takes_what_it_declares() {
             ),
             ("Pii<string> short = shorten(«email»)", labeled("string")),
             (
-                "Pii<boolean> same = name.endsWith(shorten(«email»))",
+                "boolean same = name.endsWith(shorten(«email»))",
                 labeled("string"),
             ),
             // The text that a function of its own gives isn't followed by the label.

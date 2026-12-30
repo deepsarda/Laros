@@ -1,5 +1,6 @@
-//! A comparison and an `is` on a value with the label `Pii` (Language specification → Types → Labels, rules 1, 6 and
-//! 7): "A test gives a labeled boolean, and a branch may test one."
+//! A comparison and an `is` on a value with the label `Pii` (Language specification → Types → Labels, rules 6 and 7):
+//! "A yes or no that's worked out has no label." What a function answers, and a yes or no that's stored, is in
+//! `a_yes_or_no_about_personal_data`.
 
 use laros_diagnostics::messages::T010;
 
@@ -24,59 +25,66 @@ fn labeled(inner: &str) -> Vec<Says> {
 }
 
 #[test]
-fn a_comparison_of_personal_data_is_personal() {
+fn a_comparison_of_personal_data_gives_a_plain_yes_or_no() {
     assert_rows(
         IN_SHOW,
         &[
             (
-                "Pii<boolean> same = me.email == you.email",
+                "boolean same = me.email == you.email",
                 &[
                     "me: User",
                     "me.email: Pii<string>",
                     "you: User",
                     "you.email: Pii<string>",
-                    "me.email == you.email: Pii<boolean>",
+                    "me.email == you.email: boolean",
                 ],
             ),
             // On either side.
             (
-                "Pii<boolean> other = typed != me.email",
+                "boolean other = typed != me.email",
                 &[
                     "typed: string",
                     "me: User",
                     "me.email: Pii<string>",
-                    "typed != me.email: Pii<boolean>",
+                    "typed != me.email: boolean",
                 ],
             ),
             (
-                "Pii<boolean> low = salary < 3",
-                &[
-                    "salary: Pii<number>",
-                    "3: number",
-                    "salary < 3: Pii<boolean>",
-                ],
+                "boolean low = salary < 3",
+                &["salary: Pii<number>", "3: number", "salary < 3: boolean"],
             ),
-            // "A record with a labeled field carries it as a whole."
+            // Two records with a labeled field, and two that hold such records.
             (
-                "Pii<boolean> same = me == you",
-                &["me: User", "you: User", "me == you: Pii<boolean>"],
+                "boolean same = me == you",
+                &["me: User", "you: User", "me == you: boolean"],
             ),
             (
-                "Pii<boolean> same = ours == theirs",
-                &["ours: Team", "theirs: Team", "ours == theirs: Pii<boolean>"],
+                "boolean same = ours == theirs",
+                &["ours: Team", "theirs: Team", "ours == theirs: boolean"],
             ),
             (
-                "Pii<boolean> all = me.email == typed && !sure || open",
+                "boolean all = me.email == typed && !sure || open",
                 &[
                     "me: User",
                     "me.email: Pii<string>",
                     "typed: string",
-                    "me.email == typed: Pii<boolean>",
+                    "me.email == typed: boolean",
                     "sure: Pii<boolean>",
-                    "!sure: Pii<boolean>",
-                    "me.email == typed && !sure: Pii<boolean>",
+                    "!sure: boolean",
+                    "me.email == typed && !sure: boolean",
                     "open: boolean",
-                    "me.email == typed && !sure || open: Pii<boolean>",
+                    "me.email == typed && !sure || open: boolean",
+                ],
+            ),
+            // One that's kept with the label is fine too (rule 3).
+            (
+                "Pii<boolean> kept = me.email == you.email",
+                &[
+                    "me: User",
+                    "me.email: Pii<string>",
+                    "you: User",
+                    "you.email: Pii<string>",
+                    "me.email == you.email: boolean",
                 ],
             ),
             // Nothing personal is compared here.
@@ -100,12 +108,11 @@ fn a_comparison_of_personal_data_is_personal() {
                 ],
             ),
         ],
-        vec![
-            ("boolean same = «me.email == you.email»", labeled("boolean")),
-            ("boolean low = «salary < 3»", labeled("boolean")),
-            ("boolean same = «me == you»", labeled("boolean")),
-            ("boolean same = «ours == theirs»", labeled("boolean")),
-        ],
+        // The value itself keeps its label.
+        vec![(
+            "string same = if (me.email == you.email) «me.email» else typed",
+            labeled("string"),
+        )],
     );
 }
 
@@ -121,19 +128,19 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
                     "me: User",
                     "me.email: Pii<string>",
                     "typed: string",
-                    "me.email == typed: Pii<boolean>",
+                    "me.email == typed: boolean",
                     "true: boolean",
                 ],
             ),
             (
-                "Pii<boolean> round = shape is Circle",
-                &["shape: Pii<Shape>", "shape is Circle: Pii<boolean>"],
+                "boolean round = shape is Circle",
+                &["shape: Pii<Shape>", "shape is Circle: boolean"],
             ),
             (
                 "if (shape is Circle) { Pii<number> r = shape.r }",
                 &[
                     "shape: Pii<Shape>",
-                    "shape is Circle: Pii<boolean>",
+                    "shape is Circle: boolean",
                     "shape: Pii<Shape>",
                     "shape.r: Pii<number>",
                 ],
@@ -159,7 +166,6 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
             ),
         ],
         vec![
-            ("boolean round = «shape is Circle»", labeled("boolean")),
             (
                 "if (shape is Circle) { number r = «shape.r» }",
                 labeled("number"),
