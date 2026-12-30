@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T014, T015};
+use laros_diagnostics::messages::{T010, T015};
 use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
@@ -40,12 +40,6 @@ impl InferCtx<'_> {
 
         if name == "Map" {
             self.emit_expr(expr_id, T015::MapCall {});
-            self.read_args(args);
-            return Ty::Unknown;
-        }
-
-        if name == "Some" {
-            self.emit_expr(expr_id, T014::UseSomeNull {});
             self.read_args(args);
             return Ty::Unknown;
         }

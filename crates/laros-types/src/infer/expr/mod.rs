@@ -208,33 +208,11 @@ impl InferCtx<'_> {
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),
-            Resolution::Std(std_id) => {
-                if std_id.name() == "True" {
-                    self.emit_expr(expr_id, T022::TrueCapitalized {});
-                    return Ty::Prim(Prim::Boolean);
-                }
-                if std_id.name() == "None" {
-                    if let Some(exp) = expected
-                        && let Some(ty) = self.try_bare_case_on_expected(expr_id, "None", exp)
-                    {
-                        return ty;
-                    }
-                    self.emit_expr(expr_id, T022::NoneOnNullable {});
-                    return Ty::Unknown;
-                }
-                Ty::Unknown
-            }
             Resolution::External(binding) => self.type_of_import(&binding),
-            Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => {
-                if let Some(seg) = path.segments.last()
-                    && seg.as_str() == "None"
-                    && let Some(exp) = expected
-                    && let Some(ty) = self.try_bare_case_on_expected(expr_id, "None", exp)
-                {
-                    return ty;
-                }
-                Ty::Unknown
-            }
+            Resolution::Std(_)
+            | Resolution::TypeParam(_)
+            | Resolution::SelfType
+            | Resolution::Unknown => Ty::Unknown,
         }
     }
 
