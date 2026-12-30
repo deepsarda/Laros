@@ -1518,6 +1518,10 @@ T014.no-such-member: `«ty»` has no member called `«name»`
     - Check the spelling of `«name»` and the type of the value before the `.`.
 T014.near: `«ty»` has no member called `«name»`
     - Did you mean `«near»`?
+T014.on-function: `«function»` is one of Laros's own functions, so it has no `«name»`
+    - To use a variable of yours, write the name that you gave it. None is called `«function»` here.
+    - To get one from outside, write it in the parentheses of the function or the component, for example: `(Order «function»)`.
+    - To go through a list, name it in the loop, for example: `(Order «function» of orders)`.
 T014.nullable-target: This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change
     - Test it first, for example: `if (user != null) { user.age = 1 }`.
     - State stays nullable inside a function, so copy it there, for example: `User? now = user`, then `if (now != null) { user = now.with(age: 1) }`.

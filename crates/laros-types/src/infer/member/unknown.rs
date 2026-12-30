@@ -95,9 +95,10 @@ impl InferCtx<'_> {
         true
     }
 
-    /// Says at `expr_id` that the type or module `base` of the library has no `name` behind its own name:
-    /// `Map.fromEntries(pairs)`, `List.rang(0, 5)`. A library file without functions doesn't say what there is, so
-    /// nothing is said there. Where the name has a type, like `session`, its members are that type's.
+    /// Says at `expr_id` that the function, the type or the module `base` of the library has no `name` behind its
+    /// own name: `todo.id`, `Map.fromEntries(pairs)`, `List.rang(0, 5)`. A function has no members at all. A library
+    /// file without functions doesn't say what there is, so nothing is said there. Where the name has a type, like
+    /// `session`, its members are that type's.
     pub(in crate::infer) fn report_on_library_name(
         &mut self,
         expr_id: ExprId,
@@ -107,10 +108,18 @@ impl InferCtx<'_> {
         let Some(&Resolution::Std(id)) = self.res.expr_resolutions.get(base) else {
             return;
         };
+        if name.is_missing() {
+            return;
+        }
+        if id.is_function() {
+            let (function, name) = (id.name(), name.clone());
+            self.emit_expr(expr_id, T014::OnFunction { function, name });
+            return;
+        }
         let owner = LibraryOwner::Std(id);
         let file = LibraryFile::of(owner);
         let has_none = file.is_none_or(|file| file.functions().is_empty());
-        if name.is_missing() || has_none || type_of_module(self.db, id).is_some() {
+        if has_none || type_of_module(self.db, id).is_some() {
             return;
         }
         if let Some(laros) = member_word(id.name(), name.as_str()) {

@@ -200,6 +200,15 @@ impl StdId {
         self.entry().source
     }
 
+    /// Whether it's a function that code calls by its name alone, like `todo` and `action`. The types among the
+    /// names that are called start with a capital.
+    #[must_use]
+    pub fn is_function(self) -> bool {
+        self.kind() == StdKind::Api
+            && self.status() == StdStatus::V1
+            && self.name().starts_with(char::is_lowercase)
+    }
+
     /// Whether it's a live type, whose values change by themselves and have an owner. There are no
     /// others (Language specification → Types → Live types, rule 2).
     #[must_use]

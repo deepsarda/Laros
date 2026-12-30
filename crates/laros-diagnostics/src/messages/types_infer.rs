@@ -379,6 +379,16 @@ messages! {
             text: "`«ty»` has no member called `«name»`",
             help: ["Did you mean `«near»`?"],
         }
+        // `todo.id`, where nothing is called `todo`.
+        OnFunction {
+            holes: [function, name],
+            text: "`«function»` is one of Laros's own functions, so it has no `«name»`",
+            help: [
+                "To use a variable of yours, write the name that you gave it. None is called `«function»` here.",
+                "To get one from outside, write it in the parentheses of the function or the component, for example: `(Order «function»)`.",
+                "To go through a list, name it in the loop, for example: `(Order «function» of orders)`.",
+            ],
+        }
         NullableTarget {
             holes: [inner, name],
             text: "This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change",
