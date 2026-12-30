@@ -127,7 +127,7 @@ fn t002_namespace_function_used_as_type_and_refused_dotted_types_do_not_cascade(
                 7,
             ),
             RenderedDiag::expected(
-                T002 {
+                T002::AnythingElse {
                     name: "m.twice",
                     kind: "a function",
                 },
@@ -157,7 +157,7 @@ fn t002_non_type_used_as_type_covers_component_and_namespace_function() {
         file_diags_rendered(&db, "components/badge.component.lr"),
         vec![
             RenderedDiag::expected(
-                T002 {
+                T002::AnythingElse {
                     name: "Badge",
                     kind: "a component",
                 },
@@ -167,7 +167,7 @@ fn t002_non_type_used_as_type_covers_component_and_namespace_function() {
                 1,
             ),
             RenderedDiag::expected(
-                T002 {
+                T002::AnythingElse {
                     name: "lib.twice",
                     kind: "a function",
                 },
@@ -252,30 +252,17 @@ fn t004_duplicate_interface_impl_reports_complete_diagnostics_with_first_impl_li
 
     assert_eq!(
         file_diags_rendered(&db, "lib/a.lr"),
-        vec![
-            RenderedDiag::expected(
-                T006::Method {
-                    r#type: "Item",
-                    name: "label",
-                    first: "4",
-                },
-                "lib/a.lr",
-                src,
-                "label",
-                2,
-            ),
-            RenderedDiag::expected(
-                T004 {
-                    interface: "Labeled",
-                    r#type: "Item",
-                    first: "3",
-                },
-                "lib/a.lr",
-                src,
-                "impl Labeled for Item {\n  function string label() { return self.name }\n}",
-                1,
-            ),
-        ]
+        vec![RenderedDiag::expected(
+            T004 {
+                interface: "Labeled",
+                r#type: "Item",
+                first: "3",
+            },
+            "lib/a.lr",
+            src,
+            "impl Labeled for Item {\n  function string label() { return self.name }\n}",
+            1,
+        ),]
     );
 }
 

@@ -23,7 +23,7 @@ impl Second for Item {}
 --- wrong
 import * as lib from "./b"
 function void f(«lib.twice» x) {}
-!! T002  name: lib.twice, kind: a function
+!! T002.anything-else  name: lib.twice, kind: a function
 --- with lib/b.lr
 record Thing { number n }
 function number twice(number n) { return n * 2 }

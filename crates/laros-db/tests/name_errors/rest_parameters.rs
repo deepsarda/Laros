@@ -93,7 +93,7 @@ fn a_union_case_and_an_interfaces_function_with_a_rest_parameter_are_declared() 
     let uses = concat!(
         "function «U» one() { return «Date»(\"a\", \"b\") }\n",
         "function «U» two() { return «Proxy»(a: 1) }\n",
-        "function void g(«I» i) { i.f(1, 2) }\n",
+        "function void g<T>(T i) where T is «I» { i.f(1, 2) }\n",
     );
     let declared = format!("{declarations}{}", uses.replace(['«', '»'], ""));
     assert_errors(&[(LR, &declared)], &[no_rest(), no_rest()]);

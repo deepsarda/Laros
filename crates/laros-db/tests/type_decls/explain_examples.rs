@@ -330,6 +330,12 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T034,
+        path: "lib/a.lr",
+        breaking: "union Text = string | type Markup\n",
+        passing: "union Text = Plain(string text) | Rich(Markup markup)\n",
+    },
+    ExplainCase {
         code: Code::T039,
         path: "components/a.component.lr",
         breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",

@@ -239,7 +239,7 @@ fn a_function_of_the_programs_own_called_new_has_no_error() {
         "function void go((string) => User new) { User it = new(\"a\"); log.info(it, new(\"b\")) }\n",
         "function void go() {\n  function User new() { return User { id: \"a\" } }\n  User it = new()\n  log.info(it, new())\n}\n",
         "impl User {\n  function User new() { return User { id: self.id } }\n  function User twice() { User it = self.new(); return it.new() }\n}\n",
-        "interface Maker { function User new() }\nfunction void go(Maker maker) { User it = maker.new(); log.info(it) }\n",
+        "interface Maker { function User new() }\nfunction void go<T>(T maker) where T is Maker { User it = maker.new(); log.info(it) }\n",
     ] {
         println!("{file}");
         assert_no_errors(&[(LR, &format!("{TYPES}{file}"))]);

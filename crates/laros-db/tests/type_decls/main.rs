@@ -1,13 +1,18 @@
 //! The types that declarations give, and the errors in them:
 //! - Full-structure assertions for `signature`, `type_decl`, `impls_of`, and `inhabited`.
 //! - Exact diagnostic assertions for `T001`–`T009` and zero-cascade suppression.
+//! - Tables of small files with their errors: interfaces, the members of a union, and names outside the code.
 //! - Automated `explain` compilation check for every `T001`–`T009` code.
 
 mod diagnostics;
 mod explain_examples;
 mod impls;
 mod inhabited;
+mod interfaces;
 mod keys_of_maps_and_sets;
+mod marked_rows;
+mod members_of_a_union;
+mod names_of_fields_outside_the_code;
 mod queries;
 mod what_a_declaration_writes_down;
 mod what_an_exposed_function_sends;

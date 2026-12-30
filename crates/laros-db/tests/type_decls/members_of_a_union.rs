@@ -1,0 +1,158 @@
+//! What the members of a union may be (Language specification → Types → Members: type cases and new cases, and
+//! What can be a member).
+
+use laros_diagnostics::Message;
+use laros_diagnostics::messages::{F005, T034};
+
+use crate::marked_rows::{Around, assert_rows};
+
+/// "A new case with the name of a type of your own that the file can see, or of the union's own type parameter, is a
+/// compile error at the union."
+#[test]
+fn a_new_case_has_a_name_that_no_type_of_the_project_has() {
+    let like = |name| vec![F005::CaseLikeAType { name }.into()];
+    let around = Around {
+        path: "lib/a.lr",
+        above: "\
+import { Customer } from \"./customer\"
+record Staff { string name }
+newtype Email(string)
+",
+        beside: &[(
+            "lib/customer.lr",
+            "record Customer { string name }\nrecord Guest { string name }\n",
+        )],
+    };
+    assert_rows(
+        around,
+        vec![
+            ("union Account = «Staff» | Nobody", like("Staff")),
+            ("union Account = Nobody | «Customer»", like("Customer")),
+            (
+                "union Contact = «Email»(string address) | Phone(string digits)",
+                like("Email"),
+            ),
+            (
+                "union Kind = «Below» | Other\nrecord Below { number n }",
+                like("Below"),
+            ),
+            ("union Found<T> = «T» | Nothing", like("T")),
+            ("union Account = type Staff | Nobody", vec![]),
+            ("union Contact = type Email | Phone(string digits)", vec![]),
+            ("union Found<T> = type T | Nothing", vec![]),
+            // This file doesn't import `Guest`.
+            ("union Account = Guest | Nobody", vec![]),
+            // "That holds when a built-in type has the same name."
+            ("union PostState = Draft | Published", vec![]),
+            ("union Show = All | Open", vec![]),
+        ],
+    );
+}
+
+fn fits_both(ty: &str, union: &str, first: &str, second: &str) -> Vec<Message> {
+    vec![
+        T034::FitsBoth {
+            ty,
+            union,
+            first,
+            second,
+        }
+        .into(),
+    ]
+}
+
+/// "No value may fit two members, so every value goes into exactly one case."
+#[test]
+fn no_value_fits_two_members() {
+    let around = Around {
+        path: "lib/a.lr",
+        above: "\
+record User { string name }
+record Admin { string name }
+newtype UserId(string)
+newtype OrderId(string)
+union Account = type User | type Admin
+",
+        beside: &[],
+    };
+    assert_rows(
+        around,
+        vec![
+            (
+                "union Text = string | type «Markup»",
+                fits_both("string", "Text", "string", "Markup"),
+            ),
+            (
+                "union Text = type Markup | «string»",
+                fits_both("string", "Text", "Markup", "string"),
+            ),
+            (
+                "union Name = string | Nobody | «Pii<string>»",
+                fits_both("string", "Name", "string", "Pii<string>"),
+            ),
+            (
+                "union Someone = type Account | type «User»",
+                fits_both("User", "Someone", "Account", "User"),
+            ),
+            (
+                "union Text = Plain(string text) | Rich(Markup markup)",
+                vec![],
+            ),
+            ("union Width = number | Auto", vec![]),
+            // Two types of one form.
+            ("union Someone = type User | type Admin", vec![]),
+            ("union Subject = type UserId | type OrderId", vec![]),
+            ("union Column = List<string> | List<number>", vec![]),
+        ],
+    );
+}
+
+/// "The pinned text is the member's name everywhere outside the code. Two members with one tag are a compile error."
+#[test]
+fn two_members_have_two_names_outside_the_code() {
+    let same = |union, tag| vec![T034::SameTag { union, tag }.into()];
+    let around = Around {
+        path: "lib/a.lr",
+        above: "\
+import { User as Member } from \"./member\"
+record User { string name }
+record Staff { string name }
+",
+        beside: &[("lib/member.lr", "record User { number level }\n")],
+    };
+    assert_rows(
+        around,
+        vec![
+            (
+                "union Account = type User | @named(\"User\") type «Staff»",
+                same("Account", "User"),
+            ),
+            (
+                "union Account = @named(\"A\") type User | @named(\"A\") type «Staff»",
+                same("Account", "A"),
+            ),
+            (
+                "union Plan = Free | Pro | @named(\"Free\") «Trial»",
+                same("Plan", "Free"),
+            ),
+            // A type's tag is the name in its own declaration, "never an alias".
+            (
+                "union Account = type User | type «Member»",
+                same("Account", "User"),
+            ),
+            (
+                "union Account = type User | @named(\"Member\") type Member",
+                vec![],
+            ),
+            (
+                "union Account = type User | @named(\"Admin\") type Staff",
+                vec![],
+            ),
+            // The name in the code is free again.
+            (
+                "union Plan = @named(\"Trial\") Free | @named(\"Free\") Trial",
+                vec![],
+            ),
+        ],
+    );
+}
