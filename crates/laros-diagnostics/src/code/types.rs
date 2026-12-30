@@ -219,6 +219,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "A page gets its parameters from its address. The page in `routes/blog/[slug]/page.lr` can take a `slug`, because that's the name of a folder in brackets, and it can leave it out. Nothing else can fill a parameter. What stands behind the `?` of an address, like the `q` in `/search?q=shoes`, is a `url` variable in the page's body.",
             }
+            T045 {
+                meaning: "type that's made of too many others",
+                severity: Error,
+                explain: "A type can pass its type parameter on twice, like the `T` in `record Node<T> { List<Node<Two<T, T>>> children }`. Then a child's type has twice as many parts, a grandchild's has four times as many, and after 13 steps it's over 10,000. Laros stops there. Pass the type parameter on once, or use a type without one.",
+            }
         }
     };
 }

@@ -1569,4 +1569,9 @@ messages! {
             help: ["Pass `«component»` a value that isn't a `Password`, or bind the input to a form field."],
         }
     }
+    T045 {
+        holes: [],
+        text: "This type is too large: it has more than 10,000 parts",
+        help: ["Take a type parameter out of the types that it's made of."],
+    }
 }

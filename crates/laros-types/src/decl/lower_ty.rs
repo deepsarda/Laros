@@ -4,8 +4,8 @@ use std::iter;
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic,
-    messages::{L001, S035, T001, T002},
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
+    messages::{L001, S035, T001, T002, T045},
 };
 use laros_hir::{
     Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, StdStatus,
@@ -53,7 +53,11 @@ pub(super) fn resolve_namespace_item(
 
 impl TyLowerCtx<'_> {
     pub(super) fn lower(&mut self, ty_id: TypeRefId) -> Ty {
-        laros_base::maybe_grow(|| self.lower_inner(ty_id))
+        let ty = laros_base::maybe_grow(|| self.lower_inner(ty_id));
+        if ty.is_too_large() && !is_told(self.diagnostics) {
+            self.emit_body(T045 {}, ty_id);
+        }
+        ty
     }
 
     /// The type that a package exports by these `names`, from the import path `path`: `Stripe.Checkout.Session`.
@@ -427,6 +431,11 @@ pub fn lower_body_type_ref(
         diagnostics,
     };
     ctx.lower(ty_id)
+}
+
+/// Whether one of the `errors` is about a type that's too large. The types that it's a part of are, too.
+pub(crate) fn is_told(errors: &[Diagnostic]) -> bool {
+    errors.iter().any(|error| error.code() == Code::T045)
 }
 
 pub(super) fn signature_body_ref(item: &ItemKey) -> BodyRef {

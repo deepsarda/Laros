@@ -8471,10 +8471,14 @@ function T largest<T>(List<T> items) where T is Comparable { ... }
 5. **A generic record's literal and a generic union's case take their type arguments from the expected type, where that is this record or union, and from their fields otherwise.** They build a value of exactly the type that's wanted, so `return Ok(user)` works in a function that returns a `Result<Account, SaveError>`, and `return Ok(5)` in one that returns a `Result<number?, SaveError>`. Each field is then checked against the type it got. Where neither gives one, declare the value with its type: there is no `Page<Todo> { … }`.
 6. **Type arguments match exactly.** A `List<User>` isn't a `List<Account>`. The one exception is `Money`'s currency. See **Using one type where another is expected**.
 7. A generic component that has to compare or sort its rows takes a **function prop** for it, as in `component Table<T>(List<T> rows, number compare(T a, T b))`.
+8. **A type has at most 10,000 parts**, counted with all its type arguments. No hand-written type comes near it, but a declaration that passes its type parameter on twice can: with `record Two<A, B> { A first; B second }`, the children of a `record Node<T> { T value; List<Node<Two<T, T>>> children }` have twice as many parts at each step. Past it is a compile error, at the type or at the value that has it.
 
 ```
 error: a component can't have a where clause in this version.
        Take a function prop instead, like number compare(T a, T b).
+
+error: This type is too large: it has more than 10,000 parts.
+       Take a type parameter out of the types that it's made of.
 
 error: There's no `Q` in the `< >` of this function.
        - If you mean one that's there, write that instead, for example: `where T is Comparable`.

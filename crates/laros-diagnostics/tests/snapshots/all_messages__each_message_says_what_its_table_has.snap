@@ -2082,5 +2082,7 @@ T044.other-folder: Nothing fills `«name»`, because no folder on the path of th
 T044.no-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
     - To take it from behind the `?` of the address, as in `/search?q=shoes`, write it in the page's body, for example: `url mut string «name» = ""`.
     - To take it from the path, as in `/posts/42`, move this file into a folder called `[«name»]`.
+T045: This type is too large: it has more than 10,000 parts
+    - Take a type parameter out of the types that it's made of.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

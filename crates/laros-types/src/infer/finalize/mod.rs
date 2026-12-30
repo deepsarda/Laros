@@ -6,6 +6,9 @@ mod fit;
 
 use laros_base::ArenaMap;
 use laros_diagnostics::Diagnostic;
+use laros_diagnostics::messages::T045;
+
+use crate::decl::is_told;
 
 use super::InferCtx;
 use super::narrow::{Narrowed, Narrowing};
@@ -18,6 +21,16 @@ impl InferCtx<'_> {
         mut self,
     ) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
         let instantiations = self.instantiate();
+        let mut final_expr_ty = ArenaMap::new();
+        for (id, ty) in self.expr_ty.iter() {
+            final_expr_ty.insert(id, self.unifier.finalize_ty(ty));
+        }
+        let too_large = final_expr_ty.iter().find(|(_, ty)| ty.is_too_large());
+        if let Some((id, _)) = too_large
+            && !is_told(&self.diagnostics)
+        {
+            self.emit_expr(id, T045 {});
+        }
         let Self {
             db: _,
             item: _,
@@ -33,7 +46,7 @@ impl InferCtx<'_> {
             target_steps: _,
             local_lifetime: _,
             named_functions: _,
-            expr_ty,
+            expr_ty: _,
             read_alone: _,
             unknown_exprs: _,
             pat_ty,
@@ -64,10 +77,6 @@ impl InferCtx<'_> {
             diagnostics,
         } = self;
 
-        let mut final_expr_ty = ArenaMap::new();
-        for (id, ty) in expr_ty.iter() {
-            final_expr_ty.insert(id, unifier.finalize_ty(ty));
-        }
         let mut final_pat_ty = ArenaMap::new();
         for (id, ty) in pat_ty.iter() {
             final_pat_ty.insert(id, unifier.finalize_ty(ty));
