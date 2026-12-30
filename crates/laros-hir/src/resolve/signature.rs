@@ -237,20 +237,20 @@ impl ResolveCtx<'_> {
     }
 
     /// Reports the default of `owner` naming `read`: `owner` itself (`F055`), or a parameter or
-    /// field written after it (`F009`). Either way the use resolves to `read`, so its type is
-    /// known and nothing else is reported.
+    /// field written after it (`F009`). Gives what the use resolves to: `read`, so its type is known
+    /// and nothing else is reported, unless it means a name of the library.
     pub(super) fn report_default_reading_later(
         &mut self,
         owner: LocalId,
         read: LocalId,
         anchor: ResolveAnchor,
-    ) {
+    ) -> Resolution {
         let name_of = |local: LocalId| self.body.locals[local].name.clone();
-        let (name, later) = (name_of(owner), name_of(read));
         if read == owner {
-            self.report_reading_itself(name, anchor);
-        } else {
-            self.report(F009 { name, later }, anchor);
+            return self.report_reading_itself(owner, anchor);
         }
+        let (name, later) = (name_of(owner), name_of(read));
+        self.report(F009 { name, later }, anchor);
+        Resolution::Local(read)
     }
 }

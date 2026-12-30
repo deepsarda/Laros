@@ -29640,7 +29640,7 @@ The lambda in `on:click` isn't a function of the body, so it doesn't see `toggle
 
 Three more failing cases, each one error at one anchor:
 
-- **A local named like a module.** `string format = "short"` then `format.date(d)` on a later line: name resolution resolves `format` to the local, as Scope, rule 3, says, and records that it took a module's name. Type checking finds no member `date` on a `string`, but the module has one, so it gives the message of Language specification → **Declarations**, under **Scope**, for a name a variable has taken, anchored at `format.date`.
+- **A local named like a module.** `string format = "short"` then `format.date(d)` on a later line: name resolution resolves `format` to the local, as Scope, rule 3, says, and records that it took a module's name. Type checking finds no member `date` on a `string`, but the module has one, so it gives the message of Language specification → **Declarations**, under **Scope**, for a name a variable has taken, anchored at `format.date`. In the local's own first value, as in `Instant time = time.now()`, name resolution has the error already. The use there means the module, so it resolves to nothing, and nothing is said about a member `now` of an `Instant`.
 - **A replaced JavaScript name.** `Math.max(a, b)`: `Math` resolves to nothing, so the resolver looks it up in the replaced built-ins table, and the one error is that table's message, which names `math`.
 - **A name declared twice.** A parameter `title` and a local `string title = …` in the same function: the local's declaration walks out, meets the parameter, and gives the redeclaration error at the local, naming the parameter.
 

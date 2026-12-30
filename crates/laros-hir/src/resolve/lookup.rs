@@ -8,7 +8,7 @@ use laros_diagnostics::{
     messages::{F006, F055},
 };
 
-use crate::body::ExprId;
+use crate::body::{ExprId, LocalId};
 use crate::scope::FileBinding;
 use crate::std_lib::{lookup_std, lookup_std_component};
 
@@ -146,8 +146,8 @@ impl ResolveCtx<'_> {
                 local,
                 default_of: Some(owner),
             }) => {
-                self.report_default_reading_later(owner, local, anchor);
-                return ValueLookup::found(Resolution::Local(local));
+                let resolution = self.report_default_reading_later(owner, local, anchor);
+                return ValueLookup::found(resolution);
             }
             Some(Upcoming {
                 local,
@@ -155,9 +155,10 @@ impl ResolveCtx<'_> {
             }) => {
                 // A nearer declaration of the name that an error refused is what the use means, and
                 // that error is the only one.
+                let mut resolution = Resolution::Local(local);
                 if !self.scopes.refuses(name) {
                     if self.in_first_value_of.contains(&local) {
-                        self.report_reading_itself(name.clone(), anchor);
+                        resolution = self.report_reading_itself(local, anchor);
                     } else {
                         let used = Arg::Name(name.clone());
                         let line = Arg::Line(self.anchor(ResolveAnchor::Local(local)));
@@ -165,7 +166,7 @@ impl ResolveCtx<'_> {
                     }
                 }
                 return ValueLookup {
-                    resolution: Resolution::Local(local),
+                    resolution,
                     used_before_declaration: true,
                 };
             }
@@ -176,12 +177,20 @@ impl ResolveCtx<'_> {
         ValueLookup::found(self.resolve_global(name, namespace, anchor))
     }
 
-    /// Reports that the first value or the default of `name` names it (`F055`).
-    pub(super) fn report_reading_itself(&mut self, name: Name, anchor: ResolveAnchor) {
+    /// Reports that the first value or the default of `local` names it (`F055`), and gives what that use
+    /// resolves to. `Instant time = time.now()` doesn't mean the `Instant`, so nothing is said about its `now`.
+    pub(super) fn report_reading_itself(
+        &mut self,
+        local: LocalId,
+        anchor: ResolveAnchor,
+    ) -> Resolution {
+        let name = self.body.locals[local].name.clone();
         if lookup_std(name.as_str(), self.std_scope).is_some() {
             self.report(F055::StandardName { name }, anchor);
+            Resolution::Unknown
         } else {
             self.report(F055::Directly { name }, anchor);
+            Resolution::Local(local)
         }
     }
 
