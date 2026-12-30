@@ -226,13 +226,28 @@ const LIBRARY_FUNCTIONS: &str = "LibraryFunctions";
 /// each of its parameters has an argument, and each argument a parameter (`T015`).
 #[must_use]
 pub fn check_attributes(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
-    let attributes = root.descendants().filter_map(ast::Attribute::cast);
-    attributes
-        .filter_map(|it| check_attribute(file, &it))
-        .collect()
+    let in_library = LibraryFile::at(file).is_some();
+    let mut errors = Vec::new();
+    // Worked out once for all attributes of a declaration, since it goes through each of them.
+    let (mut declaration, mut stands_on) = (None, Vec::new());
+    for attribute in root.descendants().filter_map(ast::Attribute::cast) {
+        let parent = attribute.syntax().parent();
+        if parent != declaration {
+            let node = parent.as_ref();
+            stands_on = node.map_or_else(Vec::new, |it| places_of(it, in_library));
+            declaration = parent;
+        }
+        errors.extend(check_attribute(file, &attribute, &stands_on));
+    }
+    errors
 }
 
-fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnostic> {
+/// The first mistake in an attribute `written` in front of what's at the places `stands_on`.
+fn check_attribute(
+    file: &FilePath,
+    written: &ast::Attribute,
+    stands_on: &[&str],
+) -> Option<Diagnostic> {
     let token = written.name_ref()?.syntax().first_token()?;
     let name = token.text();
     let anchor = |range| {
@@ -257,8 +272,6 @@ fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnost
         };
         return Some(error(message, token.text_range()));
     }
-    let in_library = LibraryFile::at(file).is_some();
-    let stands_on = places_of(&written.syntax().parent()?, in_library);
     let here = ATTRIBUTES.words(stands_on.first()?);
     if !stands_on.iter().any(|it| attribute.goes_on.contains(it)) {
         let places = either(attribute.goes_on.iter().map(|it| ATTRIBUTES.words(it)));
