@@ -1,6 +1,7 @@
-//! Types that hold others for many levels, each level the next one twice. Whether one fits another is asked of what
-//! both hold, so each level more would take twice the time if nothing kept what's been asked already (Compiler → 11.
-//! Type checking → The fits test, and the conversions it records).
+//! Types that hold others for many levels: each level the next one twice, or the next one with twice as many parts.
+//! Whether one fits another is asked of what both hold, so each level more would take twice the time if nothing kept
+//! what's been asked already (Compiler → 11. Type checking → The fits test, and the conversions it records). And a type
+//! with twice as many parts takes twice the time to print, unless there's a limit.
 
 use laros_base::FilePath;
 use laros_db::{ItemId, LarosDb, file_items, front_end_diagnostics, infer};
@@ -42,8 +43,24 @@ kit|"Row#": {"fields": [{"name": "next", "type": {"union": [{"named": {"name": "
 kit|"Other#": {"fields": [{"name": "next", "type": {"union": [{"named": {"name": "Row#+1"}}, {"named": {"name": "Other#+1"}}]}}]},
 "##;
 
+/// Each step has twice as many parts as the one before it, so past the twelfth they're too many.
+const TWICE_THE_PARTS: &str = "a|record P#<T> { P#+1<Two<T, T>> next }\n";
+const TWO: &str = "a|record Two<A, B> { A a; B b }\n";
+
+const fn steps(name: &'static str, [middle, close, after]: [&'static str; 3]) -> Shape {
+    Shape {
+        name,
+        levels: 0,
+        before: TWO,
+        open: TWICE_THE_PARTS,
+        middle,
+        close,
+        after,
+    }
+}
+
 /// Each with its one error, or none.
-const PROJECTS: [(Shape, Option<Code>); 5] = [
+const PROJECTS: [(Shape, Option<Code>); 10] = [
     (
         project(
             "a package's records that hold the next one twice, for records of the project",
@@ -97,6 +114,68 @@ const PROJECTS: [(Shape, Option<Code>); 5] = [
                 "a|record Last { string id }\na|union Mine# = type Last\na|union Other# = type Last\n",
             ],
         ),
+        Some(Code::T010),
+    ),
+    (
+        steps(
+            "a type with twice the parts at each step, shown in an error",
+            [
+                "a|record P#<T> { number id }\na|function number f(P0<string> p) { return p",
+                ".next",
+                " }\n",
+            ],
+        ),
+        Some(Code::T010),
+    ),
+    (
+        steps(
+            "a field behind types with twice the parts at each step",
+            [
+                "a|record P#<T> { number id }\na|function number f(P0<string> p) { return p",
+                ".next",
+                ".id }\n",
+            ],
+        ),
+        None,
+    ),
+    (
+        steps(
+            "two values of a type with twice the parts at each step",
+            [
+                "a|record P#<T> { number id }\na|function boolean f(P0<string> p, P0<string> q) { return p == q }\n",
+                "",
+                "",
+            ],
+        ),
+        None,
+    ),
+    (
+        project(
+            "a package's records, for records with twice the parts at each step",
+            [
+                r#"a|import { Row0 } from "kit"
+a|record Two<A, B> { A a; B b }
+a|function P0<string> f(Row0 row) { return row }
+kit|{"exports": {".": {"Row0": {"type": {"named": {"name": "Row0"}}}}}, "types": {
+"#,
+                r#"a|record P#<T> { P#+1<Two<T, T>> a; P#+1<Two<T, T>> b }
+kit|"Row#": {"fields": [{"name": "a", "type": {"named": {"name": "Row#+1"}}}, {"name": "b", "type": {"named": {"name": "Row#+1"}}}]},
+"#,
+                "a|record P#<T> { string id }\nkit|\"Row#\": {\"fields\": [{\"name\": \"id\", \"type\": \"string\"}]}}}\n",
+            ],
+        ),
+        None,
+    ),
+    (
+        Shape {
+            name: "calls in one another that each give twice the parts",
+            levels: 1,
+            before: "a|record Two<A, B> { A a; B b }\na|function Two<T, T> pair<T>(T it) { return Two { a: it, b: it } }\na|function number f() { return ",
+            open: "pair(",
+            middle: "1",
+            close: ")",
+            after: " }\n",
+        },
         Some(Code::T010),
     ),
 ];

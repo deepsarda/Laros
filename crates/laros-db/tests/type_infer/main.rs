@@ -169,6 +169,7 @@ mod the_language_of_the_page;
 mod type_arguments;
 mod type_parameters_left_open;
 mod types_that_ship_later;
+mod types_with_too_many_parts;
 mod units;
 mod values_as_json;
 mod values_as_text;

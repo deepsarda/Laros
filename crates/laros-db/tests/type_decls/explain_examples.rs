@@ -428,6 +428,26 @@ const CASES: &[ExplainCase] = &[
         passing: "page BlogPost(string slug) { <p>@{slug}</p> }\n",
     },
     ExplainCase {
+        code: Code::T045,
+        path: "lib/a.lr",
+        breaking: concat!(
+            "record Two<A, B> { A a; B b }\n",
+            "function Two<T, T> pair<T>(T it) { return Two { a: it, b: it } }\n",
+            "function void take<T>(T it) {}\n",
+            "function void f() {\n",
+            "  take(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(1))))))))))))))\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "record Two<A> { A a; A b }\n",
+            "function Two<T> pair<T>(T it) { return Two { a: it, b: it } }\n",
+            "function void take<T>(T it) {}\n",
+            "function void f() {\n",
+            "  take(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(pair(1))))))))))))))\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
