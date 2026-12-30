@@ -28,9 +28,9 @@ fn param(name: &'static str, given: &'static str, written: &'static str) -> Says
 #[test]
 fn a_callback_takes_as_many_arguments_as_javascript_gives_or_fewer() {
     DRAWING.assert_right(&[
-        "function Result<() => void, JsError> sketch() { return on(\"pick\", () => log.info(\"picked\")) }",
-        "function Result<() => void, JsError> sketch() { return on(\"pick\", (number at) => log.info(\"picked\", at: at)) }",
-        "function Result<() => void, JsError> sketch() { return on(Drop, (number at, Named by) => log.info(\"dropped\", by: by.id)) }",
+        "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", () => log.info(\"picked\")) }",
+        "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (number at) => log.info(\"picked\", at: at)) }",
+        "function Result<() => Result<void, JsError>, JsError> sketch() { return on(Drop, (number at, Named by) => log.info(\"dropped\", by: by.id)) }",
         // `listen` takes a `Listener`, an interface that can only be called.
         "function Result<void, JsError> sketch() { return listen((number at) => log.info(\"heard\", at: at)) }",
         // `at?: number`.
@@ -39,13 +39,13 @@ fn a_callback_takes_as_many_arguments_as_javascript_gives_or_fewer() {
     ]);
     DRAWING.assert_mistakes(vec![
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", «(number at, Named by, number of) => log.info(\"picked\")») }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", «(number at, Named by, number of) => log.info(\"picked\")») }",
             T010::LambdaParamCount {
                 found: "3 arguments",
                 given: "2 arguments",
             }
             .into(),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", (number at, Named by) => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (number at, Named by) => log.info(\"picked\")) }",
         ),
         (
             "function Result<void, JsError> sketch() { return listen(«(number at, Named by, number of) => log.info(\"heard\")») }",
@@ -72,14 +72,14 @@ fn a_callback_takes_as_many_arguments_as_javascript_gives_or_fewer() {
 fn a_callback_takes_what_javascript_gives_it() {
     DRAWING.assert_mistakes(vec![
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", (string «at») => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (string «at») => log.info(\"picked\")) }",
             param("at", "number", "string"),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", (number at) => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (number at) => log.info(\"picked\")) }",
         ),
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", (number at, string «by») => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (number at, string «by») => log.info(\"picked\")) }",
             param("by", "Named", "string"),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", (number at, Named by) => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", (number at, Named by) => log.info(\"picked\")) }",
         ),
         // It may be called without one.
         (
@@ -89,9 +89,9 @@ fn a_callback_takes_what_javascript_gives_it() {
         ),
         // The name of what it listens to is a text of the union.
         (
-            "function Result<() => void, JsError> sketch() { return on(«\"up\"», () => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(«\"up\"», () => log.info(\"picked\")) }",
             mismatch("string", "\"pick\" | \"drop\""),
-            "function Result<() => void, JsError> sketch() { return on(\"drop\", () => log.info(\"picked\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"drop\", () => log.info(\"picked\")) }",
         ),
     ]);
 }
@@ -125,9 +125,9 @@ fn a_callback_gives_what_javascript_expects_of_it() {
         ),
         // Nobody would notice its error: JavaScript doesn't look at what this one gives.
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", () => «draw(\"2d\")») }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", () => «draw(\"2d\")») }",
             T017::DroppedWithoutCaller {}.into(),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", () => draw(\"2d\").orBug(\"a size that's listed\")) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", () => draw(\"2d\").orBug(\"a size that's listed\")) }",
         ),
     ]);
 }
@@ -148,14 +148,14 @@ function string word(number at) { return \"@{at}\" }",
     named.assert_right(&["function Result<void, JsError> sketch() { return listen(note) }"]);
     named.assert_mistakes(vec![
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", «three») }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", «three») }",
             mismatch("(number, Named, number) => void", CALL),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", both) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", both) }",
         ),
         (
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", «text») }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", «text») }",
             mismatch("(string) => void", CALL),
-            "function Result<() => void, JsError> sketch() { return on(\"pick\", note) }",
+            "function Result<() => Result<void, JsError>, JsError> sketch() { return on(\"pick\", note) }",
         ),
         (
             "function Result<void, JsError> sketch() { return each(«note») }",
@@ -233,7 +233,7 @@ fn a_function_that_a_file_exports_is_a_value() {
         "function Result<void, JsError> sketch() { return each(either) }",
         "function Result<void, JsError> sketch() { return listen(itself) }",
         "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: roman }) }",
-        "function List<string> sketch() { return [1, 2].map(roman) }",
+        "function List<Result<string, JsError>> sketch() { return [1, 2].map(roman) }",
     ]);
     DRAWING.assert_mistakes(vec![
         (
@@ -262,7 +262,7 @@ fn a_function_that_a_file_exports_is_a_value() {
         ),
         (
             "function string sketch() { return «roman» }",
-            mismatch("(number) => string", "string"),
+            mismatch("(number) => Result<string, JsError>", "string"),
             "function string sketch() { return roman(3).orBug(\"it writes any number\") }",
         ),
     ]);
@@ -291,17 +291,51 @@ fn a_class_goes_where_a_class_is_expected() {
     ]);
 }
 
-/// "Held in a variable it's a function like yours, so what it throws is a panic."
+/// It "gives a `Result` too, so there's always an `Err` to decide about", and "a type that hides it is a compile error".
 #[test]
-fn a_function_of_javascript_that_a_variable_holds_gives_its_value() {
-    DRAWING.assert_mistakes(vec![(
-        "function string sketch() { return «roman(3)» }",
-        T019::StillInResult { value: "string" }.into(),
-        "function string sketch() { (number) => string write = roman\n return write(3) }",
-    )]);
-    DRAWING.assert_right(&[
-        "function Result<void, JsError> sketch() { () => void stop = on(\"pick\", beep)?\n stop()\n return Ok() }",
-        "function void sketch(Named by) { (number, Named) => void ring = beep\n ring(1, by) }",
+fn a_function_of_javascript_that_a_variable_holds_gives_a_result() {
+    let hidden = |expected, right, example| {
+        let says = T010::HiddenError {
+            expected,
+            right,
+            example,
+        };
+        Says::from(says)
+    };
+    DRAWING.assert_mistakes(vec![
+        (
+            "function string sketch() { (number) => string write = «roman»\n return write(3) }",
+            hidden(
+                "(number) => string",
+                "(number) => Result<string, JsError>",
+                "(number a) => roman(a).orBug(\"…\")",
+            ),
+            "function Result<string, JsError> sketch() { (number) => Result<string, JsError> write = roman\n return write(3) }",
+        ),
+        (
+            "function Result<void, JsError> sketch() { () => void stop = «on(\"pick\", beep)?»\n stop()\n return Ok() }",
+            hidden(
+                "() => void",
+                "() => Result<void, JsError>",
+                "() => stop().orBug(\"…\")",
+            ),
+            "function Result<void, JsError> sketch() { () => Result<void, JsError> stop = on(\"pick\", beep)?\n return stop() }",
+        ),
+        (
+            "function void sketch(Named by) { (number, Named) => void ring = «beep»\n ring(1, by) }",
+            hidden(
+                CALL,
+                "(number, Named) => Result<void, JsError>",
+                "(number a, Named b) => beep(a, b).orBug(\"…\")",
+            ),
+            "function Result<void, JsError> sketch(Named by) { (number, Named) => Result<void, JsError> ring = beep\n return ring(1, by) }",
+        ),
+        // The call itself, as when nothing holds the function.
+        (
+            "function string sketch() { return «roman(3)» }",
+            T019::StillInResult { value: "string" }.into(),
+            "function string sketch() { return roman(3).orBug(\"it writes any number\") }",
+        ),
     ]);
 }
 

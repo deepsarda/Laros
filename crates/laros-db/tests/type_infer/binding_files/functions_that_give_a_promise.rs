@@ -54,16 +54,16 @@ fn a_function_that_gives_a_promise_goes_nowhere_for_a_plain_value() {
         ),
         row(
             "function string work() { (number) => string write = «load»\n return write(3) }",
-            "function string work() { (number) => string write = title\n return write(3) }",
+            "function Result<string, JsError> work() { (number) => Result<string, JsError> write = title\n return write(3) }",
         ),
         // A function of Laros takes one of a package only for what it gives.
         row(
             "function string work() { return written(«load») }",
-            "function string work() { return written(title) }",
+            "function string work() { return written((number at) => title(at).orBug(\"each has one\")) }",
         ),
         row(
             "function List<string> work() { return [1, 2].map(«load») }",
-            "function List<string> work() { return [1, 2].map(title) }",
+            "function List<Result<string, JsError>> work() { return [1, 2].map(title) }",
         ),
     ]);
     TITLES.assert_mistakes(vec![(

@@ -8,6 +8,7 @@ use laros_diagnostics::BodyPart;
 use laros_hir::ExprId;
 use laros_types::{BodyTypes, print_ty};
 
+use crate::binding_files::functions_that_a_package_hands_out::WORK;
 use crate::rows_in_a_project::InProject;
 
 use super::records_from_a_package::BILLING;
@@ -98,6 +99,33 @@ fn a_value_that_goes_in_crosses_into_the_type_of_the_package() {
             (
                 "function Stripe.TransferCreateParams pay(Payout payout) { return «payout» }",
                 &["Stripe.TransferCreateParams"],
+            ),
+        ],
+    );
+}
+
+/// The function itself throws, and the type that holds it gives a `Result`: that's made where it crosses.
+#[test]
+fn a_function_that_can_fail_crosses_into_the_type_that_says_so() {
+    assert_crossings(
+        &WORK,
+        &[
+            (
+                "function Result<void, JsError> work(Socket socket) { () => Result<void, JsError> stop = «socket.on(\"message\", show)?»\n return stop() }",
+                &["() => Result<void, JsError>"],
+            ),
+            (
+                "function MayStop work(Socket socket) { return MayStop { stop: «socket.close» } }",
+                &["() => Result<void, JsError>"],
+            ),
+            (
+                "function List<Result<string, JsError>> work(List<string> names) { return names.map(«slug») }",
+                &["(string) => Result<string, JsError>"],
+            ),
+            // The package gets its own function back.
+            (
+                "function Result<void, JsError> work(Socket socket) { return run(socket.stop) }",
+                &[],
             ),
         ],
     );

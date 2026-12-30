@@ -11,6 +11,7 @@ mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
 mod constants_after_a_test;
 mod functions_of_a_binding_file;
+pub(crate) mod functions_that_a_package_hands_out;
 mod functions_that_give_a_promise;
 mod names_that_have_an_error_already;
 mod objects_that_hold_many;
