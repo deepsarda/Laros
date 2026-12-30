@@ -22,6 +22,8 @@ pub fn member_word(owner: &str, word: &str) -> Option<MemberWord> {
     row.map(|&(.., laros)| laros)
 }
 
+const FIXED: MemberWord =
+    MemberWord::Guidance("Write `text.fixed` instead, for example: `text.fixed(n, places: 2)`");
 const IN_TEXT: MemberWord = MemberWord::Guidance("string interpolation `\"@{value}\"`");
 const IS_ITS_VALUE: MemberWord =
     MemberWord::Guidance("The field itself gives its value, for example: `form.email`");
@@ -87,6 +89,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Result", &["clone"], NO_COPY),
     ("number", &["parseInt", "parseFloat"], MemberWord::Member("parse")),
     ("number", &["toString"], IN_TEXT),
+    ("number", &["toFixed"], FIXED),
     ("PendingFacts", &["partial"], NOTHING_REPORTED),
     ("Stream", &["poll"], ALREADY_SENDS),
     ("string", &["len", "size"], MemberWord::Member("length")),

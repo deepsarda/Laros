@@ -119,7 +119,7 @@ impl InferCtx<'_> {
         Some(ty)
     }
 
-    fn is_lambda(&self, value: ExprId) -> bool {
+    pub(super) fn is_lambda(&self, value: ExprId) -> bool {
         matches!(self.body.exprs[value], Expr::Lambda(_))
     }
 

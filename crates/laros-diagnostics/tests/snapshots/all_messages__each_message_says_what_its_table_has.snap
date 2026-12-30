@@ -1659,6 +1659,8 @@ T015.invalid-task-arg: `«name»` takes a task function: a local function or an 
     - Pass a function declared in this file or an exposed server function.
 T015.task-takes-one: `«name»` takes a function with one parameter at most, and «task» takes «count»
     - Make «task» take one record that holds them all.
+T015.reduce-order: `reduce` takes the start first, and then the function
+    - Write it like this: `items.reduce(0, (number sum, number item) => sum + item)`.
 T015.local-task-exclusivity: A local task function can be passed to `action` or `formFor` only once
     - Reuse the `action` or `formFor` result instead of passing `«name»` a second time.
 T015.needs-mut-receiver: Calling `«name»` changes the value, and this variable isn't `mut`

@@ -98,6 +98,15 @@ pub(super) const ROWS: &[WordRow] = &[
     name(&["JSON.stringify"], LACKS, Json, &[
         "Write `json.stringify` instead, all in lowercase. To write it over several lines, add `indent`, for example: `json.stringify(todo, indent: 2)`.",
     ]).own_fix(),
+    name(&["Boolean"], LACKS, Types, &[
+        "Write the test itself, for example: `name != \"\"`.",
+    ]),
+    name(&["Some"], LACKS, Unions, &[
+        "A value goes where a `string?` is expected as it is, so write it without `Some( )`.",
+    ]),
+    name(&["String"], LACKS, Texts, &[
+        "To put a value in a text, write it in `@{ }`, for example: `\"@{count}\"`.",
+    ]),
     name(&["Math"], LACKS, Numbers, &["Write `math` instead, in lowercase."]).swap("math"),
     name(&["Math.E"], LACKS, Numbers, &[
         "Write `math.e` instead, all in lowercase.",

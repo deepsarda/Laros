@@ -77,6 +77,18 @@ the word stands:
     - Write `json.stringify` instead, all in lowercase. To write it over several lines, add `indent`, for example: `json.stringify(todo, indent: 2)`.
     Quick fix: by what stands there
 
+  Boolean (types)
+    Laros doesn't have `Boolean`.
+    - Write the test itself, for example: `name != ""`.
+
+  Some (unions)
+    Laros doesn't have `Some`.
+    - A value goes where a `string?` is expected as it is, so write it without `Some( )`.
+
+  String (texts)
+    Laros doesn't have `String`.
+    - To put a value in a text, write it in `@{ }`, for example: `"@{count}"`.
+
   Math (numbers)
     Laros doesn't have `Math`.
     - Write `math` instead, in lowercase.

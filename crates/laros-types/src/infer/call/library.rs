@@ -158,6 +158,18 @@ impl InferCtx<'_> {
         if is_of_package {
             self.join_args(args);
         }
+        if name.as_str() == "reduce"
+            && on.is_some()
+            && !is_of_package
+            && let [first, rest @ ..] = args
+            && self.is_lambda(first.value)
+            && !rest.iter().any(|arg| self.is_lambda(arg.value))
+        {
+            // As in JavaScript.
+            self.emit_expr(first.value, T015::ReduceOrder {});
+            self.read_args(args);
+            return Some(Ty::Unknown);
+        }
         let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
         let self_ty = on.as_ref().map(|on| on.ty.clone());
         let written: Vec<Option<StdId>> = type_args

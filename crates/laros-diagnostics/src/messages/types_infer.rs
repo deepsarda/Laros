@@ -601,6 +601,11 @@ messages! {
             text: "`«name»` takes a function with one parameter at most, and «task» takes «count»",
             help: ["Make «task» take one record that holds them all."],
         }
+        ReduceOrder {
+            holes: [],
+            text: "`reduce` takes the start first, and then the function",
+            help: ["Write it like this: `items.reduce(0, (number sum, number item) => sum + item)`."],
+        }
         LocalTaskExclusivity {
             holes: [name],
             text: "A local task function can be passed to `action` or `formFor` only once",
