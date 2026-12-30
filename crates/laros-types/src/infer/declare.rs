@@ -6,6 +6,7 @@ use laros_base::Name;
 use laros_hir::{InnerBody, LocalId, Stmt, StmtId, TypeRefId, ValueKind};
 
 use crate::decl::signature_of_inner;
+use crate::fits::{FitSite, fits};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -84,6 +85,22 @@ impl InferCtx<'_> {
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
             let function = InnerFunction { sig, outer };
             self.inner_functions.insert(local, Rc::new(function));
+        }
+    }
+
+    /// Takes the type of `local` as unknown where it's declared as one live type with other arguments than the value that
+    /// it's `given`: `Action<Id, Page, E> save = action(run)`, where that gives an `Action<Id, Page, E, Progress>`. Which
+    /// of them are right, nobody knows, and the variable has its error already. It would have none for another type, since
+    /// a package's `List<JsValue>` is decoded into a `List<Point>`.
+    pub(super) fn doubt_arguments(&mut self, local: LocalId, declared: &Ty, given: &Ty) {
+        let given = self.unifier.resolve_deep(given);
+        if let (Ty::Adt(of), Ty::Adt(is)) = (declared, &given)
+            && of.def == is.def
+            && declared.is_live()
+            && !given.contains_unknown()
+            && !fits(self.db, &given, declared, FitSite::Normal).is_ok()
+        {
+            self.local_ty.insert(local, Ty::Unknown);
         }
     }
 

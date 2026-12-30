@@ -82,7 +82,15 @@ fn a_value_with_several_parts_is_shown_by_one_of_them() {
             not_shown("Map<string, number>"),
             "<p>@{counts.keys}</p>",
         ),
-        ("<p>@{«site»}</p>", not_shown("Url"), "<p>@{site.text}</p>"),
+        (
+            "<p>@{«site»}</p>",
+            T028::HasText {
+                found: "Url",
+                shown: "site",
+            }
+            .into(),
+            "<p>@{site.text}</p>",
+        ),
         // Between the tags of a component, in a tag inside a branch, and in a row.
         (
             "<Card>@{«user»}</Card>",

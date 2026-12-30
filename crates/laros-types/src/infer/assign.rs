@@ -47,6 +47,8 @@ pub(in crate::infer) struct RunningCode {
 pub(super) enum Refused {
     /// The variable that it belongs to isn't `mut`. Without a name, it belongs to none.
     NotMut(Option<Name>),
+    /// It's a variable at the top of a file, where nothing can be `mut`.
+    AtTheTop(Name),
     Prop(Name),
     /// It belongs to a `mut` of the code around this one.
     OwnedOutside(Name, Code),
@@ -263,6 +265,7 @@ impl InferCtx<'_> {
             Some(Resolution::Item(key)) => {
                 return Err(match key.name.ident() {
                     Some(name) if key.kind == ItemKind::Store => Refused::Store(name.clone()),
+                    Some(name) if key.kind == ItemKind::Constant => Refused::AtTheTop(name.clone()),
                     name => Refused::NotMut(name.cloned()),
                 });
             }
@@ -312,6 +315,7 @@ impl InferCtx<'_> {
                 // A name that nothing declares has its own error.
                 (None, None) => {}
             },
+            Refused::AtTheTop(name) => self.emit_expr(target, T016::AtTheTopOfAFile { name }),
             Refused::Prop(name) => {
                 let component = self.name_of_item();
                 self.emit_expr(target, T016::Prop { name, component });

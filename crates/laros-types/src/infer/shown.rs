@@ -1,6 +1,7 @@
 //! What markup shows: the value of a `@{ }`, and what stands on a line of its own (Language specification →
 //! Markup → Inserting values, Markup statements).
 
+use laros_base::Name;
 use laros_diagnostics::messages::T028;
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId, StdId};
@@ -69,6 +70,9 @@ impl InferCtx<'_> {
             T028::NeedsFormat { found, function }.into()
         } else if self.is_only_names(value) {
             T028::CaseShown { found }.into()
+        } else if !is_nullable && self.has_member(value, None, &Name::new("text")) {
+            let shown = self.quote(expr);
+            T028::HasText { found, shown }.into()
         } else {
             T028::NotShown { found }.into()
         }
@@ -99,7 +103,7 @@ impl InferCtx<'_> {
     }
 
     /// Whether `ty` is a union of cases that hold nothing, so that a text for each says it all.
-    fn is_only_names(&self, ty: &Ty) -> bool {
+    pub(super) fn is_only_names(&self, ty: &Ty) -> bool {
         let union = Union::of(self.db, ty);
         union.is_some_and(|union| union.cases().all(|case| case.holds_nothing(self.db)))
     }

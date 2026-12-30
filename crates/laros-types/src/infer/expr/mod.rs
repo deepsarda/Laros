@@ -13,8 +13,8 @@ mod units;
 pub(super) use units::currency_of;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
+use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 
 use crate::fits::{
@@ -332,7 +332,11 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, T011::MaybeNullInText { shown, ty });
                 } else {
                     let found = Arg::Ty(self.print_ty(&resolved));
-                    let otherwise = T011::NotTextInterp { found };
+                    let otherwise: Message = if self.is_only_names(peel_pii(&resolved).0) {
+                        T011::CaseInText { found }.into()
+                    } else {
+                        T011::NotTextInterp { found }.into()
+                    };
                     self.emit_unless_inside(
                         expr_id,
                         &resolved,

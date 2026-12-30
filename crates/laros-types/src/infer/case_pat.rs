@@ -58,7 +58,7 @@ impl InferCtx<'_> {
         }
         let fields = case.fields.iter().map(|(_, ty)| ty.clone());
         self.check_inner_pats(args, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
-        if let Some(message) = self.wrong_count(&case, args.len()) {
+        if let Some(message) = self.wrong_count(pat_id, &case, args.len()) {
             // `Rect(w, ` broke off, so nobody knows how many it was going to have.
             if !args.iter().any(|&arg| self.body.pats[arg] == Pat::Missing) {
                 self.emit_pat(pat_id, message);
@@ -221,7 +221,9 @@ impl InferCtx<'_> {
         None
     }
 
-    fn wrong_count(&self, case: &Case, found: usize) -> Option<Message> {
+    /// What's wrong with the pattern `pat_id` of a `case`, if it doesn't have as many patterns in it as the case has
+    /// values, but `found`.
+    fn wrong_count(&self, pat_id: PatId, case: &Case, found: usize) -> Option<Message> {
         let holds = case.fields.len();
         if found == holds
             || (found < holds && case.is_state)
@@ -237,10 +239,18 @@ impl InferCtx<'_> {
             0 => String::from("none"),
             _ => found.to_string(),
         };
-        let example = case.as_pattern(self.db, &|ty| self.print_ty(ty));
+        // The sides of a `|` make the same names, so there the example makes none.
+        let mut pats = self.body.pats.iter();
+        let is_beside_another =
+            pats.any(|(_, pat)| matches!(pat, Pat::Or(sides) if sides.contains(&pat_id)));
+        let example = if is_beside_another {
+            format!("{}({})", case.name, vec!["_"; holds].join(", "))
+        } else {
+            case.as_pattern(self.db, &|ty| self.print_ty(ty))
+        };
         let is_member = case.member.is_some();
         let case = case.name.clone();
-        Some(if is_member {
+        Some(if is_member && !is_beside_another {
             T015::UnnamedMember {
                 case,
                 found,

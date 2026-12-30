@@ -255,6 +255,12 @@ messages! {
             text: "`*` multiplies an amount of money by a whole number, and `«factor»` isn't one",
             help: ["To take a part of it, say how it rounds, for example: `«amount».times(«factor», rounding: Nearest)`."],
         }
+        // `"plans/@{plan}"`, where a `Plan` has only cases without values.
+        CaseInText {
+            holes: [found],
+            text: "`@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`",
+            help: ["Write a text for each case, for example: `string name = match (plan) { Free => \"free\"; Pro => \"pro\" }`."],
+        }
         CalendarMove {
             holes: [calendar, method],
             text: "A `«calendar»` moves with `.«method»(...)`, so a calendar day and 24 hours can't be mixed up",
@@ -489,6 +495,12 @@ messages! {
             text: "`«name»` isn't a member of `«type»`",
             help: ["Check which case of `«type»` you meant with `is` or `match` first."],
         }
+        // `photo.value` behind `photo is Done`, where `photo` is an `Async`.
+        FieldNotOnLive {
+            holes: [r#type, name],
+            text: "`«name»` isn't a member of `«type»`",
+            help: ["Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is."],
+        }
         NoSuchCase {
             holes: [r#type, name, cases],
             text: "`«type»` has no case called `«name»`",
@@ -668,6 +680,17 @@ messages! {
             help: [
                 "To let it change, declare it with `mut`.",
                 "If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.",
+            ],
+        }
+        // `count = 1` and `names.append(name)`, where the variable is one of the file.
+        AtTheTopOfAFile {
+            holes: [name],
+            text: "`«name»` can't change, because it's at the top of a file",
+            help: [
+                "For a changed copy, put it in a variable first, for example: `mut number left = count`.",
+                "If one component or one function uses it, move it in there, with `mut` in front.",
+                "If several components share it, put it in a store, in a file that ends in `.store.lr`, for example: `store Cart { mut number count = 0 }`.",
+                "To remember it from one call to the server to the next, save it in your database.",
             ],
         }
         Prop {
@@ -1246,6 +1269,11 @@ messages! {
             holes: [found],
             text: "`@{ }` can't show a `«found»`",
             help: ["Show a part of it that's a text or a number, for example: `@{user.name}`."],
+        }
+        HasText {
+            holes: [found, shown],
+            text: "`@{ }` can't show a `«found»`",
+            help: ["Show its text: `@{«shown».text}`."],
         }
         MaybeNull {
             holes: [shown, ty, instead],

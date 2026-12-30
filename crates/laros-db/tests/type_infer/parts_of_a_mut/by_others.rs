@@ -37,11 +37,15 @@ fn what_is_not_mut_keeps_its_parts() {
             needs_mut("set", "with"),
         ),
         // A constant of the file.
-        (Function, "«words[0]» = \"b\"", not_mutable("words")),
         (
             Function,
-            "«words.append(\"b\")»",
-            needs_mut("append", "appended"),
+            "«words[0]» = \"b\"",
+            T016::AtTheTopOfAFile { name: "words" }.into(),
+        ),
+        (
+            Function,
+            "«words».append(\"b\")",
+            T016::AtTheTopOfAFile { name: "words" }.into(),
         ),
         // A parameter.
         (Function, "«who.name» = \"Asha\"", not_mutable("who")),

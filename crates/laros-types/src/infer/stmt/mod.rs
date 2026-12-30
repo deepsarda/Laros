@@ -154,7 +154,8 @@ impl InferCtx<'_> {
                             self.emit_expr(init_expr, T037::SourceWorkedOut {});
                             let _ = self.type_expr(init_expr, None);
                         } else {
-                            let _ = self.check_expr(init_expr, &lowered, FitSite::Normal);
+                            let given = self.check_expr(init_expr, &lowered, FitSite::Normal);
+                            self.doubt_arguments(local, &lowered, &given);
                         }
                         self.scope.in_derived_init = saved_derived;
                     }

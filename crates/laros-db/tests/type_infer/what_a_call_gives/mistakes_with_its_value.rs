@@ -97,7 +97,10 @@ fn a_live_value_whose_value_does_not_fit_either_has_the_ordinary_error() {
             ),
             (
                 "derived string x = «shown.title»",
-                no_field_of_a_union("Async<Note, NoteError>", "title"),
+                says(T014::FieldNotOnLive {
+                    r#type: "Async<Note, NoteError>",
+                    name: "title",
+                }),
             ),
         ],
     );

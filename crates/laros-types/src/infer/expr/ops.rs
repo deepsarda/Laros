@@ -5,7 +5,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
 use laros_hir::{BinaryOp, ExprId, UnaryOp};
 
-use crate::fits::{apply_pii, as_async_ty, as_stream_ty, is_std_named, peel_pii};
+use crate::fits::{FitSite, apply_pii, as_async_ty, as_stream_ty, fits, is_std_named, peel_pii};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -184,7 +184,7 @@ impl InferCtx<'_> {
                     return this.type_or_check(rhs, expected);
                 }
                 let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
-                let left = this.type_or_check(lhs, or_null.as_ref().or(expected));
+                let left = this.type_left_of_nullish(lhs, or_null.as_ref().or(expected));
                 this.unifier.resolve_deep(&left).behind_null().clone()
             },
         );
@@ -193,5 +193,26 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
             Ty::Unknown
         })
+    }
+
+    /// Types the left side of a `??`, where an `expected` is wanted. A `Result` is no `null`, so one that doesn't fit has
+    /// the error that says so, whatever it holds.
+    fn type_left_of_nullish(&mut self, left: ExprId, expected: Option<&Ty>) -> Ty {
+        let Some(expected) = said_by(expected) else {
+            return self.type_expr(left, expected);
+        };
+        let expected = self.unifier.resolve_deep(expected);
+        let ty = self.type_expr(left, Some(&expected));
+        let found = self.unifier.resolve_deep(&ty);
+        let is_known = !found.contains_unknown() && !found.contains_var();
+        if is_known
+            && !fits(self.db, &found, &expected, FitSite::Normal).is_ok()
+            && let Some(mistake) = self.still_closed(&found, |_, _| true)
+        {
+            self.emit_expr(left, mistake);
+        } else {
+            self.check_fit_and_record(left, &ty, &expected, FitSite::Normal);
+        }
+        ty
     }
 }

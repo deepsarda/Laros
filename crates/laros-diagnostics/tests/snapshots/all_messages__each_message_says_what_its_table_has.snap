@@ -1536,6 +1536,8 @@ T011.money-divided: Dividing an amount of money by a number can leave a part of 
     - To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.
 T011.money-times-a-fraction: `*` multiplies an amount of money by a whole number, and `«factor»` isn't one
     - To take a part of it, say how it rounds, for example: `«amount».times(«factor», rounding: Nearest)`.
+T011.case-in-text: `@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`
+    - Write a text for each case, for example: `string name = match (plan) { Free => "free"; Pro => "pro" }`.
 T011.calendar-move: A `«calendar»` moves with `.«method»(...)`, so a calendar day and 24 hours can't be mixed up
     - Name the unit, for example: `meeting.«method»(days: 1)`, which keeps the time of day.
     - For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.
@@ -1629,6 +1631,8 @@ T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: `«name»` isn't a member of `«type»`
     - Check which case of `«type»` you meant with `is` or `match` first.
+T014.field-not-on-live: `«name»` isn't a member of `«type»`
+    - Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is.
 T014.no-such-case: `«type»` has no case called `«name»`
     - It has «cases».
 T015.pattern-not-written: `regex` needs its pattern written right here, in quotes
@@ -1697,6 +1701,11 @@ T015.near-field: `«record»` has no field called `«field»`
 T016.not-mutable: `«name»` isn't `mut`, so it can't change
     - To let it change, declare it with `mut`.
     - If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.
+T016.at-the-top-of-a-file: `«name»` can't change, because it's at the top of a file
+    - For a changed copy, put it in a variable first, for example: `mut number left = count`.
+    - If one component or one function uses it, move it in there, with `mut` in front.
+    - If several components share it, put it in a store, in a file that ends in `.store.lr`, for example: `store Cart { mut number count = 0 }`.
+    - To remember it from one call to the server to the next, save it in your database.
 T016.prop: `«name»` is a prop, so `«component»` can't change it
     - Call an event, for example `toggle(«name»)`, and let the parent change it.
 T016.steered: `«name»` is a prop, so `«component»` can't call `«method»` on it
@@ -1894,6 +1903,8 @@ T027.no-variable: `field` needs a variable that it can change
     - Write its name in `@{ }`, for example: `field=@{title}`.
 T028.not-shown: `@{ }` can't show a `«found»`
     - Show a part of it that's a text or a number, for example: `@{user.name}`.
+T028.has-text: `@{ }` can't show a `«found»`
+    - Show its text: `@{«shown».text}`.
 T028.maybe-null: `«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`
     - To show nothing then, add `?? «instead»`, for example: `@{user.nickname ?? «instead»}`.
     - To show something else, test it first, for example: `@if (nickname != null) { … }`.
