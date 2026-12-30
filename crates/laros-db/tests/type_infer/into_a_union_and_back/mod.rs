@@ -2,6 +2,8 @@
 //! way in of a `?`'s error, and the way back of a tested value (Compiler → Type checking, under The fits test, and
 //! the conversions it records).
 
+mod where_nobody_wrote_the_type;
+
 use laros_db::{ItemId, LarosDb, type_decl};
 use laros_diagnostics::BodyPart;
 use laros_hir::ExprId;
@@ -62,7 +64,8 @@ fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
     named.collect::<Vec<_>>().join(", ")
 }
 
-/// The way of each value into a union, that of a `?`'s error, and the way out of one.
+/// The way of each value into a union, that of a `?`'s error, the way out of one, and the way in of what a list or a
+/// call holds.
 fn ways(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let into = |way: &Conversion| {
         let test = if way.behind_null {
@@ -78,7 +81,9 @@ fn ways(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let errors = errors.map(|(id, way)| (*id, format!("its error {}", into(way))));
     let back = types.read_out_of.iter();
     let back = back.map(|(id, path)| (*id, format!("out of {}", cases(db, path))));
-    values.chain(errors).chain(back).collect()
+    let held = types.inner_conversions.iter();
+    let held = held.map(|(id, way)| (*id, format!("what it holds {}", into(way))));
+    values.chain(errors).chain(back).chain(held).collect()
 }
 
 /// The case that each value is made as.
