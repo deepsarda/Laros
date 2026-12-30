@@ -23,7 +23,7 @@ impl InferCtx<'_> {
                 self.type_of_item(expr_id, key)
             }
             ProjectMember::Collection(key) => {
-                declared_as("Collection", Ty::adt(TypeDefId::Item(key.clone()), []))
+                declared_as("Collection", [Ty::adt(TypeDefId::Item(key.clone()), [])])
             }
             ProjectMember::EnvVar { config, name } => self.type_of_variable(config, name),
             ProjectMember::DbFile(_) | ProjectMember::Unknown => Ty::Unknown,
@@ -44,7 +44,7 @@ impl InferCtx<'_> {
         match &self.db.signature(key).kind {
             ItemSignatureKind::Function(_) => self.type_of_function(expr_id, key, None),
             ItemSignatureKind::Constant { ty } | ItemSignatureKind::Metric { ty } => ty.clone(),
-            ItemSignatureKind::Cookie { ty } => declared_as("Cookie", ty.clone()),
+            ItemSignatureKind::Cookie { ty } => declared_as("Cookie", [ty.clone()]),
             // A type's name stands before its cases, and a store's before its members.
             ItemSignatureKind::Record { .. }
             | ItemSignatureKind::Component(_)

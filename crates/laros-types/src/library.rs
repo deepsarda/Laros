@@ -128,12 +128,20 @@ pub(crate) fn forms_of(
 /// The type `name<of>` that a declaration of a project has where code uses its name: `cookie string theme`
 /// is a `Cookie<string>`, and `content.Recipe` a `Collection<Recipe>`.
 #[must_use]
-pub(crate) fn declared_as(name: &'static str, of: Ty) -> Ty {
+pub(crate) fn declared_as(name: &'static str, of: impl Into<Box<[Ty]>>) -> Ty {
     let file = LibraryFile::of(LibraryOwner::Declaration(name));
     let Some(declared) = file.and_then(|file| file.type_named(name)) else {
         return Ty::Unknown;
     };
-    Ty::adt(TypeDefId::Item(declared.key.clone()), [of])
+    Ty::adt(TypeDefId::Item(declared.key.clone()), of)
+}
+
+/// The type of a form's input, where `ty` is what the form's fields start as: a `Start` of the file `Task.lr`.
+#[must_use]
+pub(crate) fn input_of_start(ty: &Ty) -> Option<&Ty> {
+    let Ty::Adt(adt) = ty else { return None };
+    let is_one = adt.def.as_item()?.file.in_library()? == "Task.lr" && adt.def.name() == "Start";
+    adt.args.first().filter(|_| is_one)
 }
 
 /// The type of the name of `module`, where its functions are about a type of the project: `session` is a

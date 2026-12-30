@@ -1,0 +1,9 @@
+<!-- The function that `action` and `formFor` are given, as the checker reads it (API reference → 10.1 and 11.1): what it
+     takes, gives, fails with and reports, and what `onDone:` gets, which is the list of the chunks for a stream. -->
+record Task<I, T, E, S, D> {}
+
+<!-- What a form's fields start as: an `I`, or braces with some of its fields, or a function that gives either. -->
+record Start<I> {}
+
+function Action<I, T, E, S> action<I, T, E, S, D, K>(Task<I, T, E, S, D> task, ((I) => K)? by = null, string? label = null, ((D) => void)? onDone = null, WaitingRuns waiting = KeepAll) {}
+function Form<I, T, E> formFor<I, T, E, S, D>(Task<I, T, E, S, D> task, Start<I>? start = null, AfterSubmit afterSubmit = Keep, string? label = null, ((D) => void)? onDone = null) {}

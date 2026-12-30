@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use super::{Ty, TypeDefId, TypeParamId};
-use crate::library::written_args;
+use crate::library::{input_of_start, written_args};
 
 /// Formats `ty` using canonical Laros type spelling (e.g. `List<string>`, `Map<string, number>`,
 /// `(number) => void`, `Pii<string>?`). A live type is written as short as code writes it:
@@ -50,6 +50,9 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
             out.push('?');
         }
         Ty::Adt(adt) => {
+            if let Some(input) = input_of_start(ty) {
+                return write_ty(out, input, param_name);
+            }
             out.push_str(adt.def.name());
             let args = match adt.def {
                 TypeDefId::Std(id) => written_args(id, &adt.args),

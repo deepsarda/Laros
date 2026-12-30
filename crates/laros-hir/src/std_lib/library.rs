@@ -140,7 +140,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 95] = sources! {
+static SOURCES: [Source; 96] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -151,6 +151,7 @@ static SOURCES: [Source; 95] = sources! {
     others: {
         "Collection": LibraryOwner::Declaration("Collection"),
         "Cookie": LibraryOwner::Declaration("Cookie"),
+        "Task": LibraryOwner::Declaration("Task"),
         "any": LibraryOwner::AnyValue,
         "attributes": LibraryOwner::Attributes,
         "browser": LibraryOwner::Std(StdId::must("browser")),

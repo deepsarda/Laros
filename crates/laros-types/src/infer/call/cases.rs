@@ -43,7 +43,7 @@ impl InferCtx<'_> {
         }
 
         if std_id == StdId::ACTION || std_id == StdId::FORM_FOR {
-            return self.call_with_task(expr_id, std_id, args, expected);
+            return self.call_with_task(expr_id, callee, std_id, type_args, args, expected);
         }
 
         if name == "regex" && self.is_pattern_from_elsewhere(args) {

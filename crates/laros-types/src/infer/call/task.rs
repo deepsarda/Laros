@@ -1,16 +1,20 @@
 //! `action(…)` and `formFor(…)`: the task that they run, and the types of what they give (Language
 //! specification → Expressions → Calls, rule 7; API reference → 10.1 and 11.1).
 
-use laros_base::ItemKind;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T015;
-use laros_hir::{CallArg, Expr, ExprId, LocalOrigin, Resolution, StdId};
+use laros_hir::{
+    CallArg, Expr, ExprId, LibraryFile, LibraryOwner, LocalOrigin, Resolution, StdId, TypeRefId,
+};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::fits::{FormOf, as_result_ty, as_stream_ty, std_adt_named};
+use crate::library::declared_as;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::function::Receiver;
 
 /// What a run of a task takes, what it gives, its own errors and the progress it reports.
 struct Task {
@@ -36,6 +40,14 @@ impl Task {
         })
     }
 
+    /// This task as a `Task` of the library.
+    fn into_ty(self) -> Ty {
+        let chunks = as_stream_ty(&self.gives).map(|(chunk, _)| chunk.clone());
+        let done = chunks.map_or_else(|| self.gives.clone(), |it| std_adt_named("List", [it]));
+        let of = [self.takes, self.gives, self.error, self.reports, done];
+        declared_as("Task", of)
+    }
+
     /// The type of a lambda that's this task. `None` where it says neither a value nor an error: the lambda
     /// says then what it gives, since a `Result` of it must not be lost.
     fn as_lambda(&self) -> Option<Ty> {
@@ -53,39 +65,53 @@ impl Task {
 }
 
 impl InferCtx<'_> {
-    /// Types a call of `action` or `formFor`, which `helper` is: an `Action<I, T, E, S>` or a `Form<I, T, E>`.
+    /// Types a call of `action` or `formFor`, which `helper` is. The library's file `Task.lr` declares them as
+    /// functions on a `Task`, which is read here from the function that they're given.
     pub(super) fn call_with_task(
         &mut self,
         expr_id: ExprId,
+        callee: ExprId,
         helper: StdId,
+        type_args: &[TypeRefId],
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
-        let expected = expected.map(|expected| self.unifier.resolve_deep(expected));
-        let wanted = expected.as_ref().and_then(Task::of);
-        let task = match args.first() {
-            Some(task) if task.is_lost() => None,
-            Some(task) => self.check_task(expr_id, helper, task.value, wanted.as_ref()),
-            None => {
-                let name = helper.name().to_owned();
-                self.emit_expr(expr_id, T015::InvalidTaskArg { name });
-                None
-            }
-        };
-        for arg in args.iter().skip(1) {
-            let _ = self.type_expr(arg.value, Some(&Ty::Unknown));
-        }
-        let Some(task) = task else {
+        let name = Name::new(helper.name());
+        let Some((first, options)) = args.split_first() else {
+            self.emit_expr(expr_id, T015::InvalidTaskArg { name });
             return Ty::Unknown;
         };
-        if helper == StdId::ACTION {
-            std_adt_named("Action", [task.takes, task.gives, task.error, task.reports])
+        let wanted = expected.map(|expected| self.unifier.resolve_deep(expected));
+        let wanted = wanted.as_ref().and_then(Task::of);
+        let task = if first.is_lost() {
+            None
         } else {
-            if let Some(sends) = args.first() {
-                self.check_form_fields(sends.value, &task.takes, FormOf::Page);
-            }
-            std_adt_named("Form", [task.takes, task.gives, task.error])
+            self.check_task(expr_id, helper, first.value, wanted.as_ref())
+        };
+        let Some(task) = task else {
+            self.read_args(options);
+            return Ty::Unknown;
+        };
+        if helper == StdId::FORM_FOR {
+            self.check_form_fields(first.value, &task.takes, FormOf::Page);
         }
+        let on = Receiver {
+            expr: first.value,
+            ty: task.into_ty(),
+            is_labeled: false,
+        };
+        let forms = LibraryFile::forms(LibraryOwner::Declaration("Task"), &name, true);
+        let made = self.call_library(
+            expr_id,
+            callee,
+            &name,
+            forms,
+            Some(on),
+            type_args,
+            options,
+            expected,
+        );
+        made.unwrap_or(Ty::Unknown)
     }
 
     /// Checks the first argument `task` of the `call` of `helper`. `None` where it can't be a task, which has its

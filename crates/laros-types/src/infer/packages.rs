@@ -14,6 +14,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
+use crate::library::input_of_start;
 use crate::packages::is_of_a_package;
 use crate::ty::Ty;
 
@@ -221,13 +222,16 @@ impl InferCtx<'_> {
         self.handlers.contains(&inner) || self.scope.expected_ret == Some(Ty::Void)
     }
 
-    /// The object of a package that braces build where `expected` is: itself, or the one member of a union that is
-    /// one. A `JsValue` is none, since nothing could check the braces.
+    /// The object that braces build where `expected` is: that of a package, itself or the one member of a union that is
+    /// one, or what a form starts with. A `JsValue` is none, since nothing could check the braces.
     pub(super) fn object_of_braces(&self, expected: &Ty) -> Option<Ty> {
         let expected = expected.behind_null();
         let Ty::Adt(adt) = expected else {
             return None;
         };
+        if input_of_start(expected).is_some() {
+            return Some(expected.clone());
+        }
         if !is_of_a_package(&adt.def) {
             return None;
         }
@@ -242,8 +246,8 @@ impl InferCtx<'_> {
         objects.next().filter(|_| objects.next().is_none())
     }
 
-    /// Builds the `object` of a package with the braces `expr_id`, field by field: the name in front of a `:` is a
-    /// field's, with or without quotes.
+    /// Builds the `object` of a package, or what a form starts with, from the braces `expr_id`, field by field: the
+    /// name in front of a `:` is a field's, with or without quotes.
     pub(super) fn build_object(
         &mut self,
         expr_id: ExprId,
@@ -267,11 +271,29 @@ impl InferCtx<'_> {
             written.push((name, *value));
         }
 
-        if let Ty::Adt(adt) = object
-            && let Some(decl) = adt.def.key().and_then(|key| self.db.type_decl(key))
-            && let TypeDeclKind::Foreign { fields, .. } = &decl.kind
+        let input = input_of_start(object);
+        let of = input.unwrap_or(object);
+        let def = if let Ty::Adt(adt) = of {
+            adt.def.key()
+        } else {
+            None
+        };
+        let decl = def.and_then(|key| self.db.type_decl(key));
+        if let Some(TypeDeclKind::Foreign { fields, .. } | TypeDeclKind::Record { fields, .. }) =
+            decl.as_ref().map(|decl| &decl.kind)
         {
-            self.check_fields(expr_id, object, fields, &written, &BTreeMap::new(), false);
+            let mut fields = fields.to_vec();
+            for field in &mut fields {
+                // A form's field that's left out starts empty.
+                field.has_default |= input.is_some();
+            }
+            let has_lost_part = input.is_some_and(|input| self.has_lost_part(input));
+            let read = BTreeMap::new();
+            self.check_fields(expr_id, of, &fields, &written, &read, has_lost_part);
+        } else {
+            for (_, value) in written {
+                let _ = self.type_expr(value, Some(&Ty::Unknown));
+            }
         }
         object.clone()
     }

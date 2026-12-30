@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T015;
+use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{CallArg, Expr, ExprId};
 
 use crate::fits::FitSite;
@@ -88,7 +88,7 @@ impl InferCtx<'_> {
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
         let without_arg: Vec<Name> = without_arg.map(|(_, (name, _, _))| name.clone()).collect();
 
-        for ((at, arg), param) in args.iter().enumerate().zip(of) {
+        for (arg, param) in args.iter().zip(of) {
             let mut wanted = &Ty::Unknown;
             let callee = callee.to_owned();
             if let Some(param) = param {
@@ -105,7 +105,8 @@ impl InferCtx<'_> {
                 && !arg.is_lost()
                 && !has_lost_param
             {
-                self.emit_no_parameter(name_in(expr_id, at), &callee, name, &without_arg);
+                let at = self.name_of_arg(expr_id, arg.value);
+                self.emit_no_parameter(at, &callee, name, &without_arg);
             }
             if self.waits_for_a_type(arg.value, wanted) {
                 waiting.push((arg.value, wanted.clone()));
@@ -143,6 +144,15 @@ impl InferCtx<'_> {
             }
         }
         open
+    }
+
+    /// The name in front of `value`, one of the arguments of `call`. Some may be checked before the others.
+    fn name_of_arg(&self, call: ExprId, value: ExprId) -> BodyNode {
+        let Expr::Call { args, .. } = &self.body.exprs[call] else {
+            return BodyNode::Expr(value.into_raw());
+        };
+        let at = args.iter().position(|arg| arg.value == value);
+        name_in(call, at.unwrap_or_default())
     }
 
     /// Whether `value` can't be read before something says what `ty`, the type of its parameter, is.

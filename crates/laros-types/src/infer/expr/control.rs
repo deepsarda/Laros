@@ -5,6 +5,7 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{BlockId, BlockRole, Expr, ExprId, InnerBodyId, MatchArm, MatchArmBody};
 
 use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
+use crate::library::input_of_start;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -202,13 +203,12 @@ impl InferCtx<'_> {
     ) -> Ty {
         let inner = self.body.inner[ib_id].clone();
         let expected_r = expected.map(|expected| self.unifier.resolve_deep(expected));
+        let expected_r = expected_r.as_ref().map(Ty::behind_null);
         // A place whose type isn't known doesn't know what the function gives back either.
         let (expected_fn, expected_ret) = match expected_r {
-            Some(Ty::Fn(function)) => {
-                let ret = function.ret.clone();
-                (Some(function), Some(ret))
-            }
+            Some(Ty::Fn(function)) => (Some(function.clone()), Some(function.ret.clone())),
             Some(Ty::Unknown) => (None, Some(Ty::Unknown)),
+            Some(start) if input_of_start(start).is_some() => (None, Some(start.clone())),
             _ => (None, None),
         };
         let expected_ret = expected_ret.filter(|ret| !ret.contains_var());

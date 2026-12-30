@@ -14,6 +14,7 @@ use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 pub(crate) use across::{Border, Misfit, Why, across, is_of_javascript};
@@ -135,10 +136,23 @@ fn fits_inner(
             return FitResult::Exact;
         }
 
+        // What a form's fields start as: the form's input, or a function that gives it (API reference → 11.1 Forms).
+        if let Some(input) = input_of_start(expected) {
+            return if let Ty::Fn(gives) = actual
+                && gives.params.is_empty()
+            {
+                fits_inner(db, &gives.ret, expected, site, visited)
+            } else {
+                fits_inner(db, actual, input, site, visited)
+            };
+        }
+
         // Rule 5: function types with identical parameter types and fitting return (no rule 9),
-        // or target returns `void` and actual does not return a `Result`.
+        // or target returns `void` and actual does not return a `Result`. Nothing can be passed for a `void`.
         if let (Ty::Fn(a), Ty::Fn(b)) = (actual, expected) {
-            if a.params.len() != b.params.len() || a.params != b.params {
+            let is_passed = |param: &&Ty| **param != Ty::Void;
+            let takes = a.params.iter().filter(is_passed);
+            if !takes.eq(b.params.iter().filter(is_passed)) {
                 return FitResult::Mismatch;
             }
             if matches!(b.ret, Ty::Void) && !is_result_ty(&a.ret) {
