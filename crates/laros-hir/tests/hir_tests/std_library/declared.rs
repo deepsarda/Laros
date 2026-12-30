@@ -249,5 +249,6 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
         updates: function.updates.as_ref().map(ToString::to_string),
         asks,
         is_for_servers: false,
+        is_for_tests: function.is_for_tests,
     }
 }

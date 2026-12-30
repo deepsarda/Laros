@@ -29,6 +29,8 @@ pub(super) struct Entry {
     pub(super) asks: Option<String>,
     /// Whether the spec says that it runs on a server only.
     pub(super) is_for_servers: bool,
+    /// Whether the spec says that it's a tool of the tests.
+    pub(super) is_for_tests: bool,
 }
 
 #[derive(Debug, Clone, Default)]

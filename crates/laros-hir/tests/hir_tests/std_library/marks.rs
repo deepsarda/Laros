@@ -1,7 +1,8 @@
-//! The marks in front of a library's functions, like `@body`: what a function writes its arguments as, or reads
-//! its result from. The checker asks more of a call with a mark, so a function without the one it needs takes anything.
+//! The marks in front of a library's functions, like `@body`: what a function writes its arguments as, and whether only
+//! a test may call it. The checker asks more of a call with a mark, so a function without the one it needs takes
+//! anything.
 
-use laros_hir::{DataForm, LibraryFile, LibraryFunction};
+use laros_hir::{DataForm, LibraryFile, LibraryFunction, LibraryOwner, StdKind};
 
 use super::{Source, declared, names_table, sources, spec};
 
@@ -58,4 +59,37 @@ fn each_function_with_a_body_is_marked_and_no_other() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert!(with_a_body > 0, "`http.post` has one");
+}
+
+/// A row's column "Runs" says "tooling". A function of `clock`, `network` or `device` needs no mark, since nothing has
+/// that name outside a test, and one on a `Locator` neither, since an app has no way to get one.
+#[test]
+fn a_function_of_an_apps_own_type_or_module_that_is_for_tests_is_marked() {
+    let (_, reference) = names_table(spec());
+    let mut wrong = Vec::new();
+    let mut for_tests = 0;
+    for source in sources().filter(|it| !it.is_without_functions()) {
+        let LibraryOwner::Std(id) = source.file.owner() else {
+            continue;
+        };
+        let said = source.said(reference);
+        let is_for_an_app = said
+            .iter()
+            .any(|it| it.params.is_some() && !it.is_for_tests);
+        if id.kind() != StdKind::Type && !is_for_an_app {
+            continue;
+        }
+        for function in declared::functions(source.file).filter(|it| !it.on_a_value) {
+            let entry = declared::function(source.file, function);
+            let mut rows = said.iter().filter(|it| it.fits(&entry));
+            let says = rows.any(|it| it.is_for_tests);
+            for_tests += usize::from(says);
+            if says != function.is_for_tests {
+                let (name, are) = (source.name, ["isn't", "is"][usize::from(says)]);
+                wrong.push(format!("{name}: `{entry}` {are} for tests"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(for_tests > 0, "`Upload.forTest` is one");
 }

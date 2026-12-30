@@ -102,8 +102,10 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
         match cells[0].as_str() {
             "**Signature**" => takes_named_values = cells[1].contains(NAMED_VALUES),
             "**Runs**" => {
-                let signatures = all[start..].iter_mut();
-                signatures.for_each(|it| it.is_for_servers = cells[1] == "server");
+                for entry in &mut all[start..] {
+                    entry.is_for_servers = cells[1] == "server";
+                    entry.is_for_tests = cells[1] == "tooling";
+                }
             }
             _ => {}
         }
@@ -238,6 +240,7 @@ fn entries_on(
         let ty = types.get(at).or(types.last());
         entry.returns = entry.returns.or_else(|| ty.cloned());
         entry.is_for_servers = column("Runs") == "server";
+        entry.is_for_tests = column("Runs") == "tooling";
         // `T? T.parse(string text)` and `T plus(…)`, on a `PlainDate`. The `T` of `T orBug(…)`, on a `T?`, stays.
         if let Some(ty) = value.filter(|_| !column("On").is_empty()) {
             let ty = ty.trim_end_matches('?');

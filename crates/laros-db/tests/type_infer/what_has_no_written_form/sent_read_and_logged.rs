@@ -146,6 +146,28 @@ fn a_form_that_a_raw_route_reads_has_fields_with_a_text_form_and_files() {
     ]);
 }
 
+/// "A `List` or `Set` of one (every value of that name)" (5.4 `req.form`). In a form of a page, only a `Set` is fine.
+#[test]
+fn a_form_that_a_raw_route_reads_may_have_a_list_of_what_has_a_text_form() {
+    let show = InProject {
+        before: "\
+import { Shape } from \"./types\"
+record Shapes { string name; List<Shape> shapes }
+record Names { string name; List<string> tags; List<number> counts; List<PlainDate>? days }
+function void show(Request req) {",
+        ..IN_SHOW
+    };
+    let shapes = T042::Text {
+        what: "`List<Shape>`",
+        place: "the field `shapes` of a form",
+    };
+    show.assert_mistakes(vec![(
+        "Result<Shapes, never> got = «req.form<Shapes>()»",
+        shapes.into(),
+        "Result<Names, never> got = req.form<Names>()",
+    )]);
+}
+
 #[test]
 fn a_log_line_has_only_values_with_a_json_form_and_what_is_hidden() {
     const VERB: &str = "written to the log";

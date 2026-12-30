@@ -106,3 +106,13 @@ fn a_test_and_a_function_in_a_file_of_tests_can_make_each() {
     IN_A_TEST_BLOCK.assert_types(&rows);
     IN_A_FILE_OF_TESTS.assert_types(&rows);
 }
+
+/// An app sends a notification, and only a test asks what was sent (19.3 The world around the code).
+#[test]
+fn an_app_cannot_ask_what_was_sent() {
+    IN_AN_APP.assert_mistakes(vec![(
+        "number got = «push.sent»().length",
+        only_in_tests("push.sent"),
+        "number got = photo.name.length",
+    )]);
+}
