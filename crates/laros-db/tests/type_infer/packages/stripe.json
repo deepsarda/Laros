@@ -6,6 +6,7 @@
       "default.Customer": { "type": { "named": { "name": "Stripe.Customer" } } },
       "default.CustomerCreateParams": { "type": { "named": { "name": "Stripe.CustomerCreateParams" } } },
       "default.Checkout.Session": { "type": { "named": { "name": "Stripe.Checkout.Session" } } },
+      "default.Transfer": { "type": { "named": { "name": "Stripe.Transfer" } } },
       "default.TransferCreateParams": { "type": { "named": { "name": "Stripe.TransferCreateParams" } } }
     }
   },
