@@ -294,3 +294,26 @@ fn each_marked_example_has_a_block_and_each_block_an_example() {
         ]
     );
 }
+
+/// Its entry would stand at `none` for ever.
+#[test]
+#[should_panic(
+    expected = "the list:1: line 1 of the example is marked, and no file of this block has it"
+)]
+fn a_block_whose_files_leave_out_the_example_fails() {
+    let block =
+        "=== A\n?? none\n   types: a type that isn't there\n--- lib/a.lr\nfunction void f() {}\n";
+    let checked = marks_checked(&marked_example("Tea a = 1", "number b = 2"), block);
+    unreachable!("{checked:?}");
+}
+
+#[test]
+#[should_panic(
+    expected = "the list:1: line 1 of the example is marked, and no file of this block has it"
+)]
+fn a_block_that_has_other_lines_of_the_example_than_the_marked_one_fails() {
+    let block =
+        listed("?? none\n   types: a type that isn't there\n").replace("«example»", "«example 2»");
+    let checked = marks_checked(&marked_example("Tea a = 1", "number b = 2"), &block);
+    unreachable!("{checked:?}");
+}

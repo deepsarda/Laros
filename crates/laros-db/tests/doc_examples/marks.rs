@@ -67,7 +67,7 @@ pub(crate) fn check_marks(extracted: &ExtractionResult, list: &[Block]) -> Resul
         let whole = files.iter().find(|f| std::ptr::eq(f.example, example));
         let program = match whole {
             Some(whole) if block.sections.is_empty() => Program::printed(whole, &files),
-            _ => Program::around(&code, block),
+            _ => Program::around(&code, &marks, block),
         };
         let today = program.errors_at(&marks);
         if today != listed {
@@ -137,8 +137,9 @@ impl<'a> Program<'a> {
         }
     }
 
-    /// The files of `block`, with the example's `code` where it says so.
-    fn around(code: &[&str], block: &'a Block) -> Self {
+    /// The files of `block`, with the example's `code` where it says so. One of them has all of the lines `marks`, since
+    /// nothing is checked about a line that's in no file.
+    fn around(code: &[&str], marks: &[usize], block: &'a Block) -> Self {
         let mut db = LarosDb::default();
         let (mut paths, mut of_example) = (Vec::new(), Vec::new());
         for file in &block.sections {
@@ -166,6 +167,15 @@ impl<'a> Program<'a> {
             } else {
                 paths.push(&file.name);
             }
+        }
+        if let Some(mark) = marks
+            .iter()
+            .find(|&&mark| !of_example.contains(&Some(mark)))
+        {
+            block.at.fail(&format!(
+                "line {mark} of the example is marked, and no file of this block has it: {:?}",
+                code[mark - 1]
+            ));
         }
         Self {
             db,
