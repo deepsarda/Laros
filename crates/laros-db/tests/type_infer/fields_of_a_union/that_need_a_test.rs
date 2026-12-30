@@ -1,13 +1,13 @@
-//! What needs a test first: a field that a case lacks or that has two types, a method, and a change of any field.
+//! What needs a test first: a field that a case lacks or that has two types, and a method.
 
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::{F034, T014, T034};
 
-use super::{IN_A_DRAWING, UNIONS, not_in_every_case};
+use super::{UNIONS, not_in_every_case};
 use crate::programs::Says;
-use crate::rows_in_a_project::{InProject, assert_files};
+use crate::rows_in_a_project::assert_files;
 
-/// The error at anything else behind a dot: what isn't a field, and a field that's changed.
+/// The error at anything else behind a dot, which isn't a field.
 fn needs_a_test(r#type: &str, name: &str) -> Says {
     T014::FieldNotOnUnion { r#type, name }.into()
 }
@@ -131,81 +131,6 @@ fn a_method_or_a_fact_that_each_member_has_needs_a_test() {
             "function number work(Lines lines) { return match (lines) { List<string> words => words.length; List<number> numbers => numbers.length } }",
         ),
     ]);
-}
-
-/// "Only reading works this way. To set such a field, find out first which case it is."
-#[test]
-fn a_field_that_every_case_has_is_not_changed_without_a_test() {
-    UNIONS.assert_mistakes(vec![
-        (
-            "function void work(Account who) {\n  mut Account own = who\n  «own.name» = \"Asha\"\n}",
-            needs_a_test("Account", "name"),
-            "function void work(Account who) {\n  mut Account own = who\n  if (own is User) { own.name = \"Asha\" }\n}",
-        ),
-        (
-            "function void work(Question q) {\n  mut Question own = q\n  «own.text» = \"Why?\"\n}",
-            needs_a_test("Question", "text"),
-            "function void work(Question q) {\n  mut Question own = q\n  if (own is YesNo) { own.text = \"Why?\" }\n}",
-        ),
-        // A part of it.
-        (
-            "function void work(Account who) {\n  mut Account own = who\n  «own.tags»[0] = \"new\"\n}",
-            needs_a_test("Account", "tags"),
-            "function void work(Account who) {\n  mut Account own = who\n  if (own is Admin) { own.tags[0] = \"new\" }\n}",
-        ),
-        (
-            "function void work(Account who) {\n  mut Account own = who\n  «own.tags».append(\"new\")\n}",
-            needs_a_test("Account", "tags"),
-            "function void work(Account who) {\n  mut Account own = who\n  if (own is Admin) { own.tags.append(\"new\") }\n}",
-        ),
-    ]);
-}
-
-/// "Setting a field of a package's object … sets the library's own field, in place" (Handles). In `mark.style.color`, only
-/// the `style` is one that every case has, and it's read.
-#[test]
-fn a_part_of_what_every_object_of_a_package_has_is_set_in_place() {
-    IN_A_DRAWING.assert_types(&[(
-        "function void work(Mark mark) { mark.style.color = \"red\" }",
-        &[
-            "mark: Bar | Line",
-            "mark.style: Style",
-            "mark.style.color: string",
-            "\"red\": string",
-        ],
-    )]);
-    IN_A_DRAWING.assert_mistakes(vec![(
-        "function void work(Mark mark, Style style) { «mark.style» = style }",
-        needs_a_test("Bar | Line", "style"),
-        "function void work(Mark mark, Style style) { if (mark is Bar) { mark.style = style } }",
-    )]);
-}
-
-/// A control shows it, and `field=` would set it.
-#[test]
-fn markup_shows_such_a_field_and_a_control_does_not_set_it() {
-    let in_a_component = InProject {
-        path: "ui/card.component.lr",
-        item: "Card",
-        before: "\
-record User { string name }
-record Admin { string name }
-union Account = type User | type Admin
-component Card(Account who, List<Account> all) {
-  mut Account own = who
-  mut string name = who.name",
-        after: "}\n",
-        ..UNIONS
-    };
-    in_a_component.assert_right(&[
-        "<p title=@{own.name}>@{who.name}</p>",
-        "<ul>@for (Account a of all; key a.name) { <li>@{a.name}</li> }</ul>",
-    ]);
-    in_a_component.assert_mistakes(vec![(
-        "<label>Name <input field=@{«own.name»} /></label>",
-        needs_a_test("Account", "name"),
-        "<label>Name <input field=@{name} /></label>",
-    )]);
 }
 
 #[test]

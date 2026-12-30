@@ -257,16 +257,25 @@ fn a_name_that_no_case_left_has_is_no_member() {
     ]);
 }
 
-/// "Only reading works this way. To set such a field, find out first which case it is."
+/// "Behind a test, the cases that are left decide here as well" (Types → A field that every case has, rule 3).
 #[test]
-fn a_field_of_several_cases_left_is_not_changed_and_that_of_the_last_one_is() {
+fn a_field_of_all_the_cases_left_is_set_and_any_other_is_not() {
+    VISITORS.assert_right(&[
+        "function void work(Visitor who) {\n  mut Visitor next = who\n  if (next is Guest) { return }\n  next.name = \"Asha\"\n}",
+        "function void work(Plan plan) {\n  mut Plan next = plan\n  if (next is Free) { return }\n  next.seats += 1\n}",
+    ]);
     VISITORS.assert_mistakes(vec![(
-        "function void work(Visitor who) {\n  mut Visitor own = who\n  if (own is Guest) { return }\n  «own.name» = \"Asha\"\n}",
-        T014::FieldNotOnUnion {
+        "function void work(Visitor who) {\n  mut Visitor next = who\n  if (next is Guest) { return }\n  «next.level» = 3\n}",
+        T014::FieldOfTwoTypes {
             r#type: "Visitor",
-            name: "name",
+            name: "level",
+            first: "number",
+            case: "User",
+            second: "string",
+            other: "Admin",
+            value: "next",
         }
         .into(),
-        "function void work(Visitor who) {\n  mut Visitor own = who\n  if (own is Guest || own is Admin) { return }\n  own.name = \"Asha\"\n}",
+        "function void work(Visitor who) {\n  mut Visitor next = who\n  if (next is Admin) { return }\n  next.level = 3\n}",
     )]);
 }

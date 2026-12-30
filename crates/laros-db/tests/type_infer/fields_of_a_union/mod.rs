@@ -3,6 +3,7 @@
 //! case's fields by name" (Expressions → is, rules 4 and 6).
 
 mod copied_with_other_values;
+mod set_without_a_test;
 mod that_need_a_test;
 mod without_a_test;
 
