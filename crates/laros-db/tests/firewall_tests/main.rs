@@ -38,6 +38,7 @@ mod placement;
 mod places_of_attribute_names;
 mod programs_that_differ;
 mod project_names;
+mod provided_values;
 mod signature_types;
 mod type_declarations;
 mod what_a_file_holds;
@@ -207,6 +208,7 @@ const KEYLESS: &[&str] = &[
     "destination_names",
     "declared_names",
     "project_and_route_diagnostics",
+    "providers",
 ];
 
 /// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
