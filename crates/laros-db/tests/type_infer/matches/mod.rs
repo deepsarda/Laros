@@ -8,6 +8,7 @@ mod every_case_named;
 mod in_defaults;
 mod live_values;
 mod names_of_patterns;
+mod records_without_fields;
 mod wrong_patterns;
 
 use laros_diagnostics::messages::{T012, T025};
