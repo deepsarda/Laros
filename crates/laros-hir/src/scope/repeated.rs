@@ -39,7 +39,29 @@ pub(super) fn repeated_names(tree: &ItemTree, scope: &FileScope) -> Vec<Diagnost
         };
         lists.check(item);
     }
+    standard_error_types(scope, &mut out);
     out
+}
+
+/// The error at each name that would make a type of the project one of the standard errors: every `Err(NotFound)` in
+/// the file would mean it, and quietly lose its `404` (Language specification → Declarations → Scope, rule 3). It
+/// stands where the name is made, so an import of a `.lr` file has one only if it renames.
+fn standard_error_types(scope: &FileScope, out: &mut Vec<Diagnostic>) {
+    for name in LibraryFile::STANDARD_ERRORS.map(Name::new) {
+        let is_made_here = match scope.bindings.get(&name) {
+            Some(FileBinding::LocalItem(item)) => item.kind.is_type(),
+            Some(FileBinding::ImportedItem(item)) => {
+                item.kind.is_type() && item.name.ident() != Some(&name)
+            }
+            // What a package or a binding file shares has no Laros declaration that could show the error.
+            Some(FileBinding::BindingFileExport { .. } | FileBinding::PackageImport { .. }) => true,
+            _ => false,
+        };
+        if is_made_here && let Some(at) = scope.declared(&name) {
+            let message = F005::StandardErrorType { name };
+            out.push(Diagnostic::new(message, at.clone()));
+        }
+    }
 }
 
 /// `F005` at each collection of the content file `tree` whose name an earlier file's collection
@@ -155,9 +177,7 @@ impl Lists<'_> {
             on_line(NoteId::TheCase, place)
         });
         for (member, case) in (0..).zip(&sig.members) {
-            // A member with `type` has no name of its own. A standard error is a type and has one, which a type of
-            // the file's own may have too.
-            let is_named = !case.name.is_missing();
+            let is_named = !case.is_type && !case.name.is_missing();
             if is_named && (sig.type_params.contains(&case.name) || self.is_a_type(&case.name)) {
                 let name = case.name.clone();
                 self.report(F005::CaseLikeAType { name }, ItemPart::Member(member));

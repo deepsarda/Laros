@@ -34,6 +34,15 @@ messages! {
                 "For the standard error with its status, write `«name»` without fields.",
             ],
         }
+        // A record, a union, a newtype or another type of your own with the name of a standard error.
+        StandardErrorType {
+            holes: [name],
+            text: "`«name»` is one of the four standard errors, so a type of yours can't have that name",
+            help: [
+                "Give yours another name, for example: `Post«name»`.",
+                "For the standard error, take yours out and use `«name»` as it is.",
+            ],
+        }
         Import {
             holes: [name, first],
             text: "There's already something called `«name»`: «first»",

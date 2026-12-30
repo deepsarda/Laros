@@ -267,11 +267,11 @@ impl LibraryFile {
     /// one is the type, as with `type NotFound` (Types → Unions, rule 3). The names are listed here, since the
     /// library's own `HttpError` is lowered by this too.
     pub(crate) fn is_standard_error(name: &Name) -> bool {
-        matches!(
-            name.as_str(),
-            "NotFound" | "Conflict" | "Gone" | "Unprocessable"
-        )
+        Self::STANDARD_ERRORS.contains(&name.as_str())
     }
+
+    /// The names of the four standard errors.
+    pub(crate) const STANDARD_ERRORS: [&str; 4] = ["NotFound", "Conflict", "Gone", "Unprocessable"];
 
     /// Whether the tag of the component `key` takes every event of the browser, as `<Window>` does.
     #[must_use]

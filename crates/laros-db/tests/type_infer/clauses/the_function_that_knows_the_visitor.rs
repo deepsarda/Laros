@@ -9,7 +9,7 @@ use super::{Row, assert_errors_beside};
 const HEAD: &str = r#"newtype UserId(string)
 record SessionData { UserId userId }
 record Viewer { UserId userId }
-record Gone { string why }
+record SignedOut { string why }
 @maxAge(30d, renew: 1d) session SessionData
 @identity(user: userId)
 "#;
@@ -71,7 +71,7 @@ fn its_parameter_is_what_the_session_holds() {
             takes_another("SessionData"),
         ),
         (
-            "function Viewer? viewer(«Gone» data) { return null }",
+            "function Viewer? viewer(«SignedOut» data) { return null }",
             takes_another("SessionData"),
         ),
         (
@@ -162,8 +162,8 @@ fn what_it_returns_can_say_that_nobody_is_signed_in() {
         ),
         // An error of the project's own turns nobody away.
         (
-            "function «Result<Viewer, Gone>» viewer(SessionData data) { return Ok(Viewer { userId: data.userId }) }",
-            vec![lets_everybody_in("Result<Viewer, Gone>")],
+            "function «Result<Viewer, SignedOut>» viewer(SessionData data) { return Ok(Viewer { userId: data.userId }) }",
+            vec![lets_everybody_in("Result<Viewer, SignedOut>")],
         ),
     ]);
 }

@@ -955,6 +955,9 @@ F005.case-like-a-type: `«name»` is a new case here, and there's a type called 
 F005.standard-error: `«name»` is one of the four standard errors, so it can't be a case of your own
     - Give this case another name, for example: `Outdated(…)`.
     - For the standard error with its status, write `«name»` without fields.
+F005.standard-error-type: `«name»` is one of the four standard errors, so a type of yours can't have that name
+    - Give yours another name, for example: `Post«name»`.
+    - For the standard error, take yours out and use `«name»` as it is.
 F005.import: There's already something called `«name»`: «first»
     - To keep the name of the import, give the other one another name.
     - To keep the name of the other one, give the import another name, for example: `import { greet as hello } from "~/lib/greetings"`.

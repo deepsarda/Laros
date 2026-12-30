@@ -47,6 +47,7 @@ fn a_bare_name_in_each_of_the_three_places_waits_for_its_record() {
             "8:45 quantity = a field, by the record around it",
             "8:71 lines = a field, by the record around it",
             "12:26 total = a field, by the record around it",
+            "12:46 NotFound = std NotFound",
         ]
     );
 }
