@@ -213,8 +213,7 @@ impl<'a> Program<'a> {
     }
 }
 
-/// Every error of `file`, those inside its bodies and those of the whole project too. A stage whose errors aren't
-/// among these yet, like the check of the HTML, belongs here once it's built.
+/// Every error of `file`, those inside its bodies and those of the whole project too.
 fn all_errors(db: &LarosDb, file: LarosFile) -> Vec<Diagnostic> {
     let path = file.source().path(db);
     let mut errors = project_and_route_diagnostics(db).to_vec();

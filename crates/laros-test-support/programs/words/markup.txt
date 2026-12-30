@@ -30,7 +30,7 @@ component Card() {
 Markup m = «<>»a <b>c</b></>
 <p>@{m}</p>
 --- corrected
-Markup m = <p>a <b>c</b></p>
+Markup m = <span>a <b>c</b></span>
 <p>@{m}</p>
 --- lookalike
 <p>a</p>

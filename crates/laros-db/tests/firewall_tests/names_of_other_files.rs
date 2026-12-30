@@ -3,8 +3,8 @@
 //! are shown: no body is resolved again when a declaration comes or goes in another file, and in a project
 //! that misses no name, nobody asks (Compiler → 9. Incremental builds and the 50 ms target).
 
-use laros_base::Name;
-use laros_db::{DbLocate, LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
+use laros_base::{ItemKey, ItemKind, ItemName, Name};
+use laros_db::{DbLocate, ItemId, LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
 use laros_diagnostics::{Arg, Change, Locate, NoteId, Place, messages::F007};
 
 use crate::{
@@ -94,7 +94,21 @@ impl Project {
         let there = all
             .into_iter()
             .filter(|path| self.0.source_file(&fp(path)).is_some());
-        let mut keys = Keys::files(&self.0, &there.collect::<Vec<_>>());
+        let functions = [(SHOP, "cart"), (SERVER, "total"), (SECOND, "f")];
+        // Their keys are written here, since looking them up runs queries of its own.
+        let mut keys = functions.into_iter().fold(
+            Keys::files(&self.0, &there.collect::<Vec<_>>()),
+            |keys, (path, name)| {
+                let function = ItemKey {
+                    file: fp(path),
+                    kind: ItemKind::Function,
+                    name: ItemName::Ident(Name::new(name)),
+                    nth: 0,
+                    container: None,
+                };
+                keys.item(ItemId::new(&self.0, function), &format!("{path} {name}"))
+            },
+        );
         for name in ["cart", "total"] {
             keys.name(&NameId::new(&self.0, Name::new(name)), &format!("`{name}`"));
         }
@@ -156,9 +170,23 @@ fn a_project_that_misses_no_name_never_looks_through_its_files() {
         &format!("{CART_SRC}function number more() {{ return 1 }}\n"),
     );
     assert_eq!(project.told(USER), Vec::<String>::new());
+    // The names in the signature of `cart()` are looked up again, since one could be another now. They're the
+    // same, so its types aren't worked out again.
+    let signature = &[
+        "item",
+        "lowered_signature_body_pair",
+        "signature_resolution",
+    ];
     project.assert_ran(
         "a new declaration in the file that's imported",
-        &[(SHOP, REPARSE), (SHOP, EXPORTS), (USER, &SCOPE[..1])],
+        &[
+            (SHOP, REPARSE),
+            (SHOP, EXPORTS),
+            (SHOP, &["file_item_source_map"]),
+            (SHOP, &SCOPE[..2]),
+            ("lib/shop.lr cart", signature),
+            (USER, &SCOPE[..1]),
+        ],
     );
 }
 
@@ -283,7 +311,8 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 }
 
 /// A component can't call what a server file only `export`s. The word is no part of what an import finds,
-/// so the names of a file that imports the function come out equal, and none of its bodies runs.
+/// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
+/// Only the types in `f` are, since a call of an exposed function can fail on its way to the server.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -305,9 +334,16 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
         &[
             (SERVER, REPARSE),
             (SERVER, EXPORTS),
+            (SERVER, &["file_item_source_map"]),
+            (SERVER, &SCOPE[..1]),
+            (
+                "lib/shop.server.lr total",
+                &["item", "lowered_signature_body_pair", "signature"],
+            ),
             ALL_NAMES,
             OF_TOTAL,
             scope,
+            ("lib/second.lr f", &["infer"]),
         ],
     );
 }

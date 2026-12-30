@@ -349,11 +349,11 @@ fn a_name_that_only_has_such_a_name_in_it_is_a_name_like_any_other() {
 fn a_component_or_a_type_with_a_name_like_one_of_reacts_is_right() {
     for (declaration, uses) in [
         (
-            "component Fragment(Markup children) { <p>@{children}</p> }",
+            "component Fragment(Markup children) { <div>@{children}</div> }",
             "<«Fragment»><p>a</p></Fragment>",
         ),
         (
-            "component Fragments(Markup children) { <p>@{children}</p> }",
+            "component Fragments(Markup children) { <div>@{children}</div> }",
             "<«Fragments»><p>a</p></Fragments>",
         ),
         (

@@ -111,3 +111,20 @@ BinaryDigits: the digits 0 and 1
 OctalDigits: the digits 0 to 7
 ATheme: a theme
 AnyOther: any other `«0»`
+ThisElement: This `<«0»>`
+ThisInsertedValue: This value
+StartsWith: The «0» that `«1»` starts with
+Holds: The «0» in `«1»`
+GetsFrom: The «0» that `«1»` gets from `«2»`
+Element: `<«0»>`
+AText: text
+TheElement: the `<«0»>`
+TheText: the text
+TheValue: the value
+AroundIt: the `<«0»>` around it
+ThatShowsIt: the `<«0»>` that it's shown in
+PutsItIn: the `<«0»>` that `«1»` puts it in
+TheElementIn: the `<«0»>` in `«1»`
+EndsTheOuterOne: ends that one too early
+LeavesOutItsTag: leaves out its tag
+HidesIt: doesn't show it

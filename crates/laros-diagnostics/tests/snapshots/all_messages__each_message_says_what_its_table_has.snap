@@ -1329,6 +1329,48 @@ G009.one-redis: `storage` and `coordination` can't share one Redis
 H002: This picture doesn't have an `alt`, the text for people who can't see it
     - If the picture shows something, say what, for example: `alt="A red bicycle"`.
     - If it's only decoration, write `alt=""`. Then screen readers skip it.
+H003.paragraph: «what» can't go in «around», so a browser ends the `<p>` too early
+    - Use a `<div>` in place of «paragraph».
+    - To keep the `<p>`, move «it» out of it.
+H003.paragraph-around-a-use: «what» can't go in «around», so a browser ends the `<p>` too early
+    - Use a `<div>` in place of «paragraph».
+    - To use `«component»` in a `<p>`, let it start with something smaller, for example: `<span>`.
+H003.one-in-another: «what» can't go in «around», so a browser «does»
+    - Move this one out, so that the two stand side by side.
+H003.table: «what» isn't in a cell of «around», so a browser moves it in front of the table
+    - To show it in the table, put «it» in a `<td>` or a `<th>`.
+    - To use it as the title of the table, put it in a `<caption>`.
+    - To show it beside the table, move it there.
+H003.drawing: «what» can't go in «around», so a browser «does»
+    - To show it in the drawing, put «it» in a `<foreignObject>`.
+    - To show it beside the drawing, move it out of the `<svg>`.
+H003.only-text: «what» can't go in «around», which holds only text
+    - Move «it» out of the `<«tag»>`, or write a text there.
+H003.anything-else: «what» can't go in «around», so a browser «does»
+    - Move «it» out of the `<«tag»>`.
+H004.table-part: «what» only works in a `<table>`, so a browser leaves out its tag
+    - Write all of the table around it, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
+    - If it isn't part of a table, use a `<div>` instead.
+H004.drawing-part: «what» only works in an `<svg>`, so a browser doesn't show it
+    - Put it in one, for example: `<svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>`.
+H005.rows: «what» needs a `<tbody>` around it, and a browser adds one if it's missing
+    - Write one around all of the rows, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
+      laros fix writes it, where the rows stand right in the `<table>`
+H005.rows-of-a-loop: «what» needs a `<tbody>` around it, and a browser adds one if it's missing
+    - Write one around the whole `@for`, for example: `<tbody>@for (Task task of tasks; key task.id) { <tr><td>@{task.name}</td></tr> }</tbody>`.
+      laros fix writes it, where the `@for` stands right in the `<table>`
+H005.cells: «what» needs a `<tr>` around it, and a browser adds one if it's missing
+    - Write one around the cells of each row, for example: `<table><tbody><tr><td>Total</td></tr></tbody></table>`.
+H005.columns: «what» needs a `<colgroup>` around it, and a browser adds one if it's missing
+    - Write one around all of the columns, for example: `<colgroup><col /></colgroup>`.
+H006.image: «what» becomes an `<img>` in a browser
+    - Write an `<img>` instead, for example: `<img src="/cat.jpg" alt="A cat" />`.
+H006.shadow-root: «what» has a `shadowrootmode`, so a browser hides everything beside it
+    - Take out the `shadowrootmode`.
+H006.selected-content: A browser puts the chosen `<option>` in place of what's in «it»
+    - Leave it empty: `<selectedcontent></selectedcontent>`.
+H006.anything-else: «what» means nothing here, so a browser leaves out its tag
+    - Take out the tag, and keep what's in it.
 T001.takes-none: `«name»` doesn't take type arguments, and «count» were given
     - Take the `< >` out and write just `«name»`.
 T001.range: `«name»` takes «expected» in `< >`, and «found» were given

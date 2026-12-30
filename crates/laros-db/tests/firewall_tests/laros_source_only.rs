@@ -329,7 +329,14 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "type_decl",
         "decl_checks",
         "item",
+        "written_markup",
+        "markup_shape",
+        "misfits",
+        "parse_back",
+        "fit_checks",
     ];
+    // What a `@{ }` inserts goes by its type, so a declaration with code in it is type-checked.
+    let code: &[&str] = &["infer", "body_kinds"];
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
@@ -339,9 +346,11 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("Todo", item),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
+            ("list", code),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
             ("touch", item),
+            ("touch", code),
             ("routes/page.lr", REPARSE),
             ("routes/page.lr", file),
             ("Home", item),

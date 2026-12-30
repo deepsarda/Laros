@@ -6,7 +6,6 @@ The lines that docs/design.md marks with `<!-- error` or `<!-- warning`, and wha
   `?+`  an error on a line without a mark, which has to go
 Below a `??` or a `?+` stands why. The first word says what has to be mended or built:
   types       the type checker
-  parse-back  the check of what a browser makes of the HTML
   graph       the next phase
   design      the document itself
 `---` starts a file of the small program around a fragment, and «example» is the fragment, or some lines of it. A
@@ -287,8 +286,9 @@ function void work(Account who) {
 }
 
 === Tags
-?? none
-   parse-back: a `<div>` in a `<p>`, through a component
+!! H003.paragraph-around-a-use  around: the `<p>` around it, component: Badge, paragraph: the `<p>`, what: The `<div>` that `Badge` starts with
+--- product-card.component.lr
+«example»
 --- badge.component.lr
 component Badge(string label) { <div class="badge">@{label}</div> }
 
@@ -500,24 +500,20 @@ import { Viewer } from "~/lib/a.server"
 «example»
 
 === 20. The parse-back check
-?? none
-   parse-back: a `<tr>` without its `<tbody>`
+!! H005.rows  what: This `<tr>`
 
 === A use, and a misfit deeper than its top
-?? none
-   parse-back: an `<a>` in an `<a>`, through a component
+!! H003.one-in-another  around: the `<a>` around it, does: ends that one too early, what: The `<a>` in `PriceTag`
 
 === Content passed in: `children`, slots and `Markup` props
-?? none
-   parse-back: a `<ul>` in a `<p>`, through `children`
+!! H003.paragraph  around: the `<p>` that `Note` puts it in, it: the `<ul>`, paragraph: the `<p>` in `Note`, what: This `<ul>`
 
 === A page inside its layouts: `layout_fit`
 ?? none
-   parse-back: a page's `<div>` in its layout's `<tbody>`
+   graph: a page's `<div>` in its layout's `<tbody>`
 
 === Worked example: a row component, used where it fits and where it doesn't
-?? none
-   parse-back: a `<tr>` in a `<div>`, through a component
+!! H004.table-part  what: The `<tr>` that `PlanRow` starts with
 
 === Rules
 ?? none

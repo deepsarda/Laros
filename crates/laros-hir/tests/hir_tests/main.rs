@@ -216,6 +216,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                 BodyNode::AttrName { element, attr } => {
                     format!("element {element} attr {attr} name")
                 }
+                BodyNode::Text { element, child } => format!("element {element} text {child}"),
                 BodyNode::Local(raw) => format!("local {raw}"),
                 BodyNode::Type(raw) => format!("type {raw}"),
                 BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),
