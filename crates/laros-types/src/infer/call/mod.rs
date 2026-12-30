@@ -20,6 +20,7 @@ use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
 use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
+use crate::fits::FitSite;
 use crate::library::forms_of;
 use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
@@ -114,7 +115,8 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
-        if let Ty::Adt(adt) = self.unifier.resolve_deep(callee_ty)
+        let callee_ty = self.unifier.resolve_deep(callee_ty);
+        if let Ty::Adt(adt) = &callee_ty
             && is_of_a_package(&adt.def)
         {
             let forms = forms_of(self.db, &adt.def, &Name::new(adt.def.name()), false);
@@ -126,7 +128,15 @@ impl InferCtx<'_> {
                 return ret;
             }
         }
-        self.call_fn_value(expr_id, name, callee_ty, args)
+        // One that may be missing has the error of a value that may be `null`, and not of one that's no function.
+        if let Ty::Nullable(function) = &callee_ty
+            && matches!(**function, Ty::Fn(_))
+        {
+            self.emit_fit_error(callee, &callee_ty, function, FitSite::Normal);
+            self.read_args(args);
+            return Ty::Unknown;
+        }
+        self.call_fn_value(expr_id, name, &callee_ty, args)
     }
 
     /// Warns of a currency that's withdrawn, where a call names it to make an amount: `Money(500, Bgn)`,
