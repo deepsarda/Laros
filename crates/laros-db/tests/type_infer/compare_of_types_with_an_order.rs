@@ -49,28 +49,26 @@ fn types_that_can(body: &str, types: &[String]) -> BTreeSet<String> {
 /// A new type with an order that has no `compare` fails here, and so does one with a `compare` and no order.
 #[test]
 fn every_type_of_the_library_that_can_be_compared_with_less_than_has_a_compare() {
-    let is_a_type = |id: &StdId| matches!(id.kind(), StdKind::Type | StdKind::Api);
-    // An amount is in a currency. Of any other type, one of the four is how it's written, and the rest have an error
-    // with both.
-    let written = |id: StdId| match id.name() {
-        "Money" => vec!["Money<Inr>".to_owned()],
-        name => [
+    // `never` fits everywhere, and has no order of its own.
+    let is_a_type =
+        |id: &StdId| matches!(id.kind(), StdKind::Type | StdKind::Api) && id.name() != "never";
+    // One of these is how a type is written, and the others have an error with both.
+    let written = |id: StdId| {
+        [
             "",
+            "<Inr>",
             "<string>",
             "<string, string>",
             "<string, string, string>",
         ]
-        .map(|arguments| format!("{name}{arguments}"))
-        .into(),
+        .map(|arguments| format!("{}{arguments}", id.name()))
     };
     let types: Vec<String> = StdId::all().filter(is_a_type).flat_map(written).collect();
 
-    // What fits everywhere has no order of its own: `never`, and a name that only stands before a dot.
-    let fits_everywhere = types_that_can("string text = a; number count = a", &types);
-    let can = |body| &types_that_can(body, &types) - &fits_everywhere;
-    let with_an_order = can("if (a < b) {}");
+    let with_an_order = types_that_can("if (a < b) {}", &types);
     assert_eq!(Vec::from_iter(&with_an_order), WITH_AN_ORDER);
-    assert_eq!(can("if (a.compare(b) < 0) {}"), with_an_order);
+    let with_a_compare = types_that_can("if (a.compare(b) < 0) {}", &types);
+    assert_eq!(with_a_compare, with_an_order);
 }
 
 /// Values of these types, by their name in a row.
