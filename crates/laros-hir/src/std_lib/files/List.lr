@@ -60,7 +60,7 @@ function Size sum(List<Size> list) {}
 function Percent sum(List<Percent> list) {}
 function Money<C> sum<C>(List<Money<C>> list) {}
 <!-- 1.9: the checked total. -->
-function Result<Money<Currency>, CurrencyMismatch> sumIn(List<Money<Currency>> list, Currency currency) {}
+function Result<Money<C>, CurrencyMismatch> sumIn<C>(List<Money<Currency>> list, C currency) {}
 function string join(List<string> list, string separator) {}
 function string join(List<number> list, string separator) {}
 
