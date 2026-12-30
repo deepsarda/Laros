@@ -17,6 +17,19 @@ function void show(List<string?> names, List<User> users, List<string> known, Li
     after: "\n}\n",
 };
 
+/// The error of a `List<string?>` that goes where a `List<string>` is wanted: "Write `names.withoutNulls()`".
+fn with_nulls(value: &str) -> Vec<Says> {
+    let (found, expected) = ("List<string?>", "List<string>");
+    vec![
+        T010::ListWithNulls {
+            found,
+            expected,
+            value,
+        }
+        .into(),
+    ]
+}
+
 fn mismatch(found: &str, expected: &str) -> Vec<Says> {
     vec![does_not_fit(found, expected).into()]
 }
@@ -36,6 +49,19 @@ fn a_list_whose_items_may_be_null_gives_those_that_are_not() {
                     "names: List<string?>",
                     "names.withoutNulls(): List<string>",
                     "print(names.withoutNulls()): void",
+                ],
+            ),
+            // What the error of `names.filter(…)` says to write.
+            (
+                "List<string> all = names.filter((string? it) => it != \"\").withoutNulls()",
+                &[
+                    "names: List<string?>",
+                    "it: string?",
+                    "\"\": string",
+                    "it != \"\": boolean",
+                    "(string? it) => it != \"\": (string?) => boolean",
+                    "names.filter((string? it) => it != \"\"): List<string?>",
+                    "names.filter((string? it) => it != \"\").withoutNulls(): List<string>",
                 ],
             ),
             // The items come from a function that gives `null` for some, and the next one gets none of these.
@@ -76,15 +102,17 @@ fn a_list_whose_items_may_be_null_gives_those_that_are_not() {
             ),
         ],
         vec![
-            (
-                "List<string> all = «names»",
-                mismatch("List<string?>", "List<string>"),
-            ),
-            ("print(«names»)", mismatch("List<string?>", "List<string>")),
+            ("List<string> all = «names»", with_nulls("names")),
+            ("print(«names»)", with_nulls("names")),
             // `filter` leaves the type of the items as it is.
             (
                 "List<string> all = «names.filter((string? it) => it != null)»",
-                mismatch("List<string?>", "List<string>"),
+                with_nulls("names.filter((string? it) => it != null)"),
+            ),
+            // Without its `null`s it wouldn't be a list of numbers either.
+            (
+                "List<number> all = «names»",
+                mismatch("List<string?>", "List<number>"),
             ),
         ],
     );
