@@ -7,9 +7,10 @@ use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{Body, CallArg, Expr, ExprId};
 
+use crate::cases::Union;
 use crate::fits::{
-    Border, FitSite, Misfit, Why, across, as_function, as_given, fits, is_of_javascript, label_in,
-    password_in,
+    Border, FitSite, Misfit, Why, across, as_function, as_given, as_list_ty, fits,
+    is_of_javascript, label_in, password_in,
 };
 use crate::packages::is_of_a_package;
 use crate::ty::Ty;
@@ -162,8 +163,20 @@ impl InferCtx<'_> {
         let (from, to) = (print(&from), print(&to));
         Some(match why {
             Why::Differs { has, expected } => {
+                let line = self.line_that_names(&has, &expected);
                 let found = Arg::Ty(self.print_given(&has, &expected));
                 let expected = print(&expected);
+                if let Some(line) = line {
+                    let error = T010::FieldTextsNotNamed {
+                        from,
+                        field,
+                        found,
+                        to,
+                        expected,
+                        line,
+                    };
+                    return Some(error.into());
+                }
                 T010::FieldDiffers {
                     from,
                     field,
@@ -177,6 +190,42 @@ impl InferCtx<'_> {
             Why::Missing => T010::FieldNotGiven { to, field, from }.into(),
             Why::NotDeclared => T010::FieldNotTaken { to, field, from }.into(),
         })
+    }
+
+    /// The line of the union of yours that's `expected`, with `@named("…")` in front of each case that's a text of
+    /// the package's union `found` in other letters. `None` if a text is no case's.
+    pub(in crate::infer) fn line_that_names(&self, found: &Ty, expected: &Ty) -> Option<String> {
+        let (found, expected) = (found.behind_null(), expected.behind_null());
+        if let (Some(found), Some(expected)) = (as_list_ty(found), as_list_ty(expected)) {
+            return self.line_that_names(found, expected);
+        }
+        let texts = Union::of(self.db, found)?;
+        let yours = Union::of(self.db, expected)?;
+        let name = yours.def().as_item()?.name.ident()?.as_str();
+        if !is_of_a_package(texts.def()) || !yours.is_of_names() {
+            return None;
+        }
+        let has_a_type = texts.cases().any(|case| case.member.is_some());
+        let texts: Vec<&str> = texts.texts().collect();
+        let is_case = |text: &&str| yours.texts().any(|case| case.eq_ignore_ascii_case(text));
+        let is_as_written = yours
+            .texts()
+            .eq(yours.cases().map(|case| case.name.as_str().to_owned()));
+        // Nothing to name where a member is no text, or each is written as its case already.
+        let is_written = |text: &&str| yours.texts().any(|case| case == *text);
+        let has_other = has_a_type || texts.iter().all(is_written);
+        if has_other || !is_as_written || !texts.iter().all(is_case) {
+            return None;
+        }
+        let cases = yours.texts().map(|case| {
+            let text = texts.iter().find(|text| text.eq_ignore_ascii_case(case));
+            match text.filter(|text| **text != case) {
+                Some(text) => format!("@named(\"{text}\") {case}"),
+                None => case.to_owned(),
+            }
+        });
+        let cases = cases.collect::<Vec<_>>().join(" | ");
+        Some(format!("union {name} = {cases}"))
     }
 
     /// The name of the type `given`, where an `expected` should be. For a function of a package it's what Laros code

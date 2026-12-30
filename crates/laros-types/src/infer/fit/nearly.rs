@@ -193,6 +193,15 @@ impl InferCtx<'_> {
         });
         let message = result.unwrap_or_else(|| {
             let expected = needed_of(found, expected);
+            if let Some(line) = self.line_that_names(found, &expected) {
+                let [found, expected] = [found, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+                let error = T010::TextsNotNamed {
+                    found,
+                    expected,
+                    line,
+                };
+                return error.into();
+            }
             self.one_step_away(expr, found, &expected)
                 .or_else(|| self.case_by_case(expr, found, &expected))
                 .or_else(|| self.mistake_of_call_with(expr, found, &expected))

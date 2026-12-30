@@ -1564,6 +1564,10 @@ T010.password-revealed: The text of a `Password` can only go straight into a cal
 T010.field-differs: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
     - Build the `«to»` field by field, and convert `«field»` there.
     - Or give `«field»` the other type in your own record.
+T010.texts-not-named: Expected `«expected»`, and this is a `«found»`
+    - Say in your union which text each case is: `«line»`.
+T010.field-texts-not-named: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
+    - Say in your union which text each case is: `«line»`.
 T010.field-not-received: `«to»` needs `«field»`, and `«from»` has no such field
     - If it may be missing, write a `?` behind its type in `«to»`, or give it a default there.
 T010.field-not-given: `«to»` needs `«field»`, and `«from»` has no such field

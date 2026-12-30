@@ -197,6 +197,17 @@ messages! {
                 "Or give `«field»` the other type in your own record.",
             ],
         }
+        // A package's texts where a union of yours is expected, whose cases are those words in other letters.
+        TextsNotNamed {
+            holes: [found, expected, line],
+            text: "Expected `«expected»`, and this is a `«found»`",
+            help: ["Say in your union which text each case is: `«line»`."],
+        }
+        FieldTextsNotNamed {
+            holes: [from, field, found, to, expected, line],
+            text: "`«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`",
+            help: ["Say in your union which text each case is: `«line»`."],
+        }
         FieldNotReceived {
             holes: [to, field, from],
             text: "`«to»` needs `«field»`, and `«from»` has no such field",

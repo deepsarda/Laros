@@ -3,12 +3,15 @@
 export type Plan = "Free" | "Paid";
 export interface PlanRow { id: string; plan: Plan }
 export interface OldRow { id: string; plan: "Free" | "Gone" }
+export interface ShortRow { id: string; plan: "free" | "paid" }
 
 export async function plan(): Promise<Plan> { return "Free"; }
 export async function plans(): Promise<Plan[]> { return []; }
 export async function lastPlan(): Promise<Plan | null> { return null; }
 export async function first(): Promise<"Free"> { return "Free"; }
 export async function short(): Promise<"free" | "paid"> { return "free"; }
+export async function shortPlans(): Promise<("free" | "paid")[]> { return []; }
+export async function shortRow(): Promise<ShortRow> { return { id: "1", plan: "free" }; }
 export async function rows(): Promise<PlanRow[]> { return []; }
 export async function currency(): Promise<"INR" | "USD"> { return "INR"; }
 
