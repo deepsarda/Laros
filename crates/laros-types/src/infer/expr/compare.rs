@@ -110,6 +110,9 @@ impl InferCtx<'_> {
         left: (ExprId, &Ty),
         right: (ExprId, &Ty),
     ) -> Ty {
+        // One side says what the other one leaves open: `load == Load.Idle`.
+        self.unifier.solve_vars(left.1, right.1);
+        self.unifier.solve_vars(right.1, left.1);
         let (lhs, left) = (left.0, self.unifier.resolve_deep(left.1));
         let (rhs, right) = (right.0, self.unifier.resolve_deep(right.1));
         if left.contains_unknown() || right.contains_unknown() {

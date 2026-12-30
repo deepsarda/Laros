@@ -1,7 +1,8 @@
-//! What the walk through a body found out, once every type is known. Giving an error its place is in a file
-//! of its own.
+//! What the walk through a body found out, once every type is known. Giving an error its place and asking for a type that
+//! nothing says are in files of their own.
 
 mod emit;
+mod open;
 
 use laros_diagnostics::Diagnostic;
 use laros_diagnostics::messages::T045;
@@ -16,6 +17,7 @@ impl InferCtx<'_> {
     pub(in crate::infer) fn into_result(
         mut self,
     ) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
+        self.ask_for_open_type_args();
         self.types.instantiations = self.instantiate();
         self.types.each_ty(|ty| *ty = self.unifier.finalize_ty(ty));
         let too_large = self.types.expr_ty.iter().find(|(_, ty)| ty.is_too_large());

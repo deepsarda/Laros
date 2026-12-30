@@ -1677,6 +1677,10 @@ T013.no-one-type-in-a-tag: `«tag»` needs one type for `«param»`, and this ta
     - If both belong to a union of yours, give one of them that type first, for example: `Account first = user`.
 T013.uninferred-type-param: `«callee»`'s `«param»` isn't worked out by this call
     - Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`.
+T013.open-type-arg: Nothing here says what `«param»` is in this `«of»`
+    - Put it in a variable first, with a type of your own for `«param»`: `«of» value = «code»`.
+T013.open-type-args: Nothing here says what «params» are in this `«of»`
+    - Put it in a variable first, with types of your own for «params»: `«of» value = «code»`.
 T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found» were given
     - Write «expected» inside `< >` after `«callee»`.
 T013.constraint-not-met: `«ty»` doesn't implement `«interface»`

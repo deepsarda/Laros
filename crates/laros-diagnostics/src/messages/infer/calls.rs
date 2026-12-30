@@ -17,6 +17,16 @@ messages! {
             text: "`«callee»`'s `«param»` isn't worked out by this call",
             help: ["Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`."],
         }
+        OpenTypeArg {
+            holes: [param, of, code],
+            text: "Nothing here says what `«param»` is in this `«of»`",
+            help: ["Put it in a variable first, with a type of your own for `«param»`: `«of» value = «code»`."],
+        }
+        OpenTypeArgs {
+            holes: [params, of, code],
+            text: "Nothing here says what «params» are in this `«of»`",
+            help: ["Put it in a variable first, with types of your own for «params»: `«of» value = «code»`."],
+        }
         WrongTypeArgCount {
             holes: [callee, expected, found],
             text: "`«callee»` takes «expected» in `< >`, and «found» were given",

@@ -17,6 +17,7 @@ use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::unify::vars_of;
 use super::TypeParams;
 use super::args::{params_of, with_param_types};
 
@@ -239,7 +240,7 @@ impl InferCtx<'_> {
         let has_labeled = self.let_labeled_in(called, &mut asked, args, &mut read);
         let waiting = self.check_args_but_open(expr_id, Ok(called), &asked, args, &read);
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
-        let is_open = |ty| matches!(self.unifier.resolve_deep(ty), Ty::Var(_));
+        let is_open = |ty| self.unifier.resolve_deep(ty).contains_var();
         let open: Vec<bool> = targs.iter().map(is_open).collect();
         // `string b = Set()` has the error of that place: no type parameter would make it fit.
         let is_misfit = expected.is_some_and(|expected| self.is_misfit(&ret, expected));
@@ -291,10 +292,10 @@ impl InferCtx<'_> {
                 );
             }
             // So a call around this one doesn't get the error again.
-            if let Ty::Var(var) = found
-                && !is_misfit
-            {
-                self.unifier.bind(var, Ty::Unknown);
+            if !is_misfit {
+                for var in vars_of(&found) {
+                    self.unifier.bind(var, Ty::Unknown);
+                }
             }
         }
         if let Some(form) = called.library.and_then(|it| it.data) {
