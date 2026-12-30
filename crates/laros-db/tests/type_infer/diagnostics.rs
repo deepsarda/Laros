@@ -454,16 +454,9 @@ fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_mar
         ]
     );
 
-    assert_eq!(
-        infer_diags_rendered(&db, "lib/s.server.lr", "awaitInServer"),
-        vec![RenderedDiag::expected(
-            T018::AwaitNotInDerived {},
-            "lib/s.server.lr",
-            server_src,
-            "await a",
-            0,
-        )]
-    );
+    // The tree has the error of an `await` in a wrong place.
+    let of_await = infer_diags_rendered(&db, "lib/s.server.lr", "awaitInServer");
+    assert_eq!(of_await, vec![]);
 
     // Setup statement returning `number` emits `T021`.
     let lf_s = db.laros_file(&fp("lib/s.server.lr")).unwrap();

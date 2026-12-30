@@ -62,9 +62,6 @@ impl InferCtx<'_> {
                 apply_pii(op_ty, is_pii)
             }
             UnaryOp::Await => {
-                if !self.scope.in_derived_init {
-                    self.emit_expr(expr_id, T018::AwaitNotInDerived {});
-                }
                 let op_ty = self.type_expr(operand, None);
                 let resolved = self.unifier.resolve_deep(&op_ty);
                 if resolved.contains_unknown() {
@@ -72,6 +69,10 @@ impl InferCtx<'_> {
                 }
                 if let Some(done_ty) = as_async_ty(&resolved) {
                     return done_ty.clone();
+                }
+                // One outside of a `derived` has its error from the tree.
+                if !self.scope.in_derived_init {
+                    return op_ty;
                 }
                 if as_stream_ty(&resolved).is_some() {
                     self.emit_expr(operand, T018::AwaitStream {});

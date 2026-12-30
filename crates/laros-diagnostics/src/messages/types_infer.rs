@@ -551,11 +551,6 @@ messages! {
             text: "`continue` only works inside a `for` or `while` loop",
             help: ["Remove `continue`, or move it inside a loop."],
         }
-        AwaitNotInDerived {
-            holes: [],
-            text: "`await` appears only in a `derived` initializer of a component, page, or layout",
-            help: ["Write `derived Type name = await ...`, or handle the `Async` with `match`."],
-        }
         AwaitNotAsync {
             holes: [found],
             text: "`await` takes an `Async`, and this is a `«found»`",

@@ -1560,8 +1560,6 @@ T018.break-outside-loop: `break` only works inside a `for` or `while` loop
     - Remove `break`, or move it inside a loop.
 T018.continue-outside-loop: `continue` only works inside a `for` or `while` loop
     - Remove `continue`, or move it inside a loop.
-T018.await-not-in-derived: `await` appears only in a `derived` initializer of a component, page, or layout
-    - Write `derived Type name = await ...`, or handle the `Async` with `match`.
 T018.await-not-async: `await` takes an `Async`, and this is a `«found»`
     - Remove `await` if this is already the value you want.
 T018.await-stream: A `Stream` can't be awaited, because its end might never come
