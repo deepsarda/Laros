@@ -29,6 +29,16 @@ pub(crate) struct Case {
 }
 
 impl Case {
+    /// The case that is the type `member`.
+    pub(crate) fn of_type(member: Ty) -> Self {
+        Self {
+            name: type_case_name(&member),
+            fields: vec![(Name::new("value"), member.clone())],
+            member: Some(member),
+            is_state: false,
+        }
+    }
+
     /// Whether it says all by its name, so that a pattern has nothing to bind: `Free`, or `type Guest`
     /// where `Guest` is a record without fields.
     pub(crate) fn holds_nothing(&self, db: &dyn DeclDb) -> bool {
@@ -163,12 +173,7 @@ impl Union {
             },
             Members::Currencies => Ty::adt(TypeDefId::Currency(CurrencyId::all().nth(index)?), []),
         };
-        Some(Case {
-            name: type_case_name(&member),
-            fields: vec![(Name::new("value"), member.clone())],
-            member: Some(member),
-            is_state: false,
-        })
+        Some(Case::of_type(member))
     }
 
     /// The case that a pattern names `name`, and where it stands in the union.

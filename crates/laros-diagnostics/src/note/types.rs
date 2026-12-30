@@ -12,6 +12,15 @@ macro_rules! type_notes {
 
             /// The numbers or texts that no arm names, `«0»` being `number` or `string`.
             AnyOther => "any other `«0»`",
+
+            // What tests for a case that's inside another one, where only its name was behind an `is`.
+
+            /// `e == App(Full)`.
+            ComparedWithAll => "«0» == «1»",
+            /// `match (e) { App(TooLong(max)) => … }`.
+            LookedInside => "match («0») { «1» => … }",
+            /// One of the places that it could be in.
+            WriteThis => "Write `«0»`.",
         }
     };
 }

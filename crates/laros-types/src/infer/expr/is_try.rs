@@ -15,6 +15,7 @@ use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::call::Together;
+use super::super::case_pat::Written;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
@@ -139,7 +140,7 @@ impl InferCtx<'_> {
                 } else {
                     let name = name.filter(|_| !self.has_lost_part(of));
                     return name.map_or(Ok(None), |name| {
-                        Err(self.not_a_member(name.as_str(), found_in))
+                        Err(self.not_a_member(name.as_str(), found_in, Written::BehindIs(value)))
                     });
                 };
                 if ty.contains_unknown() {
@@ -150,7 +151,7 @@ impl InferCtx<'_> {
                 if !is_member && !(may_be_null && ty == *of) {
                     let target = self.print_ty(&ty);
                     return Err(if name.is_some() {
-                        self.not_a_member(&target, found_in)
+                        self.not_a_member(&target, found_in, Written::BehindIs(value))
                     } else {
                         let found = Arg::Ty(self.print_ty(found_in));
                         let target = Arg::Ty(target);

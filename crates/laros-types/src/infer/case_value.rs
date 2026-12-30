@@ -3,7 +3,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
-use laros_diagnostics::{Arg, BodyNode, Message};
+use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{CallArg, CurrencyId, ExprId, Path, StdId};
 
 use crate::cases::{Union, is_empty_record};
@@ -190,15 +190,17 @@ impl InferCtx<'_> {
         {
             return case;
         }
-        if let Some(message) = self.mistaken_case(name.as_str(), &wanted) {
+        let missing_ok = self.missing_ok_of_case(name.as_str(), &expected);
+        let mistaken = word_of_another_language(name.as_str())
+            .or_else(|| self.mistaken_case(name.as_str(), &wanted, Written::AsAValue));
+        if let Some(message) = mistaken.filter(|_| missing_ok.is_none()) {
             self.emit_expr(named, message);
         } else {
-            let message = self.missing_ok_of_case(name.as_str(), &expected);
             let otherwise = T010::Mismatch {
                 found: Arg::Ty(name.as_str().into()),
                 expected: Arg::Ty(self.print_ty(&expected)),
             };
-            self.emit_expr(whole, message.unwrap_or_else(|| otherwise.into()));
+            self.emit_expr(whole, missing_ok.unwrap_or_else(|| otherwise.into()));
         }
         None
     }
@@ -219,16 +221,5 @@ impl InferCtx<'_> {
         } else {
             self.emit_expr(named, T010::UnreadableBareCase { case });
         }
-    }
-
-    /// What `name`, which is no case of the type `wanted`, was probably meant to be.
-    fn mistaken_case(&self, name: &str, wanted: &Ty) -> Option<Message> {
-        let of_a_member = || {
-            let union = Union::of(self.db, wanted)?;
-            self.case_of_a_member(name, &union, Written::AsAValue)
-        };
-        word_of_another_language(name)
-            .or_else(of_a_member)
-            .or_else(|| self.misspelled_case(name, wanted))
     }
 }

@@ -3,8 +3,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T012, T014, T015, T022};
-use laros_diagnostics::{Arg, Message, nearest_name};
-use laros_hir::{Pat, PatId, Path, Resolution};
+use laros_diagnostics::{Arg, Message, NoteId, nearest_name};
+use laros_hir::{ExprId, Pat, PatId, Path, Resolution};
 
 use crate::cases::{Case, Union, is_empty_record};
 use crate::fits::apply_pii;
@@ -102,123 +102,148 @@ impl InferCtx<'_> {
         if let Some(message) = word_of_another_language(name) {
             return message;
         }
-        let of_a_member = union
-            .and_then(|union| self.case_of_a_member(name, union, Written::AsAPattern(args, other)));
-        of_a_member.unwrap_or_else(|| {
-            // `Other.Circle` on a `Shape`, which has a `Circle` of its own.
-            let is_of_both = union.is_some_and(|union| union.case_named(name).is_some());
-            let written = if is_of_both {
-                whole.join(".")
-            } else {
-                name.to_owned()
-            };
-            self.not_a_member(&written, &matched.ty)
-        })
+        // `Other.Circle` on a `Shape`, which has a `Circle` of its own.
+        let is_of_both = union.is_some_and(|union| union.case_named(name).is_some());
+        let named = if is_of_both {
+            whole.join(".")
+        } else {
+            name.to_owned()
+        };
+        self.not_a_member(&named, &matched.ty, Written::AsAPattern(args, other))
     }
 
-    /// Says that `written` is no member and no case of `ty`, with the nearest one.
-    pub(super) fn not_a_member(&self, written: &str, ty: &Ty) -> Message {
-        self.misspelled_case(written, ty).unwrap_or_else(|| {
-            let target = Arg::Ty(written.into());
+    /// Says that `name` is no member and no case of `ty`, with the one that it probably means.
+    pub(super) fn not_a_member(&self, name: &str, ty: &Ty, written: Written<'_>) -> Message {
+        self.mistaken_case(name, ty, written).unwrap_or_else(|| {
+            let target = Arg::Ty(name.into());
             let found = Arg::Ty(self.print_ty(ty));
             T012::NotMember { target, found }.into()
         })
     }
 
-    /// Names the case of `ty` that `written` is nearly the name of, if there's one.
-    pub(super) fn misspelled_case(&self, written: &str, ty: &Ty) -> Option<Message> {
+    /// What `name`, which is no case of `ty`, probably means: a case further inside, or one with nearly this name.
+    pub(super) fn mistaken_case(
+        &self,
+        name: &str,
+        ty: &Ty,
+        written: Written<'_>,
+    ) -> Option<Message> {
         let union = Union::of(self.db, ty)?;
+        let inside = self.case_of_a_member(name.rsplit('.').next()?, &union, written);
+        if inside.is_some() {
+            return inside;
+        }
         let cases: Vec<Name> = union.cases().map(|case| case.name).collect();
-        let near = nearest_name(written, cases.iter().map(Name::as_str))?;
+        let near = nearest_name(name, cases.iter().map(Name::as_str))?;
         let near = T012::NotMemberNear {
-            target: Arg::Ty(written.into()),
+            target: Arg::Ty(name.into()),
             found: Arg::Ty(self.print_ty(ty)),
             near: Name::new(near),
         };
         Some(near.into())
     }
 
-    /// Says that `name` is a case of a member of `union`, and not of `union` itself (rule 8).
-    pub(super) fn case_of_a_member(
-        &self,
-        name: &str,
-        union: &Union,
-        written: Written<'_>,
-    ) -> Option<Message> {
-        let (way, mut case) = self.member_with_case(name, union, written)?;
-        let member = way.last()?.def().name().to_owned();
-        let right = match written {
+    /// Says that `name` isn't in `union` itself, but further inside: a case of a member (rule 8), or of the one value
+    /// that a case holds, like the `Full` in `App(Full)`.
+    fn case_of_a_member(&self, name: &str, union: &Union, written: Written<'_>) -> Option<Message> {
+        let ways = self.ways_to_case(name, union, written);
+        let (way, inner) = ways.first()?;
+        let held = Matched::of(&way.last()?.fields.first()?.1).ty;
+        let is_itself = inner.member.as_ref() == Some(&held);
+        let case = Name::new(name);
+        let found = Arg::Ty(union.def().name().into());
+        let mut rights = ways
+            .iter()
+            .map(|(way, case)| self.with_way(way, case, written));
+        Some(if is_itself || ways.len() > 1 {
+            let ways = NoteId::Lines.with(rights.map(|right| NoteId::WriteThis.with([right])));
+            T012::InsideACase { case, found, ways }.into()
+        } else {
+            let member = Arg::Ty(self.print_ty(&held));
+            let right = rights.next()?;
+            T012::CaseOfAMember {
+                case,
+                member,
+                found,
+                right,
+            }
+            .into()
+        })
+    }
+
+    /// `case` with the cases on the `way` to it around it, as in `App(Full)`. A value of a member says only whose case it
+    /// is, `TitleError.Empty`, and `User u` reaches through `Account` (rule 7). Neither can stand behind an `is`, so
+    /// there it's a test that works.
+    fn with_way(&self, way: &[Case], case: &Case, written: Written<'_>) -> Arg {
+        let holds_nothing = case.holds_nothing(self.db);
+        let mut case = case.clone();
+        match written {
             Written::AsAPattern(args, _) => {
                 for ((name, _), &arg) in case.fields.iter_mut().zip(args) {
                     if let Pat::Bind(local) = self.body.pats[arg] {
                         *name = self.body.locals[local].name.clone();
                     }
                 }
-                let reaches_down = case.member.is_some() && !case.holds_nothing(self.db);
-                let case = case.as_pattern(self.db, &|ty| self.print_ty(ty));
-                if reaches_down {
-                    // `User u` reaches through `Account` (rule 7).
-                    case
+            }
+            Written::AsAValue => {}
+            Written::BehindIs(value) => {
+                let (test, inside) = if holds_nothing {
+                    (NoteId::ComparedWithAll, Written::AsAValue)
                 } else {
-                    let around = way.iter().rev();
-                    around.fold(case, |inside, union| {
-                        format!("{}({inside})", union.def().name())
-                    })
-                }
+                    (NoteId::LookedInside, Written::AsAPattern(&[], None))
+                };
+                return test.with([self.quote(value), self.with_way(way, &case, inside)]);
             }
-            Written::AsAValue => {
-                let case = case.as_pattern(self.db, &|ty| self.print_ty(ty));
-                format!("{member}.{case}")
+        }
+        let inside = case.as_pattern(self.db, &|ty| self.print_ty(ty));
+        let is_bare = case.member.is_none() || holds_nothing;
+        let is_value = matches!(written, Written::AsAValue);
+        let around = way.iter().rev();
+        let (right, _) = around.fold((inside, is_bare), |(inside, is_bare), outer| {
+            match (&outer.member, is_bare) {
+                (Some(_), false) => (inside, false),
+                (Some(_), true) if is_value => (format!("{}.{inside}", outer.name), false),
+                _ => (format!("{}({inside})", outer.name), true),
             }
-        };
-        Some(
-            T012::CaseOfAMember {
-                case: Name::new(name),
-                member: Arg::Ty(member.into()),
-                found: Arg::Ty(union.def().name().into()),
-                right,
-            }
-            .into(),
-        )
+        });
+        right.into()
     }
 
-    /// The nearest union below `union` with a case `name`, and the unions on the way to it. It's the one that
-    /// the case is written with, if there's one.
-    fn member_with_case(
+    /// The nearest places below `union` with a case `name`, each with the cases on the way to it. They're in the union
+    /// that the case is written with, if there's one. A record that a case holds counts too: the `NotFound` in
+    /// `App(NotFound)`.
+    fn ways_to_case(
         &self,
         name: &str,
         union: &Union,
         written: Written<'_>,
-    ) -> Option<(Vec<Union>, Case)> {
-        let is_meant = |union: &Union| match written {
-            Written::AsAPattern(_, Some(def)) => def == union.def(),
-            Written::AsAPattern(_, None) | Written::AsAValue => true,
-        };
+    ) -> Vec<(Vec<Case>, Case)> {
+        let is_meant = |inner: &&Union| !matches!(written, Written::AsAPattern(_, Some(def)) if def != inner.def());
+        let mut found = Vec::new();
         let mut seen = vec![union.def().clone()];
         let mut level = vec![(Vec::new(), union.clone())];
-        while !level.is_empty() {
-            let mut below = Vec::new();
-            for (way, union) in level {
-                for member in union.cases().filter_map(|case| case.member) {
-                    let Some(member) = Union::of(self.db, &member) else {
+        while found.is_empty() && !level.is_empty() {
+            for (way, union) in std::mem::take(&mut level) {
+                for outer in union.cases() {
+                    let [(_, held)] = &outer.fields[..] else {
                         continue;
                     };
-                    if seen.contains(member.def()) {
-                        continue;
+                    let itself = Case::of_type(Matched::of(held).ty);
+                    let inner = itself.member.as_ref().and_then(|ty| Union::of(self.db, ty));
+                    let is_itself = outer.member.is_none() && itself.name.as_str() == name;
+                    let way: Vec<Case> = way.iter().cloned().chain([outer]).collect();
+                    let of_inner = inner.as_ref().filter(is_meant);
+                    let of_inner = of_inner.and_then(|inner| Some(inner.case_named(name)?.1));
+                    if let Some(case) = of_inner.or(is_itself.then_some(itself)) {
+                        found.push((way, case));
+                    } else if let Some(inner) = inner.filter(|it| !seen.contains(it.def())) {
+                        seen.push(inner.def().clone());
+                        level.push((way, inner));
                     }
-                    seen.push(member.def().clone());
-                    let way: Vec<Union> = way.iter().cloned().chain([member.clone()]).collect();
-                    if is_meant(&member)
-                        && let Some((_, case)) = member.case_named(name)
-                    {
-                        return Some((way, case));
-                    }
-                    below.push((way, member));
                 }
             }
-            level = below;
         }
-        None
+        found
     }
 
     /// What's wrong with the pattern `pat_id` of a `case`, if it doesn't have as many patterns in it as the case has
@@ -280,6 +305,8 @@ pub(super) enum Written<'a> {
     AsAPattern(&'a [PatId], Option<&'a TypeDefId>),
     /// `TitleError.Empty`.
     AsAValue,
+    /// Behind the `is` that tests this value, where nothing but a name can stand.
+    BehindIs(ExprId),
 }
 
 /// What to say about a name that other languages have for something else of Laros's: `None` and `Some` for `null`, and

@@ -12,6 +12,7 @@ use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
+use super::case_pat::Written;
 use super::narrow::NarrowLifetime;
 
 /// What a bare `Failed` names where an arm begins.
@@ -244,7 +245,8 @@ impl InferCtx<'_> {
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
         if !is_member {
-            let message = self.not_a_member(&self.print_ty(&ty), &matched.ty);
+            let named = self.print_ty(&ty);
+            let message = self.not_a_member(&named, &matched.ty, Written::AsAPattern(&[], None));
             self.emit_pat(pat_id, message);
         }
         is_member.then_some(ty)

@@ -411,6 +411,13 @@ messages! {
             text: "`«case»` is a case of `«member»`, not of `«found»` itself",
             help: ["Write `«right»`."],
         }
+        // `App(NotFound)`, which holds the record itself, or a `Timeout` that two cases have: `NoteId::Lines`, with a
+        // line for each place.
+        InsideACase {
+            holes: [case, found, ways],
+            text: "`«case»` isn't a case of `«found»` itself, only inside one",
+            help: ["«ways»"],
+        }
         ValueOnRight {
             holes: [name],
             text: "`«name»` is a value, not a type or union case",
