@@ -201,7 +201,7 @@ impl InferCtx<'_> {
                             self.check_value(*expr_id, expected, &read);
                         }
                     } else {
-                        let _ = self.type_expr(*expr_id, None);
+                        self.read_attribute(attr);
                     }
                 }
             }

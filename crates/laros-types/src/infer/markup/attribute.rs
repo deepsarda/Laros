@@ -74,7 +74,12 @@ impl InferCtx<'_> {
                     self.check_choice(&at, elem, choice.as_ref());
                 }
                 AttrPrefix::Plain if name != "ref" => self.check_plain(&at, tag),
-                AttrPrefix::Plain => self.read_attribute(attr),
+                // Nothing checks yet that it names a variable, so a `null` there has the error of a `null`.
+                AttrPrefix::Plain => {
+                    if let AttrValue::Value(value) = attr.value {
+                        let _ = self.type_expr(value, None);
+                    }
+                }
                 AttrPrefix::On => self.check_handler(&at),
                 AttrPrefix::Class => self.check_typed(&at, &BOOLEAN),
                 AttrPrefix::Style => {
@@ -98,7 +103,8 @@ impl InferCtx<'_> {
         choice.filter(|_| tag == "select")
     }
 
-    /// Reads what an attribute holds, which may be anything.
+    /// Reads what an attribute holds that has its error already, or that's on a component with one. What a value
+    /// can't say by itself, like a `null`, is no error of its own then.
     pub(super) fn read_attribute(&mut self, attr: &Attr) {
         match &attr.value {
             AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
@@ -106,7 +112,7 @@ impl InferCtx<'_> {
                 let _ = self.type_text(parts, None);
             }
             AttrValue::Value(value) => {
-                let _ = self.type_expr(*value, None);
+                let _ = self.type_expr(*value, Some(&Ty::Unknown));
             }
         }
     }
