@@ -326,8 +326,7 @@ record Todo { string title; boolean done }
 «example»
 
 === The pattern passed to regex
-?? none
-   types: a pattern that isn't one
+!! T040.pattern-set-open
 !! T015.pattern-not-written
 --- lib/a.lr
 function void work(string userInput) {

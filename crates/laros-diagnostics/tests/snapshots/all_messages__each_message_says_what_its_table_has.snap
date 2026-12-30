@@ -2178,6 +2178,33 @@ T040.day: `«date»` doesn't exist, because that month has «days» days
     - Write a day from 01 to «days».
 T040.time: There's no time «time»
     - Hours go from 00 to 23, and minutes and seconds from 00 to 59, for example: `09:30`.
+T040.pattern-set-open: The `[` in this pattern is never closed
+    - If it starts a set of characters, write `]` where the set ends, for example: `regex("^[a-z]+$")`.
+    - To look for a `[` itself, write `\\[`.
+T040.pattern-group-open: The `(` in this pattern is never closed
+    - If it starts a group, write `)` where the group ends, for example: `regex("^(ab)+$")`.
+    - To look for a `(` itself, write `\\(`.
+T040.pattern-closes-nothing: This pattern has a `«sign»` that closes nothing
+    - If it's left over, take it out.
+    - To look for a `«sign»` itself, write `\\«sign»`.
+T040.pattern-nothing-to-repeat: The `«sign»` in this pattern has nothing in front of it that can repeat
+    - To allow any text there, write a `.` in front: `.«sign»`.
+    - To look for a `«sign»` itself, write `\\«sign»`.
+T040.pattern-brace: A `{` in a pattern needs the number of times that something repeats
+    - For exactly four digits, for example, write: `regex("^\\d{4}$")`.
+    - To look for a `{` itself, write `\\{`, and `\\}` for the other one.
+T040.pattern-backslash: `\\«behind»` doesn't mean anything in a pattern
+    - To look for a `«behind»` itself, write it without the backslashes.
+T040.pattern-range-with-set: `«set»` stands for many characters, so a `-` next to it can't make a range
+    - To look for a `-` itself, put it last in the `[ ]`, for example: `[\\w.-]`.
+T040.pattern-letters: `«range»` doesn't work in a pattern, because capital letters come before small ones
+    - For all letters, write both: `a-zA-Z`.
+T040.pattern-range-backwards: `«range»` is the wrong way round in a pattern
+    - If you mean everything from one to the other, start with the one that comes first: `«turned»`.
+    - To look for a `-` itself, write `\\-`.
+T040.pattern-unreadable: Laros can't read this pattern from `«rest»` on
+    - If it comes from another language, look up how JavaScript writes that part. Patterns in Laros are the same as in JavaScript.
+    - To look for a sign itself, write `\\` in front of it, for example: `\\(`.
 T041: `«currency»` isn't used any more, and this makes a new amount in it
     - To make an amount in today's money, use a currency that's still used, for example: `Money(500, Eur)`.
     - If you do need the old one, say why, in front of the function or the constant that this is in: `@allow(withdrawnCurrency, "your reason")`.
