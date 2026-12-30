@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{ItemKind, Name};
-use laros_oxc::js::JsType;
+use laros_oxc::js::{JsObject, JsType};
 
+use crate::cases::Union;
 use crate::decl::{
     CaseFieldDecl, ItemSignatureKind, TypeDeclKind, UnionMemberDecl, UnionMemberKind,
 };
@@ -52,20 +53,27 @@ impl Translator<'_> {
 
     /// The union of the `texts` and the types `tys`.
     fn cases(&mut self, tys: &[Ty], texts: &[&str]) -> Ty {
-        let mut members = cases_of_texts(texts);
-        let has_texts = !members.is_empty();
-        members.extend(tys.iter().map(|ty| UnionMemberDecl {
-            kind: UnionMemberKind::TypeCase { ty: ty.clone() },
-            tag: print_ty(ty),
-            attrs: Vec::new(),
-        }));
-        let printed = members.iter().map(|member| match member.kind {
-            UnionMemberKind::NewCase { .. } => format!("{:?}", member.tag),
-            UnionMemberKind::TypeCase { .. } => member.tag.to_string(),
+        let mut seen = BTreeSet::new();
+        let mut texts = texts.to_vec();
+        texts.retain(|text| seen.insert(*text));
+        let printed = texts.iter().map(|text| format!("{text:?}"));
+        let printed = printed.chain(tys.iter().map(|ty| print_ty(ty).into()));
+        let name = Name::new(&printed.collect::<Vec<_>>().join(" | "));
+
+        let tagged = if texts.is_empty() {
+            self.tagged(tys)
+        } else {
+            None
+        };
+        let has_unlisted = tagged.is_some() || !texts.is_empty();
+        let mut members = tagged.unwrap_or_else(|| {
+            let types = tys.iter().map(|ty| {
+                let kind = UnionMemberKind::TypeCase { ty: ty.clone() };
+                member(kind, &print_ty(ty))
+            });
+            cases_of_texts(&texts).chain(types).collect()
         });
-        let printed: Vec<String> = printed.collect();
-        let name = Name::new(&printed.join(" | "));
-        members.extend(has_texts.then(unlisted));
+        members.extend(has_unlisted.then(unlisted));
         let decl = no_mistakes(TypeDeclKind::Union {
             type_params: Vec::new(),
             members,
@@ -78,33 +86,122 @@ impl Translator<'_> {
         let key = self.key_of_type(ItemKind::Union, name.as_str());
         Ty::adt(TypeDefId::Item(key), [])
     }
+
+    /// The objects `tys` as cases, where one field has another text in each, like `type: "payment.done"`, and each text
+    /// has a name.
+    fn tagged(&self, tys: &[Ty]) -> Option<Vec<UnionMemberDecl>> {
+        let objects: Vec<_> = tys.iter().map(|ty| self.texts_of(ty)).collect();
+        let (first, _) = objects.split_first()?;
+        first.iter().find_map(|(field, _)| {
+            let texts = objects.iter().map(|texts| {
+                let text = texts.iter().find(|(name, _)| name == field);
+                text.map(|(_, text)| text.as_str())
+            });
+            let texts: Vec<&str> = texts.collect::<Option<_>>()?;
+            let names: Vec<Name> = names_of(&texts).into_iter().collect::<Option<_>>()?;
+            let members = names
+                .into_iter()
+                .zip(tys)
+                .zip(texts)
+                .map(|((name, ty), text)| {
+                    let (field, ty) = (field.clone(), ty.clone());
+                    member(UnionMemberKind::TaggedObject { name, field, ty }, text)
+                });
+            Some(members.collect())
+        })
+    }
+
+    /// The fields of `ty` that are one text each. It has none if it's no object.
+    fn texts_of(&self, ty: &Ty) -> Vec<(Name, String)> {
+        let key = if let Ty::Adt(adt) = ty {
+            adt.def.key()
+        } else {
+            None
+        };
+        let Some((key, name)) = key.and_then(|key| Some((key, key.name.ident()?))) else {
+            return Vec::new();
+        };
+        if key.file == *self.file {
+            return texts_in(self.types, name.as_str());
+        }
+        let Some(db) = self.imports else {
+            return Vec::new();
+        };
+        if let Some(file) = db.binding_exports(&key.file) {
+            return texts_in(&file.types, name.as_str());
+        }
+        // Another package's.
+        let decl = db.type_decl(key);
+        let Some(TypeDeclKind::Foreign { fields, .. }) = decl.as_ref().map(|it| &it.kind) else {
+            return Vec::new();
+        };
+        let texts = fields.iter().filter_map(|field| {
+            let union = Union::of(db, &field.ty)?;
+            let mut texts = union.texts();
+            let text = texts.next().filter(|_| union.len() == 2)?;
+            Some((field.name.clone(), text.to_owned()))
+        });
+        texts.collect()
+    }
 }
 
-/// The cases that the `texts` of a union are. One that has no
-/// name, or no name of its own, goes by itself: `"2d"`.
-fn cases_of_texts(texts: &[&str]) -> Vec<UnionMemberDecl> {
-    let mut seen = BTreeSet::new();
-    let texts = texts.iter().filter(|text| seen.insert(**text));
-    let texts: Vec<(&str, String)> = texts.map(|text| (*text, case_name(text))).collect();
+fn member(kind: UnionMemberKind, tag: &str) -> UnionMemberDecl {
+    let (tag, attrs) = (tag.into(), Vec::new());
+    UnionMemberDecl { kind, tag, attrs }
+}
+
+/// The cases that the `texts` of a union are. One that has no name of its own goes by itself: `"2d"`.
+fn cases_of_texts(texts: &[&str]) -> impl Iterator<Item = UnionMemberDecl> {
+    texts.iter().zip(names_of(texts)).map(|(text, name)| {
+        let name = name.unwrap_or_else(|| Name::new(&format!("{text:?}")));
+        let fields = Vec::new();
+        member(UnionMemberKind::NewCase { name, fields }, text)
+    })
+}
+
+/// The name of the case that each of the `texts` stands for. `None` where a digit is in front, or another has it too.
+fn names_of(texts: &[&str]) -> Vec<Option<Name>> {
+    let names: Vec<String> = texts.iter().map(|text| case_name(text)).collect();
     let mut with_name = BTreeMap::from([(UNLISTED, 1)]);
-    for (_, name) in &texts {
+    for name in &names {
         *with_name.entry(name.as_str()).or_default() += 1;
     }
-    let cases = texts.iter().map(|(text, name)| {
-        let is_name = name.starts_with(char::is_alphabetic) && with_name[name.as_str()] == 1;
-        let name = if is_name {
-            Name::new(name)
-        } else {
-            Name::new(&format!("{text:?}"))
+    let is_name =
+        |name: &&String| name.starts_with(char::is_alphabetic) && with_name[name.as_str()] == 1;
+    let names = names.iter();
+    names
+        .map(|name| Some(Name::new(Some(name).filter(is_name)?)))
+        .collect()
+}
+
+/// The fields of the object `name` that are one text each, also those of what it extends.
+fn texts_in(types: &BTreeMap<String, JsObject>, name: &str) -> Vec<(Name, String)> {
+    let mut texts = Vec::new();
+    let mut names = BTreeSet::new();
+    let mut objects = vec![name];
+    let mut at = 0;
+    while let Some(name) = objects.get(at) {
+        at += 1;
+        let Some(object) = types.get(*name) else {
+            continue;
         };
-        let fields = Vec::new();
-        UnionMemberDecl {
-            kind: UnionMemberKind::NewCase { name, fields },
-            tag: (*text).into(),
-            attrs: Vec::new(),
+        for field in &object.fields {
+            // A name that an object says anew is its own.
+            if names.insert(&field.name)
+                && let (JsType::Text(text), false) = (&field.ty, field.optional)
+            {
+                texts.push((Name::new(&field.name), text.clone()));
+            }
         }
-    });
-    cases.collect()
+        for parent in &object.parents {
+            if let JsType::Named { name, .. } = parent
+                && !objects.contains(&name.as_str())
+            {
+                objects.push(name);
+            }
+        }
+    }
+    texts
 }
 
 /// `CheckoutSessionCompleted` for `checkout.session.completed`.
@@ -120,7 +217,7 @@ fn case_name(text: &str) -> String {
 
 const UNLISTED: &str = "Unlisted";
 
-/// The case of a union of texts for a value that the package's types don't list.
+/// The case for a value that the package's types don't list.
 fn unlisted() -> UnionMemberDecl {
     let field = |name: &str, ty: Ty| CaseFieldDecl {
         name: Name::new(name),
@@ -129,9 +226,5 @@ fn unlisted() -> UnionMemberDecl {
     };
     let fields = vec![field("tag", Ty::STRING), field("value", Ty::JsValue)];
     let name = Name::new(UNLISTED);
-    UnionMemberDecl {
-        kind: UnionMemberKind::NewCase { name, fields },
-        tag: UNLISTED.into(),
-        attrs: Vec::new(),
-    }
+    member(UnionMemberKind::NewCase { name, fields }, UNLISTED)
 }

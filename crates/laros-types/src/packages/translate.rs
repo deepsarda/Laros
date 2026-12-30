@@ -26,10 +26,10 @@ pub(super) type InScope<'a> = [(&'a str, Ty)];
 const MOST_PARENTS: usize = 100;
 
 pub(super) struct Translator<'a> {
-    file: &'a FilePath,
-    types: &'a BTreeMap<String, JsObject>,
+    pub(super) file: &'a FilePath,
+    pub(super) types: &'a BTreeMap<String, JsObject>,
     /// Where a binding file's imports are looked up. A saved file has none.
-    imports: Option<&'a dyn DeclDb>,
+    pub(super) imports: Option<&'a dyn DeclDb>,
     /// What the names are that other binding files export, as far as they were asked for.
     imported: BTreeMap<(FilePath, String), Ty>,
     signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,

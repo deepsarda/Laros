@@ -214,7 +214,8 @@ fn find(
                             let found = find(db, &it.ty, is_it, read)?;
                             Some(in_field(&it.name, found))
                         }),
-                        UnionMemberKind::TypeCase { ty } => find(db, ty, is_it, read),
+                        UnionMemberKind::TypeCase { ty }
+                        | UnionMemberKind::TaggedObject { ty, .. } => find(db, ty, is_it, read),
                     })
                 }
                 TypeDeclKind::Newtype { inner, .. } => find(db, inner, is_it, read),

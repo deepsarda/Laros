@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 use laros_base::ItemKind;
 use laros_hir::StdId;
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, TypeDeclKind};
 use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
@@ -225,7 +225,7 @@ fn fits_inner(
             let mut ambiguous = false;
 
             for (idx, member) in members.iter().enumerate() {
-                let UnionMemberKind::TypeCase { ty: member_ty } = &member.kind else {
+                let Some(member_ty) = member.kind.ty() else {
                     continue;
                 };
                 let instantiated = member_ty.subst_params(&expected_adt.args);

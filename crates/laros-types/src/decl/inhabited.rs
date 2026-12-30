@@ -205,7 +205,8 @@ pub fn compute_inhabited(db: &dyn DeclDb, def: &TypeDefId) -> InhabitedFn {
                     let mut acc = InhabitedFn::FALSE;
                     for member in members {
                         let m_inh = match &member.kind {
-                            UnionMemberKind::TypeCase { ty } => ty_inhabited(db, ty),
+                            UnionMemberKind::TypeCase { ty }
+                            | UnionMemberKind::TaggedObject { ty, .. } => ty_inhabited(db, ty),
                             UnionMemberKind::NewCase { fields, .. } => {
                                 let mut c = InhabitedFn::always_true();
                                 for f in fields {

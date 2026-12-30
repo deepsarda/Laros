@@ -126,7 +126,9 @@ impl Search<'_> {
                 .find_map(|it| self.first_in_field(&it.name, &it.ty, reading, whole)),
             TypeDeclKind::Union { members, .. } => {
                 members.iter().find_map(|member| match &member.kind {
-                    UnionMemberKind::TypeCase { ty } => self.first_in(ty, Some(reading)),
+                    UnionMemberKind::TypeCase { ty } | UnionMemberKind::TaggedObject { ty, .. } => {
+                        self.first_in(ty, Some(reading))
+                    }
                     // A text, or one that the package doesn't list.
                     UnionMemberKind::NewCase { .. } if is_of_a_package(reading.def) => None,
                     UnionMemberKind::NewCase { fields, .. } => fields

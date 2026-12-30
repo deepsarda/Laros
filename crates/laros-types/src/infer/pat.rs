@@ -328,7 +328,7 @@ impl InferCtx<'_> {
             // A type of the project may have the case's name too, so the union stays in front.
             (case.name, case.member) = (Name::new(&written), None);
         }
-        case.member.is_none().then_some((written, case))
+        (!case.is_a_type()).then_some((written, case))
     }
 
     fn type_null_pat(&mut self, pat_id: PatId, scrutinee: &Ty) -> Option<Ty> {

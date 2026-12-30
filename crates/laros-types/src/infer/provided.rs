@@ -8,6 +8,7 @@ use laros_hir::{Expr, ExprId};
 
 use crate::cases::Union;
 use crate::decl::{DeclDb, Provided, TypeDeclKind, clause_with, may_use, shown_as};
+use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -39,7 +40,7 @@ impl InferCtx<'_> {
             && (def.key()).is_some_and(|it| it.kind.is_type() && !self.is_built_by_its_name(it))
             && (self.name_behind(expr_id)).is_none_or(|name| self.has_member(&ty, None, name))
         {
-            return self.type_of_a_types_name(expr_id, def);
+            return self.type_of_a_types_name(expr_id, def, def.name());
         }
         // A test provides its values itself, and nothing has a clause for its own name.
         let is_code = matches!(self.item.kind, ItemKind::Function | ItemKind::Store);
@@ -114,17 +115,22 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// Says at `expr_id` that the name of the type `def` stands where a value goes, as in `Admin a = Admin`, and how
-    /// code makes one (Language specification → Expressions → Type names as values). The type is unknown, so that
-    /// nothing else is said about it.
-    pub(super) fn type_of_a_types_name(&mut self, expr_id: ExprId, def: &TypeDefId) -> Ty {
-        let name = def.name();
+    /// Says at `expr_id` that `name`, that of the type `def`, stands where a value goes, as in `Admin a = Admin`, and
+    /// how code makes one (Language specification → Expressions → Type names as values). The type is unknown, so
+    /// that nothing else is said about it.
+    pub(super) fn type_of_a_types_name(
+        &mut self,
+        expr_id: ExprId,
+        def: &TypeDefId,
+        name: &str,
+    ) -> Ty {
         let error: Message = if let Some(union) = Union::of(self.db, &Ty::adt(def.clone(), [])) {
             let cases = Arg::names(NoteId::Names, union.cases().map(|case| case.name));
             T010::UnionForAValue { name, cases }.into()
         } else {
             match def.as_item().map(|key| key.kind) {
                 Some(ItemKind::Record) => T010::RecordForAValue { name }.into(),
+                Some(_) if is_of_a_package(def) => T010::RecordForAValue { name }.into(),
                 Some(ItemKind::Newtype) => T010::NewtypeForAValue { name }.into(),
                 _ => T010::TypeForAValue { name }.into(),
             }

@@ -227,6 +227,9 @@ impl InferCtx<'_> {
         fields: &[(Name, ExprId)],
         expected: Option<&Ty>,
     ) -> Ty {
+        if let Some(union) = self.build_case(expr_id, ty_ref, fields, expected) {
+            return union;
+        }
         let left_open = generic_record_of_literal(self.db, self.body, self.res, ty_ref);
         let rec_ty = if let Some(def) = left_open {
             let signature = def.key().map(|key| self.db.signature(key));

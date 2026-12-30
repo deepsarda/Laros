@@ -70,7 +70,9 @@ impl Members<'_> {
             let one_tag = earlier.with_the_tag_of(member);
             let both_fit = match &member.kind {
                 UnionMemberKind::TypeCase { ty } if !is_open(ty) => earlier.fits_with(self.db, ty),
-                UnionMemberKind::TypeCase { .. } | UnionMemberKind::NewCase { .. } => None,
+                UnionMemberKind::TypeCase { .. }
+                | UnionMemberKind::NewCase { .. }
+                | UnionMemberKind::TaggedObject { .. } => None,
             };
             earlier.add(self.db, n, member);
             // The first of them counts, and of two at one member, what the values say.
@@ -295,7 +297,9 @@ impl TagOf {
             return Some(Self::Attribute);
         }
         match &member.kind {
-            UnionMemberKind::NewCase { .. } => Some(Self::Case),
+            UnionMemberKind::NewCase { .. } | UnionMemberKind::TaggedObject { .. } => {
+                Some(Self::Case)
+            }
             UnionMemberKind::TypeCase { ty } => (!is_open(ty)).then_some(Self::Type),
         }
     }

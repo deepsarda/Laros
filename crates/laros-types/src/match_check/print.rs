@@ -161,10 +161,8 @@ impl Lowering<'_> {
             return case.as_pattern(self.db, |ty| self.print_ty(ty));
         }
         if is_whole {
-            return case
-                .member
-                .as_ref()
-                .map_or_else(|| case.name.to_string(), |ty| self.print_ty(ty).into());
+            let ty = case.member.as_ref().filter(|_| case.is_a_type());
+            return ty.map_or_else(|| case.name.to_string(), |ty| self.print_ty(ty).into());
         }
         if case.member.is_some()
             && let ([value], [ty]) = (fields, types)

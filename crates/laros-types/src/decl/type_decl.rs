@@ -43,6 +43,20 @@ pub enum UnionMemberKind {
         name: Name,
         fields: Vec<CaseFieldDecl>,
     },
+    /// An object of a package's union, which JavaScript tells from the others by the text in one `field`, like `type`.
+    /// The case is named from that text, and the text is the member's tag.
+    TaggedObject { name: Name, field: Name, ty: Ty },
+}
+
+impl UnionMemberKind {
+    /// The type of the member, if it's one that has a type of its own.
+    #[must_use]
+    pub const fn ty(&self) -> Option<&Ty> {
+        match self {
+            Self::TypeCase { ty } | Self::TaggedObject { ty, .. } => Some(ty),
+            Self::NewCase { .. } => None,
+        }
+    }
 }
 
 /// One member of a `union`, with its canonical tag computed once (Language specification → Types → Unions → Type cases).

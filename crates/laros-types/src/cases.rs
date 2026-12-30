@@ -26,6 +26,9 @@ pub(crate) struct Case {
     /// Whether a pattern finds it by its name. The name doesn't say which one of two `List`s is meant, and neither a
     /// `string` nor a type that a type parameter stands for nor `Chart.Bar` has a name that a pattern can start with.
     has_own_name: bool,
+    /// The field whose text says that an object of a package's union is this one. The case is named from that text, and
+    /// not from its type.
+    pub(crate) told_by: Option<Name>,
     pub(crate) fields: Vec<(Name, Ty)>,
     /// Whether it's a state of a live value. A pattern of one may leave off its last fields, and the last of
     /// all is what the platform tells about the state (The states of live values).
@@ -40,8 +43,14 @@ impl Case {
             has_own_name: matches!(member, Ty::Adt(_)),
             fields: vec![(Name::new("value"), member.clone())],
             member: Some(member),
+            told_by: None,
             is_state: false,
         }
+    }
+
+    /// Whether its name is that of a type, which can be written where a type goes.
+    pub(crate) const fn is_a_type(&self) -> bool {
+        self.member.is_some() && self.told_by.is_none()
     }
 
     /// Whether it says all by its name, so that a pattern has nothing to bind: `Free`, or `type Guest`
@@ -177,8 +186,16 @@ impl Union {
                         name: name.clone(),
                         member: None,
                         has_own_name: true,
+                        told_by: None,
                         fields,
                         is_state: self.is_live(),
+                    });
+                }
+                UnionMemberKind::TaggedObject { name, field, ty } => {
+                    return Some(Case {
+                        name: name.clone(),
+                        told_by: Some(field.clone()),
+                        ..Case::of_type(ty.clone())
                     });
                 }
                 UnionMemberKind::TypeCase { ty } => {
@@ -201,7 +218,9 @@ impl Union {
         let members = self.declared().iter();
         let of_that_name = members.filter(|member| match &member.kind {
             UnionMemberKind::TypeCase { ty: Ty::Adt(adt) } => adt.def.name() == name,
-            UnionMemberKind::TypeCase { .. } | UnionMemberKind::NewCase { .. } => false,
+            UnionMemberKind::TypeCase { .. }
+            | UnionMemberKind::NewCase { .. }
+            | UnionMemberKind::TaggedObject { .. } => false,
         });
         !name.contains('.') && of_that_name.count() == 1
     }
@@ -213,7 +232,8 @@ impl Union {
                 self.declared()
                     .iter()
                     .position(|member| match &member.kind {
-                        UnionMemberKind::NewCase { name: case, .. } => case.as_str() == name,
+                        UnionMemberKind::NewCase { name: case, .. }
+                        | UnionMemberKind::TaggedObject { name: case, .. } => case.as_str() == name,
                         UnionMemberKind::TypeCase { ty: Ty::Adt(adt) } => adt.def.name() == name,
                         UnionMemberKind::TypeCase { ty } => &*print_ty(ty) == name,
                     })?

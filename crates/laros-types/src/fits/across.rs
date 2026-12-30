@@ -9,7 +9,7 @@ use laros_hir::LibraryFunction;
 
 use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in};
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, Runs, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::library::{forms_of, is_written_with_braces};
 use crate::packages::is_of_a_package;
 use crate::ty::{FnOf, FnTy, Ty, TypeDefId};
@@ -446,11 +446,8 @@ impl Walk<'_> {
         let TypeDeclKind::Union { members, .. } = &decl.kind else {
             return None;
         };
-        let types = members.iter().filter_map(|member| match &member.kind {
-            UnionMemberKind::TypeCase { ty } => Some(ty.subst_params(&adt.args)),
-            UnionMemberKind::NewCase { .. } => None,
-        });
-        Some(types.collect())
+        let types = members.iter().filter_map(|member| member.kind.ty());
+        Some(types.map(|ty| ty.subst_params(&adt.args)).collect())
     }
 
     fn object(&self, ty: &Ty) -> Option<Object> {

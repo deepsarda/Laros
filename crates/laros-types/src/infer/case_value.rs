@@ -3,7 +3,7 @@
 
 use std::iter;
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{CallArg, CurrencyId, ExprId, Path, StdId};
@@ -57,8 +57,25 @@ impl InferCtx<'_> {
         })
     }
 
+    /// The type that `case` is, if that has fields of its own to write, so that the name alone is no value:
+    /// `Account.User` with a `type User`.
+    fn type_to_build(&self, case: &NamedCase) -> Option<TypeDefId> {
+        let member = if let Ty::Adt(adt) = &case.ty {
+            &adt.def
+        } else {
+            return None;
+        };
+        let is_type = *member != case.union
+            && !is_empty_record(self.db, &case.ty)
+            && !self.has_lost_part(&case.ty);
+        is_type.then(|| member.clone())
+    }
+
     /// The type of `case` where `expr_id` only names it. One with fields is the function that makes it.
     pub(super) fn type_named_case(&mut self, expr_id: ExprId, case: NamedCase) -> Ty {
+        if let Some(def) = self.type_to_build(&case) {
+            return self.type_of_a_types_name(expr_id, &def, case.name.as_str());
+        }
         self.types.cases.insert(expr_id, (case.union, case.index));
         if case.fields.is_empty() {
             return case.ty;
@@ -76,11 +93,16 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
+        let def = self.type_to_build(&case);
         self.types.cases.insert(expr_id, (case.union, case.index));
         if self.has_lost_part(&case.ty) {
             case.fields.push((Name::missing(), Ty::Unknown));
         }
-        if case.fields.is_empty() && args.is_empty() {
+        let kind = def.and_then(|def| Some(def.key()?.kind));
+        if matches!(kind, Some(ItemKind::Record | ItemKind::Interface)) {
+            self.emit_expr(expr_id, T015::RecordCall {});
+            self.read_args(args);
+        } else if case.fields.is_empty() && args.is_empty() {
             self.emit_expr(expr_id, T015::FieldlessCaseCall { case: case.name });
         } else {
             let name = case.name.as_str();

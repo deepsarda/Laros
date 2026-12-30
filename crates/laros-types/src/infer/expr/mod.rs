@@ -298,7 +298,8 @@ impl InferCtx<'_> {
                     && !expected.is_some_and(Ty::contains_unknown)
                     && self.name_behind(expr_id).is_none()
                 {
-                    return self.type_of_a_types_name(expr_id, &TypeDefId::Std(std_id));
+                    let def = TypeDefId::Std(std_id);
+                    return self.type_of_a_types_name(expr_id, &def, def.name());
                 }
                 ty.unwrap_or(Ty::Unknown)
             }

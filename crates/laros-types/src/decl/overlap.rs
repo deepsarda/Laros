@@ -12,7 +12,7 @@ use crate::fits::{FitSite, fits};
 use crate::ty::{Ty, print_ty};
 
 use super::DeclDb;
-use super::type_decl::{TypeDeclKind, UnionMemberKind};
+use super::type_decl::TypeDeclKind;
 
 /// How often one declaration's members are opened, with other type arguments each time.
 const MOST_OF_ONE_UNION: u32 = 16;
@@ -54,11 +54,9 @@ fn members_of_union(db: &dyn DeclDb, union: &crate::ty::AdtTy) -> Option<Vec<(Ty
     let TypeDeclKind::Union { members, .. } = &decl.kind else {
         return None;
     };
-    let types = members.iter().filter_map(|member| match &member.kind {
-        UnionMemberKind::TypeCase { ty } => Some((ty.clone(), ty.subst_params(&union.args))),
-        UnionMemberKind::NewCase { .. } => None,
-    });
-    Some(types.collect())
+    let types = members.iter().filter_map(|member| member.kind.ty());
+    let with_args = types.map(|ty| (ty.clone(), ty.subst_params(&union.args)));
+    Some(with_args.collect())
 }
 
 /// The type of a value that fits both `x` and `y`, where `x` or `y` is that type.

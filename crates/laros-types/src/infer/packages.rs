@@ -9,11 +9,11 @@ use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
-    MapKey, Path, Resolution, classify_file_kind,
+    MapKey, Path, Resolution, TypeRef, TypeRefId, classify_file_kind,
 };
 
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, FieldDecl, TypeDeclKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
 use crate::packages::{is_of_a_package, place_of_import, type_named};
@@ -282,11 +282,8 @@ impl InferCtx<'_> {
         if !is_input
             && let Some(TypeDeclKind::Union { members, .. }) = decl.as_ref().map(|it| &it.kind)
         {
-            let types = members.iter().filter_map(|member| match &member.kind {
-                UnionMemberKind::TypeCase { ty } => Some(self.objects_in(ty)),
-                UnionMemberKind::NewCase { .. } => None,
-            });
-            return types.flatten().collect();
+            let types = members.iter().filter_map(|member| member.kind.ty());
+            return types.flat_map(|ty| self.objects_in(ty)).collect();
         }
         vec![expected.clone()]
     }
@@ -353,8 +350,51 @@ impl InferCtx<'_> {
             let values = entries.iter().map(|&(_, value)| value);
             self.in_objects.extend(values);
         }
-        let of = input.unwrap_or(object);
-        let def = if let Ty::Adt(adt) = of {
+        // A form's field that's left out starts empty.
+        let may_be_left_out = |_: &Name| input.is_some();
+        self.build_fields(expr_id, input.unwrap_or(object), &written, may_be_left_out);
+        object.clone()
+    }
+
+    /// Builds the case of a package's union that's written with braces, if `written` is one: `Message.System { … }`, or
+    /// `System { … }` where the union is `expected`. The compiler writes the field that tells which one it is.
+    pub(super) fn build_case(
+        &mut self,
+        expr_id: ExprId,
+        written: TypeRefId,
+        fields: &[(Name, ExprId)],
+        expected: Option<&Ty>,
+    ) -> Option<Ty> {
+        let TypeRef::Named { path, .. } = &self.body.types[written] else {
+            return None;
+        };
+        let means = self.res.type_resolutions.get(written)?;
+        let union = match self.type_in_front(Some(means), path) {
+            Some(union) => Ty::adt(union, []),
+            None if *means == Resolution::Unknown && path.segments.len() == 1 => {
+                self.expected_of_written(expected)?
+            }
+            None => return None,
+        };
+        let of = Union::of(self.db, &union)?;
+        let (index, case) = of.case_named(path.segments.last()?.as_str())?;
+        let (object, told_by) = case.member.zip(case.told_by)?;
+        self.in_objects
+            .extend(fields.iter().map(|&(_, value)| value));
+        self.build_fields(expr_id, &object, fields, |name| *name == told_by);
+        self.types.cases.insert(expr_id, (of.def().clone(), index));
+        Some(union)
+    }
+
+    /// Checks the fields that are `written` for an `object`, of which some `may_be_left_out`.
+    fn build_fields(
+        &mut self,
+        expr_id: ExprId,
+        object: &Ty,
+        written: &[(Name, ExprId)],
+        may_be_left_out: impl Fn(&Name) -> bool,
+    ) {
+        let def = if let Ty::Adt(adt) = object {
             adt.def.key()
         } else {
             None
@@ -365,17 +405,15 @@ impl InferCtx<'_> {
         {
             let mut fields = fields.to_vec();
             for field in &mut fields {
-                // A form's field that's left out starts empty.
-                field.has_default |= input.is_some();
+                field.has_default |= may_be_left_out(&field.name);
             }
-            let has_lost_part = self.has_lost_part(of);
+            let has_lost_part = self.has_lost_part(object);
             let read = BTreeMap::new();
-            self.check_fields(expr_id, of, &fields, &written, &read, has_lost_part);
+            self.check_fields(expr_id, object, &fields, written, &read, has_lost_part);
         } else {
-            for (_, value) in written {
+            for &(_, value) in written {
                 let _ = self.type_expr(value, Some(&Ty::Unknown));
             }
         }
-        object.clone()
     }
 }

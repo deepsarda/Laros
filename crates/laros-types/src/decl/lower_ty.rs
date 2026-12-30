@@ -59,7 +59,7 @@ pub(super) fn resolve_namespace_item(
 fn is_a_case(db: &dyn DeclDb, of: &TypeDefId, name: &Name) -> Option<bool> {
     if is_of_a_package(of) {
         let (_, case) = Union::of(db, &Ty::adt(of.clone(), []))?.case_named(name.as_str())?;
-        return Some(case.member.is_none());
+        return Some(!case.is_a_type());
     }
     if of.is_std(StdId::CURRENCY) {
         return CurrencyId::of(name.as_str()).map(|_| false);
