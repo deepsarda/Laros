@@ -142,6 +142,7 @@ mod what_an_action_runs;
 mod what_an_insertion_shows;
 mod what_has_no_written_form;
 mod what_nothing_shows;
+mod what_only_a_test_may_make;
 mod what_send_and_report_take;
 mod where_personal_data_may_not_go;
 mod who_steers_a_live_value;
