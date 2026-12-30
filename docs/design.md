@@ -724,9 +724,10 @@ PlainDate typo = "2026-13-03"                    <!-- error: there's no month 13
 string opens = format.time(PlainTime("09:30"))   <!-- format.time takes three kinds of time, so name the type -->
 ```
 
-The same rule covers every type with a checked text form, like `Duration`, `Url` and `Link`. Text that arrives while the app runs goes through `parse`, which gives `null` when it doesn't fit: `PlainDate.parse(input)`.
+The same rule covers every type with a checked text form, like `Duration`, `Url` and `Link`. Text that arrives while the app runs goes through `parse`, which gives `null` when it doesn't fit: `PlainDate.parse(input)`. `.text` goes the other way: `launch.text` is `"2026-10-03"`, and a `Link` called `to` has its address in `to.text`.
 
 - **`time.now()` is the current moment, and `time.zone()` is the visitor's time zone.** Who writes a time in the visitor's zone, a server or the browser, depends on who makes the page: see **Effects and browser APIs**, under **Time and randomness**.
+- **To move a moment, add a `Duration` or take one away**: `time.now() - 30d` was 30 days ago. **A date moves by the calendar**, with `.plus` and `.minus`: `launch.minus(days: 30)`.
 - **Temporal is built into the platform**, so Laros ships no stand-in for it: every browser Laros supports has it. See API reference → **18.6 Which browsers, and which Node**.
 
 The members of the date types are in API reference → **1.10 Dates and times**.
@@ -747,7 +748,7 @@ Money<Inr> wrong = total + fee                          <!-- error: Inr and Usd 
 
 - **An amount is a whole number of minor units**, like paise or cents, so no sum is ever off by a fraction.
 - **Anything that can fall between two results says how it rounds.** A percentage of an amount takes `rounding:`.
-- An amount whose currency is only known while the app runs, like a marketplace order's, is a `Money<Currency>`, and adding two of them needs a written check.
+- An amount whose currency is only known while the app runs, like a marketplace order's, is a `Money<Currency>`, and adding two of them needs a written check. For a list of them, that's `prices.sumIn(Usd)`, which gives an `Err` when one is in another currency. `price.inCurrency(Usd)` gives you a `Money<Usd>`, or `null` when the amount is in another currency.
 
 So a price in your app is never a plain `number`. See API reference → **1.9 `Money<C>`, `Currency` and `Rounding`**.
 
@@ -941,6 +942,8 @@ function number area(Shape shape) {          <!-- Shape: the union under Unions,
 
 A `match` **must handle every case**. If you leave one out, your code doesn't compile.
 
+Each arm goes on a line of its own. To put two on one line, write a `;` between them: `match (shape) { Circle(r) => r; Rect(w, h) => w }`. A comma there is an error.
+
 To handle several cases in one arm, separate them with `|`:
 
 ```
@@ -949,6 +952,8 @@ string label = match (plan) {
   Pro | Team => "Paid"
 }
 ```
+
+**That's also how a case becomes text.** `@{plan}` is an error, because `plan` is neither text nor a number, so you write the words for each case. If you need them in several places, put the `match` in a method: see **Methods**, below.
 
 For a member that is a type, write the type and a name. The name holds the value, already narrowed:
 
@@ -1281,7 +1286,7 @@ Four things in this example are rules for every package:
 
 A `Result` can't be left on a line by itself, so a throw is never dropped by accident.
 
-**Where nothing could be done about a throw, there's no decision to make.** In a `mount`, an `effect` or a handler, for example, a package call gives its value directly, and a throw is a bug that shows that part's fallback. The chart in **Effects and browser APIs** is written that way. Every such place is in API reference → **7.3 npm packages and JavaScript**, under **A package call returns a `Result`**.
+**Where nothing could be done about a throw, there's no decision to make.** In a `mount`, an `effect` or a handler, for example, a package call gives its value directly, and a throw is a bug that shows that part's fallback. The chart in **Effects and browser APIs** is written that way. The same goes for a package's client that you make at the top of a file, like `Stripe stripe = Stripe(env.stripeKey)`. Every such place is in API reference → **7.3 npm packages and JavaScript**, under **A package call returns a `Result`**.
 
 #### How JavaScript values come across
 
@@ -1442,10 +1447,12 @@ A `@for` that renders markup **needs a `key`**. The key tells Laros which row is
 A block that **produces markup** shows every markup statement in it, in order, and not only the last one. The body of a page, a layout or a component produces markup. So does every branch of an `if`, `for` or `match` statement written in one, with or without `@`. Tags are the usual case:
 
 ```
-@if (tasks.length > 0) {
-  <h2>Your tasks</h2>
-  <p>@{tasks.length} in total</p>
-}
+<section>
+  @if (tasks.length > 0) {
+    <h2>Your tasks</h2>
+    <p>@{tasks.length} in total</p>
+  }
+</section>
 ```
 
 A value of type `Markup` on a line of its own is shown the same way:
@@ -1461,16 +1468,18 @@ page Home() {
 A string on a line of its own is shown as **text**, escaped like any inserted value:
 
 ```
-@if (tasks.length == 0) {
-  "Nothing to do."
-}
+<p>
+  @if (tasks.length == 0) {
+    "Nothing to do."
+  }
+</p>
 ```
 
 > **Note:** every other block keeps the rule from **Values, types and functions**: its value is its last statement. That covers the body of a function or a lambda, a `@{ }` block, and an `if` or `match` used as a value. Two tags in a row there are a compile error, because the first one would be a value nothing uses. See Language specification → **Markup**.
 
-#### No @ at the top of a page
+#### No @ at the top of a page or a component
 
-At the top of a page you're already in code, so `if`, `for` and `match` don't need `@`:
+At the top of a page, a layout or a component you're already in code, so `if`, `for` and `match` take no `@`, and writing one there is an error. The same goes for the inside of a block, and for an arm behind its `=>`:
 
 ```
 page Tasks() {
@@ -1487,7 +1496,7 @@ page Tasks() {
 }
 ```
 
-The `@for` needs its `@` because it sits inside `<ul>`, which is markup.
+The `@for` needs its `@` because it sits inside `<ul>`, which is markup. So write the `@` directly inside a tag, as between `<ul>` and `</ul>`, and leave it out everywhere else.
 
 #### When @ is just text
 
@@ -1888,7 +1897,7 @@ page Search() {
 
 The address `/search?q=shoes&color=Red&color=Blue&page=2` fills all three fields.
 
-- **A `url` field takes any type that can be written as text**, a `List` or `Set` of one included, and a fixed default, like `""` or `1`. A value that doesn't fit, or fails its field checks, like `?page=abc`, falls back to the default.
+- **A `url` field takes any type that can be written as text**, a `List` or `Set` of one included, and a fixed default, like `""` or `1`. A union's case goes by its name, like `Red` above: API reference → **5.2 The text-form rule**. A value that doesn't fit, or fails its field checks, like `?page=abc`, falls back to the default.
 - Assigning one updates the address **without reloading**, and Back undoes it.
 - Personal data and passwords can't go in a `url` field. Every rule is in Language specification → **Declarations**, under **url and local**.
 
@@ -2946,7 +2955,7 @@ expose function void chooseCurrency(Currency c) {
 ```
 
 - **A cookie is typed and sealed**: `currency.value` is a `Currency?`, and a value read back is one your server wrote.
-- **Every cookie of yours is `HttpOnly`**, so page scripts never read one. The one cookie script can touch is the session's second cookie, which holds no data. Browser code keeps its own state in `local` fields: see **State and stores**.
+- **Every cookie of yours is `HttpOnly`**, so page scripts never read one. The one cookie script can touch is the session's second cookie, which holds no data. Browser code keeps its own state in `local` fields: see **State and stores**, and for a theme **Styling and assets**, under **Themes**.
 - **Only providers and raw routes read a cookie.** Any other server function gets what it holds through a provided value: `uses ShopperCurrency`.
 - **A cookie is set before the response's first byte**: in an exposed function that writes and doesn't stream, or in a raw route. A provider may set one cookie declared in its own file, which is how a guest gets a cart or keeps one experiment group.
 - **A sign-out removes your cookies**, once a server answers it, unless one is marked `@keepAtSignOut`, for a setting of the device like a language or a consent. A cart's cookie goes; `currency` stays.
@@ -3357,6 +3366,7 @@ An **error boundary** shows a fallback when something inside it fails. It's also
 ```
 
 - A boundary catches whatever its children raise, **plus panics** during rendering. The compiler knows exactly which failures those are.
+- **An awaited value counts where it's used, not where it's declared.** Its `derived` line can stand at the top of the page: the boundary around the markup that shows the value catches its failure, as long as nothing outside the boundary uses it too. See Language specification → **Expressions**, under **await**.
 - A `_` arm **is allowed here**, because catching everything else is a boundary's job.
 - Inside `App(...)`, write a case bare, as in any `match`. When the boundary can receive two unions with a case of that name, or the compiler can't list them, write it with its union.
 - `ctx.retry()` loads again **only the failed values** inside the boundary. `ctx.errorId` is a short reference that also appears in the logs.
@@ -3467,6 +3477,8 @@ Retries happen at the layer **closest to the failure**, usually the server, so t
 
 Laros doesn't come with its own database layer. You write database code with the library you already use, like **Drizzle**, **Prisma** or a **MongoDB** client, and put it in the `db/` folder. Queries you'd rather write in TypeScript, as the starter's are, go in a **binding file** in `bindings/`, which only `db/` files import (**Modules and npm packages**, under **Binding files**).
 
+**A server file can't keep changing data in a variable**, because a variable at the top of a file can't be `mut`. What never changes, like a list of countries, can be a constant there. What does change goes in the database, also in a small app. There's nothing to set up for a start: on Node and Vercel, the project that `laros new` made keeps its data in one file on your computer, `local.db`.
+
 Every API in this chapter has its full entry in API reference → **8. Data: the database, tags and freshness**, and calls to other services in **7. Other services: `http` and npm packages**.
 
 #### Write database functions
@@ -3528,6 +3540,7 @@ Breaking one of these rules is a compile error that says what to do, like "add a
 
 More about tags:
 
+- **A tag with no parameters has no parentheses either**: `tag Catalog`. You name it the same way in `@reads(Catalog)` and `@writes(Catalog)`.
 - Server functions **inherit** reads, writes and tags from the `db.` functions they call, so `getProduct` reads `Products(id)` without saying so.
 - A write's tags take their values from its arguments. A function that moves something between two owners names both: `@writes(Todos(owner: from), Todos(owner: to))`.
 - Tags are declared, so a misspelled tag is a compile error.
@@ -3627,6 +3640,7 @@ error: currentRate calls http.get, but has neither @reads nor @writes.
 - **Retries follow `@reads` and `@writes`, not the HTTP method.** In a read, a temporary failure is retried with growing waits, within the call's deadline, whatever the method: a GraphQL query sent as a `POST` is retried like a `GET`.
 - **In a save, a call is retried only when it's keyed.** Name the header the service reads keys from on its destination, `idempotencyHeader: "Idempotency-Key"`, and the runtime sends each call's own key there. A call with no key is retried only when it couldn't connect. Keyed or not, a call is sent again when the save's code runs again: see Runtime → **Writes happen at least once**.
 - **Not everything is JSON.** `http.get<string>(url)` and `http.get<Bytes>(url)` skip JSON parsing.
+- **Headers of your own go in `headers:`**, as in `http.post<void>(url, body: note, headers: { "x-source": "shop" })`.
 
 When an outside service fails, your function's caller sees a sorted failure. A service that's down gives `Unavailable`. So does a `401` or a `403`: your app's credentials were refused, not the visitor's, so sending the visitor to sign in would be wrong. A `5xx` to a call a save already sent gives `Unknown`, because the change may or may not have gone through.
 
@@ -4483,6 +4497,7 @@ function Response receive(Request req) requires StripeHook {
 
 - **`@eventId` names the field a delivery is recognized by**, so a delivery sent again gets the first finished run's stored answer. When a handler can still run twice: Runtime → **Jobs**, under **Webhooks**.
 - **A webhook has no visitor**, so the route reads the order first, then makes its customer an owned id with `asOwner` and a reason (see **Owners**, above).
+- **If the sender has no library for it**, work out the signature yourself and compare the two: `crypto.safeEqual(crypto.hmac(req.text(), using: env.hookSecret).toHex(), given)`. Here `given` is the text in the request's header, and `.toHex()` turns the bytes that `hmac` gives you into text like it. See API reference → **3.6 `crypto`**.
 
 Both files are the example app's, printed whole in API reference → **6.4 Webhooks**, where every rule of a webhook is: which kinds of event mark an order paid, the email when a later payment fails, and why the receipt waits in `after response`.
 
@@ -4883,7 +4898,7 @@ The runtime's own texts, and how to change them for the whole app, are in **Conf
 
 ##### 2. Validating
 
-**Validating** runs the `@validate` methods, which check things that involve more than one field:
+**Validating** runs the `@validate` methods, which check what a field's own checks can't: two fields that belong together, or a box that must be ticked, as in `return if (!self.terms) [FieldError { field: terms, message: "Please accept the terms" }] else []`.
 
 - **A validator is pure, and runs in both places**: in the browser as the person types, and again on the server before the save. It runs in the browser **only when its record is declared outside server files and `db/`**, like `SignupInput` above.
 - **Validators run wherever their record is decoded from data coming in**, exactly where the field checks run, at any depth (a record inside another counts). For a form's record, that's in the form, in an action before it sends, and on the server each time a function that takes it is called from outside. **A row read back from your database counts too**: a record your database calls return has its validators run at every read, like its other checks (below). So do a page's address, `json.parse`, an `http` answer and the other readers of outside data. **Frontmatter isn't one**: a content collection runs no code of yours, so a record with a validator can't be held there (**Content collections**). The full list, case by case, is Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**.
@@ -16579,7 +16594,7 @@ The call's own error is an `HttpError` (7.1), and `currentRate`'s error type is 
 | --- | --- | --- | --- | --- |
 | `url` | Where | A `Url`. A literal must be covered by a destination, checked when you compile; a computed one is checked when it runs (a `Bug` if none covers it) | Required | `"https://api.crm.example/v2/contacts"` |
 | `query:` | Query parameters | Any pairs, each encoded; a `@masked` value is allowed, as a credential. **A literal name the destination's `Query` credentials already set is a compile error**, as `authorization` is in `headers:`; in a map built while running, the credential wins | `{}` | `query: { "base": base.code }` |
-| `headers:` | Extra headers | Any name but `host`, `content-length`, `transfer-encoding`, and `authorization` when the destination has credentials | `{}` | `headers: { "accept": "application/json" }` |
+| `headers:` | Extra headers | Any name but `host`, `content-length`, `transfer-encoding`, and `authorization` when the destination has credentials. **A `content-type` here wins** over the one that the body's type gives | `{}` | `headers: { "accept": "application/json" }` |
 | `body:` | The body, written by its type (the body table in chapter 5) | Any data type, `string`, `Bytes`, `Upload`. Not on `get` or `delete` | `null` | `body: contact` |
 | `form:` | A form-encoded body, as OAuth endpoints want. Not with `body:` | Any pairs | `null` | `form: { "code": code }` |
 | `maxSize:` | The largest answer it reads; more fails as a `Bug` naming the size | `1kB` to `100MB` | `10MB` | `maxSize: 50MB` |
@@ -19200,7 +19215,7 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | `<input>` with no `type`, or `text`, `search`, `email`, `url`, `tel`; `<textarea>` | `string`, or a `Pii<string>` |
 | `<input type="password">`, or one whose type can be `"password"` | **`Password`**, and only a `Password` |
 | `<input autocomplete="one-time-code">`, whatever its `type` | **`Password`**, so a one-time code can be seen while it's typed. |
-| `<input type="checkbox">` | `boolean` |
+| `<input type="checkbox">` | `boolean`, `false` while the box isn't ticked |
 | Several `<input type="checkbox" value=@{x}>` on one target | `Set<T>` |
 | Several `<input type="radio" value=@{x}>` on one target; `<select>` with `<option value=@{x}>` | `T`, or `T?` while none is chosen |
 | `<select multiple>` | `Set<T>` |
