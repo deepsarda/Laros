@@ -12,6 +12,7 @@ use laros_hir::{
     docs_for_item, lower_body, lower_item_tree, lower_signature_body, resolve_body,
     resolve_file_scope, resolve_signature_body,
 };
+use laros_types::{package_of, saved_file_of};
 
 use crate::Db;
 use crate::inputs::{FilePathId, ItemId, SourceFile};
@@ -20,6 +21,7 @@ use crate::laros_file::{self as laros, LarosFile};
 use super::files::file_at;
 use super::project::{destination_names, project_modules};
 use super::syntax::{file_kind, parse};
+use super::types::package_exports;
 
 /// The Laros file an item's key names, if it's still in the project (a stale [`ItemId`]
 /// outlives the file it named when that file is removed).
@@ -174,6 +176,12 @@ impl ProjectView for DbProject<'_> {
     fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>> {
         let file = laros_file_at(self.db, path)?;
         Some(laros::file_exports(self.db, file))
+    }
+
+    fn unreadable_package<'p>(&self, path: &'p str) -> Option<&'p str> {
+        let saved = file_at(self.db, FilePathId::new(self.db, saved_file_of(path)?))?;
+        let is_read = package_exports(self.db, saved).is_some();
+        (!is_read).then(|| package_of(path))
     }
 }
 

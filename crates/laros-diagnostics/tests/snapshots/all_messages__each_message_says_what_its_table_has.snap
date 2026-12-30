@@ -1215,6 +1215,8 @@ F061.built-in: `«name»` is built into Laros, so it can't have an `impl`
 F061.not-in-laros: `«name»` isn't written in Laros, so it can't have an `impl`
     - To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.
     - To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.
+F062: The saved types of `«package»` can't be read
+    - Run `laros add «package»` again, which writes `.laros/npm/«package».json` anew.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name

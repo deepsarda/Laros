@@ -169,6 +169,11 @@ pub trait ProjectView {
 
     /// What the `.lr` file at `path` shares, or `None` when it isn't one of the project's.
     fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>>;
+
+    /// The name of the package that an import's path is in, if its types are saved in a file that can't be read.
+    fn unreadable_package<'p>(&self, _path: &'p str) -> Option<&'p str> {
+        None
+    }
 }
 
 /// What resolving a body reads of the rest of the project, beyond its file's scope. Each is

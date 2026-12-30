@@ -204,6 +204,11 @@ messages! {
             quick_fix: 0 => "writes the right ending",
         }
     }
+    F062 {
+        holes: [package],
+        text: "The saved types of `«package»` can't be read",
+        help: ["Run `laros add «package»` again, which writes `.laros/npm/«package».json` anew."],
+    }
     F028 {
         Near {
             holes: [file, name, near],

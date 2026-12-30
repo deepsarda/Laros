@@ -1,4 +1,4 @@
-//! The code table's F rows on what a file holds, by its name.
+//! The code table's F rows on what a file holds, by its name, and on a saved file that nothing can read.
 //!
 //! One link of the chain `code/mod.rs` calls `define_codes!` through: this file's rows are
 //! appended to the rows before them, in table order, and handed to the next macro named.
@@ -32,6 +32,11 @@ macro_rules! file_content_codes {
                 meaning: "an `impl` for a type of another file, of a package or of Laros",
                 severity: Error,
                 explain: "An `impl` stands in the file that declares its type, so a method means the same in every file, and one file tells you everything that a type can do. The types of Laros and of packages aren't declared in a file of yours, so they take none. For those, write a function that takes the value, or wrap the type in a `newtype` and write the `impl` for that.",
+            }
+            F062 {
+                meaning: "an import of a package whose saved types can't be read",
+                severity: Error,
+                explain: "`laros add` saves the types of a package in a file of its own in `.laros/npm/`, and everything that's checked about the package comes from there. A merge conflict in that file, or an edit by hand, can leave a text that nothing can read. Until it's written anew, no call into the package is checked.",
             }
         }
     };

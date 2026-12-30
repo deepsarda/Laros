@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
     Anchor, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F021, F022, F024, F027, F033},
+    messages::{F002, F003, F021, F022, F024, F027, F033, F062},
 };
 
 use crate::declared::{right_name, taken_in_file};
@@ -262,6 +262,9 @@ impl<'a> ScopeResolver<'a> {
     }
 
     pub(super) fn bind_package_import(&mut self, index: usize, raw_path: &str, kind: &ImportKind) {
+        if let Some(package) = self.project.unreadable_package(raw_path) {
+            self.report_at_path(index, F062 { package });
+        }
         match kind {
             ImportKind::Named(specs) => {
                 self.bind_named_specs(specs, index, |_, _, spec| FileBinding::PackageImport {
