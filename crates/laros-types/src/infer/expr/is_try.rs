@@ -5,7 +5,7 @@ use laros_diagnostics::messages::{T012, T017, T019};
 use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message};
 use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRef, TypeRefId};
 
-use crate::cases::Union;
+use crate::cases::{Union, as_held_in};
 use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
     without_label,
@@ -205,6 +205,7 @@ impl InferCtx<'_> {
                 if ty.contains_unknown() {
                     return Ok(NOTHING_KNOWN);
                 }
+                let ty = as_held_in(self.db, of, ty);
                 let fit = fits(self.db, &ty, of, FitSite::Normal);
                 // An error in a declaration may leave it open, and then nobody can say that it's none.
                 let is_member = fit == FitResult::Unknown

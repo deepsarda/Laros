@@ -7,7 +7,7 @@ use laros_base::{ItemKind, Name};
 use laros_hir::CurrencyId;
 
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
-use crate::fits::{FitResult, FitSite, fits};
+use crate::fits::{FitResult, FitSite, apply_pii, fits, peel_pii};
 use crate::library::is_written_with_braces;
 use crate::packages::{is_of_a_package, is_unlisted};
 use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
@@ -253,8 +253,7 @@ impl Union {
                     .position(|member| match &member.kind {
                         UnionMemberKind::NewCase { name: case, .. }
                         | UnionMemberKind::TaggedObject { name: case, .. } => case.as_str() == name,
-                        UnionMemberKind::TypeCase { ty: Ty::Adt(adt) } => adt.def.name() == name,
-                        UnionMemberKind::TypeCase { ty } => &*print_ty(ty) == name,
+                        UnionMemberKind::TypeCase { ty } => type_case_name(ty).as_str() == name,
                     })?
             }
             Members::Currencies => {
@@ -313,7 +312,9 @@ pub(crate) fn text_that_is(member: &UnionMemberDecl) -> Option<&str> {
     is_one.then_some(&*member.tag)
 }
 
+/// What the case of the member `ty` is called. A label changes nothing about it: `User` for a `type Pii<User>`.
 fn type_case_name(ty: &Ty) -> Name {
+    let (ty, _) = peel_pii(ty);
     if let Ty::Adt(adt) = ty {
         Name::new(adt.def.name())
     } else {
@@ -321,21 +322,39 @@ fn type_case_name(ty: &Ty) -> Name {
     }
 }
 
-/// The member of `from` that's declared as `def`, with its type arguments, as far down as a fit reaches: `Page<Todo>` for
-/// `Page`. It may be `from` itself.
-pub(crate) fn member_declared_as(db: &dyn DeclDb, from: &Ty, def: &TypeDefId) -> Option<Ty> {
+/// `from`, and what's a member of it as far down as a fit reaches. The members of a union with a label have it too.
+fn all_in(db: &dyn DeclDb, from: &Ty) -> Vec<Ty> {
+    let mut all = vec![from.clone()];
     let mut seen = Vec::new();
-    let mut next = vec![from.clone()];
-    while let Some(ty) = next.pop() {
-        if matches!(&ty, Ty::Adt(adt) if adt.def == *def) {
-            return Some(ty);
-        }
-        if let Some(union) = Union::of(db, &ty).filter(|it| !seen.contains(it.def())) {
-            next.extend(union.cases().filter_map(|case| case.member));
+    let mut next = 0;
+    while let Some(ty) = all.get(next).cloned() {
+        next += 1;
+        let (ty, is_labeled) = peel_pii(&ty);
+        if let Some(union) = Union::of(db, ty).filter(|it| !seen.contains(it.def())) {
+            let members = union.cases().filter_map(|case| case.member);
+            all.extend(members.map(|ty| apply_pii(ty, is_labeled)));
             seen.push(union.def().clone());
         }
     }
-    None
+    all
+}
+
+/// The member of `from` that's declared as `def`, with its type arguments, as far down as a fit reaches: `Page<Todo>` for
+/// `Page`. It may be `from` itself.
+pub(crate) fn member_declared_as(db: &dyn DeclDb, from: &Ty, def: &TypeDefId) -> Option<Ty> {
+    let is_it = |ty: &Ty| matches!(peel_pii(ty).0, Ty::Adt(adt) if adt.def == *def);
+    all_in(db, from).into_iter().find(is_it)
+}
+
+/// `ty` as a test or a pattern finds it in a `whole`. It has the label where it's a value of a labeled member: a
+/// `Pii<User>` for the `User` of a `type Pii<User>` (Types → Labels, rule 6).
+pub(crate) fn as_held_in(db: &dyn DeclDb, whole: &Ty, ty: Ty) -> Ty {
+    let is_labeled = all_in(db, whole).iter().any(|member| {
+        let (member, is_labeled) = peel_pii(member);
+        let fit = is_labeled.then(|| fits(db, &ty, member, FitSite::Normal));
+        fit.is_some_and(|fit| fit.is_ok() && fit != FitResult::Unknown)
+    });
+    apply_pii(ty, is_labeled)
 }
 
 /// Whether a type is a member of another one, as far down as a fit reaches (rule 7).
@@ -354,7 +373,7 @@ pub(crate) fn has_unknown_member(db: &dyn DeclDb, ty: &Ty) -> bool {
     way_to(db, ty, &Ty::Void) == Way::Unknown
 }
 
-/// The way from a value of the type `from` to its member `to`.
+/// The way from a value of the type `from` to its member `to`, whose label may be left off.
 pub(crate) fn way_to(db: &dyn DeclDb, from: &Ty, to: &Ty) -> Way {
     if from == to {
         return Way::Of(CasePath::new());
@@ -366,9 +385,9 @@ pub(crate) fn way_to(db: &dyn DeclDb, from: &Ty, to: &Ty) -> Way {
     };
     // A type may also fit a member that it isn't, like a `Money<Usd>` and `Money<Currency>`.
     let last = path.iter().try_fold(from.clone(), |ty, (_, index)| {
-        Union::of(db, &ty)?.case(*index)?.member
+        Union::of(db, peel_pii(&ty).0)?.case(*index)?.member
     });
-    if last.as_ref() == Some(to) {
+    if last.is_some_and(|last| last.without_labels() == to.without_labels()) {
         Way::Of(path)
     } else {
         Way::NoMember

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::cases::{Union, Way, way_to};
 use crate::decl::DeclDb;
-use crate::fits::{apply_pii, without_label};
+use crate::fits::{apply_pii, peel_pii, without_label};
 use crate::ty::Ty;
 
 /// `null` and a value, the cases of a `T?`, in the order that a message lists them in.
@@ -116,7 +116,7 @@ fn count(db: &dyn DeclDb, ty: &Ty) -> Option<usize> {
     if matches!(ty, Ty::Nullable(_)) {
         return Some(2);
     }
-    let union = Union::of(db, ty).filter(|union| !union.has_lost_case())?;
+    let union = Union::of(db, peel_pii(ty).0).filter(|union| !union.has_lost_case())?;
     Some(union.len())
 }
 
@@ -125,7 +125,7 @@ fn type_of_case(db: &dyn DeclDb, ty: &Ty, case: usize) -> Option<Ty> {
     if let Ty::Nullable(value) = ty {
         return (case == VALUE).then(|| value.as_ref().clone());
     }
-    Union::of(db, ty)?.case(case)?.member
+    Union::of(db, peel_pii(ty).0)?.case(case)?.member
 }
 
 /// The way from a `whole` to its member `ty`.

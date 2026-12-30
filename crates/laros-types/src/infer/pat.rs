@@ -9,7 +9,7 @@ use laros_hir::{
     Expr, ExprId, Literal, LocalId, MatchArm, Pat, PatId, Path, Resolution, TypeRef, TypeRefId,
 };
 
-use crate::cases::{Case, Union, Way, way_to};
+use crate::cases::{Case, Union, Way, as_held_in, way_to};
 use crate::decl::join_segments;
 use crate::fits::{Border, across, apply_pii, is_of_javascript, std_adt_named, without_label};
 use crate::match_check::{names_behind_a_null, pats_in};
@@ -267,6 +267,7 @@ impl InferCtx<'_> {
             // It may be written with the value's label, as behind `is`.
             ty = without_label(&ty).0;
         }
+        ty = as_held_in(self.db, &matched.ty, ty);
         self.bind(local, apply_pii(ty.clone(), matched.is_labeled));
         let is_member = self.takes(pat_id, &ty, scrutinee, &matched)?;
         if !is_member {

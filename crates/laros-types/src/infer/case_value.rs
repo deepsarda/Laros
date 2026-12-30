@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{CallArg, CurrencyId, ExprId, Path, StdId};
 
 use crate::cases::{Union, is_empty_record};
-use crate::fits::std_adt_named;
+use crate::fits::{peel_pii, std_adt_named};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -42,9 +42,9 @@ impl InferCtx<'_> {
     pub(super) fn case_named(&self, union: &Ty, name: &Name) -> Option<NamedCase> {
         let of = Union::of(self.db, union)?;
         let (index, case) = of.case_named(name.as_str())?;
-        let (ty, fields) = match case.member {
+        let (ty, fields) = match case.member.as_ref().map(|member| peel_pii(member).0) {
             None => (union.clone(), case.fields),
-            Some(member @ Ty::Adt(_)) => (member, Vec::new()),
+            Some(member @ Ty::Adt(_)) => (member.clone(), Vec::new()),
             // `string` names no value.
             Some(_) => return None,
         };
