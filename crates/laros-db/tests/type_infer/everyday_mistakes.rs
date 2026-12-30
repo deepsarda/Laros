@@ -82,6 +82,18 @@ fn a_lambda_has_the_parameters_that_it_is_called_with() {
                     "kept(names, (string s) => s.length > 1): List<string>",
                 ],
             ),
+            // The `0` fits the type that the lambda writes for it.
+            (
+                "number? last = names.reduce(0, (number? soFar, string s) => s.length)",
+                &[
+                    "names: List<string>",
+                    "0: number",
+                    "s: string",
+                    "s.length: number",
+                    "(number? soFar, string s) => s.length: (number?, string) => number?",
+                    "names.reduce(0, (number? soFar, string s) => s.length): number?",
+                ],
+            ),
         ],
         vec![
             (
@@ -99,6 +111,10 @@ fn a_lambda_has_the_parameters_that_it_is_called_with() {
             (
                 "List<string> long = kept(names, (number «n») => n > 1)",
                 vec![param("n", "number", "string")],
+            ),
+            (
+                "number total = names.reduce(0, (string «soFar», string s) => s.length)",
+                vec![param("soFar", "string", "number")],
             ),
             (
                 "number four = twice((string «x») => 1)",

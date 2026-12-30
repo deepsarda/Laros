@@ -2,7 +2,7 @@
 //! map, a match in a text, what a method of the app's own passes on, and an item of a loop or an index. A log masks by
 //! the type, so personal data in a plain `string` would be printed.
 
-use laros_diagnostics::messages::{T010, T020};
+use laros_diagnostics::messages::{T010, T014, T020};
 use laros_diagnostics::{Code, Message};
 
 use crate::programs::{Around, Says, assert_rows};
@@ -12,13 +12,14 @@ const IN_SHOW: Around = Around {
     item: "show",
     before: "\
 record Basket { List<string> names }
+record Person { string name; Pii<string> email }
 impl Basket {
   function void each(void f(string name, number at)) { self.names.forEach(f) }
   function U run<U>(U f(List<string> all)) { return f(self.names) }
 }
 function void keep(Pii<string> text) {}
 function void print(string text) { log.info(text) }
-function void show(Pii<List<string>> emails, Pii<List<string>>? maybe, Pii<List<string?>> gaps, List<Pii<string>> secrets, Pii<string> email, Pii<Map<string, string>> phones, Pii<Basket> basket, Basket open, List<string> names, Pii<number> position) {
+function void show(Pii<List<string>> emails, Pii<List<string>>? maybe, Pii<List<string?>> gaps, List<Pii<string>> secrets, Pii<string> email, Pii<Map<string, string>> phones, Pii<Basket> basket, Basket open, List<string> names, Pii<number> position, Person who) {
   ",
     after: "\n}\n",
 };
@@ -40,6 +41,11 @@ fn needs_reveal(inner: &str) -> Vec<Says> {
 
 fn needs_reveal_behind_null(inner: &str) -> Vec<Says> {
     vec![T010::LabelBehindNull { inner }.into()]
+}
+
+fn no_reveal(ty: &str) -> Vec<Says> {
+    let name = "reveal";
+    vec![T014::NoSuchMember { ty, name }.into()]
 }
 
 fn mismatch(found: &str, expected: &str) -> Vec<Says> {
@@ -320,6 +326,63 @@ fn a_labeled_value_that_may_be_missing_says_how_its_label_comes_off() {
             (
                 "List<number>? all = «maybe»",
                 mismatch("Pii<List<string>>?", "List<number>?"),
+            ),
+        ],
+    );
+}
+
+/// "`reveal` is a method of one labeled value" (Security, rule 1 on `reveal`). A labeled list is one, and so is a labeled
+/// record. A list of labeled values and a record with a labeled field aren't.
+#[test]
+fn a_labeled_list_is_revealed_as_one_value_and_a_list_of_labeled_values_is_not() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "List<string> all = emails.reveal(\"For the export\")",
+                &[
+                    "emails: Pii<List<string>>",
+                    "\"For the export\": string",
+                    "emails.reveal(\"For the export\"): List<string>",
+                ],
+            ),
+            (
+                "Basket plain = basket.reveal(\"For the export\")",
+                &[
+                    "basket: Pii<Basket>",
+                    "\"For the export\": string",
+                    "basket.reveal(\"For the export\"): Basket",
+                ],
+            ),
+            (
+                "List<string> all = secrets.map((Pii<string> one) => one.reveal(\"For the export\"))",
+                &[
+                    "secrets: List<Pii<string>>",
+                    "one: Pii<string>",
+                    "\"For the export\": string",
+                    "one.reveal(\"For the export\"): string",
+                    "(Pii<string> one) => one.reveal(\"For the export\"): (Pii<string>) => string",
+                    "secrets.map((Pii<string> one) => one.reveal(\"For the export\")): List<string>",
+                ],
+            ),
+            (
+                "string plain = who.email.reveal(\"For the export\")",
+                &[
+                    "who: Person",
+                    "who.email: Pii<string>",
+                    "\"For the export\": string",
+                    "who.email.reveal(\"For the export\"): string",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<string> all = «secrets.reveal»(\"For the export\")",
+                no_reveal("List<Pii<string>>"),
+            ),
+            (
+                "Person plain = «who.reveal»(\"For the export\")",
+                no_reveal("Person"),
             ),
         ],
     );
