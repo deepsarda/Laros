@@ -16,7 +16,6 @@ use super::InferCtx;
 use super::assign::Code;
 use super::call::Together;
 use super::constraints::Around;
-use super::narrow::NarrowLifetime;
 
 /// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
 /// stream.
@@ -144,14 +143,14 @@ impl InferCtx<'_> {
                     let lowered = self.declared_ty(local);
                     self.check_mount_value(init, &lowered);
                     if let Some(cb) = cleanup {
-                        let _ = self.with_closure_scope(Code::Block, None, false, |this| {
+                        let _ = self.with_closure_scope(Code::Block, None, |this| {
                             this.check_block(cb, None)
                         });
                     }
                     Ty::Void
                 }
                 Stmt::Effect { block, cleanup } => {
-                    let _ = self.with_closure_scope(Code::Effect, None, false, |this| {
+                    let _ = self.with_closure_scope(Code::Effect, None, |this| {
                         let _ = this.check_block(block, None);
                         if let Some(cb) = cleanup {
                             let _ = this.check_block(cb, None);
@@ -192,7 +191,7 @@ impl InferCtx<'_> {
                     items,
                     key,
                     body,
-                } => self.check_for_stmt(stmt_id, local, ty, items, key, body),
+                } => self.check_for_stmt(local, ty, items, key, body),
                 Stmt::While { cond, body } => self.check_while_stmt(cond, body),
                 Stmt::Return(opt_val) => self.check_return_stmt(stmt_id, opt_val),
                 Stmt::Break => {
@@ -208,9 +207,8 @@ impl InferCtx<'_> {
                     Ty::Never
                 }
                 Stmt::AfterResponse(b) => {
-                    let _ = self.with_closure_scope(Code::Block, None, false, |this| {
-                        this.check_block(b, None)
-                    });
+                    let _ = self
+                        .with_closure_scope(Code::Block, None, |this| this.check_block(b, None));
                     Ty::Void
                 }
                 Stmt::Markup(elem_id) => {
@@ -286,7 +284,7 @@ impl InferCtx<'_> {
         }
         let outside = std::mem::replace(&mut self.around, Rc::new(around));
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
-        let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
+        let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), |this| {
             this.enter(ib_id);
             this.check_defaults(&inner.param_defaults);
             this.check_block(inner.block, Some(&ret_ty))
@@ -411,7 +409,6 @@ impl InferCtx<'_> {
 
     fn check_for_stmt(
         &mut self,
-        _stmt_id: StmtId,
         local: laros_hir::LocalId,
         ty_ref: laros_hir::TypeRefId,
         items: ExprId,
@@ -476,13 +473,7 @@ impl InferCtx<'_> {
         } else {
             declared_elem
         };
-        self.local_ty.insert(local, elem_ty);
-        let lifetime = if self.scope.in_markup_or_init && self.scope.in_component {
-            NarrowLifetime::Reactive
-        } else {
-            NarrowLifetime::Immutable
-        };
-        self.local_lifetime.insert(local, lifetime);
+        self.bind(local, elem_ty);
 
         if let Some(key) = key {
             self.check_key(key);
@@ -534,7 +525,7 @@ impl InferCtx<'_> {
                     held.insert(val);
                 }
                 let vty = self.type_or_check(val, expected.as_ref());
-                if self.scope.in_lambda {
+                if self.scope.is_of_a_lambda() {
                     self.scope.lambda_return_tys.push(vty);
                 }
             }

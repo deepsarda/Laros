@@ -9,7 +9,6 @@ use crate::decl::signature_of_inner;
 use crate::ty::Ty;
 
 use super::InferCtx;
-use super::assign::Code;
 use super::call::InnerFunction;
 use super::narrow::NarrowLifetime;
 
@@ -46,7 +45,7 @@ impl InferCtx<'_> {
             self.local_mut.insert(local, self.scope.running.clone());
         }
         // A function in a component has a `mut` of its own like any other.
-        let is_state = self.scope.in_component && matches!(self.scope.running.code, Code::Item);
+        let is_state = self.scope.holds_state();
         let lifetime = match kind {
             ValueKind::Const => NarrowLifetime::Immutable,
             ValueKind::Mut if !is_state => NarrowLifetime::FunctionMut,

@@ -10,7 +10,7 @@ mod units;
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018, T022, T024};
-use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
+use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 
 use crate::cases::Union;
 use crate::fits::{
@@ -123,7 +123,7 @@ impl InferCtx<'_> {
             } => self.type_field_access(expr_id, base, &name, optional),
             Expr::Index { base, index } => self.type_index(expr_id, base, index),
             Expr::ChainEnd(inner) => self.type_expr(inner, expected),
-            Expr::Unary { op, operand } => self.type_unary(expr_id, op, operand, expected),
+            Expr::Unary { op, operand } => self.type_unary(expr_id, op, operand),
             Expr::Binary { op, lhs, rhs } => self.type_binary(expr_id, op, lhs, rhs, expected),
             Expr::Is { value, target } => self.type_is(expr_id, value, target),
             Expr::Try(operand) => self.type_try(expr_id, operand, expected),
@@ -148,11 +148,8 @@ impl InferCtx<'_> {
             }
             Expr::Element(elem_id) => self.check_element(elem_id),
             Expr::Timer {
-                kind,
-                arg,
-                param,
-                block,
-            } => self.type_timer(kind, arg, param, block),
+                arg, param, block, ..
+            } => self.type_timer(arg, param, block),
         }
     }
 
@@ -454,7 +451,6 @@ impl InferCtx<'_> {
 
     fn type_timer(
         &mut self,
-        _kind: TimerKind,
         arg: Option<ExprId>,
         param: Option<(laros_hir::LocalId, laros_hir::TypeRefId)>,
         block: laros_hir::BlockId,
@@ -467,9 +463,7 @@ impl InferCtx<'_> {
             self.local_ty.insert(local, ty);
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }
-        let _ = self.with_closure_scope(Code::Block, None, false, |this| {
-            this.check_block(block, None)
-        });
+        let _ = self.with_closure_scope(Code::Block, None, |this| this.check_block(block, None));
         std_adt_named("Timer", [])
     }
 

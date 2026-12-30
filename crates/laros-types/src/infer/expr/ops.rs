@@ -21,7 +21,6 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         op: UnaryOp,
         operand: ExprId,
-        _expected: Option<&Ty>,
     ) -> Ty {
         match op {
             UnaryOp::Not => {

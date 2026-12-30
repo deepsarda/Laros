@@ -179,7 +179,6 @@ pub fn infer_body(
     }
     ctx.scope.expected_ret = failing.or(expected_ret);
     ctx.scope.in_component = in_component;
-    ctx.scope.in_markup_or_init = in_component;
     if is_component {
         for &prop in &body.params {
             ctx.local_lifetime.insert(prop, NarrowLifetime::Reactive);
@@ -258,8 +257,6 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) in_failed_arm: bool,
     pub(in crate::infer) in_derived_init: bool,
     pub(in crate::infer) in_component: bool,
-    pub(in crate::infer) in_markup_or_init: bool,
-    pub(in crate::infer) in_lambda: bool,
     /// Whether nobody could do anything about a throw of a package there, so that it's a bug.
     pub(in crate::infer) throws_are_bugs: bool,
     /// What a `mount` keeps, where that's what is read.
@@ -272,6 +269,41 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) together: Option<Together>,
     /// What a `?` leaves, where that's the code around this lambda and not the lambda.
     pub(in crate::infer) left_by_try: Option<LeftByTry>,
+}
+
+impl ScopeState {
+    /// The start of the code `running` in a body of the `kind`.
+    const fn new(running: RunningCode, kind: BodyKind) -> Self {
+        Self {
+            running,
+            kind,
+            may_fail: false,
+            expected_ret: None,
+            sends: None,
+            reports: None,
+            in_loop: 0,
+            in_failed_arm: false,
+            in_derived_init: false,
+            in_component: false,
+            throws_are_bugs: false,
+            mount_value: None,
+            lambda_result_err: None,
+            lambda_return_tys: Vec::new(),
+            address: None,
+            together: None,
+            left_by_try: None,
+        }
+    }
+
+    /// Whether it's the code of a component, a page, a layout or a store itself, and not of a function, a lambda or
+    /// an effect in it. A `mut` there is state.
+    pub(in crate::infer) const fn holds_state(&self) -> bool {
+        self.in_component && matches!(self.running.code, Code::Item)
+    }
+
+    pub(in crate::infer) const fn is_of_a_lambda(&self) -> bool {
+        matches!(self.running.code, Code::Lambda)
+    }
 }
 
 /// The function or the lambda that a `?` leaves.
@@ -403,30 +435,13 @@ impl<'a> InferCtx<'a> {
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),
             handlers: read.body.event_handler_bodies(),
-            scope: ScopeState {
-                running: RunningCode {
+            scope: ScopeState::new(
+                RunningCode {
                     code: Code::Item,
                     depth: 0,
                 },
-                kind: read.kinds.root,
-                may_fail: false,
-                expected_ret: None,
-                sends: None,
-                reports: None,
-                in_loop: 0,
-                in_failed_arm: false,
-                in_derived_init: false,
-                in_component: false,
-                in_markup_or_init: false,
-                in_lambda: false,
-                throws_are_bugs: false,
-                mount_value: None,
-                lambda_result_err: None,
-                lambda_return_tys: Vec::new(),
-                address: None,
-                together: None,
-                left_by_try: None,
-            },
+                read.kinds.root,
+            ),
             choice: None,
             unused: None,
             self_ty,
@@ -447,36 +462,20 @@ impl InferCtx<'_> {
         &mut self,
         code: Code,
         expected_ret: Option<Ty>,
-        in_markup_or_init: bool,
         f: impl FnOnce(&mut Self) -> R,
     ) -> (R, ScopeState) {
         let next_narrow = self.narrow.for_closure(|place| self.lifetime_of(place));
-        let in_lambda = matches!(code, Code::Lambda);
         let throws_are_bugs = matches!(code, Code::Effect | Code::Block);
+        let running = RunningCode {
+            code,
+            depth: self.scope.running.depth + 1,
+        };
         let next_scope = ScopeState {
-            running: RunningCode {
-                code,
-                depth: self.scope.running.depth + 1,
-            },
-            kind: self.scope.kind,
-            may_fail: false,
             expected_ret,
-            sends: None,
-            reports: None,
-            in_loop: 0,
-            in_failed_arm: false,
-            in_derived_init: false,
             in_component: self.scope.in_component,
-            in_markup_or_init,
-            in_lambda,
             throws_are_bugs: self.scope.throws_are_bugs
                 || (throws_are_bugs && self.scope.kind == BodyKind::Lifetime),
-            mount_value: None,
-            lambda_result_err: None,
-            lambda_return_tys: Vec::new(),
-            address: None,
-            together: None,
-            left_by_try: None,
+            ..ScopeState::new(running, self.scope.kind)
         };
         let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
         let saved_scope = std::mem::replace(&mut self.scope, next_scope);
@@ -492,7 +491,7 @@ impl InferCtx<'_> {
     /// `Async.settled` takes over a list (Errors → The ? operator, rule 6).
     pub(in crate::infer) fn left_by_try(&self) -> LeftByTry {
         self.scope.left_by_try.clone().unwrap_or_else(|| LeftByTry {
-            is_lambda: self.scope.in_lambda,
+            is_lambda: self.scope.is_of_a_lambda(),
             returns: self.scope.expected_ret.clone(),
         })
     }

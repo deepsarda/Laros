@@ -208,9 +208,11 @@ impl InferCtx<'_> {
         }
     }
 
-    fn bind(&mut self, local: LocalId, ty: Ty) {
+    /// Gives `local`, which a pattern or the header of a `for` declares, the type `ty`. In what's drawn, its value is
+    /// another one as soon as that of the pattern or the list is.
+    pub(super) fn bind(&mut self, local: LocalId, ty: Ty) {
         self.local_ty.insert(local, ty);
-        let lifetime = if self.scope.in_markup_or_init && self.scope.in_component {
+        let lifetime = if self.scope.holds_state() {
             NarrowLifetime::Reactive
         } else {
             NarrowLifetime::Immutable

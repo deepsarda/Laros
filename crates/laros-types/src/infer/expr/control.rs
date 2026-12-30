@@ -212,7 +212,7 @@ impl InferCtx<'_> {
         let left_by_try = together.is_some().then(|| self.left_by_try());
         let is_around = left_by_try.is_some();
         let (body_ty, mut inner_scope) =
-            self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
+            self.with_closure_scope(Code::Lambda, expected_ret.clone(), |this| {
                 this.enter(ib_id);
                 this.scope.together = together;
                 this.scope.left_by_try = left_by_try;
