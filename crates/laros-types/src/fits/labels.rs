@@ -2,7 +2,7 @@
 //! specification → Types → Labels).
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{FnTy, Prim, Ty, TypeDefId};
 
 /// `ty` without its label, and whether it had one.
 #[must_use]
@@ -21,18 +21,28 @@ pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
 }
 
 /// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
-/// call. The library branches by the answer of a test, like that of `filter`, and no label follows a branch. So the
-/// answer may have one (Types → Labels, rule 6).
+/// call. The library branches by the answer of a test, like that of `filter`, and by an order, like that of
+/// `sortedWith`. No label follows a branch, so what it gives may have one (Types → Labels, rule 6).
 pub(crate) fn with_labeled_answer(declares: &Ty, ty: &Ty) -> Ty {
     match (declares, ty) {
         (Ty::Nullable(declares), Ty::Nullable(ty)) => {
             Ty::nullable(with_labeled_answer(declares, ty))
         }
-        (Ty::Fn(declares), Ty::Fn(test)) if declares.ret == Ty::Prim(Prim::Boolean) => {
-            Ty::func(test.params.clone(), Ty::pii(test.ret.clone()))
+        (Ty::Fn(declares), Ty::Fn(function)) if is_test(declares) || is_order(declares) => {
+            Ty::func(function.params.clone(), Ty::pii(function.ret.clone()))
         }
         _ => ty.clone(),
     }
+}
+
+fn is_test(function: &FnTy) -> bool {
+    function.ret == Ty::Prim(Prim::Boolean)
+}
+
+/// Whether `function` says which of two items comes first: `number compare(T a, T b)`.
+fn is_order(function: &FnTy) -> bool {
+    function.ret == Ty::Prim(Prim::Number)
+        && matches!(&function.params[..], [first, second] if first == second)
 }
 
 /// What may be given for a parameter of a method that's called on a labeled value, which the method `declares` like
