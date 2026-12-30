@@ -1,11 +1,11 @@
-//! The places in a body that write a value down: a `url` and a `local` field, the fields of a form, and what
-//! `json.stringify` takes (Language specification → Declarations → url and local; API reference → 5.2
-//! and 11.1).
+//! The places in a body that write a value down or read one: a `url` and a `local` field, the fields of a form, a
+//! line of the log, and what functions like `json.stringify` and `http.get` take and give (Language specification →
+//! Declarations → url and local; API reference → 5.2, 5.4, 11.1 and 16.1).
 
 use laros_diagnostics::{Anchor, BodyNode, Diagnostic};
-use laros_hir::{ExprId, TypeRefId, ValueKind};
+use laros_hir::{DataForm, ExprId, LibraryFunction, TypeRefId, ValueKind};
 
-use crate::decl::{DeclDb, TypeDeclKind};
+use crate::decl::{DeclDb, FnSig, TypeDeclKind};
 use crate::fits::{KeptAs, WrittenIn, without_json_form, without_text_form};
 use crate::ty::Ty;
 
@@ -28,14 +28,49 @@ impl InferCtx<'_> {
             .extend(error.map(|it| Diagnostic::new(it, at)));
     }
 
-    /// Checks the arguments `values` of a call that writes them as JSON, with the types that it asks of them.
-    pub(super) fn check_written_as_json(&mut self, values: &[(ExprId, Ty)]) {
+    /// Checks the arguments `values` of a call that writes them as `form` says, with the types that it asks of them.
+    pub(super) fn check_written_down(&mut self, form: DataForm, values: &[(ExprId, Ty)]) {
+        let place = match form {
+            DataForm::Json => KeptAs::Json,
+            DataForm::Body => KeptAs::Body,
+            DataForm::Form => return,
+        };
         for (value, ty) in values {
-            let ty = self.unifier.resolve_deep(ty);
-            let print = |ty: &Ty| self.print_ty(ty);
-            if let Some(error) = without_json_form(self.db, &ty, KeptAs::Json, print) {
-                self.emit_expr(*value, error);
-            }
+            self.check_kept(*value, ty, place);
+        }
+    }
+
+    /// Checks the type that the `call` of `function` reads from data, if it reads any: only the caller says it, as the
+    /// `T` of `json.parse<T>(string text)` stands in none of the parameters.
+    pub(super) fn check_read(&mut self, call: ExprId, function: &LibraryFunction, sig: &FnSig) {
+        let is_read = |n: &usize| {
+            let is_it = |ty: &Ty| matches!(ty, Ty::Param(param) if param.0 as usize == *n);
+            !sig.params.iter().any(|param| param.ty.any_node(&is_it))
+        };
+        let Some(n) = (0..sig.type_params.len()).find(is_read) else {
+            return;
+        };
+        // The form for one type alone gives that as it is: `http.get<HttpResponse>(url)`.
+        if sig.constraints.iter().any(|it| it.param.0 as usize == n) {
+            return;
+        }
+        let used = self.generic_uses.get(&call);
+        let Some(ty) = used.and_then(|used| used.type_args.get(n).cloned()) else {
+            return;
+        };
+        if function.data == Some(DataForm::Form) {
+            self.check_form_fields(call, &ty);
+        } else {
+            self.check_kept(call, &ty, KeptAs::Read);
+        }
+    }
+
+    /// Checks the type `ty` of what `place` writes or reads at `value`.
+    pub(super) fn check_kept(&mut self, value: ExprId, ty: &Ty, place: KeptAs) {
+        let ty = self.unifier.resolve_deep(ty);
+        let print = |ty: &Ty| self.print_ty(ty);
+        if let Some(error) = without_json_form(self.db, &ty, place, print) {
+            self.emit_expr(value, error);
         }
     }
 

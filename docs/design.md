@@ -13499,7 +13499,7 @@ Every file has these types with no import. Each section says what a type holds, 
 | `Weekday` | `union Weekday = Monday \| Tuesday \| Wednesday \| Thursday \| Friday \| Saturday \| Sunday` | `date.weekday` | `{ "$": "Monday" }` | v1 |
 | `Bytes` | Binary data | `Bytes.from(text)`, `Bytes.fromBase64(text)`, `random.bytes(n)`, a package's `Buffer` | A base64 string | v1 |
 | `Regex` | A pattern, in Unicode mode | `regex("…", ignoreCase:, multiline:, dotAll:)` | None: it can't travel or be saved | v1 |
-| `RegexMatch` | One match: `string text`, `number start`, `List<string?> groups`, `Map<string, string?> named` | `s.find(re)`, `s.findAll(re)` | None | v1 |
+| `RegexMatch` | One match: `string text`, `number start`, `List<string?> groups`, `Map<string, string?> named` | `s.find(re)`, `s.findAll(re)` | Its fields | v1 |
 | `Json` | Any JSON value, for data with no fixed shape | `json.parse<Json>(text)` | Itself | v1 |
 | `Url` | A web address: `http` or `https` | `Url("https://api.example.com/v1")`, `Url.parse(text)` | Its text | v1 |
 | `Link` | Where a link, a redirect or a navigation goes | A string literal where a `Link` is expected, `Link.parse(text)`, `Link.from(url)`, `Link.here(…)` | Its text; from your own server, either kind decodes (1.15) | v1 |

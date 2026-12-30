@@ -7,7 +7,7 @@ use laros_diagnostics::messages::{T014, T015};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, ProjectMember, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::apply_pii;
+use crate::fits::{KeptAs, apply_pii};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -41,7 +41,8 @@ impl InferCtx<'_> {
                 if is_wrong {
                     self.emit_expr(a.value, T015::LogUnnamedArg {});
                 }
-                let _ = self.type_expr(a.value, is_wrong.then_some(&Ty::Unknown));
+                let ty = self.type_expr(a.value, is_wrong.then_some(&Ty::Unknown));
+                self.check_kept(a.value, &ty, KeptAs::Log);
             }
             self.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;

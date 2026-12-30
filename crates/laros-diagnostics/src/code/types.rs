@@ -182,7 +182,7 @@ macro_rules! type_codes {
             T042 {
                 meaning: "value that can't be written as JSON or as text, where it has to be",
                 severity: Error,
-                explain: "`json.stringify`, a cookie, the session and a `local` field write a value as JSON. JSON holds data, so a function, markup, a `Regex`, a `Password`, an `Upload` or a value that changes by itself, like an `Async`, can't be written, and neither can a record with one of them in it. A `url` field, a tag's parameter and a field of a form go further: the value is one text there, like `?sort=Newest`. A `string`, a `number`, a `boolean`, a date, a `Link`, a newtype of those and a union whose cases hold nothing can be one, and a record can't. A form also takes a `Password` and an `Upload`.",
+                explain: "`json.stringify`, a cookie, the session, a `local` field, the body of a request and a line of the log write a value as JSON. What an exposed function takes and gives travels as JSON too, and `json.parse`, `req.json` and `http.get` read it. JSON holds data, so a function, markup, a `Regex`, a `Password`, an `Upload` or a value that changes by itself, like an `Async`, can't be written, and neither can a record with one of them in it. A `url` field, a tag's parameter and a field of a form go further: the value is one text there, like `?sort=Newest`. A `string`, a `number`, a `boolean`, a date, a `Link`, a newtype of those and a union whose cases hold nothing can be one, and a record can't. A form also takes a `Password` and an `Upload`, and so does an exposed function. The log takes a `Password`, and prints `[password]`.",
             }
         }
     };

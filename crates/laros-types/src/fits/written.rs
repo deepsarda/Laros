@@ -14,7 +14,7 @@ use super::parts::{Part, first_part};
 use super::text::has_text_form;
 use super::{as_list_ty, is_std_named, one_of};
 
-/// A place that keeps its values as JSON.
+/// A place that writes its values as JSON, or reads them from it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KeptAs {
     /// JSON that the code asks for: `json.stringify(cart)`.
@@ -23,6 +23,16 @@ pub(crate) enum KeptAs {
     Session,
     /// A `local` field, which the browser has room for only a few megabytes of.
     LocalField,
+    /// The body of a request or an answer: `http.post<void>(url, body: contact)`.
+    Body,
+    /// A line of the log, which hides what's personal and what's secret.
+    Log,
+    /// What a function reads: `json.parse<Config>(text)`.
+    Read,
+    /// What an exposed function takes.
+    Input,
+    /// What an exposed function gives, at the end or while it runs.
+    Answer,
 }
 
 impl KeptAs {
@@ -33,12 +43,25 @@ impl KeptAs {
             Self::Cookie => "kept in a cookie",
             Self::Session => "kept in the session",
             Self::LocalField => "kept in a `local` field",
+            Self::Body => "sent as a body",
+            Self::Log => "written to the log",
+            Self::Read => "read from JSON",
+            Self::Input => "sent to a server",
+            Self::Answer => "sent to the browser",
         }
     }
 
     fn takes(self, def: &TypeDefId) -> bool {
         let TypeDefId::Std(id) = def else { return true };
-        id.has_json_form() && (self != Self::LocalField || *id != StdId::BYTES)
+        let too: &[StdId] = match self {
+            Self::LocalField => return id.has_json_form() && *id != StdId::BYTES,
+            Self::Log => &[StdId::PASSWORD],
+            Self::Input => &[StdId::PASSWORD, StdId::UPLOAD],
+            Self::Json | Self::Cookie | Self::Session | Self::Body | Self::Read | Self::Answer => {
+                &[]
+            }
+        };
+        id.has_json_form() || too.contains(id)
     }
 }
 
@@ -95,6 +118,10 @@ pub(crate) fn without_json_form(
     place: KeptAs,
     print: impl Fn(&Ty) -> Box<str>,
 ) -> Option<Message> {
+    // A file that is the whole body is sent as it is.
+    if place == KeptAs::Body && is_std_named(ty.without_labels().behind_null(), "Upload") {
+        return None;
+    }
     let verb = place.verb();
     match first_part(db, ty, &|def| !place.takes(def))? {
         Part::Param(_) => None,

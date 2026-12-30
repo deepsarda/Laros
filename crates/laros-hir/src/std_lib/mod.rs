@@ -11,7 +11,7 @@ use std::fmt;
 pub use currency::CurrencyId;
 pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
 pub(crate) use library::text_argument;
-pub use library::{LibraryFile, LibraryFunction, LibraryOwner};
+pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryOwner};
 
 use keeps::Keeps;
 use table::STD_TABLE;
@@ -135,6 +135,9 @@ impl StdId {
     pub const PII: Self = Self::must("Pii");
     /// The type `Bytes`: data that isn't text, like a picture.
     pub const BYTES: Self = Self::must("Bytes");
+    pub const PASSWORD: Self = Self::must("Password");
+    /// The type `Upload`: a file that somebody picked.
+    pub const UPLOAD: Self = Self::must("Upload");
     /// The type `Link`.
     pub const LINK: Self = Self::must("Link");
     pub const DURATION: Self = Self::must("Duration");
@@ -268,16 +271,11 @@ impl StdId {
     }
 
     /// Whether its values can be written as JSON, as far as this type itself goes (Language specification →
-    /// Types → How a value is written as JSON). What `==` can't compare isn't data, and these can be compared,
-    /// but not written.
+    /// Types → How a value is written as JSON). What `==` can't compare isn't data. A password and a file can be
+    /// compared, but not written.
     #[must_use]
     pub fn has_json_form(self) -> bool {
-        const WITHOUT: [StdId; 3] = [
-            StdId::must("Password"),
-            StdId::must("RegexMatch"),
-            StdId::must("Upload"),
-        ];
-        self.has_equality() && !WITHOUT.contains(&self)
+        self.has_equality() && self != Self::PASSWORD && self != Self::UPLOAD
     }
 
     /// Every entry, sorted by name.

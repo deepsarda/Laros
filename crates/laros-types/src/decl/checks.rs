@@ -20,7 +20,7 @@ use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::provided::{check_identity, check_uses};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
-use super::written::{check_kept, check_tag_params};
+use super::written::{check_kept, check_sent, check_tag_params};
 
 /// Computes all declaration-level diagnostics for `key`.
 #[must_use]
@@ -52,6 +52,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_constraints(db, key, &fn_sig.constraints, &mut out);
             check_uses(db, key, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
+            check_sent(db, key, fn_sig, &body, &mut out);
         }
         ItemSignatureKind::Component(_)
         | ItemSignatureKind::Page(_)

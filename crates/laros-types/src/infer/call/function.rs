@@ -283,8 +283,8 @@ impl InferCtx<'_> {
                 self.unifier.bind(var, Ty::Unknown);
             }
         }
-        if called.library.is_some_and(|it| it.writes_json) {
-            self.check_written_as_json(&values);
+        if let Some(form) = called.library.and_then(|it| it.data) {
+            self.check_written_down(form, &values);
         }
         // A label follows the text that the library builds from a value of any type, `json.stringify(user)`, or from
         // markup, `html.render(<Receipt order=@{order} />)` (Types → Labels, rule 2).

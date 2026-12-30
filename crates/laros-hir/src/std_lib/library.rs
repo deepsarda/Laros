@@ -26,9 +26,10 @@
 //! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A parameter with `@plain` takes
 //! nothing with the label of personal data, because the value goes on to a log or to code of the project, and
 //! not into the result: the `reason` of `orBug`. With `@json` in front of a function, its arguments are
-//! written as JSON, and one with `@test` is for tests only. A function's name can be a word of the language
-//! here, like the `number` of `format.number`. With `@events` in front of a component, its tag takes `on:`
-//! with every event of the browser, as an element's does.
+//! written as JSON, with `@body` its `body` is a request's or an answer's, and with `@form` its result is read
+//! from a form. One with `@test` is for tests only. A function's name can be a word of the language here, like the
+//! `number` of `format.number`. With `@events` in front of a component, its tag takes `on:` with every event of
+//! the browser, as an element's does.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -69,6 +70,17 @@ pub enum LibraryOwner {
     Types(&'static str),
 }
 
+/// What a function of the library writes its arguments as, or reads its result from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DataForm {
+    /// The arguments are written as JSON: `json.stringify(cart)`.
+    Json,
+    /// The argument `body` is: a text and a file as they are, and all else as JSON.
+    Body,
+    /// The result is read from the fields of a form: `req.form<Contact>()`.
+    Form,
+}
+
 /// One function of a library file, or one signature of a function of an npm package.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct LibraryFunction {
@@ -82,8 +94,9 @@ pub struct LibraryFunction {
     /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`, and all of
     /// `redirect`'s.
     pub plain_params: Vec<Name>,
-    /// Whether its arguments are written as JSON: `json.stringify(cart)`.
-    pub writes_json: bool,
+    /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
+    /// reads JSON.
+    pub data: Option<DataForm>,
     /// Whether only a test may call it: `Password("hunter2")`.
     pub is_for_tests: bool,
 }
@@ -308,7 +321,7 @@ impl LibraryFile {
                     updates: updates(&body),
                     takes_many: has_mark(&item.attrs, "many"),
                     plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
-                    writes_json: has_mark(&item.attrs, "json"),
+                    data: data_form(&item.attrs),
                     is_for_tests: has_mark(&item.attrs, "test"),
                 });
             }
@@ -428,6 +441,16 @@ fn plain_params(signature: &Signature, takes_labels: bool) -> Vec<Name> {
     let params = function.params.iter();
     let plain = params.filter(|param| !takes_labels || has_mark(&param.attrs, "plain"));
     plain.map(|param| param.name.clone()).collect()
+}
+
+fn data_form(attrs: &[Name]) -> Option<DataForm> {
+    let marks = [
+        ("json", DataForm::Json),
+        ("body", DataForm::Body),
+        ("form", DataForm::Form),
+    ];
+    let found = marks.iter().find(|(mark, _)| has_mark(attrs, mark))?;
+    Some(found.1)
 }
 
 /// The text of the `@updates("…")` in the signature `body`.

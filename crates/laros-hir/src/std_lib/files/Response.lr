@@ -1,5 +1,5 @@
 <!-- `Response` (API reference → 5.4). -->
 record Response {}
 
-function Response Response<B>(number status, B? body = null, string? type = null, Map<string, string> headers = {}, string? download = null, Caching cache = NoStore) {}
+@body function Response Response<B>(number status, B? body = null, string? type = null, Map<string, string> headers = {}, string? download = null, Caching cache = NoStore) {}
 function Response redirect(Link to, RedirectStatus status = SeeOther) {}
