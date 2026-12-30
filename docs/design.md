@@ -10211,6 +10211,8 @@ error: this lambda's value is a Line, and its `?` can return an Err, so it has n
 | `a?.b` | `a.b`, or `null` when `a` is `null` |
 | `a is T`, `a != null` | `true` when `a` isn't `null`, and narrows `a` to `T`. See **is** |
 
+**Where `a` is never `null`, `a ?? b` is a compile error**, since the `b` would never be used. After a test for `null` it does no harm, and stays right, as with `?.`.
+
 **A missing value isn't a failure.** The postfix `?` passes a failure up, and nothing else: on a value that can be `null` it's a compile error. To leave a function when a value is missing, turn the `null` into an error first, with `.orError(e)`, and pass that up: `coupons.get(code).orError(UnknownCode)?`. Where a value is always there, `.orBug("reason")` says why. Both are in API reference → **1.7 Nullable values, records and newtypes**. The `?` operator is in **Errors**.
 
 ### is
