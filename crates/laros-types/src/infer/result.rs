@@ -10,6 +10,7 @@ use crate::cases::CasePath;
 use crate::fits::ImplOf;
 use crate::ty::{Ty, TypeDefId};
 
+use super::cases_left::CasesLeft;
 use super::narrow::Narrowing;
 
 /// Concrete member selected for a field access or method call.
@@ -25,7 +26,8 @@ pub enum MemberRef {
         case_index: usize,
         field_index: usize,
     },
-    /// A field that every case of a union has, where none is known: `who.name`, or `event.id` of a package's event.
+    /// A field that every case of a union has, or every one that tests have left, where more than one may be there:
+    /// `who.name`, or `event.id` of a package's event.
     FieldOfEveryCase {
         union_def: TypeDefId,
         name: Name,
@@ -73,7 +75,7 @@ pub enum MemberRef {
     Unknown,
 }
 
-/// Where a field that every case of a union has stands in the union's value.
+/// Where a field that each case that's left has stands in the union's value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FieldStands {
     /// In a union of new cases: `q.text` is in the case itself.
@@ -194,6 +196,9 @@ pub struct BodyTypes {
     pub crossings: BTreeMap<ExprId, Ty>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
+    /// Of each matched value from which a test in front has ruled out cases, those that are left. They're cases of the
+    /// type that it has in `expr_ty`.
+    pub cases_left: BTreeMap<ExprId, CasesLeft>,
     /// Each call of a generic function, and each one used as a value, like `label` in `names.map(label)`. A case of
     /// a generic union needs none: its type arguments are in the type of its expression.
     pub instantiations: BTreeMap<ExprId, Instantiation>,
@@ -224,6 +229,7 @@ impl BodyTypes {
             read_out_of: _,
             crossings,
             narrowings,
+            cases_left: _,
             instantiations,
             tag_type_args,
             plain_try_sites,

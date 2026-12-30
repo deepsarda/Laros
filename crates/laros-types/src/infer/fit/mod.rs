@@ -260,7 +260,7 @@ impl InferCtx<'_> {
         // A test took the `null` away, but it says nothing here any more.
         if let Ty::Nullable(inner) = actual
             && fits(self.db, inner, expected, site).is_ok()
-            && self.check_narrowing_ended_diagnostic(expr_id, expr_id)
+            && self.check_null_is_back(expr_id, expr_id)
         {
             return;
         }

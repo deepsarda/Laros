@@ -11,8 +11,9 @@ use crate::packages::{is_of_a_package, type_of_browser};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::cases_left::{CasesLeft, Narrowed};
 use super::super::member::Member;
-use super::super::narrow::{Narrowed, Place};
+use super::super::narrow::Place;
 use super::attribute::At;
 use super::left_out::is_event;
 
@@ -65,7 +66,7 @@ impl InferCtx<'_> {
         if let Some(place) = target.clone()
             && let Some(ty) = self.elements_of_tag(at.tag).into_iter().next()
         {
-            self.narrow.apply(place, Narrowed { ty, case: None });
+            self.narrow.apply(place, Narrowed::to(ty));
         }
         let ty = self.type_expr(value, Some(&expected));
         if let Some(place) = target {
@@ -116,7 +117,7 @@ impl InferCtx<'_> {
         let Ty::Adt(list) = list else {
             return None;
         };
-        let member = self.declared_member(&list.def, &list.args, None, name, false)?;
+        let member = self.declared_member(&list.def, &list.args, &CasesLeft::All, name, false)?;
         if let Member::Value { ty, .. } = member {
             Some(ty)
         } else {

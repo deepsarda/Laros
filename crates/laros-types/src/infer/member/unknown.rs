@@ -16,6 +16,7 @@ use crate::packages::word_of_browser;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::cases_left::CasesLeft;
 use super::every_case::InCases;
 
 impl InferCtx<'_> {
@@ -25,27 +26,27 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         base: ExprId,
         (ty, is_pii): (&Ty, bool),
-        narrowed_case: Option<usize>,
+        left: &CasesLeft,
         name: &Name,
     ) {
-        let mut members = self.names_of_members(base, ty, narrowed_case);
+        let mut members = self.names_of_members(base, ty, left);
         if is_pii {
             let of_the_label = LibraryOwner::Std(StdId::PII);
             members.extend(LibraryFile::names_of_functions(of_the_label, true).cloned());
         }
         // `members` are the cases behind the name of a union, and the library's functions there.
         let is_name_of_union = self.union_named(base).is_some();
-        let in_cases = if is_name_of_union || narrowed_case.is_some() {
+        let in_cases = if is_name_of_union {
             InCases::default()
         } else {
-            self.in_every_case(ty, name, false)
+            self.in_every_case(ty, left, name, false)
         };
         let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
         let near = near.filter(|_| !in_cases.is_in_some());
 
-        // The one that a test found: `shape.side` behind `shape is Circle`.
+        // The one that tests have left: `shape.side` behind `shape is Circle`.
         let union = Union::of(self.db, ty);
-        let case = narrowed_case.and_then(|at| union.as_ref()?.case(at));
+        let case = left.only().and_then(|at| union.as_ref()?.case(at));
         // `plan.Free`, where code asks with `is` which case it is.
         let named = union.as_ref().map(|union| union.case_named(name.as_str()));
         let is_a_case = named.flatten().is_some();
@@ -220,7 +221,7 @@ impl InferCtx<'_> {
         &self,
         base: ExprId,
         ty: &Ty,
-        narrowed_case: Option<usize>,
+        left: &CasesLeft,
     ) -> Vec<Name> {
         let mut names = self.names_behind_union(base);
         // `code` is a member of one currency, and `Currency.code` is nothing.
@@ -229,17 +230,18 @@ impl InferCtx<'_> {
         }
         let (def, args) = members_of(ty).unzip();
         if let Some(def) = &def {
-            names = self.declared_names(def, narrowed_case);
+            names = self.declared_names(def, None);
             names.extend(self.names_of_form_fields(def, args.unwrap_or_default()));
             let impls = self.db.impls_of(def);
             let methods = impls.blocks.iter().flat_map(|block| &block.methods);
             names.extend(methods.map(|method| method.name.clone()));
-            if narrowed_case.is_none() && Union::of(self.db, ty).is_some() {
+            if Union::of(self.db, ty).is_some() {
                 let is_in_each = |name: &Name| {
-                    let cases = self.in_every_case(ty, name, false);
+                    let cases = self.in_every_case(ty, left, name, false);
                     cases.as_member(ty, name).is_some()
                 };
-                let of_the_first = self.declared_names(def, Some(0)).into_iter();
+                let first = (0..).find(|&case| left.at(&[case]).is_some());
+                let of_the_first = self.declared_names(def, first).into_iter();
                 names.extend(of_the_first.filter(is_in_each));
             }
         }
@@ -266,11 +268,11 @@ impl InferCtx<'_> {
         cases.chain(functions.cloned()).collect()
     }
 
-    /// Every name that `declared_member` finds a member by.
+    /// Every name that `declared_member` finds a member by. Of a union, those in this `case`.
     pub(in crate::infer) fn declared_names(
         &self,
         def: &TypeDefId,
-        narrowed_case: Option<usize>,
+        case: Option<usize>,
     ) -> Vec<Name> {
         let Some(decl) = def.key().and_then(|key| self.db.type_decl(key)) else {
             return Vec::new();
@@ -291,7 +293,7 @@ impl InferCtx<'_> {
             }
             TypeDeclKind::Newtype { .. } => vec![Name::new("value")],
             TypeDeclKind::Union { members, .. } => {
-                let case = narrowed_case.and_then(|case| members.get(case));
+                let case = case.and_then(|case| members.get(case));
                 if let Some(UnionMemberKind::NewCase { fields, .. }) = case.map(|case| &case.kind) {
                     fields.iter().map(|field| field.name.clone()).collect()
                 } else {

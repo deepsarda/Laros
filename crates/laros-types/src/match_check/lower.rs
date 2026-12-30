@@ -8,16 +8,12 @@ use laros_hir::{Body, DurationUnit, Literal, MatchArm, NumberBits, Pat, PatId, S
 
 use crate::cases::{CasePath, Union};
 use crate::decl::{DeclDb, can_have_a_value};
-use crate::infer::BodyTypes;
+use crate::infer::{BodyTypes, CasesLeft, NULL, VALUE};
 use crate::packages::{class_of_a_package, is_or_extends};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::pats_in;
 use super::values::{CaseValues, Shape, Values};
-
-/// `null` and a value, the cases of a nullable, in the order that a message lists them in.
-pub(super) const NULL: usize = 0;
-pub(super) const VALUE: usize = 1;
 
 /// What a type is to a pattern.
 #[derive(Debug, Clone)]
@@ -38,9 +34,9 @@ pub(super) struct Lowering<'a> {
     inferred: &'a BodyTypes,
     /// What the walk reads: the values of each type, by its number.
     pub(super) values: Vec<Values>,
-    /// The type of each number, without its label, and what it is.
-    types: Vec<(Ty, Kind)>,
-    numbers: BTreeMap<Ty, usize>,
+    /// The type of each number, without its label, which of its cases tests have left, and what it is.
+    types: Vec<(Ty, CasesLeft, Kind)>,
+    numbers: BTreeMap<(Ty, CasesLeft), usize>,
     /// The number of each single value that a pattern names.
     singles: BTreeMap<Single<'a>, u32>,
     /// The classes of packages that the arms name.
@@ -82,16 +78,17 @@ impl<'a> Lowering<'a> {
         }
     }
 
-    /// The number of `ty`. A label and an owner change nothing about its values.
-    pub(super) fn number(&mut self, ty: &Ty) -> usize {
-        let ty = without_label(ty);
-        if let Some(&number) = self.numbers.get(ty) {
+    /// The number of `ty` with the cases that are `left`. A label and an owner change nothing about its values.
+    pub(super) fn number(&mut self, ty: &Ty, left: &CasesLeft) -> usize {
+        let key = (without_label(ty).clone(), left.clone());
+        if let Some(&number) = self.numbers.get(&key) {
             return number;
         }
         let number = self.types.len();
-        self.types.push((ty.clone(), Kind::Unread));
+        self.types
+            .push((key.0.clone(), key.1.clone(), Kind::Unread));
         self.values.push(Values::Endless);
-        self.numbers.insert(ty.clone(), number);
+        self.numbers.insert(key, number);
         number
     }
 
@@ -100,38 +97,40 @@ impl<'a> Lowering<'a> {
     }
 
     pub(super) fn kind(&self, number: usize) -> &Kind {
-        &self.types[number].1
+        &self.types[number].2
     }
 
     /// Finds the cases of the type `number`. `None` when they aren't all known: an error took one out
     /// of the union, or the type is unknown.
     pub(super) fn read(&mut self, number: usize) -> Option<()> {
-        if !matches!(self.types[number].1, Kind::Unread) {
+        if !matches!(self.types[number].2, Kind::Unread) {
             return Some(());
         }
-        let ty = self.types[number].0.clone();
+        let (ty, left, _) = self.types[number].clone();
         let (kind, values) = match &ty {
             Ty::Unknown | Ty::Var(_) | Ty::CatchErr(_) => {
                 return None;
             }
             Ty::Nullable(inner) => {
-                let value = self.number(inner);
+                let value = self.number(inner, &left.inside(VALUE));
                 let cases = vec![Vec::new(), vec![(value, inner.as_ref().clone())]];
-                (Kind::Nullable(value), self.cases(cases, false))
+                (Kind::Nullable(value), self.cases(cases, &left, false))
             }
             Ty::Prim(Prim::Boolean) => {
                 let cases = vec![Vec::new(), Vec::new()];
-                (Kind::Boolean, self.cases(cases, false))
+                (Kind::Boolean, self.cases(cases, &left, false))
             }
             Ty::Adt(_) => match Union::of(self.db, &ty) {
                 Some(union) if union.has_lost_case() => return None,
                 Some(union) => {
                     let mut cases = Vec::with_capacity(union.len());
-                    for case in union.cases() {
+                    for (index, case) in union.cases().enumerate() {
+                        let left = &left.inside(index);
                         let fields = case.fields.into_iter();
-                        cases.push(fields.map(|(_, ty)| (self.number(&ty), ty)).collect());
+                        let fields = fields.map(|(_, ty)| (self.number(&ty, left), ty));
+                        cases.push(fields.collect());
                     }
-                    let values = self.cases(cases, union.has_to_be_named_whole());
+                    let values = self.cases(cases, &left, union.has_to_be_named_whole());
                     (Kind::Union(union), values)
                 }
                 None => (Kind::Endless, Values::Endless),
@@ -146,16 +145,18 @@ impl<'a> Lowering<'a> {
             | Ty::Pii(_)
             | Ty::Owned(_) => (Kind::Endless, Values::Endless),
         };
-        self.types[number].1 = kind;
+        self.types[number].2 = kind;
         self.values[number] = values;
         Some(())
     }
 
-    fn cases(&self, cases: Vec<Vec<(usize, Ty)>>, name_all: bool) -> Values {
+    /// The values with these `cases`. There's none of a case that isn't `left`, so no arm has to take it.
+    fn cases(&self, cases: Vec<Vec<(usize, Ty)>>, left: &CasesLeft, name_all: bool) -> Values {
+        let cases = cases.into_iter().enumerate();
         let cases = cases
-            .into_iter()
-            .map(|fields| CaseValues {
-                exists: fields.iter().all(|(_, ty)| can_have_a_value(self.db, ty)),
+            .map(|(index, fields)| CaseValues {
+                exists: left.at(&[index]).is_some()
+                    && fields.iter().all(|(_, ty)| can_have_a_value(self.db, ty)),
                 fields: fields.into_iter().map(|(number, _)| number).collect(),
             })
             .collect();

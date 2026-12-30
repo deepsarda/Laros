@@ -1,4 +1,4 @@
-//! Flow-sensitive narrowing (`Place`, `Narrowed`, `Narrowing`), logical combinators
+//! Flow-sensitive narrowing (`Place`, `Narrowing`), logical combinators
 //! (`!`, `&&`, `||`), pre-loop `mut`-assignment invalidation, and reactive lifetime tracking
 //! (Compiler → 11. Type checking → Narrowing; Language specification → Expressions → is).
 
@@ -13,13 +13,13 @@ use laros_hir::{
 };
 
 use crate::decl::DeclDb;
-use crate::fits::{FitSite, join_types};
 use crate::library::provided_type;
 use crate::packages::{WHOLE, place_of_import};
 use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::{Code, RunningCode, steps};
+use super::cases_left::{CasesLeft, Narrowed, VALUE};
 use super::member::written_path;
 
 /// What a path starts at that a test can say something about.
@@ -132,21 +132,6 @@ impl ChangedPlace {
     }
 }
 
-/// Result of narrowing a [`Place`]: either a concrete type or a union narrowed to one new case.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Narrowed {
-    pub ty: Ty,
-    pub case: Option<usize>,
-}
-
-impl Narrowed {
-    /// A place that nothing is known about.
-    pub(super) const UNKNOWN: Self = Self {
-        ty: Ty::Unknown,
-        case: None,
-    };
-}
-
 /// Two narrowing environments produced by a test expression: when true vs when false.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Narrowing {
@@ -162,23 +147,23 @@ impl Narrowing {
         self
     }
 
-    /// `a && b`: true gets `a.true` then `b.true`; false gets the intersection of `a.false` and
-    /// `b.false` joined per place. `declared` says what a place is where the two have no type of their own in common.
+    /// `a && b`: true gets `a.true` then `b.true`; false gets the places in both `a.false` and `b.false`, each with
+    /// what's left of it in one of the two. `tested_as` says what a place was in front of the tests.
     #[must_use]
-    pub fn and(db: &dyn DeclDb, declared: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
+    pub fn and(db: &dyn DeclDb, tested_as: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
         a.if_true.append(&mut b.if_true);
-        let if_false = intersect_lists(db, declared, &a.if_false, &b.if_false);
+        let if_false = one_of_lists(db, tested_as, &a.if_false, &b.if_false);
         Self {
             if_true: a.if_true,
             if_false,
         }
     }
 
-    /// `a || b`: true gets the intersection of `a.true` and `b.true` joined per place; false gets
-    /// `a.false` then `b.false`.
+    /// `a || b`: true gets the places in both `a.true` and `b.true`, in the same way; false gets `a.false` then
+    /// `b.false`.
     #[must_use]
-    pub fn or(db: &dyn DeclDb, declared: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
-        let if_true = intersect_lists(db, declared, &a.if_true, &b.if_true);
+    pub fn or(db: &dyn DeclDb, tested_as: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
+        let if_true = one_of_lists(db, tested_as, &a.if_true, &b.if_true);
         a.if_false.append(&mut b.if_false);
         Self {
             if_true,
@@ -187,26 +172,26 @@ impl Narrowing {
     }
 }
 
-fn intersect_lists(
+/// What holds where one of the two lists does.
+fn one_of_lists(
     db: &dyn DeclDb,
-    declared: &BTreeMap<Place, Ty>,
+    tested_as: &BTreeMap<Place, Ty>,
     left: &[(Place, Narrowed)],
     right: &[(Place, Narrowed)],
 ) -> Vec<(Place, Narrowed)> {
     let mut out = Vec::new();
     for (place, ln) in left {
-        if let Some((_, rn)) = right.iter().find(|(p, _)| p == place) {
-            if ln == rn {
-                out.push((place.clone(), ln.clone()));
-            } else if let Some(ty) =
-                join_types(db, &[ln.ty.clone(), rn.ty.clone()], FitSite::Normal)
-                    .ok()
-                    .or_else(|| declared.get(place).cloned())
-            {
-                // Two cases of one union, or two of its types, give the union, which may be any of its members.
-                out.push((place.clone(), Narrowed { ty, case: None }));
-            }
-        }
+        // The last test of a place knows what the ones before it say.
+        let Some((_, rn)) = right.iter().rfind(|(p, _)| p == place) else {
+            continue;
+        };
+        let one = if ln == rn {
+            Some(ln.clone())
+        } else {
+            let whole = tested_as.get(place);
+            whole.and_then(|whole| ln.or(rn, db, whole))
+        };
+        out.extend(one.map(|one| (place.clone(), one)));
     }
     out
 }
@@ -415,15 +400,34 @@ impl InferCtx<'_> {
                 optional: true,
                 ..
             } = self.body.exprs[step]
-                && let Ty::Nullable(ty) = self.unifier.resolve_deep(self.types.expr_ty.get(base)?)
+                && let tested = self.in_front_of_test(base)
+                && matches!(tested.ty, Ty::Nullable(_))
             {
-                let ty = ty.as_ref().clone();
-                Some((place_of(base)?, Narrowed { ty, case: None }))
+                Some((place_of(base)?, tested.with(self.db, &[VALUE])))
             } else {
                 None
             }
         });
         std::iter::once((place, what)).chain(in_front).collect()
+    }
+
+    /// Which cases the tests in front have left of `value`, where code works on a `ty`: its own type, or the one behind
+    /// its `?`.
+    pub(super) fn left_of(&self, value: ExprId, ty: &Ty) -> CasesLeft {
+        let place = NarrowEnv::expr_place(self.body, self.res, value);
+        match place.and_then(|place| self.narrow.get(&place)) {
+            Some(tested) if matches!(ty, Ty::Nullable(_)) => tested.left.clone(),
+            Some(tested) => tested.left.behind_null(&tested.ty),
+            None => CasesLeft::All,
+        }
+    }
+
+    /// What `value`, whose type is known already, is in front of a test of it.
+    pub(super) fn in_front_of_test(&self, value: ExprId) -> Narrowed {
+        let ty = self.types.expr_ty.get(value).unwrap_or(&Ty::Unknown);
+        let ty = self.unifier.resolve_deep(ty);
+        let left = self.left_of(value, &ty);
+        Narrowed { ty, left }
     }
 
     /// Takes in what a test says, for the code that it covers. A function, a lambda or an effect of a component
@@ -482,26 +486,35 @@ impl InferCtx<'_> {
     }
 
     /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when a test said something about
-    /// `base` that doesn't hold here any more. Only for where that's what's missing, so that `s?.length` and
-    /// `shape.area()`, which the wider type has too, are no error.
+    /// `base` that doesn't hold here any more, and with which it `was_right`. So `s?.length` and `shape.area()`, which
+    /// the wider type has too, are no error.
     pub(super) fn check_narrowing_ended_diagnostic(
         &mut self,
         expr_id: ExprId,
         base: ExprId,
+        was_right: impl Fn(&Self, &Narrowed) -> bool,
     ) -> bool {
         if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base)
             && let Some(name) = written_path(self.body, base)
         {
-            if self.narrow.ended_by_loop(&place).is_some() {
+            let by_a_loop = self.narrow.ended_by_loop(&place);
+            if by_a_loop.is_some_and(|before| was_right(self, before)) {
                 self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
                 return true;
             }
-            if self.narrow.ended_by_handler(&place).is_some() {
+            let by_a_handler = self.narrow.ended_by_handler(&place);
+            if by_a_handler.is_some_and(|before| was_right(self, before)) {
                 self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
                 return true;
             }
         }
         false
+    }
+
+    /// The same for `base` where only its `null` is what's wrong here.
+    pub(super) fn check_null_is_back(&mut self, expr_id: ExprId, base: ExprId) -> bool {
+        let had_none = |_: &Self, before: &Narrowed| !matches!(before.ty, Ty::Nullable(_));
+        self.check_narrowing_ended_diagnostic(expr_id, base, had_none)
     }
 }
 

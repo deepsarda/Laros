@@ -16,11 +16,12 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::call::Together;
 use super::super::case_pat::{Written, names_in_front};
-use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::super::cases_left::{CasesLeft, Narrowed, VALUE, way_into};
+use super::super::narrow::{NarrowEnv, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
 
-/// What a test says the tested value is: where it holds, and where it doesn't, if that's one thing.
+/// What a test says the tested value is: where it holds, and where it doesn't, if it says something there.
 type Said = (Narrowed, Option<Narrowed>);
 
 /// What a wrong test says, so that no other error follows from it, whether it holds or not.
@@ -61,7 +62,7 @@ impl InferCtx<'_> {
                 | laros_hir::TypeRef::Missing => Name::missing(),
             };
             self.emit_expr(expr_id, T012::ValueOnRight { name });
-            self.narrows(expr_id, value, NOTHING_KNOWN);
+            self.narrows((expr_id, true), value, NOTHING_KNOWN);
             return;
         }
 
@@ -91,28 +92,36 @@ impl InferCtx<'_> {
         }
         let label = |says: Narrowed| Narrowed {
             ty: apply_pii(says.ty, is_labeled),
-            case: says.case,
+            left: says.left,
         };
         let (holds, fails) = says;
-        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, value) {
-            let of = apply_pii(tested.behind_null().clone(), is_labeled);
-            self.tested_as.insert(place, of);
-        }
-        self.narrows(expr_id, value, (label(holds), fails.map(label)));
+        self.narrows((expr_id, true), value, (label(holds), fails.map(label)));
     }
 
-    /// Notes what the test `expr_id` says about its `value`.
-    fn narrows(&mut self, expr_id: ExprId, value: ExprId, (holds, fails): Said) {
-        let if_true = self.says_of(value, holds);
+    /// Notes what a `test` says about its `value`: `there` where it gives `holds`, and `else_` where it doesn't.
+    pub(super) fn narrows(
+        &mut self,
+        (test, holds): (ExprId, bool),
+        value: ExprId,
+        (there, else_): Said,
+    ) {
+        let if_true = self.says_of(value, there);
         let Some((place, _)) = if_true.first() else {
             return;
         };
-        let if_false = fails.map(|fails| (place.clone(), fails));
+        let place = place.clone();
+        let if_false = else_.map(|says| (place.clone(), says));
         let narrowing = Narrowing {
             if_false: if_false.into_iter().collect(),
             if_true,
         };
-        self.types.narrowings.insert(expr_id, narrowing);
+        let narrowing = if holds { narrowing } else { narrowing.negate() };
+        self.types.narrowings.insert(test, narrowing);
+        // Behind another test it's a part of what that one saw.
+        if self.narrow.get(&place).is_none() || !self.tested_as.contains_key(&place) {
+            let whole = self.in_front_of_test(value).ty;
+            self.tested_as.insert(place, whole);
+        }
     }
 
     /// What a `value` of the type `tested` is where the test for `target` holds, and where it doesn't. On a `T?` stands
@@ -129,11 +138,11 @@ impl InferCtx<'_> {
         // JavaScript's tests hold for no `null`.
         if is_told_by_javascript(self.db, of) {
             let ty = self.lower_type_ref(target);
-            return Ok((Narrowed { ty, case: None }, None));
+            return Ok((Narrowed::to(ty), None));
         }
         if union.is_none() && !may_be_null {
             let found = Arg::Ty(self.print_ty(tested));
-            if tested.is_live() && self.has_member(tested, None, &Name::new("status")) {
+            if tested.is_live() && self.has_member(tested, &CasesLeft::All, &Name::new("status")) {
                 let value = self.quote(value);
                 return Err(T012::NotItsStatus { found, value }.into());
             }
@@ -163,11 +172,9 @@ impl InferCtx<'_> {
         let own = union.as_ref().map(Union::def);
         let other = written_in.filter(|written_in| Some(written_in) != own);
         let is_type = !is_case && means != Some(&Resolution::CaseWaiting);
-        let (index, holds) =
+        let mut way =
             if let Some((index, _)) = named.as_ref().filter(|(_, case)| case.member.is_none()) {
-                let ty = of.clone();
-                let case = Some(*index);
-                (case, Narrowed { ty, case })
+                vec![*index]
             } else {
                 let ty = if is_type {
                     let ty = self.lower_type_ref(target);
@@ -200,21 +207,17 @@ impl InferCtx<'_> {
                         T012::NotMember { target, found }.into()
                     });
                 }
-                let index = union.as_ref().and_then(|union| {
-                    let mut cases = union.cases();
-                    cases.position(|case| case.member.as_ref() == Some(&ty))
-                });
-                (index, Narrowed { ty, case: None })
+                // A `Money<Usd>` or a class of a package may be one of several values of a case.
+                let Some(way) = way_into(self.db, of, &ty) else {
+                    return Ok((Narrowed::to(ty), None));
+                };
+                way
             };
-
-        let only_two = union.filter(|it| it.len() == 2 && !it.has_lost_case() && !may_be_null);
-        let fails = only_two.zip(index).and_then(|(union, index)| {
-            let other = union.case(1 - index)?;
-            let case = other.member.is_none().then_some(1 - index);
-            let ty = other.member.unwrap_or_else(|| of.clone());
-            Some(Narrowed { ty, case })
-        });
-        Ok((holds, fails))
+        if may_be_null {
+            way.insert(0, VALUE);
+        }
+        let tested = self.in_front_of_test(value);
+        Ok((tested.with(self.db, &way), tested.without(self.db, &way)))
     }
 
     /// Types `operand?`. What a call gives says what its `?` may pass on, also where members and methods

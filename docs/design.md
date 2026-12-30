@@ -1003,7 +1003,20 @@ function string label(Account who) {         <!-- Account and Staff: declared ab
 }
 ```
 
-**A test narrows where it's false too, when one case is left.** It's the same rule that makes `nickname == null` leave a `string` below it. With three cases or more, nothing narrows where the test is false: use `match`.
+**A case that a test has ruled out stays ruled out.** With one case left, the value has that type, as above. It's the same rule that makes `nickname == null` leave a `string` below it. With several left, you can read what they all have, and a `match` needs arms for those only:
+
+```
+record Visitor { string page }
+
+union Reader = type Customer | type Staff | type Visitor
+
+function string hello(Reader who) {
+  if (who is Visitor) {
+    return "Welcome!"
+  }
+  return "Hello, @{who.name}"      <!-- who is a Customer or a Staff here, and both have a name -->
+}
+```
 
 #### if as a value
 
@@ -8331,7 +8344,7 @@ function string greeting(Account who) { return "Hi @{who.name}" }
 function string title(Question q) { return q.text }
 ```
 
-1. **A field that every case of a union has, with the same type, can be read without a test**: `who.name` and `q.text`. For a type case, it's a field of the member, and where the member is a union itself, one that all of its cases have. A case that has no such field makes the read an error, which names the case. So a case added later shows each line that has to think of it.
+1. **A field that every case of a union has, with the same type, can be read without a test**: `who.name` and `q.text`. For a type case, it's a field of the member, and where the member is a union itself, one that all of its cases have. A case that has no such field makes the read an error, which names the case. So a case added later shows each line that has to think of it. **Behind a test, only the cases that are left count** (Expressions → **is**, rule 4).
 2. **One that may be `null` in some of the cases may be `null`**: `who.phone` is a `string?`. Any other difference between the types is an error, and `is` or `match` tells the cases apart.
 3. **Only reading works this way.** To set such a field, find out first which case it is. A method isn't called this way either: the union gets a method of its own, in an `impl`. **A method of the union with the same name wins**, so `who.name` is that method then.
 4. **A package's union works the same**, like Stripe's `event.id`. Its case `Unlisted` counts as having the fields that all the listed cases have: they're read when the value comes in, by the same types, and a value without one of them is an error there, like any that doesn't have its type.
@@ -10268,21 +10281,30 @@ if (p.why is Offline) { ... }
    - the other way round under `!`;
    - the `else` branch;
    - the code after an `if` whose other branch always leaves, with `return`, `raise`, `notFound`, `break`, `continue` or a panic.
-4. **A test narrows where it's false, too, when exactly one case is left.** That one rule covers three things:
-   - a nullable: where `nickname == null` is false, `nickname` is a `string`;
-   - a union of two members: where `who is Admin` is false on an `Account`, `who` is a `User`;
-   - a union of two new cases, like `union Toggle = On | Off`: where `t is On` is false, `t` is `Off`.
-
-   With three cases or more, nothing is left that has one type of its own, so nothing narrows where the test is false.
+4. **A case that a test rules out stays ruled out.** Where `who is Admin` is false, `who` is one of the other cases. For a nullable, `null` counts as one. What you can do then depends on how many are left:
+   - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false.
+   - **Several: the value keeps its type, and only the cases that are left count.** A field that each of them has can be read (Types → **A field that every case has**), and a `match` needs no arm for the others.
 
    ```
-   function string label(Account who) {
-     if (who is Admin) {
-       return "Admin @{who.name}"
+   record Guest { string city }
+
+   union Visitor = type User | type Admin | type Guest
+
+   function string label(Visitor who) {
+     if (who is Guest) {
+       return "Guest from @{who.city}"
      }
-     return who.name                  <!-- who is a User here -->
+     string name = who.name           <!-- who is a User or an Admin here -->
+     if (who is Admin) {
+       return "Admin @{name}"
+     }
+     return "User @{name}, @{who.id}" <!-- who is a User here -->
    }
    ```
+
+   **Tests add up**, as the last line shows. It's the same where two of them stand in one condition: where `who is User || who is Admin` is true, `who` is one of the two. **A union inside the union counts by its own cases**: on an `Actor` (rule 2), `a is User` being false leaves an `Admin` or a `Guest`. A test for a package's class rules nothing out, since a value of another class can be of this one too.
+
+   A value with cases ruled out still has its union's type. So a `Visitor` that can only be a `User` or an `Admin` doesn't fit where an `Account` is expected: a `match` gives you the one it is.
 
    One comparison narrows in its own way: `==` with an owned value. See Security → **Owners**.
 5. Only a **name or a field path** narrows, like `nickname` or `d.conflict`. A call or an index, like `list[0]`, never does: bind the result to a name first.
@@ -10922,7 +10944,7 @@ number area = match (shape) {
 ### Arms
 
 1. Arms are tried **in order**, and the first that matches runs.
-2. An arm that can never match, because earlier arms cover everything it would, is a compile error.
+2. An arm that can never match is a compile error. That's one whose values earlier arms all take, or one for a case that a test in front of the `match` has ruled out.
 3. **An arm without braces is an expression, or one statement where the `match` allows one.** An arm with braces is a block of the same kind. Where the `match` stands decides:
    - **Used as a value**: an expression, and every arm needs a value, so an `if` there needs its `else`, and a `for` can't be one: "A `for` doesn't give you a value." The arms have one type, as the branches of an `if` do: see **Expressions**, under **if and match as values**.
    - **Showing markup**: one markup statement, an `if` with no `else` included. See **Markup**, under **Markup statements**.
@@ -10946,7 +10968,7 @@ error: This arm can never match.
 
 A `match` **must** cover every possible value:
 
-- every case of a union: its type cases, and its cases with fields;
+- every case of a union: its type cases, and its cases with fields. The ones that a test in front of the `match` has ruled out need no arm (Expressions → **is**, rule 4);
 - `null`, for a nullable;
 - `true` and `false`, for a `boolean`;
 - a `_` or a binding after literal patterns on numbers and strings, since literals can't list every value;
@@ -10976,7 +10998,7 @@ string message = match (problem) {                  <!-- problem is a StripeErro
 
 ### Name every case
 
-**If any arm names a case of a union, every case of that union must be named, at that position.** A `_` or a binding there would quietly catch a case added later. A **position** is one place in the shape of the value, like "the error inside `App`", and a `_` or a binding higher up, like `Failed(e)`, counts at every position under it.
+**If any arm names a case of a union, every case of that union must be named, at that position.** A `_` or a binding there would quietly catch a case added later. One that a test in front of the `match` has ruled out doesn't count. A **position** is one place in the shape of the value, like "the error inside `App`", and a `_` or a binding higher up, like `Failed(e)`, counts at every position under it.
 
 ```
 string label = match (plan) {
@@ -30424,32 +30446,33 @@ List<List<Money<Inr>>>  into  List<List<Money<Currency>>>
 ```rust
 pub struct Place { root: PlaceRoot, fields: Vec<Name> }       // a name, then a field path
 pub enum PlaceRoot { Local(LocalId), Provided(TypeDefId) }     // a local or parameter, or a provided value
-pub struct Narrowed { ty: Ty, case: Option<CaseIdx> }          // a type, or a union known to be in one new case
+pub struct Narrowed { ty: Ty, left: CasesLeft }                // a type, and which cases of it are left
 pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Narrowed)> }
 ```
 
-**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, a union narrows only when exactly one case is left.** **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
+**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, the tested case is ruled out**, on top of what the tests before it have ruled out. **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
 
 | `Narrowed` | Given by | Example |
 | --- | --- | --- |
-| `{ ty, case: None }` | A test that leaves one type: a member type, or the type without its `null` | `who is Admin`: `who` is an `Admin`. `x != null`, with `x` a `User?`: `x` is a `User` |
-| `{ ty, case: Some(c) }` | A test for a **new case**, which keeps the union's type | `shape is Circle`: `shape` is a `Shape`, in the case `Circle` |
+| Another type, with all of its cases left | A test that leaves one type: a member type, or the type without its `null` | `who is Admin`: `who` is an `Admin`. `x != null`, with `x` a `User?`: `x` is a `User` |
+| The union, with one **new case** left | A test for that case, or against all the others. A new case has no type of its own | `shape is Circle`: `shape` is a `Shape`, in the case `Circle` |
+| The union, with some of its cases left | A test against the others | `who is Guest`, on a `Visitor`, where it's false: `who` is a `Visitor`, and a `User` or an `Admin` |
 
 **How `&&`, `||`, `!` and `else` combine the lists.** An `else` takes its test's false list. `b` in `a && b` is only reached where `a` is true, and in `a || b` only where `a` is false, so:
 
 | Test | Holds where true | Holds where false |
 | --- | --- | --- |
 | `!a` | `a`'s false list | `a`'s true list |
-| `a && b` | `a`'s true list, then `b`'s on top | Only what both `a`'s false list and `b`'s false list narrow, each place to the join of the two |
-| `a \|\| b` | Only what both `a`'s true list and `b`'s true list narrow, to the join | `a`'s false list, then `b`'s on top |
+| `a && b` | `a`'s true list, then `b`'s on top | Only what both `a`'s false list and `b`'s false list narrow. What's left of each place is what's left in one of the two |
+| `a \|\| b` | Only what both `a`'s true list and `b`'s true list narrow, in the same way | `a`'s false list, then `b`'s on top |
 
 *Three worked tests:*
 
-- **`if (a != null && a is Admin)`**, with `a` an `Account?`. True: `a` isn't `null`, then `a` is an `Admin`: the second list sits on the first, so `a` is an `Admin`. False: `a`'s false list says `a` is `null`, `b`'s false list says `a` isn't an `Admin`; they don't agree on one type, so nothing narrows.
+- **`if (a != null && a is Admin)`**, with `a` an `Account?`. True: `a` isn't `null`, then `a` is an `Admin`: the second list sits on the first, so `a` is an `Admin`. False: `a`'s false list says `a` is `null`, `b`'s false list says it's a `User`. So two cases are left, and the `Admin` is ruled out.
 - **`if (!(who is Admin))`**: the lists swap. Inside, `who` is a `User`, the one member left; after a branch that returns, `who` is an `Admin`.
 - **`if (x == null || y == null) { return }`**, then code using `x` and `y`. The branch returns, so the code after it is the false side: `x == null` is false and `y == null` is false, both lists, so `x` and `y` are both non-null below.
 
-**Narrowing to a new case keeps the union's type, and records the case** (**is**, rules 4 and 6): after `shape is Circle`, `shape` is a `Shape` in the case `Circle`. Member lookup on it reads that case's fields by name, so `shape.radius` is a `number`, and the walk records the case it's read out of, as point 5 of the fits test asks.
+**Narrowing to a new case keeps the union's type, and one case is left** (**is**, rules 4 and 6): after `shape is Circle`, `shape` is a `Shape` in the case `Circle`. Member lookup on it reads that case's fields by name, so `shape.radius` is a `number`, and the walk records the case it's read out of, as point 5 of the fits test asks.
 
 **The walk carries the narrowed places as it goes**, one layer per block. A branch whose type is `never` (a `return`, `raise`, `notFound`, `break`, `continue` or panic) hands its sibling's list to the code after the `if`. **How long a place stays narrowed depends on what its name is** (Language specification → **Expressions**, under **How long a narrowing lasts**):
 
@@ -30483,7 +30506,7 @@ The `for` assigns `current`, so its narrowing ends where the loop starts: from t
 
 The result keeps each test's `Narrowing` by expression, and each narrowed use's type. **The graph reads them**: a body's signed-out summary drops what the code reaches only after narrowing a nullable identity value to non-null (The graph → **Facts**, under **The signed-out summary**). So does the check that server code covers a provider it calls by narrowing (Language specification → **Effects and contexts**, under **requires**, rule 3).
 
-*In the example*, `who is Admin` narrows `who` to `Admin` in the branch, and its `return` makes the code after the `if` the false side. `Account` has two members, so there `who` is a `User`, and `who.name` reads `User`'s field, out of the case `User`. Add a record `Guest` with a `nickname`, and `type Guest` to `Account`, and three members leave none alone: the second `who.name` becomes "`name` isn't in every case of `Account`: `Guest` has none".
+*In the example*, `who is Admin` narrows `who` to `Admin` in the branch, and its `return` makes the code after the `if` the false side. `Account` has two members, so there `who` is a `User`, and `who.name` reads `User`'s field, out of the case `User`. Add a record `Guest` with a `nickname`, and `type Guest` to `Account`, and two members are left there: a `User` or a `Guest`. The second `who.name` becomes "`name` isn't in every case of `Account`: `Guest` has none".
 
 ### What else the walk checks
 
@@ -30535,6 +30558,8 @@ The result keeps each test's `Narrowing` by expression, and each narrowed use's 
 | A type with no value, like `never` | None, and a case that holds one needs no arm, like `App` in an `Async<T>` with no errors of its own. A `match` on such a type never runs, so it has no report |
 
 **A value always holds a value of its type**, since the decoder checks what comes from outside. That's why a case with no value needs no arm.
+
+**The cases that a test in front of the `match` has ruled out count as taken**, as if an arm above the first one took them. So none of them is missing, and an arm for one of them can never match.
 
 **A `match` isn't checked while something in it isn't known**: a pattern with an error, an arm or a case that an error took out, a value of the type `Unknown`. Each of those has its error already, and a second one would only follow from it.
 
@@ -30738,7 +30763,7 @@ The broken `accounts.lr` at the top of this section, walked. Each mistake is one
 
 | # | The line | Found by | What happens |
 | --- | --- | --- | --- |
-| 1 | `return who.name` in `label` | **Narrowing** | After `who is Admin` returns, `Account` still has two members, `User` and `Guest`, so `who` isn't narrowed. Member lookup asks every case of `Account` for a `name`, and a `Guest` has none: the message of Language specification → **Types**, under **What the compiler checks, and what it says** |
+| 1 | `return who.name` in `label` | **Narrowing** | After `who is Admin` returns, `who` is still a `User` or a `Guest`. Member lookup asks both for a `name`, and a `Guest` has none: the message of Language specification → **Types**, under **What the compiler checks, and what it says** |
 | 2 | `List<Account> all = users` | **The fits test** | `List<User>` into `List<Account>`: rule 12 allows only the `Money` fit inside `List`, and rule 9 doesn't apply inside a type argument. The message says to write `users.map((User u) => Account(u))` |
 | 3 | `firstN([]).length` | **Generic calls**, steps 2, 3 and 5 | `[]` can't be read alone, so it's skipped, and before a `.` there's no expected type to match the return type with, so `T` stays open: step 5's error asks for `firstN<number>([])`. **Written `List<number> none = firstN([])`, it compiles**: step 3 matches `List<T>` with the declared `List<number>`, which binds `T` (Language specification → **Types**, under **The expected type**, rule 2) |
 | 4 | `[asha, 3].length` | **Checking a body**, the one join | Before a `.` there's no expected type, so the list's items are joined: a `User` and a `number` have no type both fit, and the error asks for the list's type (Language specification → **Types**, under **The expected type**, rule 3) |

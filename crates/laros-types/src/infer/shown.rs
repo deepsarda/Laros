@@ -13,6 +13,7 @@ use crate::fits::{
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
+use super::cases_left::CasesLeft;
 use super::scope::SeveralIn;
 
 impl InferCtx<'_> {
@@ -59,7 +60,7 @@ impl InferCtx<'_> {
             T028::NeedsFormat { found, function }.into()
         } else if self.is_only_names(value) {
             T028::CaseShown { found }.into()
-        } else if !is_nullable && self.has_member(value, None, &Name::new("text")) {
+        } else if !is_nullable && self.has_member(value, &CasesLeft::All, &Name::new("text")) {
             let shown = self.quote(expr);
             T028::HasText { found, shown }.into()
         } else {

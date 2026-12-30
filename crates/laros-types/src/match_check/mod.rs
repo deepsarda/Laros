@@ -20,7 +20,7 @@ use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Diagnostic, Message
 use laros_hir::{Body, Expr, ExprId, MatchArm, PatId};
 
 use crate::decl::{DeclDb, can_have_a_value};
-use crate::infer::BodyTypes;
+use crate::infer::{BodyTypes, CasesLeft};
 
 pub(crate) use null::names_behind_a_null;
 
@@ -85,7 +85,8 @@ fn check_match(
     let shapes = matched
         .filter(|ty| can_have_a_value(db, ty))
         .and_then(|ty| {
-            let matched = lowering.number(ty);
+            let left = inferred.cases_left.get(&value);
+            let matched = lowering.number(ty, left.unwrap_or(&CasesLeft::All));
             lowering.read(matched)?;
             let shapes = arms.iter().map(|arm| lowering.shape(arm.pat, matched));
             Some((matched, shapes.collect::<Option<Vec<_>>>()?))

@@ -490,12 +490,14 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | What does the name behind a `.` mean? | [member/mod.rs](../crates/laros-types/src/infer/member/mod.rs) |
 | Do the arguments of a call fit? | [call/args.rs](../crates/laros-types/src/infer/call/args.rs), and [call/function.rs](../crates/laros-types/src/infer/call/function.rs) for the type arguments |
 | Does a call give a value, an `Async` or a `Result`? | `given` in [given.rs](../crates/laros-types/src/infer/given.rs), and nowhere else. The answer depends on where the function runs and where the call stands |
-| What does code know behind a test like `if (user != null)`? | [narrow.rs](../crates/laros-types/src/infer/narrow.rs) |
+| What does code know behind a test like `if (user != null)`? | [narrow.rs](../crates/laros-types/src/infer/narrow.rs), and [cases_left.rs](../crates/laros-types/src/infer/cases_left.rs) for the cases that tests have ruled out |
 | What does an HTML attribute take? | The table in [markup/kinds.rs](../crates/laros-types/src/infer/markup/kinds.rs) |
 | Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs) |
 | May personal data go there? | [fits/labels.rs](../crates/laros-types/src/fits/labels.rs), and [fit/crossing.rs](../crates/laros-types/src/infer/fit/crossing.rs) for what leaves the app |
 
 **Narrowing** is what a test adds to a type. In `if (user != null) { … }`, `user` is a `User` inside the braces, though it was declared as a `User?`. `NarrowEnv` keeps this for each `Place`, which is a name or a path like `user.address`. An assignment to the place ends it. A `mut` can also change before a handler runs, so inside a handler nothing is left of what a test outside said about it.
+
+What's kept is a `Narrowed`: a type, and in `CasesLeft` which of its cases are left. Behind `if (who is Guest) { return }`, a `Visitor` is still a `Visitor`, but without its `Guest`. The next test takes its case away from what's left then. Once only a `User` is left, the type is `User`. `null` is a case like any other here, that of a `T?`. A field of `who` has to be in each case that's left, and a `match` on `who` needs an arm for each of those.
 
 **Labels** mark personal data. `Pii<string>` is a string with such a label, and the label is part of the type. So it travels with the value, and a place that takes a plain `string` refuses it.
 
@@ -512,6 +514,7 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | `local_ty` | The type of each local | The quick fix that writes a type in front of a lambda's parameter |
 | `members` | What each name behind a `.` is: a field, a method, a function of the library | Later the graph and lowering |
 | `narrowings` | What each test says | Later the graph and lowering |
+| `cases_left` | Which cases the tests in front of a `match` have left of its value | The check of the `match`es. Later lowering |
 | `conversions`, `inner_conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
 | `crossings` | The values that go to JavaScript or come from there, and have another type on that side | Later lowering |
 | `instantiations`, `tag_type_args` | What the type parameters are in each use of generic code | Later lowering |

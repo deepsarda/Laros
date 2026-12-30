@@ -10,7 +10,7 @@ use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
-use super::super::narrow::{Narrowed, Narrowing};
+use super::super::{NULL, VALUE};
 use super::is_try::may_be_null;
 use super::units::error_of_currencies;
 
@@ -45,11 +45,12 @@ impl InferCtx<'_> {
                 let [left, right] = [left, right].map(|ty| self.unifier.resolve_deep(&ty));
                 // What's equal to a value isn't `null`.
                 for (side, ty, other) in [(lhs, &left, &right), (rhs, &right, &left)] {
-                    if let Ty::Nullable(value) = ty
+                    if matches!(ty, Ty::Nullable(_))
                         && !may_be_null(other)
                         && !other.contains_unknown()
                     {
-                        self.note_value(expr_id, op == BinaryOp::Eq, side, value);
+                        let there = self.in_front_of_test(side).with(self.db, &[VALUE]);
+                        self.narrows((expr_id, op == BinaryOp::Eq), side, (there, None));
                     }
                 }
                 ty
@@ -74,8 +75,10 @@ impl InferCtx<'_> {
         if ty.contains_unknown() {
             return Ty::Unknown;
         }
-        if let Ty::Nullable(value) = ty {
-            self.note_value(expr_id, op == BinaryOp::Ne, other, &value);
+        if matches!(ty, Ty::Nullable(_)) {
+            let tested = self.in_front_of_test(other);
+            let [null, there] = [NULL, VALUE].map(|case| tested.with(self.db, &[case]));
+            self.narrows((expr_id, op == BinaryOp::Ne), other, (there, Some(null)));
         } else if !ty.contains_var() && !self.is_tested(other) {
             let may_be_null = |_: &Self, value: &Ty| matches!(value, Ty::Nullable(_));
             if let Some(message) = self.held_inside(&ty, may_be_null) {
@@ -86,19 +89,6 @@ impl InferCtx<'_> {
             }
         }
         Ty::BOOLEAN
-    }
-
-    /// Notes that `value`, which may be `null`, is a `ty` where `test` gives `there`.
-    fn note_value(&mut self, test: ExprId, there: bool, value: ExprId, ty: &Ty) {
-        let ty = ty.clone();
-        let is_there = Narrowing {
-            if_true: self.says_of(value, Narrowed { ty, case: None }),
-            if_false: Vec::new(),
-        };
-        if !is_there.if_true.is_empty() {
-            let narrowing = if there { is_there } else { is_there.negate() };
-            self.types.narrowings.insert(test, narrowing);
-        }
     }
 
     /// The type of `left op right`, whose sides have these types: a `boolean`, which has no label (Types → Labels,

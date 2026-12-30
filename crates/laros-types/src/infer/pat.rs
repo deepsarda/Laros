@@ -18,6 +18,7 @@ use crate::ty::Ty;
 
 use super::InferCtx;
 use super::case_pat::Written;
+use super::cases_left::CasesLeft;
 use super::narrow::NarrowLifetime;
 
 /// What a bare `Failed` names where an arm begins.
@@ -89,10 +90,17 @@ impl InferCtx<'_> {
         for arm in arms {
             self.check_pat(arm.pat, Held { ty, failed, input });
         }
-        for (pat, local) in names_behind_a_null(self.db, self.body, &self.types, ty, arms) {
+        let left = self.left_of(value, ty);
+        let matched = (ty, &left);
+        for (pat, local) in names_behind_a_null(self.db, self.body, &self.types, matched, arms) {
             let value = self.declared_ty(local).behind_null().clone();
             self.types.pat_ty.insert(pat, value.clone());
             self.types.local_ty.insert(local, value);
+        }
+        // The value may have been read before, by another type.
+        self.types.cases_left.remove(&value);
+        if left != CasesLeft::All {
+            self.types.cases_left.insert(value, left);
         }
         // One with a wrong name on a side has the type `Unknown`.
         for pat in arms.iter().flat_map(|arm| pats_in(self.body, arm.pat)) {

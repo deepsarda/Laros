@@ -5,9 +5,10 @@ use laros_base::Name;
 use laros_diagnostics::{Arg, NoteId};
 
 use crate::cases::Case;
+use crate::infer::{NULL, VALUE};
 use crate::ty::{Ty, print_known};
 
-use super::lower::{Kind, Lowering, NULL, VALUE};
+use super::lower::{Kind, Lowering};
 use super::values::{Caught, Value, Values};
 
 /// How much of a case is written.

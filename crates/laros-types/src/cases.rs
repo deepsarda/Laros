@@ -169,15 +169,13 @@ impl Union {
         &self.adt.args
     }
 
-    /// Its cases as they're declared. The one of a package's union for a value that isn't listed has what all the
-    /// others have, so it's left out.
-    pub(crate) fn listed(&self) -> impl Iterator<Item = &UnionMemberDecl> {
-        let is_foreign = is_of_a_package(self.def());
-        let members = self.declared().iter();
-        members.filter(move |member| !is_foreign || !is_unlisted(member))
+    /// Whether the case `member` of it is the one of a package's union for a value that isn't listed.
+    pub(crate) fn is_for_the_rest(&self, member: &UnionMemberDecl) -> bool {
+        is_unlisted(member) && is_of_a_package(self.def())
     }
 
-    fn declared(&self) -> &[UnionMemberDecl] {
+    /// Its cases as they're declared.
+    pub(crate) fn declared(&self) -> &[UnionMemberDecl] {
         if let Members::Declared(decl) = &self.members
             && let TypeDeclKind::Union { members, .. } = &decl.kind
         {

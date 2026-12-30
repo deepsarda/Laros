@@ -384,7 +384,7 @@ impl InferCtx<'_> {
             return;
         };
         let (base, name) = (*base, name.clone());
-        if self.check_narrowing_ended_diagnostic(step, base) {
+        if self.check_null_is_back(step, base) {
             return;
         }
         let ty = self.types.expr_ty.get(base).cloned().unwrap_or(Ty::Unknown);

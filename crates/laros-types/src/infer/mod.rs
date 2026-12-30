@@ -6,6 +6,7 @@ mod body;
 mod call;
 mod case_pat;
 mod case_value;
+mod cases_left;
 mod constraints;
 mod db;
 mod declare;
@@ -56,8 +57,10 @@ use crate::packages::type_named;
 use crate::ty::{Ty, TypeDefId, print_known};
 
 pub use body::{ReadBody, infer_body};
+pub use cases_left::{CasesLeft, Narrowed};
+pub(crate) use cases_left::{NULL, VALUE};
 pub use db::InferDb;
-pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
+pub use narrow::{Narrowing, Place, PlaceRoot};
 pub use result::{
     BodyTypes, CatchBlockInfo, Conversion, FieldStands, InferenceResult, Instantiation, MemberRef,
     PlainTrySite,
@@ -94,7 +97,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     nulls_of_chain: BTreeSet<ExprId>,
     /// The names and field paths that may be `null`, where a test says that they aren't.
     tested_for_null: BTreeSet<ExprId>,
-    /// What an `is` test last saw each place as, without its `null`.
+    /// What each tested place was in front of the tests of it.
     tested_as: BTreeMap<Place, Ty>,
     /// The target of every assignment, and what it's a part of.
     target_steps: BTreeMap<ExprId, StepUse>,

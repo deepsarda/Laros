@@ -7,7 +7,7 @@ use laros_base::Name;
 use laros_hir::{Body, LocalId, MatchArm, Pat, PatId};
 
 use crate::decl::{DeclDb, can_have_a_value};
-use crate::infer::BodyTypes;
+use crate::infer::{BodyTypes, CasesLeft};
 use crate::ty::Ty;
 
 use super::lower::Lowering;
@@ -15,7 +15,8 @@ use super::pats_in;
 use super::walk::{STEPS, cover};
 
 /// The names in `arms` whose type is a `T?`, but which can only be a `T`: the `u` of
-/// `Done(null) => …; Done(u) => …`. `matched` is the type of the matched value.
+/// `Done(null) => …; Done(u) => …`. `matched` is the type of the matched value, and what
+/// tests have `left` of it.
 ///
 /// It asks the check of the `match` whether the arm could still match if `null` stood there instead of the name. An
 /// arm above that has an error takes nothing.
@@ -23,7 +24,7 @@ pub(crate) fn names_behind_a_null(
     db: &dyn DeclDb,
     body: &Body,
     inferred: &BodyTypes,
-    matched: &Ty,
+    (matched, left): (&Ty, &CasesLeft),
     arms: &[MatchArm],
 ) -> Vec<(PatId, LocalId)> {
     let mut found = Vec::new();
@@ -36,7 +37,7 @@ pub(crate) fn names_behind_a_null(
         return found;
     }
     let mut lowering = Lowering::new(db, body, inferred, arms);
-    let matched = lowering.number(matched);
+    let matched = lowering.number(matched, left);
     let mut above = Vec::with_capacity(arms.len());
     for arm in arms {
         // Each side of a `|` has a name's own place.

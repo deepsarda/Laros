@@ -21,6 +21,7 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::Code;
+use super::cases_left::CasesLeft;
 use super::member::written_path;
 
 impl InferCtx<'_> {
@@ -221,12 +222,12 @@ impl InferCtx<'_> {
         let result = ty.clone();
         self.go_on_with_chain(step, base, ty, |this, value| {
             let is_of_result = || {
-                let names = this.names_of_members(base, &result, None);
+                let names = this.names_of_members(base, &result, &CasesLeft::All);
                 member_word("Result", name.as_str()).is_some()
                     || nearest_name(name.as_str(), names.iter().map(Name::as_str)).is_some()
             };
-            this.has_member(value, None, name)
-                || !(this.has_member(&result, None, name) || is_of_result())
+            this.has_member(value, &CasesLeft::All, name)
+                || !(this.has_member(&result, &CasesLeft::All, name) || is_of_result())
         })
     }
 

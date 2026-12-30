@@ -13,6 +13,7 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::Code;
+use super::cases_left::CasesLeft;
 
 impl InferCtx<'_> {
     /// Whether a `uses` of the declaration names a type that isn't known. That has its error there, and a name in
@@ -38,7 +39,8 @@ impl InferCtx<'_> {
         if provided.is_none()
             && !requires.iter().chain(uses).any(is_it)
             && (def.key()).is_some_and(|it| it.kind.is_type() && !self.is_built_by_its_name(it))
-            && (self.name_behind(expr_id)).is_none_or(|name| self.has_member(&ty, None, name))
+            && (self.name_behind(expr_id))
+                .is_none_or(|name| self.has_member(&ty, &CasesLeft::All, name))
         {
             return self.type_of_a_types_name(expr_id, def, def.name());
         }

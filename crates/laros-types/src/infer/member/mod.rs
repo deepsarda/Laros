@@ -23,6 +23,7 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
 use super::call::{Called, InnerFunction};
+use super::cases_left::{CasesLeft, Narrowed};
 use super::narrow::NarrowEnv;
 use super::result::MemberRef;
 
@@ -110,7 +111,8 @@ impl InferCtx<'_> {
         if let Some(union_def) = union_def {
             let union = Ty::adt(union_def, []);
             if !self.has_lost_part(&union) {
-                self.report_no_member(expr_id, base, (&union, false), None, name);
+                let all = &CasesLeft::All;
+                self.report_no_member(expr_id, base, (&union, false), all, name);
             }
             self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
@@ -233,10 +235,10 @@ impl InferCtx<'_> {
         if let Ty::Nullable(inner) = on {
             if self.target_steps.contains_key(&step) {
                 self.emit_null_in_target(step);
-            } else if inner.is_live() && !self.has_member(inner, None, name) {
+            } else if inner.is_live() && !self.has_member(inner, &CasesLeft::All, name) {
                 // `save.status.value`: with a `?.` it would have no such member either.
-                self.report_no_member(step, base, (inner, false), None, name);
-            } else if !self.check_narrowing_ended_diagnostic(step, base) {
+                self.report_no_member(step, base, (inner, false), &CasesLeft::All, name);
+            } else if !self.check_null_is_back(step, base) {
                 self.emit_expr(
                     step,
                     T014::NullableReceiver {
@@ -247,20 +249,18 @@ impl InferCtx<'_> {
             }
             return None;
         }
-        // The case that a test found: `if (shape is Circle) { shape.radius }`.
-        let place = NarrowEnv::expr_place(self.body, self.res, base);
-        let tested = place.and_then(|place| self.narrow.get(&place));
-        let case = tested.and_then(|tested| tested.case);
-        self.resolve_instance_member(step, base, on, case, name)
+        let left = self.left_of(base, on);
+        self.resolve_instance_member(step, base, on, &left, name)
     }
 
-    /// Finds the member `name` of a value of type `receiver`, or gives an error at `expr_id`.
+    /// Finds the member `name` of a value of type `receiver`, of which these cases are `left`, or gives an error at
+    /// `expr_id`.
     fn resolve_instance_member(
         &mut self,
         expr_id: ExprId,
         base_expr: ExprId,
         receiver: &Ty,
-        narrowed_case: Option<usize>,
+        left: &CasesLeft,
         name: &Name,
     ) -> Option<Member> {
         let (base_ty, is_pii) = holder_of(receiver);
@@ -275,7 +275,7 @@ impl InferCtx<'_> {
         let members_of = members_of(base_ty);
 
         if let Some((def, args)) = &members_of {
-            if let Some(member) = self.declared_member(def, args, narrowed_case, name, is_pii) {
+            if let Some(member) = self.declared_member(def, args, left, name, is_pii) {
                 return Some(member);
             }
             if let Some(member) = self.impl_method(def, base_ty, name, is_pii) {
@@ -291,7 +291,7 @@ impl InferCtx<'_> {
             let (on, is_pii) = self.receiver_for(&forms, base_ty, is_pii);
             return Some(Member::Library { forms, on, is_pii });
         }
-        let in_cases = self.in_every_case(base_ty, name, is_pii);
+        let in_cases = self.in_every_case(base_ty, left, name, is_pii);
         if let Some(member) = in_cases.as_member(base_ty, name) {
             return Some(member);
         }
@@ -314,7 +314,7 @@ impl InferCtx<'_> {
             let (member, ty) = (MemberRef::UnnamedField, Ty::JsValue);
             return Some(Member::Value { member, ty });
         }
-        if self.has_lost_part(base_ty) || in_cases.is_open && narrowed_case.is_none() {
+        if self.has_lost_part(base_ty) || in_cases.is_open {
             return None;
         }
 
@@ -324,18 +324,18 @@ impl InferCtx<'_> {
             return None;
         }
 
-        if self.had_member(base_expr, name)
-            && self.check_narrowing_ended_diagnostic(expr_id, base_expr)
-        {
+        let had_it =
+            |this: &Self, before: &Narrowed| this.has_member(&before.ty, &before.left, name);
+        if self.check_narrowing_ended_diagnostic(expr_id, base_expr, had_it) {
             return None;
         }
-        let has_it = |this: &Self, value: &Ty| this.has_member(value, None, name);
+        let has_it = |this: &Self, value: &Ty| this.has_member(value, &CasesLeft::All, name);
         if let Some(message) = self.still_closed(base_ty, has_it) {
             self.emit_expr(base_expr, message);
             return None;
         }
 
-        self.report_no_member(expr_id, base_expr, (base_ty, is_pii), narrowed_case, name);
+        self.report_no_member(expr_id, base_expr, (base_ty, is_pii), left, name);
         None
     }
 
@@ -368,28 +368,17 @@ impl InferCtx<'_> {
         has_member.then(|| module.clone())
     }
 
-    /// Whether `base` had a member `name` by a test that doesn't hold here any more.
-    fn had_member(&self, base: ExprId, name: &Name) -> bool {
-        let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) else {
-            return false;
-        };
-        let by_a_loop = self.narrow.ended_by_loop(&place);
-        let before = by_a_loop.or_else(|| self.narrow.ended_by_handler(&place));
-        before.is_some_and(|before| self.has_member(&before.ty, before.case, name))
-    }
-
-    /// Whether a value of the type `ty`, or what a `T?` holds, has a member `name`. `case` is the case of the
-    /// union that it's known to be.
-    pub(super) fn has_member(&self, ty: &Ty, case: Option<usize>, name: &Name) -> bool {
-        let ty = ty.behind_null();
-        let in_cases = || self.in_every_case(ty, name, false);
-        self.has_own_member(ty, case, name) || in_cases().as_member(ty, name).is_some()
+    /// Whether a value of the type `ty`, of which these cases are `left`, or what a `T?` holds, has a member `name`.
+    pub(super) fn has_member(&self, ty: &Ty, left: &CasesLeft, name: &Name) -> bool {
+        let (ty, left) = (ty.behind_null(), &left.behind_null(ty));
+        let in_cases = || self.in_every_case(ty, left, name, false);
+        self.has_own_member(ty, left, name) || in_cases().as_member(ty, name).is_some()
     }
 
     /// Whether a `ty` has a member `name` that isn't only a field of every case of the union that it is.
-    fn has_own_member(&self, ty: &Ty, case: Option<usize>, name: &Name) -> bool {
+    fn has_own_member(&self, ty: &Ty, left: &CasesLeft, name: &Name) -> bool {
         members_of(ty).is_some_and(|(def, args)| {
-            self.declared_member(&def, args, case, name, false)
+            self.declared_member(&def, args, left, name, false)
                 .is_some()
                 || self.impl_method(&def, ty, name, false).is_some()
                 || !forms_of(self.db, &def, name, true).is_empty()
@@ -402,7 +391,7 @@ impl InferCtx<'_> {
         &self,
         def: &TypeDefId,
         args: &[Ty],
-        narrowed_case: Option<usize>,
+        left: &CasesLeft,
         name: &Name,
         is_pii: bool,
     ) -> Option<Member> {
@@ -465,7 +454,7 @@ impl InferCtx<'_> {
                 inner.clone(),
             ),
             TypeDeclKind::Union { members, .. } => {
-                let case_index = narrowed_case?;
+                let case_index = left.only()?;
                 let UnionMemberKind::NewCase { fields, .. } = &members.get(case_index)?.kind else {
                     return None;
                 };

@@ -12,6 +12,7 @@ use crate::library::members_of;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::cases_left::CasesLeft;
 use super::member::Member;
 use super::result::MemberRef;
 
@@ -96,12 +97,12 @@ impl InferCtx<'_> {
     pub(super) fn type_base(&mut self, access: ExprId, base: ExprId, name: &Name) -> Ty {
         let ty = self.type_unread(base);
         let field = ty.behind_null();
-        if as_field_ty(field).is_none() || self.has_member(field, None, name) {
+        if as_field_ty(field).is_none() || self.has_member(field, &CasesLeft::All, name) {
             return ty;
         }
         let value = self.read_field(base, ty.clone(), None);
         let value = self.record_expr_ty(base, value);
-        if !self.has_member(&value, None, name)
+        if !self.has_member(&value, &CasesLeft::All, name)
             && self.report_member_word(access, base, ty.behind_null(), name)
         {
             return Ty::Unknown;
