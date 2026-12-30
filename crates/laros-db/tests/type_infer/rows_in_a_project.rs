@@ -1,7 +1,8 @@
 //! Tables whose rows stand in a project of several files, like a component beside its store.
 
 use crate::programs::{
-    Program, Says, assert_no_row_is_wrong, types_of_all_expressions, wrong_errors,
+    Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, types_of_all_expressions,
+    wrong_errors,
 };
 
 /// The declaration that a row stands in, and the files beside it.
@@ -66,5 +67,19 @@ impl InProject<'_> {
             }
         }
         assert_no_row_is_wrong(count, &wrong);
+    }
+
+    /// The same, where the quick fix of each mistake writes the right row.
+    pub(crate) fn assert_mended(&self, rows: Vec<(&str, Says, &str)>) {
+        let mut wrong = Vec::new();
+        for (mistake, _, right) in &rows {
+            let mended = after_the_quick_fixes(self.program(&self.source(mistake)));
+            let right = self.source(right);
+            if mended != right {
+                wrong.push(format!("{mistake}\n  is mended to:\n{mended}"));
+            }
+        }
+        assert_no_row_is_wrong(rows.len(), &wrong);
+        self.assert_mistakes(rows);
     }
 }

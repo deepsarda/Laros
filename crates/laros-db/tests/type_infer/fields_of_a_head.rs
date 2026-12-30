@@ -1,0 +1,171 @@
+//! The fields of `head { … }` (API reference → 13.2 The head and the document): what each one takes, in a page and in a
+//! layout, and one with a slip in its name.
+
+use laros_diagnostics::messages::{T010, T015, T040, T042};
+
+use crate::programs::{Says, does_not_fit};
+use crate::rows_in_a_project::InProject;
+
+const PAGE: InProject<'static> = InProject {
+    path: "routes/tea/page.lr",
+    item: "Tea",
+    before: "\
+import hero from \"./hero.png\"
+record Article { string headline }
+function ImageAsset cover() { return hero }
+page Tea(string? name) {
+  head {",
+    after: "  }\n  <p>Hi</p>\n}",
+    beside: &[("routes/tea/hero.png", "")],
+    without_a_type: &[],
+};
+
+const LAYOUT: InProject<'static> = InProject {
+    path: "routes/layout.lr",
+    item: "Shop",
+    before: "layout Shop(Markup children) {\n  head {",
+    after: "  }\n  <main>@{children}</main>\n}",
+    beside: &[],
+    without_a_type: &[],
+};
+
+fn mismatch(found: &'static str, expected: &'static str) -> Says {
+    does_not_fit(found, expected).into()
+}
+
+fn near(name: &'static str, near: &'static str) -> Says {
+    let callee = "head";
+    T015::NearArgName { callee, name, near }.into()
+}
+
+fn unknown(name: &'static str) -> Says {
+    let callee = "head";
+    T015::UnknownArgName { callee, name }.into()
+}
+
+/// "A field whose value is `null` writes nothing", so one that may be `null` fits everywhere.
+#[test]
+fn each_field_of_a_page_takes_the_type_of_its_row() {
+    PAGE.assert_types(&[
+        ("title: \"Tea\"", &["\"Tea\": string"]),
+        ("title: name", &["name: string?"]),
+        ("description: name", &["name: string?"]),
+        ("image: cover()", &["cover(): ImageAsset"]),
+        (
+            "image: Url(\"https://tea.example/hero.png\")",
+            &[
+                "\"https://tea.example/hero.png\": Url",
+                "Url(\"https://tea.example/hero.png\"): Url",
+            ],
+        ),
+        (
+            "canonical: \"/tea/@{name ?? \"all\"}\"",
+            &[
+                "name: string?",
+                "\"all\": string",
+                "name ?? \"all\": string",
+                "\"/tea/@{name ?? \"all\"}\": Link?",
+            ],
+        ),
+        (
+            "structuredData: Article { headline: \"Tea\" }",
+            &["\"Tea\": string", "Article { headline: \"Tea\" }: Article"],
+        ),
+        (
+            "structuredData: [Article { headline: \"Tea\" }]",
+            &[
+                "\"Tea\": string",
+                "Article { headline: \"Tea\" }: Article",
+                "[Article { headline: \"Tea\" }]: List<Article>",
+            ],
+        ),
+    ]);
+    PAGE.assert_mistakes(vec![
+        ("title: «5»", mismatch("number", "string?"), "title: null"),
+        (
+            "description: «[\"Tea\"]»",
+            mismatch("List<string>", "string?"),
+            "description: null",
+        ),
+        (
+            "image: «\"/hero.png\"»",
+            T040::PathForUrl { path: "/hero.png" }.into(),
+            "image: null",
+        ),
+        (
+            "canonical: «3»",
+            mismatch("number", "Link?"),
+            "canonical: null",
+        ),
+        (
+            "structuredData: «(string a) => a»",
+            T042::Json {
+                what: "A function",
+                verb: "written as JSON",
+            }
+            .into(),
+            "structuredData: null",
+        ),
+    ]);
+}
+
+/// "`string`; in a layout, also `(string page) => string`": a layout's function wraps the title of each page below it.
+#[test]
+fn only_the_title_of_a_layout_takes_a_function() {
+    LAYOUT.assert_types(&[
+        ("title: \"Shop\"", &["\"Shop\": string", "children: Markup"]),
+        (
+            "title: (string page) => \"@{page} · Shop\"",
+            &[
+                "page: string",
+                "\"@{page} · Shop\": string",
+                "(string page) => \"@{page} · Shop\": (string) => string",
+                "children: Markup",
+            ],
+        ),
+    ]);
+    LAYOUT.assert_mistakes(vec![
+        (
+            "title: (string page) => «5»",
+            T010::NumberForText {}.into(),
+            "title: (string page) => page",
+        ),
+        ("title: «5»", mismatch("number", "string?"), "title: null"),
+    ]);
+    PAGE.assert_mistakes(vec![(
+        "title: «(string page) => \"Tea\"»",
+        mismatch("(string) => string", "string?"),
+        "title: \"Tea\"",
+    )]);
+}
+
+#[test]
+fn a_misspelled_field_names_the_right_one_and_an_unknown_one_none() {
+    PAGE.assert_mended(vec![
+        ("«titel»: \"Tea\"", near("titel", "title"), "title: \"Tea\""),
+        (
+            "title: \"Tea\"\n«structredData»: Article { headline: \"Tea\" }",
+            near("structredData", "structuredData"),
+            "title: \"Tea\"\nstructuredData: Article { headline: \"Tea\" }",
+        ),
+    ]);
+    // A layout has every field of a page.
+    LAYOUT.assert_mended(vec![(
+        "«descripton»: \"Tea and more\"",
+        near("descripton", "description"),
+        "description: \"Tea and more\"",
+    )]);
+    PAGE.assert_mistakes(vec![
+        (
+            "«author»: \"Mira\"",
+            unknown("author"),
+            "meta(name: \"author\", content: \"Mira\")",
+        ),
+        // The one that it's nearly the name of is there already.
+        (
+            "title: \"Tea\"\n«titel»: \"Tea\"",
+            unknown("titel"),
+            "title: \"Tea\"\ndescription: \"Tea\"",
+        ),
+    ]);
+}

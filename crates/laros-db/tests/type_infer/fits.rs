@@ -171,6 +171,24 @@ fn fits_covers_all_twelve_rules_compositions_and_site_restrictions() {
         FitResult::Mismatch
     );
 
+    // Nothing can be passed for a `void`: `() => string` and `(void) => string` fit each other, and neither fits where
+    // a `number` is passed, or the other way round.
+    let [without, of_a_void, of_a_number] =
+        [&[][..], &[Ty::Void], &[Ty::NUMBER]].map(|it| Ty::func(it.to_vec(), Ty::STRING));
+    for (given, expected, result) in [
+        (&without, &of_a_void, FitResult::Exact),
+        (&of_a_void, &without, FitResult::Exact),
+        (&of_a_number, &of_a_void, FitResult::Mismatch),
+        (&of_a_void, &of_a_number, FitResult::Mismatch),
+        (&without, &of_a_number, FitResult::Mismatch),
+    ] {
+        assert_eq!(
+            fits(&decl_db, given, expected, FitSite::Normal),
+            result,
+            "{given:?} where {expected:?} goes"
+        );
+    }
+
     // Rule 11 & 12: `Money<Usd>` fits `Money<Currency>`, reverse `Money<Currency>` -> `Money<Usd>`
     // is Mismatch, `Money<Usd>` -> `Money<Inr>` is Mismatch. Covariance strictly through
     // `{List, Set, Map, Result, Async}` (including nested) and REJECTED through user records,

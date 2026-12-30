@@ -8,7 +8,8 @@ use laros_base::{ItemKey, ItemKind, ItemName, Name};
 use laros_db::{DbLocate, ItemId, LarosDb, body, infer, match_report, placed_diagnostics};
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
+    Anchor, BodyNode, BodyPart, BodyRef, Change, Code, CommandKind, Locate, Message, NoSource,
+    Place,
 };
 use laros_hir::{Body, Expr, ExprId};
 use laros_types::{ImplOf, Ty, print_ty_with};
@@ -352,6 +353,29 @@ pub(crate) fn wrong_errors_of_the_checker(program: Program<'_>, says: &[Says]) -
         ));
     }
     Some(lines.join("\n"))
+}
+
+/// The text of a program with marks, like that of [`wrong_errors`], once each quick fix of its errors is made.
+pub(crate) fn after_the_quick_fixes(program: Program<'_>) -> String {
+    let (mut source, _) = unmarked(program.source);
+    let db = program.db(&source);
+    let item = ItemId::new(&db, item_key(&db, program.path, program.item));
+    let edits = infer(&db, item).diagnostics.clone().into_iter();
+    let changes = edits.filter_map(|it| it.edit).flat_map(|it| it.changes);
+    let changes = changes.map(|change| {
+        let Change::Text { at, place, text } = change else {
+            panic!("a slip in a name renames no file: {change:?}");
+        };
+        assert_eq!(place, Place::Replace, "{at:?}");
+        let range = DbLocate::new(&db).range(&at).expect("its place");
+        (usize::from(range.start())..usize::from(range.end()), text)
+    });
+    let mut changes: Vec<(Range<usize>, String)> = changes.collect();
+    changes.sort_by_key(|(range, _)| Reverse(range.start));
+    for (range, text) in changes {
+        source.replace_range(range, &text);
+    }
+    source
 }
 
 /// Fails with all rows of a table that are wrong, so that one run shows each of them.

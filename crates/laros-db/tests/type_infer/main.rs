@@ -13,6 +13,7 @@
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
 //! - `fields_of_a_form`: what `form.title` gives, where it goes, and who sets it.
+//! - `fields_of_a_head.rs`: what `title:` and the other fields of `head { … }` take, in a page and in a layout.
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `or_and_and_beside_other_values.rs`: `||` in place of `??`, and `&&` in front of a tag.
 //! - `packages`: calls into packages whose types are saved, and the values that they give.
@@ -32,6 +33,7 @@
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `values_that_nearly_fit`: a value that may be `null`, a text for a number, and a missing `Ok( )`.
 //! - `the_expected_type.rs`: the places that say which type they want.
+//! - `functions_given_to_an_option.rs`: a lambda where there may be none, and where a `void` would be passed.
 //! - `plain_values_that_go_stale.rs`: a plain value in a body that reads what changes later.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
 //! - `calls_to_other_services.rs`: what `http.get<Rate>(url)` and `http.browser` give, and their options.
@@ -48,6 +50,7 @@
 //! - `equality.rs`: what `==` can compare.
 //! - `keys_of_maps_and_items_of_sets.rs`: which types can be a key or an item.
 //! - `a_misspelled_field_or_prop.rs`: one error for a slip in the name of a field or a prop.
+//! - `a_misspelled_option.rs`: the same for the name of an argument, and the quick fix that mends it.
 //! - `props_left_out.rs`: which props a tag may leave out, `children` and the slots included.
 //! - `a_visitor_who_may_be_missing.rs`: what `uses Viewer?` gives a body.
 //! - `an_entry_of_a_map.rs`: the types of a `MapEntry`, by its key and its value.
@@ -60,6 +63,7 @@
 //! - `where_personal_data_may_not_go.rs`: a reason, a metric, a cookie, an address, a package, and a log, which it may.
 //! - `lists_of_personal_data.rs`: a labeled list, and what `map` and the like give for one.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
+//! - `options_of_an_action_and_a_form.rs`: `start:`, `onDone:`, `waiting:` and the others, and a slip in their names.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
@@ -72,6 +76,7 @@
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_misspelled_field_or_prop;
+mod a_misspelled_option;
 mod a_result_that_nothing_takes;
 mod a_test_with_is;
 mod a_type_around_its_text;
@@ -95,7 +100,9 @@ mod diagnostics;
 mod equality;
 mod everyday_mistakes;
 mod fields_of_a_form;
+mod fields_of_a_head;
 mod fits;
+mod functions_given_to_an_option;
 mod how_long_a_narrowing_lasts;
 mod infer_core;
 mod into_a_union_and_back;
@@ -112,6 +119,7 @@ mod names_of_modules;
 mod names_of_other_languages;
 mod narrowing;
 mod narrowing_of_state_and_constants;
+mod options_of_an_action_and_a_form;
 mod or_and_and_beside_other_values;
 mod packages;
 mod parts_of_a_mut;

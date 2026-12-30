@@ -238,28 +238,26 @@ fn the_provider_of_the_visitor_names_a_field_of_what_it_returns() {
         after: "function Viewer? viewer(Visit data) { return Viewer { userId: data.userId, name: \"Mira\" } }",
         ..FIELD
     };
-    provider.assert_mistakes(vec![
-        // The field's type in place of its name.
-        (
-            "@identity(user: «UserId»)",
-            T015::NearField {
-                record: "Viewer",
-                field: "UserId",
-                near: "userId",
-            }
-            .into(),
-            "@identity(user: userId)",
-        ),
-        (
-            "@identity(user: «account»)",
-            T015::UnknownField {
-                record: "Viewer",
-                field: "account",
-            }
-            .into(),
-            "@identity(user: userId)",
-        ),
-    ]);
+    // The field's type in place of its name.
+    provider.assert_mended(vec![(
+        "@identity(user: «UserId»)",
+        T015::NearField {
+            record: "Viewer",
+            field: "UserId",
+            near: "userId",
+        }
+        .into(),
+        "@identity(user: userId)",
+    )]);
+    provider.assert_mistakes(vec![(
+        "@identity(user: «account»)",
+        T015::UnknownField {
+            record: "Viewer",
+            field: "account",
+        }
+        .into(),
+        "@identity(user: userId)",
+    )]);
 }
 
 /// "It takes a call of a function that returns `List<Link>`" (API reference → 13.3).

@@ -50,6 +50,10 @@ fn unknown(callee: &str, name: &str) -> Expected {
     error(T015::UnknownArgName { callee, name })
 }
 
+fn near(callee: &str, name: &str, near: &str) -> Expected {
+    error(T015::NearArgName { callee, name, near })
+}
+
 fn count(callee: &str, expected: &str, found: u32) -> Expected {
     let found = Arg::Count(found);
     error(T015::WrongArgCount {
@@ -266,6 +270,19 @@ fn an_argument_by_a_name_that_no_parameter_has_is_an_error_at_the_name() {
             "@accept(\"image/png\", message: \"Choose a picture.\")",
             "@accept(\"image/png\", «text»: \"Choose a picture.\")",
             unknown("@accept", "text"),
+        ),
+        (
+            FIELD,
+            "@length(max: 5)",
+            "@length(«mx»: 5)",
+            near("@length", "mx", "max").rewritten_to_do("max"),
+        ),
+        // `max` is given already, so that's not what was meant.
+        (
+            FIELD,
+            "@length(min: 5, max: 6)",
+            "@length(«mx»: 5, max: 6)",
+            unknown("@length", "mx"),
         ),
         // It takes nothing at all.
         (
