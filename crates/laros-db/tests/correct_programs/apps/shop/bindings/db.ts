@@ -6,7 +6,8 @@ export type UserRow = { id: string; name: string; email: string; passwordHash: s
 export type Money = { minor: number; currency: string };
 export type ProductRow = { id: string; name: string; price: Money; was: Money | null; category: string; light: string; tags: string[]; left: number };
 export type LineRow = { product: string; name: string; price: Money; count: number };
-export type OrderRow = { id: string; customer: string; lines: LineRow[]; status: string };
+export type OrderRow = { id: string; customer: string; lines: LineRow[]; status: StatusRow };
+export type StatusRow = { $: string; at?: string; parcel?: string };
 export type NewLine = { product: string; count: number; price: Money };
 
 const rows = async <T>(db: Database, query: ReturnType<typeof sql>): Promise<T[]> => (await db.execute(query)) as unknown as T[];
@@ -40,5 +41,5 @@ export async function orderById(db: Database, owner: string, id: string): Promis
   return (await rows<OrderRow>(db, sql`select * from orders where customer = ${owner} and id = ${id}`))[0];
 }
 export async function setPaid(db: Database, owner: string, id: string): Promise<void> {
-  await db.execute(sql`update orders set status = 'Paid' where customer = ${owner} and id = ${id}`);
+  await db.execute(sql`update orders set status = jsonb_build_object('$', 'Paid', 'at', now()) where customer = ${owner} and id = ${id}`);
 }

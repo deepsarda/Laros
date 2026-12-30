@@ -8,6 +8,7 @@ export Money type Money
 export NewLine type NewLine
 export OrderRow type OrderRow
 export ProductRow type ProductRow
+export StatusRow type StatusRow
 export UserRow type UserRow
 export connect value connect
 export insertOrder value insertOrder
@@ -35,7 +36,7 @@ OrderRow
   id: string
   customer: string
   lines: Array<LineRow>
-  status: string
+  status: StatusRow
 ProductRow
   id: string
   name: string
@@ -45,6 +46,10 @@ ProductRow
   light: string
   tags: Array<string>
   left: number
+StatusRow
+  $: string
+  at?: string
+  parcel?: string
 UserRow
   id: string
   name: string

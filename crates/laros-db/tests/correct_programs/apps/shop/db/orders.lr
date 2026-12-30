@@ -25,7 +25,7 @@ function Order? byId(UserId owner, OrderId id) { return orderById(conn, owner.va
 
 @writes(Orders(owner: owner))
 function Order place(UserId owner, string id, List<Line> lines) {
-  return insertOrder(conn, owner.value, id, lines.map((Line l) => { product: l.product.value, count: l.count, price: l.price }))?
+  return insertOrder(conn, owner.value, id, lines.map((Line l) => { product: l.product.value, count: l.count, price: { minor: l.price.minor, currency: l.price.currency.code } }))?
 }
 
 @writes(Orders(owner: owner)) @clock
