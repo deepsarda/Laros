@@ -159,9 +159,9 @@ macro_rules! type_codes {
                 explain: "The body of a component, a page, a layout or a store runs once, when it appears. A plain declaration in it is worked out then, and never again. So it can't read state, a `derived`, a `source`, a prop, or a value of a store or a form: they change, and it would still have the old value. With `derived` in front, it's worked out again each time. A lambda may read them, since it runs later and sees what's there then. The first value of a `url mut` stands for an address without the parameter, so it never changes either.",
             }
             T033 {
-                meaning: "`uses` that doesn't fit what it names, or a value read without its clause",
+                meaning: "`uses` that doesn't fit what it names, a value read without its clause, or an `@identity` function that can't do its job",
                 severity: Error,
-                explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too.",
+                explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too. The function with `@identity` says who is signed in: it gets the session's data, and gives `null` or a `Denial` where nobody is.",
             }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",

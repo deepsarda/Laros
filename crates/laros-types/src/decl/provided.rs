@@ -2,14 +2,14 @@
 //! Provided values).
 
 use laros_base::{ItemKey, ItemKind};
-use laros_diagnostics::{Anchor, BodyNode, Diagnostic, Message, messages::T033};
-use laros_hir::{ClauseTypes, Item, Shared, TypeRef};
+use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, messages::T033};
+use laros_hir::{ClauseTypes, Item, Shared, TypeRef, TypeRefId};
 
 use crate::fits::as_result_ty;
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{Ty, TypeDefId, print_ty};
 
 use super::lower_ty::signature_body_ref;
-use super::signature::resolve_def;
+use super::signature::{FnSig, resolve_def};
 use super::{DeclDb, ItemSignatureKind};
 
 /// What code gets that names a store, or a type with a provider.
@@ -34,12 +34,15 @@ impl Provided {
     }
 }
 
+fn is_marked(item: &Item, with: &str) -> bool {
+    item.attrs.iter().any(|attr| attr.as_str() == with)
+}
+
 /// The type that the function `item` provides, and how. `None` if it's no provider.
 #[must_use]
 pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)> {
-    let is_marked = |with: &str| item.attrs.iter().any(|attr| attr.as_str() == with);
-    let is_identity = is_marked("identity");
-    if !is_identity && !is_marked("provides") {
+    let is_identity = is_marked(item, "identity");
+    if !is_identity && !is_marked(item, "provides") {
         return None;
     }
     let signature = db.signature(&item.key);
@@ -139,10 +142,53 @@ pub(super) fn check_uses(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnosti
             (Provided::Always, _) if may_be_null => T033::AlwaysThere { value }.into(),
             _ => continue,
         };
-        let anchor = Anchor::Body {
-            body: signature_body_ref(key),
-            node: BodyNode::Type(written.into_raw()),
+        out.push(Diagnostic::new(error, at_type(key, written)));
+    }
+}
+
+/// Checks that the function that says who the visitor is takes the session's data alone, and can say that
+/// nobody is signed in (Provided values, rule 7).
+pub(super) fn check_identity(
+    db: &dyn DeclDb,
+    item: &Item,
+    function: &FnSig,
+    out: &mut Vec<Diagnostic>,
+) {
+    let key = &item.key;
+    let (true, Some(name)) = (is_marked(item, "identity"), key.name.ident()) else {
+        return;
+    };
+    let name = name.as_str();
+    let part = match function.params.len() {
+        0 => Some(ItemPart::Name),
+        1 => None,
+        _ => Some(ItemPart::Param(1)),
+    };
+    if let Some(part) = part {
+        let error = T033::IdentityTakesTheSession { function: name };
+        let item = key.clone();
+        out.push(Diagnostic::new(error, Anchor::Item { item, part }));
+    }
+    let returned = &function.return_ty;
+    let turns_away = as_result_ty(returned).is_some_and(
+        |(_, error)| !matches!(error, Ty::Adt(error) if !error.def.is_std_named("Denial")),
+    );
+    let written = db.signature_body(key).signature_types.returns;
+    if let (Ty::Adt(value), Some(written), false) = (without_failure(returned), written, turns_away)
+    {
+        let error = T033::IdentityLetsEverybodyIn {
+            function: name,
+            returned: &*print_ty(returned),
+            value: value.def.name(),
         };
-        out.push(Diagnostic::new(error, anchor));
+        out.push(Diagnostic::new(error, at_type(key, written)));
+    }
+}
+
+/// The type `written` in the first line of `key`.
+fn at_type(key: &ItemKey, written: TypeRefId) -> Anchor {
+    Anchor::Body {
+        body: signature_body_ref(key),
+        node: BodyNode::Type(written.into_raw()),
     }
 }

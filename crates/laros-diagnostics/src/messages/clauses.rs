@@ -82,5 +82,18 @@ messages! {
             text: "`«function»` reads `«value»`, and a helper function can't have a clause",
             help: ["Read `«value»` in the function that calls this one, and pass what's needed here as a parameter."],
         }
+        IdentityTakesTheSession {
+            holes: [function],
+            text: "`@identity` hands `«function»` the session's data, so it takes one parameter",
+            help: ["For example: `«function»(SessionData data)`, with the record that your `session` names."],
+        }
+        IdentityLetsEverybodyIn {
+            holes: [function, returned, value],
+            text: "`«function»` can't turn anybody away, since it returns `«returned»`",
+            help: [
+                "Return `«value»?`, and `null` for somebody who isn't signed in.",
+                "To say why, return a `Result<«value», Denial>`.",
+            ],
+        }
     }
 }
