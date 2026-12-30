@@ -5,7 +5,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T019};
 use laros_hir::{ExprId, InnerBodyId};
 
-use crate::fits::{FitSite, as_result_ty, fits, peel_pii, with_labeled_parts};
+use crate::fits::{FitSite, as_result_ty, peel_pii};
 use crate::library::input_of_start;
 use crate::ty::Ty;
 
@@ -101,28 +101,15 @@ impl InferCtx<'_> {
             self.failing_calls.insert(expr_id);
         }
 
+        let mut given = inner_scope.of_lambda.returned;
+        given.extend(self.body.given_by_block(inner.block));
         let ret_ty = if let Some(exp_ret) = said_by(expected_ret.as_ref()) {
             if !self.check_end(inner.block, &body_ty, exp_ret) {
                 let (plain, _) = peel_pii(exp_ret);
                 let expected = Arg::Ty(self.print_ty(plain));
                 self.emit_expr(expr_id, T017::MissingReturn { expected });
             }
-            // Its own type says whether what it gives has the label, which nothing asks for.
-            let given = inner_scope.of_lambda.types.iter();
-            let given: Vec<Ty> = given.map(|ty| self.unifier.resolve_deep(ty)).collect();
-            let (plain, _) = peel_pii(exp_ret);
-            let on_its_parts = with_labeled_parts(plain);
-            if !given.iter().any(Ty::contains_label) {
-                plain.clone()
-            } else if exp_ret != plain
-                && given
-                    .iter()
-                    .all(|ty| fits(self.db, ty, &on_its_parts, FitSite::Normal).is_ok())
-            {
-                on_its_parts
-            } else {
-                exp_ret.clone()
-            }
+            self.with_own_label(exp_ret.clone(), &given)
         } else {
             let joined = self.join_with_unify(&inner_scope.of_lambda.types, FitSite::Normal);
             let joined = joined.unwrap_or_else(|(first, second)| {
@@ -132,11 +119,7 @@ impl InferCtx<'_> {
                 }
                 Ty::Unknown
             });
-            let last = self.body.given_by_block(inner.block);
-            self.note_ways_into(
-                inner_scope.of_lambda.returned.into_iter().chain(last),
-                &joined,
-            );
+            self.note_ways_into(given, &joined);
             if !is_around {
                 self.check_errors_of_lambda(expr_id, &errors, &joined);
             }

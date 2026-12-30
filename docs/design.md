@@ -27273,7 +27273,7 @@ Lowering is **six passes**, then **four emitters**. Each pass takes a tree and g
 
 #### 1. core: one tree with nothing implicit
 
-**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded in the body's own `BodyTypes`: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names and which overload is meant, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
+**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded in the body's own `BodyTypes`: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names and which overload is meant, `conversions`, `inner_conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
 
 ```rust
 // mod lower::core
@@ -27349,7 +27349,7 @@ pub enum CallTarget {
 | **A method through a constraint**, inside a generic function | `Call { Dict(constraint, method), … }`. The function takes one more parameter per constraint, its **dictionary**: an object holding the methods of the `impl` the caller's instantiation chose. A call of a generic function passes the dictionaries its `instantiations` name | Language specification → **Types**, under **What a call through a constraint runs** |
 | **Named arguments and options** | Arguments by position, in declared order. A left-out option is left out, and the callee's own default fills it, so a default sees the parameters before it as the spec says | Language specification → **Expressions**, under **Calls**, rules 1 to 3; **Declarations**, under **Scope** |
 | **A record built** with a field left out | The field's default: **a literal default is written in place; any other default is a call of its function in the type's own module** (above, under **What each kind of declaration becomes**) | Language specification → **Declarations**, under **Scope**, rule 7 |
-| **A value entering a union**, at each spot `conversions` recorded | `Case { tag, … }`, built behind a test for `null` where the fit was under a `?` | Language specification → **Types**, under **What a union compiles to**; **Type checking**, under **The fits test, and the conversions it records** |
+| **A value entering a union**, at each spot that `conversions` recorded, and each item or result where `inner_conversions` did | `Case { tag, … }`, built behind a test for `null` where the fit was under a `?` | Language specification → **Types**, under **What a union compiles to**; **Type checking**, under **The fits test, and the conversions it records** |
 | **A narrowed value used as its member**, at each spot `read_out_of` recorded | `Unwrap`: `.value` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
 | **A crossing** into or out of a package or a binding file | `Decode { pair }` around the value that comes back, `Encode { pair }` around the value that goes in | **Type checking**, under **At a package's and a binding file's boundary** |
 | **`?` on a `Result`** | The call into a slot, then `ReturnIfErr`, with the conversion that `error_conversions` recorded at the `?` when the error enters the function's error union, then the slot's `.value` | Language specification → **Errors**, under **The ? operator** |
@@ -30345,7 +30345,7 @@ pub enum FitSite { Top, InsideFunctionType, InsidePackageTypeArg }
 2. **Rule 9 follows chains**: a `CartError` that enters an `AppError` through `CheckoutError` records both cases. The search goes member by member, through type members. The overlap check leaves at most one path; a union that failed it gives `Unknown` here, so it isn't reported twice.
 3. **Rule 9 applies only at `Top`**, and through `?` (rule 8). Inside a function's type or a package's type argument, nothing is ever put in a union out of sight.
 4. **The `Money` fit holds through `List`, `Set`, `Map`, `Result` and `Async`, at any depth, and through nothing else** (rule 12).
-5. **The way back is recorded too.** Where a narrowed value is used as its member, the walk records the case it's read out of, since reading a narrowed value reads `.value` (Language specification → **Types**, under **What a union compiles to**). **The result keeps these in three maps**, a value's way into a union, the way of a `?`'s error and the way back, because one expression can have more than one of them: in `Account a = load()?`, the value enters `Account` and the error enters the function's error union.
+5. **The way back is recorded too.** Where a narrowed value is used as its member, the walk records the case it's read out of, since reading a narrowed value reads `.value` (Language specification → **Types**, under **What a union compiles to**). **The result keeps these in four maps**: a value's way into a union, the way of the values that an expression holds, the way of a `?`'s error, and the way back. One expression can have more than one of them: in `Account a = load()?`, the value enters `Account` and the error enters the function's error union. In `for (Account a of users)`, each item goes in by itself, and the list stays what it is, so its way stands apart from that of a value.
 
 **Four traces**, each step naming its rule:
 
@@ -30750,6 +30750,7 @@ pub struct BodyTypes {
     pat_cases: FxHashMap<PatId, Vec<CaseRef>>,      // the way from the matched value to the case a pattern means
     members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry with its overload, a method of a constraint, a prop, an event
     conversions: FxHashMap<ExprId, Conversion>,     // a value that enters a union
+    inner_conversions: FxHashMap<ExprId, Conversion>, // what a list or a call holds, where each part enters a union by itself
     error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
     read_out_of: FxHashMap<ExprId, Vec<CaseRef>>,   // a narrowed value read as its member
     crossings: FxHashMap<ExprId, Crossing>,         // a value to or from JavaScript

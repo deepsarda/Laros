@@ -137,7 +137,7 @@ impl InferCtx<'_> {
         }
         match joined {
             Ok(_) if none_goes_on => Ty::Never,
-            Ok(joined) => joined,
+            Ok(joined) => self.with_own_label(joined, &values.concat()),
             Err((first, second)) => {
                 let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
                 self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });

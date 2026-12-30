@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Resolution};
 
-use crate::fits::{FitSite, apply_pii, as_list_ty, join_types};
+use crate::fits::{FitSite, apply_pii, as_list_ty, fits, join_types, with_labeled_parts};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -274,6 +274,27 @@ impl InferCtx<'_> {
         let or_null = Ty::nullable(joined.clone());
         self.note_ways_into((0..count).flat_map(given).copied(), &or_null);
         Ok(joined)
+    }
+
+    /// `ty`, by which the `values` of a choice or a lambda were read, with its label where they have theirs: on the whole,
+    /// on its parts, or nowhere. A place that takes a label doesn't say that there is one.
+    pub(in crate::infer::expr) fn with_own_label(&self, ty: Ty, values: &[ExprId]) -> Ty {
+        let Ty::Pii(plain) = &ty else {
+            return ty;
+        };
+        let given = values.iter().filter_map(|&it| self.types.expr_ty.get(it));
+        let given: Vec<Ty> = given.map(|ty| self.unifier.resolve_deep(ty)).collect();
+        // One that may be `null` stands left of a `??`.
+        let on_its_parts = Ty::nullable(with_labeled_parts(plain));
+        let fits = |ty: &Ty| fits(self.db, ty, &on_its_parts, FitSite::Normal).is_ok();
+        let mut labeled = given.iter().filter(|ty| ty.contains_label()).peekable();
+        if labeled.peek().is_none() {
+            plain.as_ref().clone()
+        } else if labeled.all(fits) {
+            on_its_parts.behind_null().clone()
+        } else {
+            ty
+        }
     }
 
     /// The type of a choice between values of these `types`, which have none together, where an `expected` goes: a text

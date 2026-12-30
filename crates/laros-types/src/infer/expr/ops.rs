@@ -191,6 +191,7 @@ impl InferCtx<'_> {
                 left.behind_null().clone()
             },
         );
+        let joined = joined.map(|ty| self.with_own_label(ty, &sides));
         joined.unwrap_or_else(|(first, second)| {
             let left = self.types.expr_ty.get(lhs).cloned().unwrap_or(Ty::Unknown);
             let left = self.unifier.resolve_deep(&left);
