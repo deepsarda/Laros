@@ -37,6 +37,9 @@ import { Theme } from \"~/ui/theme.store\"
 record User { string name; number age }
 union Plan = Free | Pro
 number limit = 3
+List<string> drinks = [\"tea\", \"coffee\"]
+record Button { string label; () => void press }
+function Button button(() => void press) { return Button { label: \"Go\", press: press } }
 component Shown(number count, string initial, User user, Plan plan, List<string> names) uses Theme {
   mut number clicks = 0
   derived number twice = count * 2
@@ -173,6 +176,80 @@ fn a_page_a_layout_and_a_store_are_like_a_component() {
     }
 }
 
+/// The search box over a fixed list. The library calls such a function at once, so it's a part of the value.
+#[test]
+fn a_function_that_runs_at_once_is_a_part_of_the_value() {
+    SHOWN.assert_mistakes(vec![
+        (
+            "List<string> shown = drinks.filter((string drink) => drink.includes(«query»))",
+            goes_stale("shown", "query", "List<string> shown"),
+            "derived List<string> shown = drinks.filter((string drink) => drink.includes(query))",
+        ),
+        (
+            "string? first = drinks.find((string drink) => drink == «initial»)",
+            goes_stale("first", "initial", "string? first"),
+            "derived string? first = drinks.find((string drink) => drink == initial)",
+        ),
+        (
+            "List<number> prices = [1, 2].map((number price) => {\n  number all = price * «count»\n  return all\n})",
+            goes_stale("prices", "count", "List<number> prices"),
+            "derived List<number> prices = [1, 2].map((number price) => {\n  number all = price * count\n  return all\n})",
+        ),
+        // Behind another call, and one inside the other.
+        (
+            "number long = drinks.map((string drink) => drink.length).count((number n) => n > «clicks»)",
+            goes_stale("long", "clicks", "number long"),
+            "derived number long = drinks.map((string drink) => drink.length).count((number n) => n > clicks)",
+        ),
+        (
+            "boolean twins = drinks.any((string a) => drinks.any((string b) => a.length + b.length == «count»))",
+            goes_stale("twins", "count", "boolean twins"),
+            "derived boolean twins = drinks.any((string a) => drinks.any((string b) => a.length + b.length == count))",
+        ),
+        // Its own parameter doesn't change.
+        (
+            "List<string> shown = drinks.filter((string drink) => drink == «query»)",
+            goes_stale("shown", "query", "List<string> shown"),
+            "List<string> shown = drinks.filter((string drink) => drink == \"tea\")",
+        ),
+    ]);
+}
+
+/// It runs later, each time with what's there then.
+#[test]
+fn a_function_that_is_kept_reads_anything() {
+    let at_once = "List<string> shown = drinks.filter((string drink) => drink == «initial»)";
+    let says = || goes_stale("shown", "initial", "List<string> shown");
+    SHOWN.assert_mistakes(vec![
+        (
+            at_once,
+            says(),
+            "Action<void, Note> save = action(() => addNote(NewNote { title: initial }))",
+        ),
+        (
+            at_once,
+            says(),
+            "Form<NewNote, Note, never> other = formFor(addNote, start: () => { title: initial })",
+        ),
+        (
+            at_once,
+            says(),
+            "Button save = Button { label: \"Save\", press: () => log.info(initial) }",
+        ),
+        (
+            at_once,
+            says(),
+            "List<() => string> labels = [() => initial, () => query]",
+        ),
+        // Only its own code says when a function of yours calls it.
+        (
+            at_once,
+            says(),
+            "Button save = button(() => log.info(initial))",
+        ),
+    ]);
+}
+
 /// Each of these is right: what it reads can't change, or it runs again when it does.
 #[test]
 fn a_plain_value_reads_what_stays_the_same() {
@@ -204,17 +281,6 @@ fn a_plain_value_reads_what_stays_the_same() {
             "string first = «names»[0] ?? initial",
             goes_stale("first", "names", "string first"),
             "function string first() {\n  string name = names[0] ?? initial\n  return name\n}",
-        ),
-        // A form and an action run their functions later.
-        (
-            "string first = «initial»",
-            goes_stale("first", "initial", "string first"),
-            "Form<NewNote, Note, never> other = formFor(addNote, start: () => { title: initial })",
-        ),
-        (
-            "string first = «initial»",
-            goes_stale("first", "initial", "string first"),
-            "Action<void, Note> other = action(() => addNote(NewNote { title: initial }))",
         ),
     ]);
 }
