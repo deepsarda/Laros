@@ -108,6 +108,8 @@ pub struct LibraryFunction {
     pub data: Option<DataForm>,
     /// Whether its arguments go to another service: the `body` of `http.post`.
     pub leaves: bool,
+    /// Whether what it gives may only be passed straight on, to a package or another service: `password.reveal("…")`.
+    pub is_passed_on: bool,
     /// Whether only a test may call it: `Password("hunter2")`.
     pub is_for_tests: bool,
     /// Whether its first argument is the name of a function that it answers for: `network.fail(listTodos, 503)`.
@@ -350,6 +352,7 @@ impl LibraryFile {
                     }),
                     data: data_form(&item.attrs),
                     leaves: has_mark(&item.attrs, "leaves"),
+                    is_passed_on: has_mark(&item.attrs, "passed"),
                     is_for_tests: has_mark(&item.attrs, "test"),
                     mocks: has_mark(&item.attrs, "mocks"),
                 });

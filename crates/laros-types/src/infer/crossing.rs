@@ -5,14 +5,15 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Body, Expr, ExprId};
+use laros_hir::{Body, CallArg, Expr, ExprId};
 
 use crate::fits::{
-    Border, FitSite, Misfit, Why, across, fits, is_of_javascript, is_std_named, label_in,
+    Border, FitSite, Misfit, Why, across, fits, is_of_javascript, label_in, password_in,
 };
 use crate::ty::Ty;
 
 use super::InferCtx;
+use super::member::written_path;
 
 impl InferCtx<'_> {
     /// Whether `value` is given to a package or to another service, which get no label.
@@ -20,9 +21,51 @@ impl InferCtx<'_> {
         self.joined.contains(&value) || self.sent.contains(&value)
     }
 
-    /// Whether `value` is a `Password` that goes out, which has an error of its own.
-    pub(super) fn is_password_that_goes_out(&self, value: ExprId, ty: &Ty) -> bool {
-        self.goes_out(value) && is_std_named(ty.behind_null(), "Password")
+    /// Notes that `args` are passed on by a call that may have the text of a `Password`, also in an object that's
+    /// written right there (API reference → 4.2 `Password`).
+    pub(super) fn pass_on(&mut self, args: &[CallArg]) {
+        let mut left: Vec<ExprId> = args.iter().map(|arg| arg.value).collect();
+        while let Some(value) = left.pop() {
+            self.passed_on.insert(value);
+            left.extend(written_entries(self.body, value));
+            if let Expr::Record { fields, .. } = &self.body.exprs[value] {
+                left.extend(fields.iter().map(|(_, value)| value));
+            }
+        }
+    }
+
+    /// Checks that the text which `call` takes out of a `password` is passed straight on.
+    pub(super) fn check_passed_on(&mut self, call: ExprId, password: Option<ExprId>) {
+        if self.passed_on.contains(&call) {
+            return;
+        }
+        let password = password.and_then(|it| written_path(self.body, it));
+        let password = password.unwrap_or_else(|| "password".to_owned());
+        self.emit_expr(call, T010::PasswordRevealed { password });
+    }
+
+    /// The error for a `value` of the type `ty` that is a `Password` or holds one, and goes out.
+    pub(super) fn password_that_goes_out(&self, value: ExprId, ty: &Ty) -> Option<Message> {
+        if !self.goes_out(value) {
+            return None;
+        }
+        let path = password_in(self.db, ty)?;
+        if path.is_empty() {
+            return Some(T010::PasswordLeaves {}.into());
+        }
+        let path: Vec<&str> = path.iter().map(Name::as_str).collect();
+        let field = path.join(".");
+        let password = match written_path(self.body, value) {
+            Some(value) => format!("{value}.{field}"),
+            None => field.clone(),
+        };
+        let ty = Arg::Ty(self.print_ty(ty));
+        let error = T010::PasswordInside {
+            ty,
+            field,
+            password,
+        };
+        Some(error.into())
     }
 
     /// Where the `value`, of the type `from`, crosses if a `to` is expected of it.

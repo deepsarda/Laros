@@ -56,8 +56,8 @@ impl InferCtx<'_> {
             return false;
         }
         // It needs a reason in every package, a database's too, whatever type the package says that it takes.
-        if self.is_password_that_goes_out(expr_id, &a) {
-            self.emit_expr(expr_id, T010::PasswordLeaves {});
+        if let Some(error) = self.password_that_goes_out(expr_id, &a) {
+            self.emit_expr(expr_id, error);
             return false;
         }
         let border = self.border_of(expr_id, &a, &e);

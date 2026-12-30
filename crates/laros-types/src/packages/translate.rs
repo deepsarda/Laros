@@ -171,6 +171,7 @@ impl Translator<'_> {
             required_options: Vec::new(),
             data: None,
             leaves: false,
+            is_passed_on: false,
             is_for_tests: false,
             mocks: false,
         }

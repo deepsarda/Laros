@@ -12,6 +12,7 @@ const IN_A_FUNCTION: InProject<'static> = InProject {
     item: "notify",
     before: "\
 newtype UserId(string)
+@writes()
 function void notify(Pii<string> email, Password password, UserId user, string? name, Result<number, string> answer, string why) {",
     after: "}\n",
     beside: &[],
@@ -51,7 +52,10 @@ fn assert_reasons(place: &InProject<'_>, callee: &'static str, code: &str) {
 fn a_call_around_a_check_has_its_reason_written_in_it() {
     for (callee, code) in [
         ("reveal", "string shown = email.reveal(§)"),
-        ("reveal", "string sent = password.reveal(§)"),
+        (
+            "reveal",
+            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: password.reveal(§))",
+        ),
         ("reveal", "string shown = email.reveal(reason: §)"),
         ("asOwner", "Owned<UserId> owner = user.asOwner(§)"),
         ("unsafe", "SafeHtml drawn = html.unsafe(\"<b>a</b>\", §)"),

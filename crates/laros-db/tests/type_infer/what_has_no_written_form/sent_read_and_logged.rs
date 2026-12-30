@@ -59,7 +59,12 @@ fn a_body_is_a_file_or_what_has_a_json_form() {
         ),
         (
             "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: «signIn»)",
-            in_a_field("SignIn", "password", "`Password`", VERB),
+            T010::PasswordInside {
+                ty: "SignIn",
+                field: "password",
+                password: "signIn.password",
+            }
+            .into(),
             "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: line)",
         ),
         (

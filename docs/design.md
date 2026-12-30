@@ -14874,7 +14874,7 @@ Leave the email out, and the post's page shares its copy with every visitor. Wha
 | **outlives its run**: a run whose input holds a `Password` drops that input when it finishes, so **`f.input` doesn't exist** there, and neither does `retry()`: each is a compile error that says to ask for the password again. The form's other fields keep what was typed; its password fields are emptied | A typed password lives until its run ends. A Retry with the old input would send an empty password |
 | **goes in a response**: a result type that holds a `Password` is a compile error | A failed sign-in must not echo it |
 | **goes in a URL, a cookie, the session, a metric label or markup** (`@{p}`) | Compile errors |
-| **is written as text**: no `.text`, no JSON form; `json.stringify` of a value that holds one is an error. Its one `reveal` gives text only as a package call's argument (below) | |
+| **is written as text**: no `.text`, no JSON form; `json.stringify` of a value that holds one is an error. Its one `reveal` gives text only as an argument of a package call or of `http` (below) | |
 | **is logged**: it prints `[password]` | |
 
 **What you can do with one:**
@@ -14884,7 +14884,7 @@ Leave the email out, and the post's page shares its copy with every visitor. Wha
 | `number length`, `boolean isEmpty` | Its length in characters; whether it's empty. `@length(min:, max:)` checks the same count | both | `@length(min: 10) Password password` | v1 |
 | `a == b` | Whether two passwords match, in constant time | both | `self.confirm == self.password` | v1 |
 | `crypto.hashPassword(p)`, `crypto.checkPassword(p, against:)` | Hash it, or check it, **with no `reveal`** (chapter 3). Most apps never write one | server | `crypto.hashPassword(input.password)` | v1 |
-| `string reveal(string reason)` | **Its text, for a package that needs it**, like a sign-in library. Allowed only as an argument of a package call, or a field of the object built for one; anywhere else it's a compile error. **Every package needs it, a database driver included**: the exception in 4.1 is for a `Pii` only. The reason is a string literal; `laros inspect` lists every one | both | `auth.api.signInEmail({ body: { email: input.email.reveal("the sign-in library looks the user up"), password: input.password.reveal("better-auth checks it against its own hash") } })` | v1 |
+| `string reveal(string reason)` | **Its text, for a package or another service that needs it**, like a sign-in library. Allowed only as an argument of a package call or of `http`, or a field of the object built for one; anywhere else it's a compile error. **Every package needs it, a database driver included**: the exception in 4.1 is for a `Pii` only. The reason is a string literal; `laros inspect` lists every one | both | `auth.api.signInEmail({ body: { email: input.email.reveal("the sign-in library looks the user up"), password: input.password.reveal("better-auth checks it against its own hash") } })` | v1 |
 | `Password(string literal)` | A password for a test. Anywhere but a `test` block or a `.test.lr` file it's a compile error | tooling | `signIn(SignInInput { email: "a@x.example", password: Password("hunter2") })` | v1 |
 
 **The binding rule, both ways.** A `Password` field binds to an input whose `type` is or can be `"password"`, **or to an input with `autocomplete="one-time-code"`**, whatever its type, so a person can see the six digits they're reading off their phone. `<input type="password">` binds only to a `Password` field.
@@ -14899,7 +14899,10 @@ error: <input type="password"> is bound to form.password, a string, so the form 
        Declare password as a Password in SignInInput.
 error: f.input doesn't exist here: signIn's input holds a Password, which is dropped when its run ends.
        Ask for the password again; the form's other fields still hold what was typed.
-error: input.password.reveal(...) gives text only to a package call. Pass it straight to the call that needs it.
+error: The text of a `Password` can only go straight into a call of a package or of `http`
+       Reveal it right in that call, for example: `auth.signIn(input.password.reveal("…"))`.
+       To store it, keep its hash: `crypto.hashPassword(input.password)`. To check it later, use `crypto.checkPassword`.
+       To compare two, no `reveal` is needed: `password == confirm`.
 ```
 
 **One-time codes and security answers** are `Password`s too. A code your server emailed is checked with `crypto.checkCode` (chapter 3.6):

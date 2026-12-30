@@ -357,6 +357,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     joined: BTreeSet<ExprId>,
     /// What a call to another service is given: the `body` of `http.post`.
     sent: BTreeSet<ExprId>,
+    /// All that's written in the arguments of calls like those two, and of one that nothing is known of.
+    passed_on: BTreeSet<ExprId>,
     /// The lambdas that handle an event.
     handlers: BTreeSet<InnerBodyId>,
     scope: ScopeState,
@@ -430,6 +432,7 @@ impl<'a> InferCtx<'a> {
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),
             sent: BTreeSet::new(),
+            passed_on: BTreeSet::new(),
             handlers: read.body.event_handler_bodies(),
             scope: ScopeState::new(
                 RunningCode {

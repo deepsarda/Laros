@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_base::{ItemKey, Name};
 use laros_hir::LibraryFunction;
 
-use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, is_std_named};
+use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in};
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
 use crate::packages::is_of_a_package;
@@ -151,7 +151,7 @@ impl Walk<'_> {
 
     /// Whether a value goes into a package only with a reason. As a `JsValue`, nothing says what's done with it.
     fn needs_reason(&self, from: &Ty) -> bool {
-        from.any_node(&|part| is_std_named(part, "Password"))
+        from.any_node(&|part| password_in(self.db, part).is_some())
             || self.border != Border::IntoDatabase && holds_label(self.db, from)
     }
 

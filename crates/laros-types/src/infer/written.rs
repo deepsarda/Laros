@@ -34,7 +34,7 @@ impl InferCtx<'_> {
         };
         for (value, ty) in values {
             let ty = self.unifier.resolve_deep(ty);
-            if !self.is_password_that_goes_out(*value, &ty) {
+            if self.password_that_goes_out(*value, &ty).is_none() {
                 self.check_kept(*value, &ty, place);
             }
         }

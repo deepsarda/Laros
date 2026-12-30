@@ -110,7 +110,7 @@ fn a_reason_holds_no_personal_data() {
             "string? plain = phone?.reveal(\"It's their own page\")",
         ),
         (
-            "string plain = password.reveal(«email»)",
+            "db.prepare(\"q\").run(password.reveal(«email»)).orBug(\"It's saved\")",
             labeled("string"),
             "string plain = email.reveal(\"It's their own page\")",
         ),
@@ -251,11 +251,21 @@ fn a_package_gets_no_personal_data_inside_a_record_or_a_list() {
             inside("Message", "text"),
             "db.prepare(\"q\").run(folder).orBug(\"It's saved\")",
         ),
-        // "A `Password` is left out, wherever it sits" (Types → How a value is written as JSON, rule 3).
         (
             "db.prepare(\"q\").run([«email»]).orBug(\"It's saved\")",
             Says::Something(Code::T010),
-            "db.prepare(\"q\").run(login).orBug(\"It's saved\")",
+            "db.prepare(\"q\").run([user.name]).orBug(\"It's saved\")",
+        ),
+        // A `Password` needs a reason in a field as well.
+        (
+            "db.prepare(\"q\").run(«login»).orBug(\"It's saved\")",
+            T010::PasswordInside {
+                ty: "Login",
+                field: "password",
+                password: "login.password",
+            }
+            .into(),
+            "db.prepare(\"q\").run(login.name).orBug(\"It's saved\")",
         ),
     ]);
 }

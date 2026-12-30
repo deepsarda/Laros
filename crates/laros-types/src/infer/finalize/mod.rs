@@ -71,6 +71,7 @@ impl InferCtx<'_> {
             may_throw: _,
             joined: _,
             sent: _,
+            passed_on: _,
             handlers: _,
             scope: _,
             choice: _,

@@ -161,6 +161,7 @@ impl InferCtx<'_> {
         let is_of_package = is_saved_file(&forms.first()?.function.key.file);
         if is_of_package {
             self.join_args(args);
+            self.pass_on(args);
         }
         if name.as_str() == "reduce"
             && on.is_some()
@@ -198,6 +199,10 @@ impl InferCtx<'_> {
         }
         if form.function.leaves {
             self.sent.extend(args.iter().map(|arg| arg.value));
+            self.pass_on(args);
+        }
+        if form.function.is_passed_on {
+            self.check_passed_on(expr_id, on.as_ref().map(|on| on.expr));
         }
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;

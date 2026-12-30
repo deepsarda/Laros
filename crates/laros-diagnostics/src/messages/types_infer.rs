@@ -143,6 +143,23 @@ messages! {
                 "To pass it on, say why: `password.reveal(\"…\")`.",
             ],
         }
+        PasswordInside {
+            holes: [ty, field, password],
+            text: "`«ty»` has a `Password` in `«field»`, which can't leave your app as it is",
+            help: [
+                "To store it, make a record with its hash, for example: `Account { hash: crypto.hashPassword(«password») }`.",
+                "To pass it on, make one with its text right in the call, and say why: `SignIn { password: «password».reveal(\"…\") }`.",
+            ],
+        }
+        PasswordRevealed {
+            holes: [password],
+            text: "The text of a `Password` can only go straight into a call of a package or of `http`",
+            help: [
+                "Reveal it right in that call, for example: `auth.signIn(«password».reveal(\"…\"))`.",
+                "To store it, keep its hash: `crypto.hashPassword(«password»)`. To check it later, use `crypto.checkPassword`.",
+                "To compare two, no `reveal` is needed: `password == confirm`.",
+            ],
+        }
         FieldDiffers {
             holes: [from, field, found, to, expected],
             text: "`«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`",

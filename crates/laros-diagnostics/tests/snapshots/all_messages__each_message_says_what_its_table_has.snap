@@ -1501,6 +1501,13 @@ T010.label-inside: `«ty»` has a `«label»` in `«field»`, which can't leave 
 T010.password-leaves: A `Password` can't leave your app as it is
     - To store it, keep its hash: `crypto.hashPassword(password)`.
     - To pass it on, say why: `password.reveal("…")`.
+T010.password-inside: `«ty»` has a `Password` in `«field»`, which can't leave your app as it is
+    - To store it, make a record with its hash, for example: `Account { hash: crypto.hashPassword(«password») }`.
+    - To pass it on, make one with its text right in the call, and say why: `SignIn { password: «password».reveal("…") }`.
+T010.password-revealed: The text of a `Password` can only go straight into a call of a package or of `http`
+    - Reveal it right in that call, for example: `auth.signIn(«password».reveal("…"))`.
+    - To store it, keep its hash: `crypto.hashPassword(«password»)`. To check it later, use `crypto.checkPassword`.
+    - To compare two, no `reveal` is needed: `password == confirm`.
 T010.field-differs: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
     - Build the `«to»` field by field, and convert `«field»` there.
     - Or give `«field»` the other type in your own record.

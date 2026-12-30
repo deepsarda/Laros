@@ -68,6 +68,7 @@
 //! - `personal_data_in_an_argument.rs`: `name.endsWith(email)`, and what takes no labeled argument.
 //! - `personal_data_in_an_address.rs`: `href="/members/@{user.email}"`, and a `Url` or a `Link` in code.
 //! - `where_personal_data_may_not_go.rs`: a reason, a metric, a cookie, an address, a package, and a log, which it may.
+//! - `the_text_of_a_password.rs`: where `password.reveal("…")` may stand, and a record with a `Password` in it.
 //! - `lists_of_personal_data.rs`: a labeled list, and what `map` and the like give for one.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `options_of_an_action_and_a_form.rs`: `start:`, `onDone:`, `waiting:` and the others, and a slip in their names.
@@ -170,6 +171,7 @@ mod texts_split_at_nothing;
 mod texts_with_personal_data;
 mod the_expected_type;
 mod the_language_of_the_page;
+mod the_text_of_a_password;
 mod type_arguments;
 mod type_parameters_left_open;
 mod types_that_ship_later;
