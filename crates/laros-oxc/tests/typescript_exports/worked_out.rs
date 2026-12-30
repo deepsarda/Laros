@@ -163,21 +163,16 @@ fn a_type_that_is_not_read_yet() {
     check(&[
         (
             "export type Row = {
-               status: \"open\" | \"done\"; count: 1 | \"many\";
-               each: (id: string) => void; make: new () => Date;
+               make: new () => Date;
                both: { id: string } & { title: string };
                names: { [key: string]: number };
                mixed: [string, number]; rest: [string, ...string[]]; none: [];
                other: import(\"./rows\").Row; never: never;
-               close?(): void; get size(): number;
                after: string;
              };",
             "\
 export Row type Row
 Row
-  status: (unread | unread)
-  count: (number | unread)
-  each: unread
   make: unread
   both: unread
   names: unread
@@ -186,22 +181,17 @@ Row
   none: unread
   other: unread
   never: unread
-  close?: unread
-  size: unread
   after: string
 ",
         ),
         (
-            "export interface More extends Row { title: string }
-             export interface Open { [key: string]: string }
-             interface Row { id: string }
+            "export interface Open { [key: string]: string }
              export class Store { id = \"\" }
              export enum Kind { Book }
              export namespace Names { export const a = 1 }
              export default class {}",
             "\
 export Kind type unread value unread
-export More type unread
 export Names type unread value unread
 export Open type unread
 export Store type unread value unread

@@ -30,6 +30,8 @@ pub struct JsExport {
 #[serde(default, rename_all = "camelCase")]
 pub struct JsObject {
     pub type_params: Vec<JsTypeParam>,
+    /// The types that it extends, whose fields and functions it has too.
+    pub parents: Vec<JsType>,
     pub fields: Vec<JsField>,
     /// Its methods, one for each signature of one.
     pub functions: Vec<JsFunction>,
@@ -37,6 +39,10 @@ pub struct JsObject {
     pub calls: Vec<JsSignature>,
     /// How it's called behind `new`.
     pub news: Vec<JsSignature>,
+    /// What a `for` over it gives, and what's at a number in it.
+    pub items: Option<JsType>,
+    /// Whether it has names that aren't listed here: `[name: string]: number`.
+    pub is_open: bool,
 }
 
 /// `Result = unknown`, or `T extends object`.
@@ -118,9 +124,66 @@ pub enum JsType {
         args: Vec<JsType>,
     },
     Union(Vec<JsType>),
-    /// One that isn't read yet, like `"open" | "done"` and a function's: nothing is known of it.
+    /// Only this text: `"open"`.
+    Text(String),
+    Function(Box<JsSignature>),
+    /// One that isn't read yet, like `A & B` and `[string, number]`: nothing is known of it.
     Unread,
     /// One that only TypeScript can work out, as the file writes it: `Partial<Row>`. The text is empty where the file
     /// writes no type at all.
     WorkedOut(String),
+}
+
+impl JsType {
+    /// The types that it's made of.
+    #[must_use]
+    pub fn parts(&self) -> Vec<&Self> {
+        match self {
+            Self::Named { args: parts, .. }
+            | Self::Imported { args: parts, .. }
+            | Self::Union(parts) => parts.iter().collect(),
+            Self::Function(it) => it.parts(),
+            Self::String
+            | Self::Number
+            | Self::Boolean
+            | Self::Null
+            | Self::Undefined
+            | Self::Void
+            | Self::Unknown
+            | Self::This
+            | Self::Param(_)
+            | Self::Text(_)
+            | Self::Unread
+            | Self::WorkedOut(_) => Vec::new(),
+        }
+    }
+}
+
+impl JsObject {
+    /// The types that it's made of.
+    #[must_use]
+    pub fn parts(&self) -> Vec<&JsType> {
+        let mut parts: Vec<&JsType> = self.parents.iter().chain(&self.items).collect();
+        parts.extend(self.fields.iter().map(|field| &field.ty));
+        parts.extend(self.type_params.iter().flat_map(JsTypeParam::parts));
+        let functions = self.functions.iter().map(|function| &function.signature);
+        let signatures = functions.chain(&self.calls).chain(&self.news);
+        parts.extend(signatures.flat_map(JsSignature::parts));
+        parts
+    }
+}
+
+impl JsSignature {
+    fn parts(&self) -> Vec<&JsType> {
+        let mut parts: Vec<&JsType> = self.params.iter().map(|param| &param.ty).collect();
+        parts.push(&self.returns);
+        parts.extend(self.type_params.iter().flat_map(JsTypeParam::parts));
+        parts
+    }
+}
+
+impl JsTypeParam {
+    fn parts(&self) -> impl Iterator<Item = &JsType> {
+        self.limit.iter().chain(&self.default)
+    }
 }

@@ -380,11 +380,11 @@ impl InferCtx<'_> {
                 continue;
             }
             // A text is what the parameter says: a `string`, or the `Link` of `link(href: "/icon.svg")`.
-            if self.is_text_literal(arg.value) {
+            if let Some(text) = self.text_literal(arg.value) {
+                let text = Literal::String(text.into());
                 narrow(forms, |form| {
                     let wanted = form.wanted(at, arg).cloned();
                     wanted.is_some_and(|wanted| {
-                        let text = Literal::String(Default::default());
                         let ty = self.type_lit(&text, Some(&wanted));
                         has_shape(&wanted, &ty, &mut form.given)
                             || self.is_taken(arg.value, &ty, &wanted, FitSite::Normal)
@@ -422,8 +422,9 @@ impl InferCtx<'_> {
         read
     }
 
-    /// Whether `expr` is a text that's written right there, or a choice between some: `if (isMain) "/a" else "/b"`.
-    fn is_text_literal(&self, expr: ExprId) -> bool {
+    /// The text that `expr` is, if it's written right there. Of a choice between some, it's the first one:
+    /// `if (isMain) "/a" else "/b"`.
+    fn text_literal(&self, expr: ExprId) -> Option<&str> {
         laros_base::maybe_grow(|| {
             let written = &self.body.exprs[expr];
             if let Expr::If {
@@ -432,17 +433,20 @@ impl InferCtx<'_> {
                 ..
             } = written
             {
-                self.is_text_literal(*then_expr) && self.is_text_literal(*else_expr)
+                let first = self.text_literal(*then_expr)?;
+                self.text_literal(*else_expr).map(|_| first)
             } else if let Expr::Match { arms, .. } = written {
-                let mut arms = arms.iter();
-                arms.all(
-                    |arm| matches!(arm.body, MatchArmBody::Expr(it) if self.is_text_literal(it)),
-                )
+                let texts = arms.iter().map(|arm| match arm.body {
+                    MatchArmBody::Expr(it) => self.text_literal(it),
+                    MatchArmBody::Block(_) => None,
+                });
+                texts.collect::<Option<Vec<_>>>()?.first().copied()
             } else if let Expr::Block(block) = written {
-                let value = self.last_stmt_expr(*block);
-                value.is_some_and(|value| self.is_text_literal(value))
+                self.text_literal(self.last_stmt_expr(*block)?)
+            } else if let Expr::Lit(Literal::String(text)) = written {
+                Some(text.as_str())
             } else {
-                matches!(written, Expr::Lit(Literal::String(_)) | Expr::Str { .. })
+                matches!(written, Expr::Str { .. }).then_some("")
             }
         })
     }

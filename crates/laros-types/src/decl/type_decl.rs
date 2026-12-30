@@ -110,6 +110,8 @@ pub enum TypeDeclKind {
     Foreign {
         fields: Vec<FieldDecl>,
         functions: Vec<LibraryFunction>,
+        /// What a `for` over it gives, and what's at a number in it.
+        items: Option<Ty>,
     },
 }
 

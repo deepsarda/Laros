@@ -127,9 +127,11 @@ impl InferCtx<'_> {
         let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected.behind_null()) else {
             return false;
         };
+        let may_be_fewer = given.is_foreign;
         let [found, given] = [written, given].map(|it| passed_params(&it.params).count());
+        let is_right = found == given || may_be_fewer && found < given;
         // One without a type has its error, so what's written may be meant otherwise.
-        if self.has_param_without_type(expr_id) || found == given {
+        if is_right || self.has_param_without_type(expr_id) {
             return false;
         }
         let count = |params| match params {

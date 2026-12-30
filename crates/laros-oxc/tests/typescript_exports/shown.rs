@@ -51,12 +51,18 @@ pub(crate) fn shown(file: &TsFile) -> String {
 fn members_of(object: &JsObject) -> String {
     let JsObject {
         type_params: _,
+        parents,
         fields,
         functions,
         calls,
         news,
+        items,
+        is_open,
     } = object;
     let mut out = String::new();
+    for parent in parents {
+        writeln!(out, "  extends {}", of_type(parent)).unwrap();
+    }
     for JsField { name, ty, optional } in fields {
         let mark = if *optional { "?" } else { "" };
         writeln!(out, "  {name}{mark}: {}", of_type(ty)).unwrap();
@@ -69,6 +75,12 @@ fn members_of(object: &JsObject) -> String {
     }
     for signature in news {
         writeln!(out, "  new {}", of_signature(signature)).unwrap();
+    }
+    if let Some(items) = items {
+        writeln!(out, "  items: {}", of_type(items)).unwrap();
+    }
+    if *is_open {
+        out.push_str("  other names\n");
     }
     out
 }
@@ -159,6 +171,8 @@ fn of_type(ty: &JsType) -> String {
             let members: Vec<String> = members.iter().map(of_type).collect();
             return format!("({})", members.join(" | "));
         }
+        JsType::Text(text) => return format!("{text:?}"),
+        JsType::Function(form) => return format!("({})", of_signature(form)),
         JsType::WorkedOut(text) => return format!("worked-out({text})"),
     };
     word.to_owned()

@@ -17,6 +17,7 @@ use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StdKind, StrPart};
 
+use crate::cases::Union;
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
 };
@@ -165,7 +166,14 @@ impl InferCtx<'_> {
 
     pub(in crate::infer) fn type_lit(&self, lit: &Literal, expected: Option<&Ty>) -> Ty {
         match lit {
-            Literal::String(_) => type_of_text(expected, false),
+            Literal::String(text) => {
+                let is_case = |ty: &&Ty| {
+                    let union = Union::of(self.db, ty);
+                    union.is_some_and(|union| union.case_of_text(text).is_some())
+                };
+                let union = expected.map(Ty::behind_null).filter(is_case);
+                union.map_or_else(|| type_of_text(expected, false), Ty::clone)
+            }
             Literal::Number(_) => Ty::Prim(Prim::Number),
             Literal::Bool(_) => Ty::Prim(Prim::Boolean),
             Literal::Duration { .. } => std_adt_named("Duration", []),
@@ -247,8 +255,9 @@ impl InferCtx<'_> {
     fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {
         let base_ty = self.type_expr(base, None);
         let base_r = self.unifier.resolve_deep(&base_ty);
-        let base_r = self.go_on_with_chain(expr_id, base, base_r, |_, value| {
-            as_list_ty(value.behind_null()).is_some()
+        let base_r = self.go_on_with_chain(expr_id, base, base_r, |this, value| {
+            let value = value.behind_null();
+            as_list_ty(value).is_some() || this.items_of_package(value).is_some()
         });
         let (base_r, _) = self.start_of_step(base, base_r, false);
         let step_use = self.target_steps.get(&expr_id).copied();
@@ -273,11 +282,15 @@ impl InferCtx<'_> {
         if base_r.contains_unknown() {
             return Ty::Unknown;
         }
-        if let Some(elem) = as_list_ty(items) {
+        let elem = as_list_ty(items).cloned();
+        if let Some(elem) = elem.or_else(|| self.items_of_package(items)) {
+            if elem.is_unknown() {
+                return Ty::Unknown;
+            }
             // What's read at a labeled index has the label too. A list without one can't be changed there.
             let (number, by_a_labeled) = peel_pii(&idx_r);
             let is_refused = by_a_labeled && !is_labeled && step_use.is_some();
-            let elem = apply_pii(elem.clone(), is_labeled || by_a_labeled);
+            let elem = apply_pii(elem, is_labeled || by_a_labeled);
             if !idx_r.contains_unknown() && (is_refused || *number != Ty::Prim(Prim::Number)) {
                 self.emit_expr(
                     index,

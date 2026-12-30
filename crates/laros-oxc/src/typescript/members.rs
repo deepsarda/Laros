@@ -1,0 +1,241 @@
+//! The object types and the functions that a TypeScript file writes, member by member.
+
+use std::collections::BTreeMap;
+
+use oxc_ast::ast::{
+    FormalParameters, PropertyKey, TSInterfaceHeritage, TSMethodSignatureKind, TSSignature, TSType,
+    TSTypeParameterDeclaration,
+};
+use oxc_span::{GetSpan, Span};
+
+use super::types::{Meanings, Reader, TypeParams, Written};
+use crate::js::{JsField, JsFunction, JsObject, JsParam, JsSignature, JsType, JsTypeParam};
+
+/// What calls a function: its type parameters and its parameters.
+type Params<'a> = (TypeParams<'a>, &'a FormalParameters<'a>);
+
+impl<'a> Reader<'a> {
+    /// The type of the function `name`, which can be called in each way of `calls`.
+    pub(super) fn function(&mut self, name: &str, calls: Vec<JsSignature>) -> JsType {
+        let is_type = self.file.types.contains_key(name);
+        let name = if is_type {
+            format!("typeof {name}")
+        } else {
+            name.to_owned()
+        };
+        let object = JsObject {
+            calls,
+            ..JsObject::default()
+        };
+        self.objects.insert(name.clone(), object);
+        JsType::Named {
+            name,
+            args: Vec::new(),
+        }
+    }
+
+    pub(super) fn signature(
+        &mut self,
+        (of_it, params): Params<'a>,
+        returns: Written<'a>,
+        around: &Meanings<'a>,
+        nothrow: bool,
+    ) -> JsSignature {
+        let mut meanings = around.to_vec();
+        let type_params = self.type_params(of_it, &mut meanings);
+        let mut read = Vec::new();
+        for param in &params.items {
+            let name = param.pattern.get_identifier_name();
+            read.push(JsParam {
+                // `{ id, title }: Draft` has none.
+                name: name.map_or("value", |name| name.as_str()).to_owned(),
+                ty: self.written(param.type_annotation.as_deref(), &meanings),
+                optional: param.optional || param.initializer.is_some(),
+                rest: false,
+            });
+        }
+        if let Some(rest) = &params.rest {
+            let name = rest.rest.argument.get_identifier_name();
+            read.push(JsParam {
+                name: name.map_or("values", |name| name.as_str()).to_owned(),
+                ty: self.written(rest.type_annotation.as_deref(), &meanings),
+                optional: false,
+                rest: true,
+            });
+        }
+        JsSignature {
+            type_params,
+            params: read,
+            returns: self.written(returns, &meanings),
+            nothrow,
+        }
+    }
+
+    /// Reads type parameters, whose names mean themselves from here on.
+    fn type_params(
+        &mut self,
+        params: TypeParams<'a>,
+        meanings: &mut Vec<(&'a str, JsType)>,
+    ) -> Vec<JsTypeParam> {
+        let mut read = Vec::new();
+        for param in params.into_iter().flat_map(|it| &it.params) {
+            let name = param.name.name.as_str();
+            meanings.push((name, JsType::Param(name.to_owned())));
+            read.push(JsTypeParam {
+                name: name.to_owned(),
+                limit: param.constraint.as_ref().map(|it| self.ty(it, meanings)),
+                default: param.default.as_ref().map(|it| self.ty(it, meanings)),
+            });
+        }
+        read
+    }
+
+    pub(super) fn object(
+        &mut self,
+        params: Option<&'a TSTypeParameterDeclaration<'a>>,
+        parents: &'a [TSInterfaceHeritage<'a>],
+        members: &'a [TSSignature<'a>],
+    ) -> JsObject {
+        let mut meanings = Vec::new();
+        let type_params = self.type_params(params, &mut meanings);
+        let parents = parents.iter().map(|it| {
+            let args = it.type_arguments.as_deref();
+            self.reference(&it.type_name, args, it.span, &meanings)
+        });
+        JsObject {
+            type_params,
+            parents: parents.collect(),
+            ..self.members(members, &meanings)
+        }
+    }
+
+    fn members(&mut self, members: &'a [TSSignature<'a>], meanings: &Meanings<'a>) -> JsObject {
+        let mut object = JsObject::default();
+        for member in members {
+            match member {
+                TSSignature::TSPropertySignature(it) => {
+                    // `[Symbol.toStringTag]`, which Laros can't name.
+                    let Some(name) = name_of(&it.key) else {
+                        continue;
+                    };
+                    object.fields.push(JsField {
+                        name,
+                        ty: self.written(it.type_annotation.as_deref(), meanings),
+                        optional: it.optional,
+                    });
+                }
+                TSSignature::TSMethodSignature(it) => {
+                    let written = (it.type_parameters.as_deref(), &*it.params);
+                    let returns = it.return_type.as_deref();
+                    let signature = self.signature(written, returns, meanings, false);
+                    let Some(name) = name_of(&it.key) else {
+                        // `[Symbol.iterator](): ArrayIterator<Node>`.
+                        if self.text_of(it.key.span()) == "Symbol.iterator" {
+                            let item = signature.returns.parts().first().map(|&item| item.clone());
+                            object.items.get_or_insert(item.unwrap_or(JsType::Unread));
+                        }
+                        continue;
+                    };
+                    let ty = match it.kind {
+                        TSMethodSignatureKind::Get => signature.returns,
+                        // Its getter says what it is.
+                        TSMethodSignatureKind::Set => {
+                            if object.fields.iter().any(|field| field.name == name) {
+                                continue;
+                            }
+                            JsType::Unread
+                        }
+                        TSMethodSignatureKind::Method if it.optional => {
+                            JsType::Function(Box::new(signature))
+                        }
+                        TSMethodSignatureKind::Method => {
+                            object.functions.push(JsFunction { name, signature });
+                            continue;
+                        }
+                    };
+                    let optional = it.optional;
+                    object.fields.push(JsField { name, ty, optional });
+                }
+                TSSignature::TSCallSignatureDeclaration(it) => {
+                    let written = (it.type_parameters.as_deref(), &*it.params);
+                    let returns = it.return_type.as_deref();
+                    let signature = self.signature(written, returns, meanings, false);
+                    object.calls.push(signature);
+                }
+                TSSignature::TSConstructSignatureDeclaration(it) => {
+                    let written = (it.type_parameters.as_deref(), &*it.params);
+                    let returns = it.return_type.as_deref();
+                    let signature = self.signature(written, returns, meanings, false);
+                    object.news.push(signature);
+                }
+                TSSignature::TSIndexSignature(it) => {
+                    let by = &it.parameter.type_annotation.type_annotation;
+                    if matches!(by, TSType::TSNumberKeyword(_)) {
+                        object.items = Some(self.written(Some(&it.type_annotation), meanings));
+                    } else {
+                        object.is_open = true;
+                    }
+                }
+            }
+        }
+        object
+    }
+
+    /// An object type that stands where a type is used, like that of `Promise<{ id: string }>`. The type parameters
+    /// that it mentions become its own.
+    pub(super) fn object_without_name(
+        &mut self,
+        span: Span,
+        members: &'a [TSSignature<'a>],
+        meanings: &Meanings<'a>,
+    ) -> JsType {
+        let name = self.text_of(span);
+        let is_mentioned = |param: &str| {
+            let mut words = name.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'));
+            words.any(|word| word == param)
+        };
+        let mut own: BTreeMap<&'a str, JsType> = BTreeMap::new();
+        for (param, meaning) in meanings {
+            if is_mentioned(param) {
+                own.insert(param, self.copy(meaning));
+            }
+        }
+        if !self.objects.contains_key(&name) {
+            let itself = |param: &&'a str| (*param, JsType::Param((*param).to_owned()));
+            let inside: Vec<_> = own.keys().map(itself).collect();
+            let params = own.keys().map(|param| JsTypeParam {
+                name: (*param).to_owned(),
+                limit: None,
+                default: None,
+            });
+            let object = JsObject {
+                type_params: params.collect(),
+                ..self.members(members, &inside)
+            };
+            self.objects.insert(name.clone(), object);
+        }
+        JsType::Named {
+            name,
+            args: own.into_values().collect(),
+        }
+    }
+}
+
+/// The members of the object type that `ty` is, if it is one.
+pub(super) fn members_of<'a>(ty: &'a TSType<'a>) -> Option<&'a [TSSignature<'a>]> {
+    if let TSType::TSTypeLiteral(it) = ty {
+        Some(&it.members)
+    } else {
+        None
+    }
+}
+
+/// Whether an object type says nothing but what its names hold, whatever they are: `{ [name: string]: number }`.
+pub(super) fn has_no_names(members: &[TSSignature<'_>]) -> bool {
+    let mut members = members.iter();
+    members.all(|member| matches!(member, TSSignature::TSIndexSignature(_)))
+}
+
+fn name_of(key: &PropertyKey<'_>) -> Option<String> {
+    Some(key.static_name()?.into_cow_str()?.into_owned())
+}

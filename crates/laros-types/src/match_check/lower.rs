@@ -244,7 +244,15 @@ impl<'a> Lowering<'a> {
                     fields: Vec::new(),
                 });
             }
-            Literal::String(text) => LiteralValue::Text(text),
+            Literal::String(text) => {
+                if let Kind::Union(union) = self.kind(number)
+                    && let Some(case) = union.case_of_text(text)
+                {
+                    let fields = Vec::new();
+                    return Some(Shape::Case { case, fields });
+                }
+                LiteralValue::Text(text)
+            }
             Literal::Number(value) | Literal::Percent(value) => in_units(*value, 1.0)?,
             Literal::Duration { value, unit } => in_units(*value, milliseconds(*unit))?,
             Literal::Size { value, unit } => in_units(*value, bytes(*unit))?,

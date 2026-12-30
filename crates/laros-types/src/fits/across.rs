@@ -8,10 +8,11 @@ use laros_base::{ItemKey, Name};
 use laros_hir::LibraryFunction;
 
 use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in};
+use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
 use crate::packages::is_of_a_package;
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{FnTy, Ty, TypeDefId};
 
 /// Where a value crosses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,7 +79,9 @@ pub(crate) fn across(db: &dyn DeclDb, from: &Ty, to: &Ty, border: Border) -> Res
 /// Whether `ty` is a type of a package or a `JsValue`, or holds one.
 pub(crate) fn is_of_javascript(ty: &Ty) -> bool {
     ty.any_node(&|part| {
-        *part == Ty::JsValue || matches!(part, Ty::Adt(adt) if is_of_a_package(&adt.def))
+        *part == Ty::JsValue
+            || matches!(part, Ty::Adt(adt) if is_of_a_package(&adt.def))
+            || matches!(part, Ty::Fn(function) if function.is_foreign)
     })
 }
 
@@ -167,11 +170,16 @@ impl Walk<'_> {
                 return is_read.or_else(|_| self.fields(thrown, error));
             }
         }
+        if let (Ty::Fn(given), Ty::Fn(called)) = (from, to)
+            && (given.is_foreign || called.is_foreign)
+        {
+            return self.function(given, called);
+        }
         if let Ty::Adt(adt) = from
             && is_of_a_package(&adt.def)
-            && let Some(members) = self.members(from)
+            && let Some(union) = Union::of(self.db, from)
         {
-            return members.iter().try_for_each(|it| self.value(it, to));
+            return self.each_case(&union, to);
         }
         if let Some(members) = self.members(to) {
             let results = members.iter().map(|member| self.value(from, member));
@@ -204,6 +212,33 @@ impl Walk<'_> {
         } else {
             Err(Misfit::Types)
         }
+    }
+
+    /// Compares a function with what's `called` in its place. It may leave off the last parameters, and what it gives
+    /// isn't read where nothing is expected, as in JavaScript.
+    fn function(&mut self, given: &FnTy, called: &FnTy) -> Result<(), Misfit> {
+        let mut params = given.params.iter().zip(&called.params);
+        let fits = given.params.len() <= called.params.len()
+            && params.all(|(takes, gets)| self.value(gets, takes).is_ok())
+            && (called.ret == Ty::Void && as_result_ty(&given.ret).is_none()
+                || self.value(&given.ret, &called.ret).is_ok());
+        if fits { Ok(()) } else { Err(Misfit::Types) }
+    }
+
+    /// Whether each value of a package's `union` crosses to a `to`. A text is a `string` there, unless `to` is a union
+    /// that has it.
+    fn each_case(&mut self, union: &Union, to: &Ty) -> Result<(), Misfit> {
+        let known = Union::of(self.db, to);
+        let has = |text: &str| {
+            known
+                .as_ref()
+                .is_some_and(|it| it.case_of_text(text).is_some())
+        };
+        if union.texts().any(|text| !has(text)) {
+            self.value(&Ty::STRING, to)?;
+        }
+        let mut members = union.cases().filter_map(|case| case.member);
+        members.try_for_each(|member| self.value(&member, to))
     }
 
     /// Compares two objects by their fields.

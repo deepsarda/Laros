@@ -104,7 +104,17 @@ pub struct AdtTy {
 pub struct FnTy {
     pub params: Box<[Ty]>,
     pub ret: Ty,
+    /// Whether it's one of JavaScript, which a package calls or hands out.
+    pub is_foreign: bool,
     inside: Inside,
+}
+
+impl FnTy {
+    /// The same function with other types in it.
+    fn with(&self, change: impl Fn(&Ty) -> Ty) -> Ty {
+        let params: Box<[Ty]> = self.params.iter().map(&change).collect();
+        Ty::function(params, change(&self.ret), self.is_foreign)
+    }
 }
 
 /// Position-free, Salsa-free Laros type.
@@ -195,8 +205,11 @@ impl Ty {
 
     /// Constructs a function type.
     #[must_use]
-    pub fn func(params: impl Into<Box<[Self]>>, mut ret: Self) -> Self {
-        let mut params: Box<[Self]> = params.into();
+    pub fn func(params: impl Into<Box<[Self]>>, ret: Self) -> Self {
+        Self::function(params.into(), ret, false)
+    }
+
+    pub(crate) fn function(mut params: Box<[Self]>, mut ret: Self, is_foreign: bool) -> Self {
         let mut inside = Inside::of(params.iter().chain([&ret]));
         if inside.size > MOST_PARTS {
             params.fill(Self::Unknown);
@@ -206,6 +219,7 @@ impl Ty {
         Self::Fn(Arc::new(FnTy {
             params,
             ret,
+            is_foreign,
             inside,
         }))
     }
@@ -359,11 +373,7 @@ impl Ty {
                 let new_args: Box<[Self]> = adt.args.iter().map(|a| a.subst_params(args)).collect();
                 Self::adt(adt.def.clone(), new_args).or_its_stream()
             }
-            Self::Fn(fn_ty) => {
-                let params: Box<[Self]> =
-                    fn_ty.params.iter().map(|p| p.subst_params(args)).collect();
-                Self::func(params, fn_ty.ret.subst_params(args))
-            }
+            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_params(args)),
             Self::Pii(inner) => Self::pii(inner.subst_params(args)),
             Self::Owned(inner) => Self::owned(inner.subst_params(args)),
             Self::Prim(_)
@@ -405,11 +415,7 @@ impl Ty {
                     adt.args.iter().map(|a| a.subst_self(self_ty)).collect();
                 Self::adt(adt.def.clone(), new_args)
             }
-            Self::Fn(fn_ty) => {
-                let params: Box<[Self]> =
-                    fn_ty.params.iter().map(|p| p.subst_self(self_ty)).collect();
-                Self::func(params, fn_ty.ret.subst_self(self_ty))
-            }
+            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_self(self_ty)),
             Self::Pii(inner) => Self::pii(inner.subst_self(self_ty)),
             Self::Owned(inner) => Self::owned(inner.subst_self(self_ty)),
             Self::Prim(_)
@@ -438,11 +444,7 @@ impl Ty {
                     adt.args.iter().map(|a| a.subst_vars(resolve)).collect();
                 Self::adt(adt.def.clone(), new_args)
             }
-            Self::Fn(fn_ty) => {
-                let params: Box<[Self]> =
-                    fn_ty.params.iter().map(|p| p.subst_vars(resolve)).collect();
-                Self::func(params, fn_ty.ret.subst_vars(resolve))
-            }
+            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_vars(resolve)),
             Self::Pii(inner) => Self::pii(inner.subst_vars(resolve)),
             Self::Owned(inner) => Self::owned(inner.subst_vars(resolve)),
             Self::Prim(_)

@@ -91,7 +91,12 @@ impl InferCtx<'_> {
         }
 
         let callee_ty = self.type_expr(callee, None);
-        let callee_ty = self.go_on_with_chain(expr_id, callee, callee_ty, |_, _| false);
+        let callee_ty = self.go_on_with_chain(
+            expr_id,
+            callee,
+            callee_ty,
+            |_, value| matches!(value, Ty::Fn(function) if function.is_foreign),
+        );
         self.call_value(
             expr_id, callee, "value", &callee_ty, type_args, args, expected,
         )
@@ -268,7 +273,13 @@ impl InferCtx<'_> {
         match resolved {
             Ty::Fn(fn_ty) => {
                 self.check_args_of_value(expr_id, callee_name, &fn_ty.params, args);
-                self.type_given_by(expr_id, Runs::Caller, fn_ty.ret.clone(), Ty::Void)
+                let runs = if fn_ty.is_foreign {
+                    let (waits, throws) = (false, true);
+                    Runs::Foreign { waits, throws }
+                } else {
+                    Runs::Caller
+                };
+                self.type_given_by(expr_id, runs, fn_ty.ret.clone(), Ty::Void)
             }
             Ty::JsValue => {
                 self.emit_expr(expr_id, T015::JsValueCall {});

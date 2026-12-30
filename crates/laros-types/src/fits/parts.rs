@@ -7,6 +7,7 @@ use laros_base::Name;
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
+use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::MOST_TYPES;
@@ -126,6 +127,8 @@ impl Search<'_> {
             TypeDeclKind::Union { members, .. } => {
                 members.iter().find_map(|member| match &member.kind {
                     UnionMemberKind::TypeCase { ty } => self.first_in(ty, Some(reading)),
+                    // A text, or one that the package doesn't list.
+                    UnionMemberKind::NewCase { .. } if is_of_a_package(reading.def) => None,
                     UnionMemberKind::NewCase { fields, .. } => fields
                         .iter()
                         .find_map(|it| self.first_in_field(&it.name, &it.ty, reading, whole)),

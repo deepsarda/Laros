@@ -256,7 +256,9 @@ impl InferCtx<'_> {
                 }
             }
             TypeDeclKind::Interface { .. } => Vec::new(),
-            TypeDeclKind::Foreign { fields, functions } => {
+            TypeDeclKind::Foreign {
+                fields, functions, ..
+            } => {
                 let fields = fields.iter().map(|field| field.name.clone());
                 let functions = functions.iter().filter(|function| function.on_a_value);
                 let functions = functions.filter_map(|it| it.key.name.ident().cloned());

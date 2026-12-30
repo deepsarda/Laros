@@ -227,6 +227,20 @@ impl InferCtx<'_> {
         self.handlers.contains(&inner) || self.scope.expected_ret == Some(Ty::Void)
     }
 
+    /// What a `for` over `ty`, an object of a package, gives, and what's at a number in it. It's `Unknown` where that
+    /// isn't read, and `None` for one that holds nothing that way.
+    pub(super) fn items_of_package(&self, ty: &Ty) -> Option<Ty> {
+        let Ty::Adt(adt) = ty else {
+            return None;
+        };
+        let decl = self.db.type_decl(adt.def.key()?)?;
+        let TypeDeclKind::Foreign { items, .. } = &decl.kind else {
+            return None;
+        };
+        let items = items.as_ref().map(|items| items.subst_params(&adt.args));
+        items.or_else(|| decl.has_lost_part.then_some(Ty::Unknown))
+    }
+
     /// The object that braces build where `expected` is: that of a package, itself or the one member of a union that is
     /// one, or what a form starts with. A `JsValue` is none, since nothing could check the braces.
     pub(super) fn object_of_braces(&self, expected: &Ty) -> Option<Ty> {
@@ -292,7 +306,7 @@ impl InferCtx<'_> {
                 // A form's field that's left out starts empty.
                 field.has_default |= input.is_some();
             }
-            let has_lost_part = input.is_some_and(|input| self.has_lost_part(input));
+            let has_lost_part = self.has_lost_part(of);
             let read = BTreeMap::new();
             self.check_fields(expr_id, of, &fields, &written, &read, has_lost_part);
         } else {

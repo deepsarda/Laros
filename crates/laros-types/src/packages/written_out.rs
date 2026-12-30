@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, VecDeque};
 use laros_base::{FilePath, Name};
 use laros_diagnostics::messages::{F028, F063};
 use laros_diagnostics::{Anchor, Arg, Message, nearest_name};
-use laros_oxc::js::{JsObject, JsType, JsTypeParam};
+use laros_oxc::js::JsType;
 
 use crate::decl::DeclDb;
 
@@ -61,40 +61,21 @@ fn worked_out_in(db: &dyn DeclDb, file: &FilePath, name: &str) -> Option<(FilePa
         let export = export.map(|export| export.ty.iter().chain(&export.value));
         let mut types: VecDeque<&JsType> = export.into_iter().flatten().collect();
         while let Some(ty) = types.pop_front() {
+            types.extend(ty.parts());
             if let JsType::WorkedOut(text) = ty {
                 return Some((file, text.clone()));
-            } else if let JsType::Union(members) = ty {
-                types.extend(members);
-            } else if let JsType::Named { name, args } = ty {
-                types.extend(args);
-                if let Some(object) = read.types.get(name)
-                    && seen.insert((file.clone(), name.clone()))
-                {
-                    types.extend(parts_of(object));
-                }
-            } else if let JsType::Imported { path, name, args } = ty {
-                types.extend(args);
-                if let Some(other) = binding_file_at(&file, path)
-                    && seen.insert((other.clone(), format!("export {name}")))
-                {
-                    exports.push_back((other, name.clone()));
-                }
+            } else if let JsType::Named { name, .. } = ty
+                && let Some(object) = read.types.get(name)
+                && seen.insert((file.clone(), name.clone()))
+            {
+                types.extend(object.parts());
+            } else if let JsType::Imported { path, name, .. } = ty
+                && let Some(other) = binding_file_at(&file, path)
+                && seen.insert((other.clone(), format!("export {name}")))
+            {
+                exports.push_back((other, name.clone()));
             }
         }
     }
     None
-}
-
-fn parts_of(object: &JsObject) -> Vec<&JsType> {
-    let mut parts: Vec<&JsType> = object.fields.iter().map(|field| &field.ty).collect();
-    let mut type_params: Vec<&JsTypeParam> = object.type_params.iter().collect();
-    let functions = object.functions.iter().map(|function| &function.signature);
-    for signature in functions.chain(&object.calls).chain(&object.news) {
-        parts.extend(signature.params.iter().map(|param| &param.ty));
-        parts.push(&signature.returns);
-        type_params.extend(&signature.type_params);
-    }
-    let type_params = type_params.into_iter();
-    parts.extend(type_params.flat_map(|param| param.limit.iter().chain(&param.default)));
-    parts
 }

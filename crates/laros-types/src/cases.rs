@@ -9,6 +9,7 @@ use laros_hir::CurrencyId;
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, fits};
 use crate::library::is_written_with_braces;
+use crate::packages::is_of_a_package;
 use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
 
 /// The way from a value to one of its cases, outermost first: the union, and which of its
@@ -195,9 +196,28 @@ impl Union {
         Some((index, self.case(index)?))
     }
 
+    /// The texts that are cases of a package's union.
+    pub(crate) fn texts(&self) -> impl Iterator<Item = &str> {
+        self.declared().iter().filter_map(text_that_is)
+    }
+
+    /// The case of a package's union that the `text` is (API reference → 7.3 → Naming a package's union members).
+    pub(crate) fn case_of_text(&self, text: &str) -> Option<usize> {
+        let mut members = self.declared().iter();
+        let at = members.position(|member| text_that_is(member) == Some(text));
+        at.filter(|_| is_of_a_package(self.def()))
+    }
+
     pub(crate) fn cases(&self) -> impl Iterator<Item = Case> {
         (0..self.len()).filter_map(|index| self.case(index))
     }
+}
+
+/// The text that `member` of a package's union is. Its case for a value that isn't listed holds that value.
+fn text_that_is(member: &UnionMemberDecl) -> Option<&str> {
+    let kind = &member.kind;
+    let is_one = matches!(kind, UnionMemberKind::NewCase { fields, .. } if fields.is_empty());
+    is_one.then_some(&*member.tag)
 }
 
 fn type_case_name(ty: &Ty) -> Name {

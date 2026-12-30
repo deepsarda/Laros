@@ -1,6 +1,7 @@
 //! What a TypeScript file exports, with the types that it writes (Language specification → Modules → Binding files).
 //! Nothing is worked out: a type that only TypeScript knows is a [`WorkedOut`](crate::js::JsType::WorkedOut).
 
+mod members;
 mod types;
 
 use std::collections::BTreeMap;

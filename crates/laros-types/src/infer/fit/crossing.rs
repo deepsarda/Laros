@@ -10,6 +10,7 @@ use laros_hir::{Body, CallArg, Expr, ExprId};
 use crate::fits::{
     Border, FitSite, Misfit, Why, across, fits, is_of_javascript, label_in, password_in,
 };
+use crate::packages::is_of_a_package;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -116,11 +117,17 @@ impl InferCtx<'_> {
         item: &Ty,
         declares: &Ty,
     ) {
-        let held = many_of(many, declares);
+        // An object of a package that isn't a list is compared by what it gives.
+        let is_an_object = matches!(many, Ty::Adt(adt) if is_of_a_package(&adt.def));
+        let (many, held) = if is_an_object {
+            (item, declares.clone())
+        } else {
+            (many, many_of(many, declares))
+        };
         let border = self.border_of(items, many, &held);
         let mistake = match across(self.db, many, &held, border) {
             Ok(()) => {
-                if self.check_read_from_package(items, &held) {
+                if self.check_read_from_package(items, &held) && !is_an_object {
                     self.types.crossings.insert(items, held);
                 }
                 return;

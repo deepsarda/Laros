@@ -9,18 +9,20 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 
-/// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
-/// stream.
-fn element_of(ty: &Ty) -> Option<&Ty> {
-    let Ty::Adt(adt) = ty else {
-        return None;
-    };
-    let holds_many = ["List", "Set", "Stream"];
-    let is_one = holds_many.iter().any(|name| adt.def.is_std_named(name));
-    adt.args.first().filter(|_| is_one)
-}
-
 impl InferCtx<'_> {
+    /// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a stream, and
+    /// what a package's object gives.
+    fn element_of(&self, ty: &Ty) -> Option<Ty> {
+        let Ty::Adt(adt) = ty else {
+            return None;
+        };
+        let holds_many = ["List", "Set", "Stream"];
+        if holds_many.iter().any(|name| adt.def.is_std_named(name)) {
+            return adt.args.first().cloned();
+        }
+        self.items_of_package(ty)
+    }
+
     pub(super) fn check_for_stmt(
         &mut self,
         local: LocalId,
@@ -42,15 +44,15 @@ impl InferCtx<'_> {
 
         let actual_elem = if items_r.contains_unknown() {
             Ty::Unknown
-        } else if let Some(elem) = element_of(many) {
-            apply_pii(elem.clone(), is_labeled)
+        } else if let Some(elem) = self.element_of(many) {
+            apply_pii(elem, is_labeled)
         } else if matches!(many, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
             self.emit_expr(items, T020::ForOnMap {});
             Ty::Unknown
         } else {
             let found = Arg::Ty(self.print_ty(&items_r));
             let otherwise = T020::NotIterable { found };
-            let does = |_: &Self, value: &Ty| element_of(peel_pii(value).0).is_some();
+            let does = |this: &Self, value: &Ty| this.element_of(peel_pii(value).0).is_some();
             self.emit_unless_inside(items, &items_r, does, otherwise);
             Ty::Unknown
         };
