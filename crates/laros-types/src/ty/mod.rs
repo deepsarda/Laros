@@ -13,7 +13,7 @@ use laros_hir::StdId;
 pub use def_id::TypeDefId;
 pub(crate) use def_id::library_type;
 pub(crate) use print::print_known;
-pub use print::{print_ty, print_ty_with};
+pub use print::{as_written, print_ty, print_ty_with};
 
 /// Primitive scalar types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

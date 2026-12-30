@@ -39,6 +39,7 @@ use super::project::project_modules;
 use super::renames::give_renames;
 use super::syntax::{file_kind, places_of_syntax_errors, validate};
 use super::types::{decl_checks, infer, match_report};
+use super::types_of_params::give_types;
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
 
@@ -228,6 +229,7 @@ fn finalize_file_diagnostics(
         diags = one_per_line(diags, |error| locate.range(&error.anchor), &lines);
         if let Some(laros_file) = source.laros(db) {
             give_renames(db, laros_file, &mut diags);
+            give_types(db, laros_file, &mut diags);
         }
     }
     diags

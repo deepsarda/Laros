@@ -17,6 +17,18 @@ pub fn print_ty(ty: &Ty) -> Box<str> {
     print_ty_with(ty, |id| format!("#{}", id.0 + 1).into_boxed_str())
 }
 
+/// `ty` as code writes it. `None` where it isn't known, or where Laros has no name for a part of it, like for a union or
+/// an object that a package writes out in place, and a type parameter.
+#[must_use]
+pub fn as_written(ty: &Ty) -> Option<Box<str>> {
+    if ty.contains_unknown() || matches!(ty, Ty::Never | Ty::Void) {
+        return None;
+    }
+    let text = print_ty(ty);
+    let is_code = |c: char| c.is_alphanumeric() || "_.,<>()=? ".contains(c);
+    (text.chars().all(is_code) && !text.contains("Promise<")).then_some(text)
+}
+
 /// Formats `ty` using `param_name` to render generic type parameters (e.g. `T` in diagnostics, or
 /// `#1` in canonical union tags (Language specification → Types → Unions → Type cases).
 #[must_use]

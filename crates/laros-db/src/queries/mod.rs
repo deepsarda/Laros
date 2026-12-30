@@ -9,6 +9,7 @@ mod project;
 mod renames;
 mod syntax;
 mod types;
+mod types_of_params;
 
 // The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are
 // reached from outside the crate only through `crate::laros_file`, whose functions take a

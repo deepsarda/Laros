@@ -42,5 +42,6 @@ pub use packages::{
     is_binding_file, package_of, saved_file_of, type_declared_in,
 };
 pub use ty::{
-    AdtTy, CatchId, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with,
+    AdtTy, CatchId, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, as_written, print_ty,
+    print_ty_with,
 };

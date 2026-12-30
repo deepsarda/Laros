@@ -9799,6 +9799,7 @@ error: `Self` only works inside an `interface`.
 | --- | --- | --- |
 | `a: string`, `a?: string`, and Go's `a string` | In Laros, the type comes in front of the name | `string a`, `string? a` |
 | `a` alone, where a type has to stand | `a` doesn't have a type | `string a` |
+| `(u) =>` in `users.map((u) => u.name)`, and `u =>` | `u` doesn't have a type | The one it needs, where the compiler knows it: `User u`, and `(User u)` for `u =>`. The quick fix writes it |
 | `string[] a` | Laros doesn't write a list's type with `[]` | `List<string> a` |
 | `string \| null a`, `string \| undefined a` | You don't need `\| null` in Laros | `string? a` |
 | `const string a`, `let a: string` | You don't need `const` in Laros, or the same for `let` | `string a`; for `let`, `mut string a` |

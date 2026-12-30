@@ -51,6 +51,24 @@ messages! {
             text: "`«name»` doesn't have a type",
             help: ["Write it in parentheses with its type in front, for example: `(number price) => price * 2`."],
         }
+        KnownType {
+            holes: [name, right],
+            text: "`«name»` doesn't have a type",
+            help: ["Put it in front of the name: `«right»`."],
+            quick_fix: 0 => "writes it",
+        }
+        KnownTypes {
+            holes: [names, right],
+            text: "«names» don't have a type",
+            help: ["Put one in front of each name: `«right»`."],
+            quick_fix: 0 => "writes each one",
+        }
+        KnownTypeInParentheses {
+            holes: [name, right],
+            text: "`«name»` doesn't have a type",
+            help: ["Write it in parentheses with its type in front: `«right»`."],
+            quick_fix: 0 => "writes the two and the parentheses",
+        }
     }
     S104 {
         Variable {
