@@ -9,6 +9,7 @@ mod every_case_named;
 mod in_defaults;
 mod live_values;
 mod names_of_patterns;
+mod null_inside_a_case;
 mod records_without_fields;
 mod wrong_patterns;
 
