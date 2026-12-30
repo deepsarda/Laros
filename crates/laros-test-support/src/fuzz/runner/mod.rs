@@ -223,7 +223,9 @@ impl Fuzz {
         let outcomes = Arc::new(Mutex::new(Vec::with_capacity(indices.len())));
         let indices: Arc<[usize]> = indices.into();
         let processors = thread::available_parallelism().map_or(4, usize::from);
-        let workers = threads_to_start(processors.min(8));
+        // A worker without a case would end at once, and could leave its larger stack to the thread of a case:
+        // see [`CASE_STACK`].
+        let workers = threads_to_start(processors.min(8)).min(indices.len());
         // A worker has the test's name, so what it reports says which test to run again.
         let test = thread::current().name().unwrap_or("main").to_owned();
         let handles: Vec<_> = (0..workers)

@@ -13,6 +13,10 @@ use crate::fuzz::processor_time::used_by_this_thread;
 use crate::fuzz::{Exercised, Failure, Input};
 
 /// The stack each case runs on: the stack the compiler promises to fit in.
+///
+/// On Linux it may be larger. The C library there gives a new thread the stack of one that has ended, if that's up to
+/// four times what the new one asks for, and a thread's default is twice this. So a case that needs a little more
+/// than this may pass there.
 pub const CASE_STACK: usize = 1 << 20;
 
 /// What every case thread's name starts with; the panic hook stays quiet on these threads.
