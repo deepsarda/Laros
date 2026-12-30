@@ -18170,7 +18170,7 @@ derived List<FieldError> lineErrors = match (create.status) {
 | `name` | `string` | both | The file's name, as the device gave it. Untrusted |
 | `type` | `string` | both | The media type the browser declared |
 | `size` | `Size` | both | Its size |
-| `bytes()`, `text()` | `Bytes`, `string` | both | Its content. **On a server**, as it arrived. **In the browser and in a worker it waits**: on its line in a browser function or a worker function; in a body's `derived`, an `Async<Bytes, JsError>` or `Async<string, JsError>`; in a handler, an `effect`, a `mount` or markup, a compile error (chapter 10) |
+| `bytes()`, `text()` | `Async<Bytes, JsError>`, `Async<string, JsError>` | both | Its content, **read the same way on a server, in the browser and in a worker**. **In a function it's waited for on its line** and gives a `Result`: `?` passes the `JsError` on, and `.mapError(…)` or `.orBug("…")` in front of the `?` decides about it there. On a server the content has arrived already, so the line doesn't wait long. **In a body's `derived`** it's the `Async`. In a handler, an `effect`, markup, or a `mount` anywhere but as its value, it's a compile error (chapter 10) |
 | `Upload.forTest(string name, string type, text: string = "", bytes: Bytes? = null)` | `Upload` | tooling | A file to pick or drop in a test |
 
 **Example: a CSV checked before anything is sent.**
@@ -25240,7 +25240,7 @@ derived Async<Parsed, JsError> rows = parseCsv(file)
 | --- | --- |
 | **A worker call's answer is a Browser input** | Only the browser can make it. A part that shows `rows` goes out at its `Pending` arm in every server fill, and the browser fills it, which ships its code |
 | **The browser starts the call** | When the part attaches, and again when an argument changes, like a read. A newer call drops the answer of the one before |
-| **A picked file's content is the same kind of call** | `upload.text()` in a body is an `Async` only the browser makes. In an action's browser function, it's waited for on its line. An `Upload` may be handed to a worker, and crosses as itself |
+| **A picked file's content is the same kind of call** | `upload.text()` in a body is an `Async` only the browser makes. In an action's browser function, and in a function on a server or in a worker, it's waited for on its line. An `Upload` may be handed to a worker, and crosses as itself |
 | **`await` on a worker call is a compile error** | A server can't start it |
 | **`action(f)` takes a worker function** | So a click can run one. From an action's browser function, a worker call is waited for, line by line |
 | **Its file is fetched with the page, as its own file, and never blocks it** | When a tap on the page can reach it: API reference → **18.5 What a page downloads**, rule 5 |
@@ -36892,7 +36892,7 @@ Rows move with the ordinary DOM moves `reconcileArrays` makes; moving them with 
 
 #### Reading a picked file
 
-**`upload.text()` and `upload.bytes()` read the file on the device** (row 58): an `Async` in a body, waited for on its line in a task. They're `File.text()` and `File.arrayBuffer()`, the promise wrapped as the `Async`'s state. A file the browser can no longer read (the person moved it, a permission ended) fails as `GaveUp(Unavailable)`.
+**`upload.text()` and `upload.bytes()` read the file on the device** (row 58): an `Async` in a body, waited for on its line in a task. They're `File.text()` and `File.arrayBuffer()`, the promise wrapped as the `Async`'s state. A file the browser can no longer read (the person moved it, a permission ended) fails as `GaveUp(Unavailable)`. **On a server** they read the request's file part, which has arrived already: the same `Result` on their line, with nothing to wait for.
 
 #### Built-in components in the browser
 

@@ -7,3 +7,6 @@ record OutboxEntry {
   OutboxState state
   boolean canRetry
 }
+
+function void retry(OutboxEntry entry) {}
+function void discard(OutboxEntry entry) {}

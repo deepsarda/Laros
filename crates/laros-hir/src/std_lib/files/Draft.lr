@@ -1,2 +1,7 @@
 <!-- `Draft<T>` (API reference → 11.3). It has a `Field` for each field of `T` too. -->
 record Draft<T> { boolean edited; T? value; DraftConflict<T>? conflict }
+
+function void submit<T, U, E>(Draft<T> draft, Action<T, U, E> save) {}
+function void discard<T>(Draft<T> draft) {}
+function void keepMine<T>(Draft<T> draft) {}
+function void takeServer<T>(Draft<T> draft) {}

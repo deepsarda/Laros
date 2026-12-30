@@ -1,2 +1,5 @@
 <!-- `AppUpdate` (API reference → 15.1). -->
 record AppUpdate { string? build; boolean required }
+
+function void reload(AppUpdate update) {}
+function void dismiss(AppUpdate update) {}

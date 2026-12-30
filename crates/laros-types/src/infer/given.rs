@@ -29,9 +29,19 @@ struct Given {
 /// `returns` and `reports` its progress.
 fn given(runs: Runs, caller: BodyKind, returns: Ty, reports: Ty) -> Given {
     match (caller, runs) {
-        // Its file says when it may fail. None of those that are there do. A package's may throw, which isn't a
-        // failure of the platform's: `type_given_by_package` says who decides about it.
-        (_, Runs::Library | Runs::Foreign { .. }) => Given {
+        (_, Runs::Library) => match waited_for(&returns) {
+            Some(ty) if caller != BodyKind::Lifetime => Given {
+                ty,
+                may_fail: caller == BodyKind::WaitedCalls,
+            },
+            // Its file says when it may fail. None of those that are there do.
+            _ => Given {
+                ty: returns,
+                may_fail: false,
+            },
+        },
+        // It may throw, which isn't a failure of the platform's: `type_given_by_package` says who decides about it.
+        (_, Runs::Foreign { .. }) => Given {
             ty: returns,
             may_fail: false,
         },
@@ -75,6 +85,19 @@ pub(super) fn live(returns: Ty, reports: Ty) -> Ty {
         None => (returns, Ty::Never),
     };
     std_adt_named("Async", [value, error, reports])
+}
+
+/// `Result<T, E>` for a function of the library that returns an `Async<T, E>`, like `upload.text()`, where its call is
+/// waited for: no live value is there (Language specification → Types → Live types, rule 3).
+fn waited_for(returns: &Ty) -> Option<Ty> {
+    if let Ty::Adt(read) = returns
+        && read.def.is_std_named("Async")
+        && let [value, error, ..] = &read.args[..]
+    {
+        Some(std_adt_named("Result", [value.clone(), error.clone()]))
+    } else {
+        None
+    }
 }
 
 /// `Result<T, RequestError<E>>`, with the whole list as the `T` of a `Stream`.

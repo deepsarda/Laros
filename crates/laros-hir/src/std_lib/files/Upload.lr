@@ -1,2 +1,7 @@
 <!-- `Upload` (API reference → 11.2). -->
 record Upload { string name; string type; Size size }
+
+function Async<string, JsError> text(Upload upload) {}
+function Async<Bytes, JsError> bytes(Upload upload) {}
+
+function Upload forTest(string name, string type, string text = "", Bytes? bytes = null) {}
