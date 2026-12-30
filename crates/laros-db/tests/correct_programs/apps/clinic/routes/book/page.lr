@@ -42,7 +42,7 @@ component Times(DoctorId doctor, PlainDate date) {
 
 component BookingForm(DoctorId doctor, ZonedDateTime starts) {
   Form<Booking, Visit, BookingError> form = formFor(book,
-    start: () => { id: random.uuid(), doctor: doctor, starts: starts, kind: FirstVisit, agreed: false },
+    start: () => { id: random.uuid(), doctor: doctor, starts: starts, agreed: false },
     label: "Booking your visit", afterSubmit: Keep)
 
   <form action=@{form} class:busy=@{form.status is Pending}>

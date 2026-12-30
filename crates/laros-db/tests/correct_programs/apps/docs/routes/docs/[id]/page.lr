@@ -5,6 +5,7 @@ import { Viewer, getMe } from "~/identity.server"
 page Editor(DocId id) requires Viewer {
   derived Async<Doc, DocError> doc = getDoc(id)
   derived Async<Draft<Doc>, DocError> draft = draftOf(doc)
+  Action<Doc, Doc, SaveError> save = action(saveDoc, by: (Doc d) => d.id, label: "Saving the document")
   derived Async<List<Comment>, DocError> talk = comments(id)
   derived Viewer me = await getMe()
 
@@ -12,38 +13,42 @@ page Editor(DocId id) requires Viewer {
     Pending                => <p>Opening…</p>
     Failed(App(NoSuchDoc)) => notFound
     Failed(e)              => raise e
-    Done(d)                => <Sheet draft=@{d} />
+    Done(d)                => <Sheet
+      draft=@{d}
+      status=@{save.status}
+      on:save=@{() => d.submit(save)}
+      on:keep=@{() => d.keepMine()}
+      on:take=@{() => d.takeServer()}
+    />
   }
 
   <aside aria-label="Comments">
     @match (talk) {
       Pending   => <p>Loading the comments…</p>
       Failed    => <p>The comments are away.</p>
-      Done(all) => <Talk doc=@{id} me=@{me.userId} all=@{all} source=@{talk} />
+      Done(all) => <Talk doc=@{id} me=@{me.userId} all=@{all} />
     }
   </aside>
 }
 
-component Sheet(Draft<Doc> draft) {
-  Action<Doc, Doc, SaveError> save = action(saveDoc, by: (Doc d) => d.id, label: "Saving the document")
-
+component Sheet(Draft<Doc> draft, Async<Doc, SaveError>? status, void save(), void keep(), void take()) {
   <Window on:beforeunload=@{(dom.BeforeUnloadEvent e) => { if (draft.edited) { e.preventDefault() } }} />
   <Document on:keydown=@{(dom.KeyboardEvent e) => {
     if (e.key == "s" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
-      draft.submit(save)
+      save()
     }
   }} />
   <input field=@{draft.title} aria-label="Title" />
   <textarea field=@{draft.body} rows="20" aria-label="Text"></textarea>
   if (draft.conflict == null) {
-    <button disabled=@{!draft.edited} on:click=@{() => draft.submit(save)}>Save</button>
+    <button disabled=@{!draft.edited} on:click=@{save}>Save</button>
   } else {
     <p role="alert">Somebody changed this document too.</p>
-    <button on:click=@{() => draft.keepMine()}>Keep mine</button>
-    <button on:click=@{() => draft.takeServer()}>Take theirs</button>
+    <button on:click=@{keep}>Keep mine</button>
+    <button on:click=@{take}>Take theirs</button>
   }
-  match (save.status) {
+  match (status) {
     null                       => nothing
     Pending(p)                 => <p>@{match (p.why) { Offline => "It's saved when you're back online."; Queued | Loading => "Saving…"; _ => "Still saving…" }}</p>
     Done(saved)                => <p>Version @{saved.version} is saved.</p>
@@ -53,7 +58,8 @@ component Sheet(Draft<Doc> draft) {
   }
 }
 
-component Talk(DocId doc, UserId me, List<Comment> all, Async<List<Comment>, DocError> source) {
+component Talk(DocId doc, UserId me, List<Comment> all) {
+  derived Async<List<Comment>, DocError> talk = comments(doc)
   mut string text = ""
   mut string? to = null
   Action<NewComment, Comment, DocError> send = action(comment, label: "Sending a comment")
@@ -62,7 +68,7 @@ component Talk(DocId doc, UserId me, List<Comment> all, Async<List<Comment>, Doc
     if (text.trim().isEmpty) { return }
     NewComment added = NewComment { doc: doc, to: to, id: random.uuid(), text: text }
     Comment shown = Comment { id: added.id, by: me, text: text, at: time.now() }
-    send.run(added).optimistic(source, (List<Comment> now) => if (added.to is string) withReply(now, added.to, shown) else now.appended(shown))
+    send.run(added).optimistic(talk, (List<Comment> now) => if (added.to is string) withReply(now, added.to, shown) else now.appended(shown))
     text = ""
     to = null
   }

@@ -1,4 +1,4 @@
-import { Doctor, DoctorId, Visit, VisitId, Email, Kind, freeTimes } from "./clinic"
+import { Doctor, DoctorId, Visit, VisitId, Email, freeTimes } from "./clinic"
 import { sendConfirmation } from "./mail/send.server"
 
 record Day { Doctor doctor; PlainDate date; List<ZonedDateTime> free }
@@ -8,7 +8,6 @@ record Booking {
   DoctorId doctor
   Email patient
   ZonedDateTime starts
-  Kind kind
   boolean agreed
 }
 
@@ -43,7 +42,7 @@ expose function Result<Day, BookingError> dayOf(DoctorId doctor, PlainDate date)
 expose function Result<Visit, BookingError> book(Booking b) {
   Day day = dayOf(b.doctor, b.starts.date)?
   if (!day.free.any((ZonedDateTime t) => t.instant == b.starts.instant)) { return Err(Closed) }
-  Visit visit = Visit { id: VisitId(b.id), doctor: b.doctor, patient: b.patient, starts: b.starts, kind: b.kind }
+  Visit visit = Visit { id: VisitId(b.id), doctor: b.doctor, patient: b.patient, starts: b.starts }
   if (!db.visits.add(visit)?) { return Err(Taken) }
   after response { sendConfirmation(visit, day.doctor)? }
   return Ok(visit)

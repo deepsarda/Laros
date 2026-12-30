@@ -1,8 +1,7 @@
-Errors left in correct programs: 3
+Errors left in correct programs: 2
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
 apps/desk  T010  2
-apps/weather  T011  1

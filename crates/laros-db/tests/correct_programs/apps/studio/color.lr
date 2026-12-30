@@ -19,7 +19,7 @@ function Rgb? parse(string text) {
 
 impl Rgb {
   function string css() {
-    ((number) => string) two = (number n) => text.fixed(n, places: 0).padStart(3, " ")
+    ((number) => string) two = (number n) => text.fixed(n, places: 0).padStart(3, with: " ")
     return "rgb(@{two(self.red)} @{two(self.green)} @{two(self.blue)})"
   }
 
