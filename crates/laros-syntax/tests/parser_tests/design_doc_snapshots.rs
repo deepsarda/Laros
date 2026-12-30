@@ -46,7 +46,7 @@ fn design_doc_todo_item_component_parses_cleanly() {
         "    </label>\n",
         "    @match (status) {\n",
         "      null | Pending | Done => nothing\n",
-        "      Failed(GaveUp(_))     => <button class=\"note\" on:click=@{() => retry()}>Not saved. Try again</button>\n",
+        "      Failed(GaveUp)        => <button class=\"note\" on:click=@{() => retry()}>Not saved. Try again</button>\n",
         "      Failed                => raise\n",
         "    }\n",
         "  </li>\n",

@@ -24,7 +24,7 @@ const EVENTS: InProject<'static> = InProject {
     before: "\
 import { Event, StripeEvent, CheckoutPaidEvent, CheckoutExpiredEvent } from \"~/bindings/events.ts\"
 import { Message, send, Means, Card, Cash, Flight, Plane, Balloon, Stamp, press } from \"~/bindings/events.ts\"
-import { Tool, CustomTool, SearchTool, Sign } from \"~/bindings/events.ts\"",
+import { Tool, CustomTool, SearchTool, Sign, Block } from \"~/bindings/events.ts\"",
     after: "",
     beside: &[("bindings/events.ts", include_str!("events.ts"))],
     without_a_type: &[],
@@ -73,6 +73,12 @@ fn a_case_named_from_its_tag_holds_the_whole_object() {
            Event.PaymentDone(_) | Event.PaymentFailed(_) => \"known\"
            Event.Unlisted(tag, _) => tag } }",
         "function boolean work(Event? event) { return event is Event.PaymentFailed }",
+        // "A case's name alone takes the case, whatever it holds" (Patterns, rule 2).
+        "function string work(Event event) { return match (event) { PaymentDone => \"paid\"
+           Event.PaymentFailed => \"failed\"
+           Unlisted => \"\" } }",
+        "function string work(StripeEvent event) { return match (event) { CheckoutSessionCompleted | CheckoutExpiredEvent => \"known\"
+           Unlisted(tag, _) => tag } }",
         // The object of a named type has its tag's name, and its type's as well.
         "function string work(StripeEvent event) { return if (event is CheckoutSessionExpired) event.reason else \"\" }",
         "function string work(StripeEvent event) { return if (event is CheckoutExpiredEvent) event.reason else \"\" }",
@@ -83,6 +89,11 @@ fn a_case_named_from_its_tag_holds_the_whole_object() {
         "function number work(Sign sign) { return match (sign) { Circle(c) => c.r
            Square(s) => s.side
            Unlisted(_, _) => 0 } }",
+        // The library has a type `Link` too.
+        "function string work(Block block) { return if (block is Link) block.url else \"\" }",
+        "function string work(Block block) { return match (block) { Link(link) => link.url
+           Text => \"text\"
+           Unlisted => \"\" } }",
     ]);
 }
 
@@ -241,6 +252,16 @@ fn a_match_names_each_object_and_unlisted() {
             right,
         ),
         (
+            "function string work(Event event) { return match (event) { PaymentDone => \"paid\"
+           PaymentFailed => \"failed\"
+           «PaymentDone(done)» => done.type
+           Unlisted => \"\" } }",
+            T025::NeverMatches {}.into(),
+            "function string work(Event event) { return match (event) { PaymentDone(done) => done.type
+           PaymentFailed => \"failed\"
+           Unlisted => \"\" } }",
+        ),
+        (
             "function boolean work(Event event) { return «event is PaymentDon» }",
             nearly(),
             "function boolean work(Event event) { return event is PaymentDone }",
@@ -372,6 +393,8 @@ fn objects_that_no_tag_names_are_matched_by_their_types() {
         "function number work(Means means) { return match (means) { Card card => card.digits.length
            Cash cash => cash.amount } }",
         "function number work(Means means) { return if (means is Card) means.digits.length else means.amount }",
+        "function string work(Means means) { return match (means) { Card => \"card\"
+           Means.Cash => \"cash\" } }",
         "function number work(Flight flight) { return match (flight) { Plane plane => plane.seats
            Balloon balloon => balloon.height } }",
         "function string work(Tool tool) { return match (tool) { CustomTool custom => custom.name

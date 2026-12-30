@@ -1,5 +1,5 @@
 ---
-source: crates/laros-syntax/tests/parser_tests.rs
+source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
 === SOURCE (508 bytes, trailing-lf) ===
@@ -12,7 +12,7 @@ component TodoItem(Todo todo, Async<void>? status, void mark(boolean done), void
     </label>
     @match (status) {
       null | Pending | Done => nothing
-      Failed(GaveUp(_))     => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
+      Failed(GaveUp)        => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
       Failed                => raise
     }
   </li>
@@ -237,17 +237,13 @@ SOURCE_FILE@0..508
               NEWLINE@346..347 "\n"
               WHITESPACE@347..353 "      "
               MATCH_ARM@353..454
-                CASE_PAT@353..370
+                CASE_PAT@353..367
                   NAME@353..359 "Failed"
                   L_PAREN@359..360 "("
-                  CASE_PAT@360..369
+                  CASE_PAT@360..366
                     NAME@360..366 "GaveUp"
-                    L_PAREN@366..367 "("
-                    WILDCARD_PAT@367..368
-                      UNDERSCORE@367..368 "_"
-                    R_PAREN@368..369 ")"
-                  R_PAREN@369..370 ")"
-                WHITESPACE@370..375 "     "
+                  R_PAREN@366..367 ")"
+                WHITESPACE@367..375 "        "
                 FAT_ARROW@375..377 "=>"
                 WHITESPACE@377..378 " "
                 ELEMENT@378..454

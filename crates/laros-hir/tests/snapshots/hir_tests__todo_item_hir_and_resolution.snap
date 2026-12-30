@@ -46,13 +46,13 @@ exprs:
   e19: Match { value: Idx(12), arms: [MatchArm { pat: Idx(3), body: Expr(Idx(13)) }, MatchArm { pat: Idx(6), body: Expr(Idx(17)) }, MatchArm { pat: Idx(7), body: Expr(Idx(18)) }], role: Markup }
 pats:
   p0: Null
-  p1: Case { path: Path { segments: [Name("Pending")] }, args: [] }
-  p2: Case { path: Path { segments: [Name("Done")] }, args: [] }
+  p1: Case { path: Path { segments: [Name("Pending")] }, args: None }
+  p2: Case { path: Path { segments: [Name("Done")] }, args: None }
   p3: Or([Idx(0), Idx(1), Idx(2)])
   p4: Wildcard
-  p5: Case { path: Path { segments: [Name("GaveUp")] }, args: [Idx(4)] }
-  p6: Case { path: Path { segments: [Name("Failed")] }, args: [Idx(5)] }
-  p7: Case { path: Path { segments: [Name("Failed")] }, args: [] }
+  p5: Case { path: Path { segments: [Name("GaveUp")] }, args: Some([Idx(4)]) }
+  p6: Case { path: Path { segments: [Name("Failed")] }, args: Some([Idx(5)]) }
+  p7: Case { path: Path { segments: [Name("Failed")] }, args: None }
 elements:
   el0: Element { tag: Name("input"), is_component: false, has_closing_tag: false, attrs: [Attr { prefix: Plain, name: Name("type"), value: Text("checkbox") }, Attr { prefix: Plain, name: Name("checked"), value: Value(Idx(3)) }, Attr { prefix: On, name: Name("change"), value: Value(Idx(9)) }], children: [] }
   el1: Element { tag: Name("label"), is_component: false, has_closing_tag: true, attrs: [], children: [Element(Idx(0)), Text(" "), Insertion(Idx(11))] }

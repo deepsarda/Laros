@@ -26,6 +26,9 @@ export interface Plane { way: "by.air"; seats: number }
 export interface Balloon { way: "by_air"; height: number }
 export type Flight = Plane | Balloon;
 
+// The library has a `Link` too.
+export type Block = { type: "link"; url: string } | { type: "text"; text: string };
+
 // One that may be missing.
 export type Stamp = { kind: "round"; size: number } | { kind: "flat"; side: number } | null;
 export function press(stamp: Stamp): void {}

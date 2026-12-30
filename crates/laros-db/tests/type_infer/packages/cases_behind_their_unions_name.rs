@@ -255,17 +255,17 @@ fn a_case_that_holds_an_object_is_read_behind_its_union() {
             ),
             (
                 named(
-                    "function number work(PARCEL parcel) { return match (parcel) { «PARCEL.Box» => 1
+                    "function number work(PARCEL parcel) { return match (parcel) { «PARCEL.Box(a, b)» => 1
            PARCEL.Tube(it) => it.radius } }",
                 ),
                 T015::UnnamedMember {
                     case: "Box",
-                    found: "none",
+                    found: "2",
                     example: "Box(value)",
                 }
                 .into(),
                 named(
-                    "function number work(PARCEL parcel) { return match (parcel) { PARCEL.Box(_) => 1
+                    "function number work(PARCEL parcel) { return match (parcel) { PARCEL.Box => 1
            PARCEL.Tube(it) => it.radius } }",
                 ),
             ),

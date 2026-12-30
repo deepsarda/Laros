@@ -67,4 +67,4 @@ SOURCE_FILE@0..55
 === DIAGNOSTICS ===
 S013.behind-a-case@25..26 "_"
     case: User
-    safe: "(_)" over 24..26
+    safe: "" over 24..26

@@ -358,8 +358,8 @@ exprs:
   e2: Lit(Number(2))
   e3: Match { value: Idx(0), arms: [MatchArm { pat: Idx(0), body: Expr(Idx(1)) }, MatchArm { pat: Idx(1), body: Expr(Idx(2)) }], role: Value }
 pats:
-  p0: Case { path: Path { segments: [Name("Draft")] }, args: [] }
-  p1: Case { path: Path { segments: [Name("Published")] }, args: [] }
+  p0: Case { path: Path { segments: [Name("Draft")] }, args: None }
+  p1: Case { path: Path { segments: [Name("Published")] }, args: None }
 "#,
         r#"expr_resolutions:
   e0: Local(Idx(0))

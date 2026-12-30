@@ -1,6 +1,6 @@
 //! What the result keeps for each pattern, from which the code of a `match` is made: its type, which is its own for
-//! `User u` and otherwise that of the value it's held against, and "the way from the matched value to the case a
-//! pattern means" (Compiler → Type checking → Queries, and what an edit rebuilds).
+//! `User u` and for `User` alone and otherwise that of the value it's held against, and "the way from the matched value
+//! to the case a pattern means" (Compiler → Type checking → Queries, and what an edit rebuilds).
 
 use laros_db::LarosDb;
 use laros_diagnostics::BodyPart;
@@ -22,7 +22,7 @@ union Actor = type Account | type Guest
 union Shape = Circle(number radius) | Ball(number radius) | Dot
 union Remote<T> = Waiting | Ready(T value)
 union Width = number | Auto
-function void show(Account who, Actor actor, Shape shape, Remote<User?> remote, User? maybe, Guest? guest, Width width, Pii<Account> owner, Pii<string>? phone) {",
+function void show(Account who, Actor actor, Shape shape, Remote<User?> remote, User? maybe, Guest? guest, Width width, Pii<Account> owner, Pii<string>? phone, string? text) {",
     after: "}\n",
     beside: &[],
     without_a_type: &[],
@@ -59,7 +59,7 @@ fn a_pattern_with_a_type_has_that_type_and_the_way_to_it() {
             &[
                 "Admin, as Actor.Account, Account.Admin",
                 "User, as Actor.Account, Account.User",
-                "Actor, as Actor.Guest",
+                "Guest, as Actor.Guest",
             ],
         ),
         // The value itself is no case.
@@ -69,7 +69,7 @@ fn a_pattern_with_a_type_has_that_type_and_the_way_to_it() {
         ),
         (
             "string x = match (guest) { «null» => \"\"; «Guest» => \"guest\" }",
-            &["Guest?", "Guest?, by its name"],
+            &["Guest?", "Guest, by its name"],
         ),
         (
             "string x = match (width) { «1» => \"thin\"; «number n» => \"@{n}\"; «Auto» => \"\" }",
@@ -78,6 +78,14 @@ fn a_pattern_with_a_type_has_that_type_and_the_way_to_it() {
                 "number, as Width.number",
                 "Width, as Width.Auto",
             ],
+        ),
+        (
+            "string x = match (width) { «number» => \"fixed\"; «Auto» => \"\" }",
+            &["number, as Width.number", "Width, as Width.Auto"],
+        ),
+        (
+            "string x = match (text) { «null» => \"\"; «string» => \"a text\" }",
+            &["string?", "string, by its name"],
         ),
     ]);
 }
@@ -117,7 +125,7 @@ fn a_case_has_the_type_of_the_union_and_each_name_in_it_that_of_its_field() {
                 "Actor, as Actor.Account",
                 "Account, as Account.Admin",
                 "Admin",
-                "Actor, as Actor.Guest",
+                "Guest, as Actor.Guest",
             ],
         ),
     ]);

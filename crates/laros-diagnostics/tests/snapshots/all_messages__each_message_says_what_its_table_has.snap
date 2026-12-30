@@ -81,9 +81,9 @@ S013.starts-with-a-digit: `«found»` can't be a name, because a name starts wit
 S013.underscore: `_` alone can't be a name. It stands for something you don't need
     - To use it, give it a real name, for example: `count`.
     - If you don't need it, start its name with a `_`, for example: `_item`.
-S013.behind-a-case: The `_` behind `«case»` goes in parentheses
-    - Write `«case»(_)`.
-      laros fix writes the parentheses
+S013.behind-a-case: `«case»` doesn't need the `_` behind it
+    - Take it out and write just `«case»`.
+      laros fix takes the `_` out
 S013.dash: A name can't have a `-` in it, because Laros would subtract
     - Write the words together, each new one with a capital letter: `«right»`.
       laros fix writes the name that way
@@ -1028,7 +1028,8 @@ F010: `«name»` calls `«function»`, and that uses `«later»`, which only get
 F011: Both sides of the `|` have to make the same names, because the code after the arrow uses them
     - If both sides hold the same kind of value, give it the same name, for example: `Circle(size) | Square(size) => size`.
     - If they don't, give each side a case of its own.
-    - If you don't need them, write `_` in their place, for example: `Circle(_) | Square(_) => "shape"`.
+    - If you don't need one of them, write `_` in its place, for example: `Rect(size, _) | Square(size) => size`.
+    - If you don't need any, write just the cases, for example: `Rect | Square => "shape"`.
 F014.page: A file called `«file»` only works inside the folder `routes/`
     - To make it a page of your site, move it there. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
     - If it's something else, give the file another name.
@@ -1810,7 +1811,7 @@ T015.wrong-value-count: `«case»` holds «holds», and this pattern has «found
     - Write a name for each, in their order, and `_` for one you don't need, for example: `«example»`.
 T015.unnamed-member: `«case»` holds 1 value, and this pattern has «found»
     - Give the value a name, for example: `«example»`.
-    - If you don't need it, write `«case»(_)`.
+    - If you don't need it, write just `«case»`.
 T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
 T015.split-at-nothing: `split` needs a text to split at, and this one is empty
@@ -1880,9 +1881,9 @@ T016.narrowing-ended-by-handler: `«name»` may have changed by the time this co
     - Unpack it with `match`, or copy it into a constant and test the constant.
 T017.dropped-result: This `Result` isn't used or handled
     - To pass the error up, write `?` behind it. The function around it has to return a `Result` too.
-    - To handle the error here, use `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
+    - To handle the error here, use `match`, for example: `match (save(note)) { Ok => {}; Err => { problem = "It wasn't saved." } }`.
 T017.dropped-without-caller: This `Result` isn't used or handled, so nobody would notice an error
-    - Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
+    - Say what happens then, with `match`, for example: `match (save(note)) { Ok => {}; Err => { problem = "It wasn't saved." } }`.
     - If it can't go wrong here, as in a test, say why, for example: `save(note).orBug("the test's own note is right")`.
 T017.dropped-settled: Nothing looks at the list that `Async.settled` gives, so nobody would notice a failure
     - To look at each `Result`, keep the list in a variable.

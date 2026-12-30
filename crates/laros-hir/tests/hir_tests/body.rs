@@ -96,7 +96,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         )))]
     );
 
-    // `Failed( => raise` -> `Pat::Case { path: Failed, args: [Pat::Missing] }`.
+    // `Failed( => raise` -> `Pat::Case { path: Failed, args: Some([Pat::Missing]) }`.
     let fn_decl = smap
         .item_ptr(&tree.items[2].key)
         .unwrap()

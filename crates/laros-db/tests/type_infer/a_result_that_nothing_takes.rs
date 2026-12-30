@@ -93,7 +93,7 @@ fn in_a_function_a_question_mark_is_told_too() {
 #[test]
 fn what_the_errors_say_to_write_has_no_error() {
     let without_caller = Message::from(T017::DroppedWithoutCaller {});
-    let handled = "match (save(note)) { Ok(_) => {}; Err(_) => { problem = \"It wasn't saved\" } }";
+    let handled = "match (save(note)) { Ok => {}; Err => { problem = \"It wasn't saved.\" } }";
     let sure = "save(note).orBug(\"the test's own note is right\")";
     let shows = |message: &Message, code: &str| {
         let help = message.help(&laros_diagnostics::NoSource);

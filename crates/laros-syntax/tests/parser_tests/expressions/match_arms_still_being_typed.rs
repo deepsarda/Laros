@@ -9,7 +9,9 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
+use crate::{
+    Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag, place_behind,
+};
 
 /// The error right after the first `=>` of `input`, with no value on its line.
 fn no_value_after_the_arrow(input: &str) -> Diag {
@@ -43,24 +45,30 @@ fn an_arm_with_no_value_above_another_arm_is_one_error_at_its_arrow() {
     assert_arms(name, Entry::Content, input, 2, &expected);
 }
 
-/// The type starts a pattern like `number n`. What stands below it is the next arm's, and never meant as its
-/// name, though a `1` or a `_` right behind it would be.
+/// `number` is a whole pattern, so only its arrow is missing (Patterns → Pattern forms, rule 5). What stands below it is
+/// the next arm's, and never meant as its name, though a `1` or a `_` right behind it would be.
 #[test]
 fn an_arm_that_is_only_a_type_yet_is_one_error_there_and_the_next_arm_stays() {
-    let no_name = |input: &str| {
-        let message = S065::Value {
-            sign: "number",
-            what: NoteId::MissingName,
-        };
-        diag(message, behind(input, "number", 0), "")
+    let no_arrow = |input: &str| {
+        let end = at(input, "number", 0).end;
+        let place = place_behind(input, end);
+        diag(S020::Arrow { place }, end..end, "")
     };
     let input = "x = match (n) {\n  0 => \"a\"\n  number\n  1 => \"b\"\n  _ => \"c\"\n}\ny = 2\n";
     let name = "arm_that_is_only_a_type_yet";
-    assert_arms(name, Entry::Body, input, 4, &[no_name(input)]);
+    assert_arms(name, Entry::Body, input, 4, &[no_arrow(input)]);
 
     let input = "x = match (n) {\n  0 => \"a\"\n  number\n  _ => \"c\"\n}\ny = 2\n";
-    let checked = assert_errors(Entry::Body, input, &[no_name(input)]);
+    let checked = assert_errors(Entry::Body, input, &[no_arrow(input)]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3);
+
+    // As the last arm, and as the only one.
+    let input = "x = match (n) {\n  0 => \"a\"\n  number\n}\ny = 2\n";
+    let checked = assert_errors(Entry::Body, input, &[no_arrow(input)]);
+    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
+    let input = "x = match (n) { number }\ny = 2\n";
+    let checked = assert_errors(Entry::Body, input, &[no_arrow(input)]);
+    assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 1);
 }
 
 #[test]

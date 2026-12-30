@@ -111,15 +111,18 @@ fn a_match_names_each_text_and_unlisted() {
             "function string sketch(Size size) { return match (size) { Small => \"a\"
            \"2d\" => \"b\"
            \"extra-large\" | \"extra_large\" => \"c\"
-           «Unlisted» => \"d\" } }",
+           «Unlisted(tag)» => tag } }",
             T015::WrongValueCount {
                 case: "Unlisted",
                 holds: "2 values",
-                found: "none",
+                found: "1",
                 example: "Unlisted(tag, value)",
             }
             .into(),
-            right,
+            "function string sketch(Size size) { return match (size) { Small => \"a\"
+           \"2d\" => \"b\"
+           \"extra-large\" | \"extra_large\" => \"c\"
+           Unlisted => \"d\" } }",
         ),
     ]);
 }

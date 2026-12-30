@@ -49,7 +49,11 @@ fn a_match_names_the_classes_that_extend_one_and_then_the_class_itself() {
         "function string draw(PayError problem) { return match (problem) { ExpiredError old => \"@{old.year}\"; CardError card => card.code; PayError other => other.message } }",
         // Two classes with the same fields are two classes.
         "function string draw(PayError problem) { return match (problem) { RateError(_) => \"slower\"; BusyError(_) => \"later\"; PayError other => other.message } }",
+        // "A case's name alone … It's also the form … for a package's class" (rule 2).
+        "function string draw(PayError problem) { return match (problem) { CardError => \"card\"; RateError | BusyError => \"later\"; PayError => \"\" } }",
+        "function string draw(JsError e) { return match (e.thrown) { PayError => \"paying\"; _ => \"\" } }",
         // Inside a case.
+        "function string draw(Result<string, PayError> paid) { return match (paid) { Ok(id) => id; Err(CardError) => \"card\"; Err(PayError other) => other.message } }",
         "function string draw(Result<string, PayError> paid) { return match (paid) { Ok(id) => id; Err(CardError card) => card.code; Err(PayError other) => other.message } }",
         // A thrown value may be of any class.
         "function string draw(JsError e) { return match (e.thrown) { CardError card => card.code; _ => \"\" } }",
@@ -65,6 +69,11 @@ fn a_match_without_the_class_itself_has_an_arm_missing() {
             "function string draw(PayError problem) { return «match (problem) { CardError card => card.code; RateError(_) => \"later\" }» }",
             left_out("any other `PayError`", "_"),
             "function string draw(PayError problem) { return match (problem) { CardError card => card.code; RateError(_) => \"later\"; _ => \"\" } }",
+        ),
+        (
+            "function string draw(PayError problem) { return «match (problem) { CardError => \"card\"; RateError => \"later\" }» }",
+            left_out("any other `PayError`", "_"),
+            "function string draw(PayError problem) { return match (problem) { CardError => \"card\"; RateError => \"later\"; PayError => \"\" } }",
         ),
         (
             "function string draw(Result<string, PayError> paid) { return «match (paid) { Ok(id) => id; Err(CardError card) => card.code }» }",
@@ -93,10 +102,15 @@ fn a_class_below_one_that_takes_it_never_matches() {
             never_matches(),
             "function string draw(PayError problem) { return match (problem) { ExpiredError(_) => \"old\"; CardError card => card.code; _ => \"\" } }",
         ),
+        (
+            "function string draw(PayError problem) { return match (problem) { CardError => \"card\"; «ExpiredError» => \"old\"; PayError => \"\" } }",
+            never_matches(),
+            "function string draw(PayError problem) { return match (problem) { ExpiredError => \"old\"; CardError => \"card\"; PayError => \"\" } }",
+        ),
     ]);
 }
 
-/// "When you don't need the value, it's `RateError(_)`" (Patterns, rule 9). With a name, it's the typed binding.
+/// Without a name for it, a class stands alone or with a `_`: `RateError` or `RateError(_)`. With one, it's the typed binding.
 #[test]
 fn a_class_takes_no_name_in_parentheses() {
     ERRORS.assert_mistakes(vec![(

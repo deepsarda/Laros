@@ -3,6 +3,7 @@
 
 mod arms_as_they_are_shown;
 mod arms_never_reached;
+mod cases_by_their_name_alone;
 mod details_of_states;
 mod every_case_covered;
 mod every_case_named;
@@ -38,6 +39,7 @@ union NoteError = type TitleError | type SaveError
 union Door = Open(boolean wide, Plan plan) | Closed
 union Setting = Amount(number amount) | Label(string text)
 union Loaded<T> = Got(T item) | Missed
+union Reply = type Loaded<User> | Silent
 function void save(string title) { log.info(\"seen\", title: title) }
 function void open(Note note) { log.info(\"seen\", title: note.title) }
 function void warn(string message) { log.warn(\"seen\", message: message) }
@@ -47,7 +49,8 @@ const FUNCTION: &str = "function void show(
   Plan plan, Plan? choice, Shape shape, Account who, Actor actor, NoteError problem, Width width, User author,
   Door door, Setting setting, Loaded<User> loaded, string? text, string word, number count, boolean ready,
   Duration pause, Currency currency, Weekday day,
-  Result<string, TitleError> checked, Result<Note, NoteError> saved,
+  Result<string, TitleError> checked, Result<Note, NoteError> saved, Result<string, Note> kept, User? invited,
+  Reply reply,
 )";
 
 const LIVE_TYPES: &str = "\

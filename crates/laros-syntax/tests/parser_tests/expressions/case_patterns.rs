@@ -1,5 +1,6 @@
 //! The patterns that name a union's case or hold a string (Language specification → Patterns →
-//! Grammar: "`CasePattern = [ TypeName "." ] type_identifier [ "(" List(Pattern) ")" ]`").
+//! Grammar: "`CasePattern = ( [ TypeName "." ] type_identifier | "string" | "number" | "boolean" ) [ "(" List(Pattern)
+//! ")" ]`").
 
 use std::ops::Range;
 
@@ -67,6 +68,26 @@ fn a_cases_name_in_uppercase_and_a_binding_are_patterns() {
             "  Failed(App(NotFound)) => 3\n",
             "  Shape s => 4\n",
             "  other => 5\n",
+            "}\n",
+        ),
+        &[],
+    );
+}
+
+/// "`string`, `number` and `boolean` don't [bind]: they're types, and no variable can have such a name" (Patterns → Pattern
+/// forms, rule 1). With a name behind it, each is a type as before.
+#[test]
+fn a_built_in_type_alone_or_with_parentheses_is_a_case() {
+    assert_parse(
+        "built_in_types_as_cases",
+        Entry::Body,
+        concat!(
+            "x = match (a) {\n",
+            "  number => 1\n",
+            "  string | boolean => 2\n",
+            "  Pair(number, string) => 3\n",
+            "  number(_) => 4\n",
+            "  number n => n\n",
             "}\n",
         ),
         &[],
