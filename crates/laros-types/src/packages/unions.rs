@@ -7,28 +7,51 @@ use std::sync::Arc;
 use laros_base::{Container, ItemKey, ItemKind, Name};
 use laros_oxc::js::{JsObject, JsType};
 
-use crate::cases::Union;
+use crate::cases::{Union, text_that_is};
 use crate::decl::{
     CaseFieldDecl, ItemSignatureKind, TypeDeclKind, UnionMemberDecl, UnionMemberKind,
 };
 use crate::ty::{Ty, TypeDefId, print_ty};
 
+use super::is_binding_file;
 use super::translate::{InScope, Translator, no_mistakes, signature_of};
+
+/// What's between two `|` of a union, without `null`.
+#[derive(PartialEq)]
+enum Member {
+    Text(Box<str>),
+    Ty(Ty),
+}
 
 impl Translator<'_> {
     pub(super) fn union(&mut self, members: &[JsType], in_scope: &InScope<'_>) -> Ty {
         let is_null =
             |member: &JsType| matches!(member, JsType::Null | JsType::Undefined | JsType::Void);
-        let mut tys: Vec<Ty> = Vec::new();
-        let mut texts: Vec<&str> = Vec::new();
+        let mut may_be_null = members.iter().any(is_null);
+        let mut left: Vec<Member> = Vec::new();
         for member in members.iter().filter(|member| !is_null(member)) {
-            if let JsType::Text(text) = member {
-                texts.push(text);
-                continue;
-            }
-            let ty = self.ty(member, in_scope);
-            if !tys.contains(&ty) {
-                tys.push(ty);
+            left.push(if let JsType::Text(text) = member {
+                Member::Text(text.as_str().into())
+            } else {
+                let ty = self.ty(member, in_scope);
+                may_be_null |= matches!(ty, Ty::Nullable(_));
+                Member::Ty(ty.behind_null().clone())
+            });
+        }
+        // A union in a union has its members there, as in JavaScript. Alone, it's the one that another file has.
+        if left.iter().any(|member| *member != left[0]) {
+            left = left
+                .into_iter()
+                .flat_map(|it| self.members_in(it))
+                .collect();
+        }
+        let mut tys: Vec<Ty> = Vec::new();
+        let mut texts: Vec<Box<str>> = Vec::new();
+        for member in left {
+            match member {
+                Member::Text(text) => texts.push(text),
+                Member::Ty(ty) if tys.contains(&ty) => {}
+                Member::Ty(ty) => tys.push(ty),
             }
         }
         if tys.contains(&Ty::Unknown) {
@@ -45,17 +68,38 @@ impl Translator<'_> {
             (many, _) if many.iter().any(has_no_shape) => Ty::JsValue,
             (many, texts) => self.cases(many, texts),
         };
-        if members.iter().any(is_null) {
+        if may_be_null {
             Ty::nullable(value)
         } else {
             value
         }
     }
 
+    /// The members of the union of a package that `member` is, without the case for what isn't listed. Any other is alone.
+    fn members_in(&self, member: Member) -> Vec<Member> {
+        let Member::Ty(Ty::Adt(adt)) = &member else {
+            return vec![member];
+        };
+        let key = adt.def.key().filter(|key| key.kind == ItemKind::Union);
+        let decl = key.and_then(|key| {
+            let of_a_package = || self.imports.filter(|_| !is_binding_file(&key.file));
+            let known = self.unions.get(key).cloned();
+            known.or_else(|| of_a_package()?.type_decl(key))
+        });
+        let Some(TypeDeclKind::Union { members, .. }) = decl.as_ref().map(|it| &it.kind) else {
+            return vec![member];
+        };
+        let members = members.iter().filter_map(|member| {
+            let text = || text_that_is(member).map(|text| Member::Text(text.into()));
+            member.kind.ty().cloned().map(Member::Ty).or_else(text)
+        });
+        members.collect()
+    }
+
     /// The union of the `texts` and the types `tys`.
-    fn cases(&mut self, tys: &[Ty], texts: &[&str]) -> Ty {
+    fn cases(&mut self, tys: &[Ty], texts: &[Box<str>]) -> Ty {
         let mut seen = BTreeSet::new();
-        let mut texts = texts.to_vec();
+        let mut texts: Vec<&str> = texts.iter().map(|text| &**text).collect();
         texts.retain(|text| seen.insert(*text));
         let printed = texts.iter().map(|text| format!("{text:?}"));
         let printed = printed.chain(tys.iter().map(|ty| print_ty(ty).into()));

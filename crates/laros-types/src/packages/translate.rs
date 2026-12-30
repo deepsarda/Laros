@@ -33,7 +33,7 @@ pub(super) struct Translator<'a> {
     /// What the names are that other binding files export, as far as they were asked for.
     imported: BTreeMap<(FilePath, String), Ty>,
     pub(super) signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
-    /// Each union that has more than one type besides `null`.
+    /// Each union that has more than one type besides `null`, and those of what's `imported`.
     pub(super) unions: BTreeMap<ItemKey, Arc<TypeDecl>>,
 }
 
@@ -67,7 +67,8 @@ pub(super) fn translate(
         (entry.clone(), names.collect())
     });
     let exports = Arc::new(super::PackageExports(exports.collect()));
-    decls.append(&mut it.unions);
+    let unions = it.unions.into_iter();
+    decls.extend(unions.filter(|(key, _)| key.file == *file));
     PackageTypes {
         exports,
         decls,
@@ -356,10 +357,10 @@ impl<'a> Translator<'a> {
             imports: Some(db),
             imported: mem::take(&mut self.imported),
             signatures: BTreeMap::new(),
-            unions: BTreeMap::new(),
+            unions: mem::take(&mut self.unions),
         };
         let ty = there.export(export).ty;
-        self.imported = there.imported;
+        (self.imported, self.unions) = (there.imported, there.unions);
         let ty = ty?;
         self.imported.insert(place, ty.clone());
         Some(ty)

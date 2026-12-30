@@ -243,7 +243,7 @@ pub(crate) fn type_named<'n>(
         return TypeDefId::named_by(means);
     };
     let ty = imported_type(db, binding, behind)?;
-    Some(Union::of(db, &ty)?.def().clone())
+    Some(Union::of(db, ty.behind_null())?.def().clone())
 }
 
 /// The type of a package that the import `binding` means with the names `behind` it: `Chart.Bar`.

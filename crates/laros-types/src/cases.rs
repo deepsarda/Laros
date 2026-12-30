@@ -288,7 +288,7 @@ impl Union {
 }
 
 /// The text that `member` of a package's union is. Its case for a value that isn't listed holds that value.
-fn text_that_is(member: &UnionMemberDecl) -> Option<&str> {
+pub(crate) fn text_that_is(member: &UnionMemberDecl) -> Option<&str> {
     let kind = &member.kind;
     let is_one = matches!(kind, UnionMemberKind::NewCase { fields, .. } if fields.is_empty());
     is_one.then_some(&*member.tag)
