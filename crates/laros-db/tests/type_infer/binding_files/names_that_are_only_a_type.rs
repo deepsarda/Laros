@@ -16,6 +16,7 @@ export class Line { size: number = 1; }
 export class Board { size: number = 1; }
 export class Row { size: number = 1; }
 export interface Place { size: number }
+export type Maybe<T> = T | null;
 ",
 );
 
@@ -30,11 +31,12 @@ class Rack { size: number = 1; }
 export type { Shelf, Board };
 export { type Rack, Line };
 export { Place };
-export { Place as Spot, type Row } from \"./lines\";
+export { Place as Spot, type Row, Maybe as Perhaps } from \"./lines\";
 export interface Address { city: string }
 export default interface Label { text: string }
 export type Addresses = Address[];
 export type Id = string;
+export type Either<A, B> = A | B;
 export type Status = \"open\" | \"closed\";
 
 export class SlugTaken extends Error {
@@ -56,7 +58,7 @@ const ON_SHELVES: InProject<'static> = InProject {
     before: "\
 import Label from \"~/bindings/shelves.ts\"
 import { Shelf, Board, Rack, Line, Place, Spot, Row } from \"~/bindings/shelves.ts\"
-import { Address, Addresses, Id, Status, Address as Home } from \"~/bindings/shelves.ts\"
+import { Address, Addresses, Id, Status, Address as Home, Either, Perhaps } from \"~/bindings/shelves.ts\"
 import { SlugTaken, Theme, Kind, Names, put, count } from \"~/bindings/shelves.ts\"
 import * as shelves from \"~/bindings/shelves.ts\"",
     beside: &[SHELVES, LINES],
@@ -139,6 +141,17 @@ fn a_types_name_has_one_error_in_each_place_where_a_value_goes() {
             "function List<Address> show(Address it) { return [it, «Address»] }",
             is_a_type("Address"),
             "function List<Address> show(Address it) { return [it] }",
+        ),
+        (
+            "function void show(Either<string, number> it) { log.info(\"Seen\", it: «Either») }",
+            is_a_type("Either"),
+            "function void show(Either<string, number> it) { log.info(\"Seen\", it: it) }",
+        ),
+        // One of another file.
+        (
+            "function void show(Perhaps<string> it) { log.info(\"Seen\", it: «Perhaps») }",
+            is_a_type("Perhaps"),
+            "function void show(Perhaps<string> it) { log.info(\"Seen\", it: it) }",
         ),
         (
             "function string show(Id it) { return \"@{«Id»}\" }",
