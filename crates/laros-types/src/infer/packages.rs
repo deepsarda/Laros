@@ -8,8 +8,8 @@ use laros_diagnostics::messages::{T015, T018};
 use laros_diagnostics::words::member_word;
 use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{
-    BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal, MapKey,
-    classify_file_kind,
+    AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
+    MapKey, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
@@ -24,14 +24,27 @@ use super::member::written_path;
 use super::near_names::{left_of, name_in};
 
 impl InferCtx<'_> {
-    /// The type of the value that `binding` imports. Nothing is known of one whose types nobody has saved.
+    /// The type of the value that `binding` imports: of a file by its kind (API reference → 13.3 → Imported
+    /// files, and their types). Nothing is known of a package's value whose types nobody has saved.
     pub(super) fn type_of_import(&self, binding: &FileBinding) -> Ty {
-        let FileBinding::PackageImport {
-            package,
-            export_name,
-        } = binding
-        else {
-            return Ty::Unknown;
+        let (package, export_name) = match binding {
+            FileBinding::PackageImport {
+                package,
+                export_name,
+            } => (package, export_name),
+            FileBinding::Asset { kind, .. } => {
+                return match kind {
+                    AssetKind::Image => std_adt_named("ImageAsset", []),
+                    AssetKind::MediaOrBinary => std_adt_named("FileAsset", []),
+                    // A component, which has no type as a value.
+                    AssetKind::Svg => Ty::Unknown,
+                };
+            }
+            FileBinding::LocalItem(_)
+            | FileBinding::ImportedItem(_)
+            | FileBinding::ImportedNamespace { .. }
+            | FileBinding::BindingFileExport { .. }
+            | FileBinding::ImportError => return Ty::Unknown,
         };
         let exports = self.db.package_exports(package);
         let name = export_name.as_ref().map_or("default", Name::as_str);
