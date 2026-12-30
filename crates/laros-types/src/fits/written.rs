@@ -72,7 +72,16 @@ pub(crate) enum WrittenIn<'a> {
     UrlField,
     TagParam,
     /// The field of this name of a form.
-    FormField(&'a str),
+    FormField(&'a str, FormOf),
+}
+
+/// Who a form comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FormOf {
+    /// A page of the app: `formFor(send)`.
+    Page,
+    /// Anybody, who can send a name several times: `req.form<IncomingSms>()`.
+    Request,
 }
 
 impl WrittenIn<'_> {
@@ -81,7 +90,7 @@ impl WrittenIn<'_> {
         match self {
             Self::UrlField => "a `url` field".to_owned(),
             Self::TagParam => "a tag's parameter".to_owned(),
-            Self::FormField(name) => format!("the field `{name}` of a form"),
+            Self::FormField(name, _) => format!("the field `{name}` of a form"),
         }
     }
 
@@ -93,13 +102,14 @@ impl WrittenIn<'_> {
             Self::TagParam => has_form(ty),
             // An address can have the same name several times.
             Self::UrlField => has_form(ty) || in_a_set(ty) || as_list_ty(ty).is_some_and(has_form),
-            Self::FormField(_) => {
+            Self::FormField(_, form) => {
                 let ty = ty.behind_null();
-                let file = as_list_ty(ty).unwrap_or(ty);
+                let item = as_list_ty(ty);
                 has_form(ty)
                     || in_a_set(ty)
+                    || (form == FormOf::Request && item.is_some_and(has_form))
                     || is_std_named(ty, "Password")
-                    || is_std_named(file, "Upload")
+                    || is_std_named(item.unwrap_or(ty), "Upload")
             }
         }
     }
@@ -153,7 +163,7 @@ pub(crate) fn without_text_form(
     let ty = ty.without_labels();
     let is_open = ty.contains_unknown() || ty.contains_param() || ty.contains_var();
     // A form takes personal data, as a person types it in.
-    let is_asked_elsewhere = is_labeled && !matches!(place, WrittenIn::FormField(_));
+    let is_asked_elsewhere = is_labeled && !matches!(place, WrittenIn::FormField(..));
     if is_open || is_asked_elsewhere || place.takes(db, &ty) {
         return None;
     }
@@ -162,7 +172,7 @@ pub(crate) fn without_text_form(
     Some(if is_std_named(ty.behind_null(), "Money") {
         T042::Amount { place: name }.into()
     } else if let Some(item) = could_be_a_set
-        && let WrittenIn::FormField(field) = place
+        && let WrittenIn::FormField(field, _) = place
     {
         let (item, field) = (Arg::Ty(print(item)), field.to_owned());
         T042::ListInAForm { field, item }.into()

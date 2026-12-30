@@ -6,7 +6,7 @@ use laros_diagnostics::{Anchor, BodyNode, Diagnostic};
 use laros_hir::{DataForm, ExprId, LibraryFunction, TypeRefId, ValueKind};
 
 use crate::decl::{DeclDb, FnSig, TypeDeclKind};
-use crate::fits::{KeptAs, WrittenIn, without_json_form, without_text_form};
+use crate::fits::{FormOf, KeptAs, WrittenIn, without_json_form, without_text_form};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -59,7 +59,7 @@ impl InferCtx<'_> {
             return;
         };
         if function.data == Some(DataForm::Form) {
-            self.check_form_fields(call, &ty);
+            self.check_form_fields(call, &ty, FormOf::Request);
         } else {
             self.check_kept(call, &ty, KeptAs::Read);
         }
@@ -74,8 +74,8 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Checks the fields of the form that `task` sends an `input` with.
-    pub(super) fn check_form_fields(&mut self, task: ExprId, input: &Ty) {
+    /// Checks the fields of the `form` that's sent or read as an `input` at `at`.
+    pub(super) fn check_form_fields(&mut self, at: ExprId, input: &Ty, form: FormOf) {
         let input = self.unifier.resolve_deep(input);
         let Ty::Adt(adt) = &input else { return };
         let Some(declared) = adt.def.key().and_then(|key| self.db.type_decl(key)) else {
@@ -86,10 +86,10 @@ impl InferCtx<'_> {
         };
         for field in fields {
             let ty = field.ty.subst_params(&adt.args);
-            let place = WrittenIn::FormField(field.name.as_str());
+            let place = WrittenIn::FormField(field.name.as_str(), form);
             let print = |ty: &Ty| self.print_ty(ty);
             if let Some(error) = without_text_form(self.db, &ty, place, print) {
-                self.emit_expr(task, error);
+                self.emit_expr(at, error);
             }
         }
     }

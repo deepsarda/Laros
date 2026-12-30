@@ -26,7 +26,7 @@ pub(crate) use labels::{
 };
 pub(crate) use parts::Part;
 pub use text::{has_text_form, is_text_value};
-pub(crate) use written::{KeptAs, WrittenIn, without_json_form, without_text_form};
+pub(crate) use written::{FormOf, KeptAs, WrittenIn, without_json_form, without_text_form};
 
 /// Where a [`fits`] check takes place.
 ///

@@ -7,7 +7,7 @@ use laros_diagnostics::messages::T015;
 use laros_hir::{CallArg, Expr, ExprId, LocalOrigin, Resolution, StdId};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::{as_result_ty, as_stream_ty, std_adt_named};
+use crate::fits::{FormOf, as_result_ty, as_stream_ty, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -82,7 +82,7 @@ impl InferCtx<'_> {
             std_adt_named("Action", [task.takes, task.gives, task.error, task.reports])
         } else {
             if let Some(sends) = args.first() {
-                self.check_form_fields(sends.value, &task.takes);
+                self.check_form_fields(sends.value, &task.takes, FormOf::Page);
             }
             std_adt_named("Form", [task.takes, task.gives, task.error])
         }
