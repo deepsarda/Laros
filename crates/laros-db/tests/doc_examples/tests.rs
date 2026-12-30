@@ -264,15 +264,15 @@ fn a_marked_line_has_to_have_the_error_of_the_list() {
 
 #[test]
 fn a_line_without_a_mark_has_no_error_unless_the_list_has_it() {
-    let both = marked_example("Tea a = 1", "Cup b = 2");
+    let both = marked_example("Tea a = 1", "Mug b = 2");
     let one = "!! F034.unknown  name: Tea\n";
-    let two = format!("{one}?+ F034.unknown  name: Cup\n   design: no Cup\n");
+    let two = format!("{one}?+ F034.unknown  name: Mug\n   design: no Mug\n");
     let tea = "    \"F034.unknown  name: Tea\",\n";
-    let cup = "    \"elsewhere: F034.unknown  name: Cup\",\n";
+    let mug = "    \"elsewhere: F034.unknown  name: Mug\",\n";
     assert_eq!(
         marks_checked(&both, &listed(one)),
         Err(format!(
-            "{DOC}:3 (`=== A`)\n  today: [\n{tea}{cup}]\n  in the list: [\n{tea}]"
+            "{DOC}:3 (`=== A`)\n  today: [\n{tea}{mug}]\n  in the list: [\n{tea}]"
         ))
     );
     assert!(marks_checked(&both, &listed(&two)).is_ok());
