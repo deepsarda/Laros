@@ -17,6 +17,10 @@ fn no_key(input: &str, nth: usize) -> Diag {
     diag(S126 { word: "@for" }, at(input, "@for", nth), "@for")
 }
 
+fn no_key_for(input: &str) -> Diag {
+    diag(S126 { word: "for" }, at(input, "for", 0), "for")
+}
+
 macro_rules! one_for_with_no_key {
     ($($(#[$note:meta])* $name:ident: $input:literal;)*) => {$(
         $(#[$note])*
@@ -37,6 +41,51 @@ one_for_with_no_key! {
     a_for_over_records_with_no_key: "<ul>@for (Todo t of todos) { <li>@{t.title}</li> }</ul>\n";
     a_for_over_strings_with_no_key: "<ul>@for (string s of names) { <li>@{s}</li> }</ul>\n";
     a_for_with_no_key_over_lines: "<ul>@for (\n  Row r of rows\n) { <li>a</li> }</ul>\n";
+}
+
+/// "Where a block sits decides it, never what it holds" (Markup → Markup statements): the body of a component, a page or a
+/// layout produces markup, and so does each branch, arm and loop directly in one. So a `for` there needs its `key` with
+/// or without the `@`.
+#[test]
+fn a_for_directly_in_a_body_that_produces_markup_needs_a_key() {
+    let bodies = [
+        "for (Row r of rows) { <p>a</p> }",
+        "for (Row r of rows) { r.name }",
+        "for (Row r of rows) { <p>a</p> }\n  <p>b</p>",
+        "if (open) { for (Row r of rows) { <p>a</p> } }",
+        "if (open) { <p>b</p> } else { for (Row r of rows) { <p>a</p> } }",
+        "match (plan) {\n    Free => for (Row r of rows) { <p>a</p> }\n    Pro => <p>b</p>\n  }",
+        "match (plan) {\n    Free => { for (Row r of rows) { <p>a</p> } }\n    Pro => <p>b</p>\n  }",
+        "<div>@if (open) { for (Row r of rows) { <p>a</p> } }</div>",
+    ];
+    for owner in [
+        "component A(List<Row> rows)",
+        "page A()",
+        "layout A(Markup children)",
+    ] {
+        for body in bodies {
+            let input = format!("{owner} {{\n  {body}\n}}\n");
+            assert_errors(Entry::File, &input, &[no_key_for(&input)]);
+            let mended = input.replace("of rows)", "of rows; key r.id)");
+            assert_errors(Entry::File, &mended, &[]);
+        }
+    }
+}
+
+/// Neither the body of a function, a lambda or a `while` produces markup, nor an `if` that's used as a value.
+#[test]
+fn a_for_in_code_that_shows_nothing_needs_no_key() {
+    for body in [
+        "function void f() { for (Row r of rows) { save(r) } }\n  <p>a</p>",
+        "function void f() { if (open) { for (Row r of rows) { save(r) } } }\n  <p>a</p>",
+        "function void f() { while (open) { for (Row r of rows) { save(r) } } }\n  <p>a</p>",
+        "effect { for (Row r of rows) { save(r) } }\n  <p>a</p>",
+        "number n = if (open) {\n    mut number sum = 0\n    for (Row r of rows) { sum += r.n }\n    sum\n  } else { 0 }\n  <p>@{n}</p>",
+        "<button on:click=@{() => { for (Row r of rows) { save(r) } }}>a</button>",
+    ] {
+        let input = format!("component A(List<Row> rows) {{\n  {body}\n}}\n");
+        assert_errors(Entry::File, &input, &[]);
+    }
 }
 
 /// The missing block is the one mistake: with no rows written there's nothing for a key to tell

@@ -1,8 +1,9 @@
 //! What the validation pass finds in an example: a `head` or a `style` in the wrong place
-//! (Language specification → Declarations → Components, pages and layouts → The body, rule 2). It's
-//! valid syntax, so it goes with the mark `<!-- error`, never with `<!-- syntax error`.
+//! (Language specification → Declarations → Components, pages and layouts → The body, rule 2), or a
+//! loop in markup without a `key`. It's valid syntax, so it goes with the mark `<!-- error`, never
+//! with `<!-- syntax error`.
 
-use laros_diagnostics::messages::{S027, S028};
+use laros_diagnostics::messages::{S027, S028, S126};
 use laros_docs::Entry;
 
 use crate::check::{ExampleCheck, SyntaxFinding, check_example};
@@ -42,6 +43,23 @@ fn a_head_first_and_a_style_last_are_right_in_a_body_on_their_own_or_not() {
     ] {
         assert_eq!(check_example(&example(code)), clean(Entry::Body), "{code}");
     }
+}
+
+/// In a function a `for` shows nothing, so it needs no `key`. One in markup does, whatever is
+/// around it, and so does one in a component that's written out.
+#[test]
+fn a_for_without_a_key_is_right_in_a_body_on_its_own_and_wrong_in_markup() {
+    for code in [
+        "for (Task task of tasks) {\n  total += task.estimate\n}",
+        "if (open) {\n  for (Task task of tasks) { save(task) }\n}",
+    ] {
+        assert_eq!(check_example(&example(code)), clean(Entry::Body), "{code}");
+    }
+    let no_key = |code, word: &str| finding(code, word, 0, S126 { word });
+    let markup = "number n = 1\n<ul>@for (Task task of tasks) { <li>a</li> }</ul>";
+    assert_unexpected(Entry::Body, markup, vec![no_key(markup, "@for")]);
+    let file = "component Tasks(List<Task> tasks) {\n  for (Task task of tasks) { <p>a</p> }\n}";
+    assert_unexpected(Entry::File, file, vec![no_key(file, "for")]);
 }
 
 #[test]
