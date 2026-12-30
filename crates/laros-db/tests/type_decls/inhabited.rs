@@ -219,15 +219,14 @@ fn conjunctive_subsumption_and_distributive_antichains_compute_exact_bitmasks() 
 }
 
 #[test]
-fn never_nullable_never_pii_owned_fn_field_and_union_type_case_inhabitation() {
+fn never_nullable_never_pii_fn_field_and_union_type_case_inhabitation() {
     let uninhabited_src = concat!(
         "record HasNever { never x }\n",
         "record PiiLoop { Pii<PiiLoop> x }\n",
-        "record OwnedLoop { Owned<OwnedLoop> x }\n",
         "union SelfTypeCase = type SelfTypeCase\n",
     );
     let db_bad = make_db(&[("lib/bad.lr", uninhabited_src)]);
-    for name in ["HasNever", "PiiLoop", "OwnedLoop", "SelfTypeCase"] {
+    for name in ["HasNever", "PiiLoop", "SelfTypeCase"] {
         assert_eq!(
             inhabited(&db_bad, type_def_key_by_name(&db_bad, "lib/bad.lr", name)),
             InhabitedFn::FALSE,
@@ -249,13 +248,6 @@ fn never_nullable_never_pii_owned_fn_field_and_union_type_case_inhabitation() {
                 "lib/bad.lr",
                 uninhabited_src,
                 "PiiLoop",
-                0,
-            ),
-            RenderedDiag::expected(
-                T008::Record { name: "OwnedLoop" },
-                "lib/bad.lr",
-                uninhabited_src,
-                "OwnedLoop",
                 0,
             ),
             RenderedDiag::expected(

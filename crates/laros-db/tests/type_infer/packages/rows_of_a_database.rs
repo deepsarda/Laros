@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::T010;
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 use super::calls_in_a_database_file::DB;
@@ -26,7 +26,6 @@ record Scored { Score id }
 record Balanced { Money<Inr> balance }
 record Mailed { string email }
 record Called { string phone }
-record Mine { Owned<CustomerId> id }
 Store store = Store(\"customers.db\")
 @reads(Customers)",
     ..DB
@@ -140,6 +139,12 @@ fn a_field_that_can_never_be_read_is_an_error() {
             differs("balance", "number", "Balanced", "Money<Inr>"),
             right,
         ),
+        // "A value read from your database never belongs to the caller."
+        (
+            "function Owned<CustomerId> load() { return «store.newId()?» }",
+            does_not_fit("string", "Owned<CustomerId>").into(),
+            "function CustomerId load() { return store.newId()? }",
+        ),
         // `null` is read only into a field that may be `null` or has a default.
         (
             "function List<Mailed> load() { return «store.customers()?» }",
@@ -155,12 +160,6 @@ fn a_field_that_can_never_be_read_is_an_error() {
             }
             .into(),
             "function List<Reachable> load() { return store.customers()? }",
-        ),
-        // "A value read from your database never belongs to the caller."
-        (
-            "function List<Mine> load() { return «store.customers()?» }",
-            differs("id", "string", "Mine", "Owned<CustomerId>"),
-            right,
         ),
     ]);
 }
