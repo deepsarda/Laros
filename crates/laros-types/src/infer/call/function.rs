@@ -10,7 +10,7 @@ use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, Runs, TypeParamSig};
-use crate::fits::{as_list_ty, for_a_labeled, with_labeled_answer};
+use crate::fits::{FitResult, FitSite, as_list_ty, fits, for_a_labeled, with_labeled_answer};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
 
@@ -184,9 +184,13 @@ impl InferCtx<'_> {
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
         let is_open = |ty| matches!(self.unifier.resolve_deep(ty), Ty::Var(_));
         let open: Vec<bool> = targs.iter().map(is_open).collect();
+        // `string b = Set()` has the error of that place: no type parameter would make it fit.
+        let is_misfit = expected.is_some_and(|expected| self.is_misfit(&ret, expected));
+        has_mistake |= is_misfit;
         // What such an argument leaves unknown is no mistake of its own.
         let errors_before = self.diagnostics.len();
         for (value, ty) in waiting {
+            let ty = if is_misfit { Ty::Unknown } else { ty };
             self.check_value(value, &ty, &read);
         }
         if has_open_key(&sig.return_ty) {
@@ -218,7 +222,9 @@ impl InferCtx<'_> {
                 );
             }
             // So a call around this one doesn't get the error again.
-            if let Ty::Var(var) = found {
+            if let Ty::Var(var) = found
+                && !is_misfit
+            {
                 self.unifier.bind(var, Ty::Unknown);
             }
         }
@@ -227,6 +233,15 @@ impl InferCtx<'_> {
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
         ret
+    }
+
+    /// Whether no type parameter that's still open in `given` could make it fit `expected`.
+    fn is_misfit(&self, given: &Ty, expected: &Ty) -> bool {
+        let [given, expected] = [given, expected].map(|ty| self.unifier.resolve_deep(ty));
+        let (given, expected) = (given.behind_null(), expected.behind_null());
+        !matches!(given, Ty::Var(_))
+            && !expected.contains_var()
+            && fits(self.db, given, expected, FitSite::Normal) == FitResult::Mismatch
     }
 
     /// The type of the function `key` as a value, not called: `label` in `names.map(label)`.

@@ -66,7 +66,6 @@ fn outer_constructor_mismatch_with_inner_infer_vars_emits_t010_mismatch() {
 }
 
 #[test]
-#[ignore = "waits for calls that compare what they give with what's expected before they ask for a type"]
 fn an_empty_set_where_a_text_is_expected_is_a_mismatch_and_not_asked_for_its_item_type() {
     let src = concat!(
         "function void bad() {\n",
