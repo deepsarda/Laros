@@ -140,6 +140,7 @@ mod what_a_mock_gives;
 mod what_a_test_of_personal_data_gives;
 mod what_an_action_runs;
 mod what_an_insertion_shows;
+mod what_has_no_written_form;
 mod what_nothing_shows;
 mod what_send_and_report_take;
 mod where_personal_data_may_not_go;

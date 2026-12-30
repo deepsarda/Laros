@@ -9,6 +9,8 @@ mod impls;
 mod inhabited;
 mod keys_of_maps_and_sets;
 mod queries;
+mod what_a_declaration_writes_down;
+mod what_an_exposed_function_sends;
 
 use std::ops::Range;
 
