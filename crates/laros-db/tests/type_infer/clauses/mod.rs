@@ -1,6 +1,7 @@
 //! `requires` and `uses` (Language specification → Clauses): which values each may name on which declaration, and
-//! a value that's read where no clause names it.
+//! a value that's read where no clause names it. And the function that all of them ask who the visitor is.
 
+mod the_function_that_knows_the_visitor;
 mod values_read_without_one;
 mod what_each_may_name;
 
@@ -93,13 +94,19 @@ fn imports_for(source: &str) -> String {
 /// Asserts that each file, beside the [`FILES`], has the errors at its marks, and that no stage has another one.
 #[track_caller]
 fn assert_errors(rows: Vec<Row>) {
+    assert_errors_beside(FILES, imports_for, rows);
+}
+
+/// The same beside other files, with what `head` puts above each program.
+#[track_caller]
+fn assert_errors_beside(beside: &[(&str, &str)], head: impl Fn(&str) -> String, rows: Vec<Row>) {
     let mut wrong = Vec::new();
     let count = rows.len();
     for (path, program, says) in rows {
-        let marked = format!("{}{program}\n", imports_for(program));
+        let marked = format!("{}{program}\n", head(program));
         let (text, expected) = unmarked(path, &marked, &says);
         let mut files = vec![(path, text.as_str())];
-        files.extend(FILES);
+        files.extend(beside);
         let found = errors_in_the_project(&files);
         if found != expected {
             wrong.push(format!(

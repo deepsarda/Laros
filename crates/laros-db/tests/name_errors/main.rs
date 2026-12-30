@@ -9,6 +9,7 @@
 
 mod addresses_without_their_quotes;
 mod advice_put_into_the_program;
+mod attributes;
 mod awaits_outside_of_a_derived;
 mod bare_keys_in_braces;
 mod bodies_with_very_many_unknown_names;

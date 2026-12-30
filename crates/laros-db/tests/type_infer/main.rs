@@ -64,6 +64,8 @@
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
+//! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
+//! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
 //! - `attributes_and_bindings`: what an attribute, `field=`, `class:`, `style:`, `key` and `on:` take in markup.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
@@ -76,6 +78,7 @@ mod addresses_as_text;
 mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
+mod arguments_of_attributes;
 mod attributes_and_bindings;
 mod calls_of_a_unions_name;
 mod calls_to_other_services;
@@ -129,6 +132,7 @@ mod values_as_json;
 mod values_as_text;
 mod values_of_a_package;
 mod values_that_nearly_fit;
+mod variables_of_env;
 mod what_a_call_gives;
 mod what_a_mock_gives;
 mod what_a_test_of_personal_data_gives;
