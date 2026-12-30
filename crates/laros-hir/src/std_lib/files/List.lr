@@ -35,6 +35,9 @@ function boolean all<T>(List<T> list, boolean test(T item)) {}
 function boolean all<T>(List<T> list, boolean test(T item, number position)) {}
 function List<T> filter<T>(List<T> list, boolean test(T item)) {}
 function List<T> filter<T>(List<T> list, boolean test(T item, number position)) {}
+function List<T> withoutNulls<T>(List<T?> list) {}
+<!-- One that holds no `null` stays as it is. -->
+function List<T> withoutNulls<T>(List<T> list) {}
 function List<U> map<T, U>(List<T> list, U f(T item)) {}
 function List<U> map<T, U>(List<T> list, U f(T item, number position)) {}
 function List<U> flatMap<T, U>(List<T> list, List<U> f(T item)) {}
