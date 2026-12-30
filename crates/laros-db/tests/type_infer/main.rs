@@ -25,6 +25,7 @@
 //! - `plain_values_that_go_stale.rs`: a plain value in a body that reads what changes later.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
+//! - `clauses`: what `requires` and `uses` may name, and a value that's read without one.
 //! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
 //! - `keys_in_braces.rs`: what stands in front of a `:` in braces, a field's name or a map's key.
 //! - `type_arguments`: what the type parameters of a call, a value and a tag become.
@@ -57,6 +58,7 @@ mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod attributes_and_bindings;
 mod chunks_of_a_stream;
+mod clauses;
 mod code_that_never_goes_on;
 mod dates_and_times_as_text;
 mod defaults;
