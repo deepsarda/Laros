@@ -135,6 +135,14 @@ messages! {
             text: "`@identity` hands `«function»` the session's data, so it takes one parameter",
             help: ["For example: `«function»(SessionData data)`, with the record that your `session` names."],
         }
+        IdentityTakesAnother {
+            holes: [function, session],
+            text: "`@identity` hands `«function»` the session's data, and that's a `«session»`",
+            help: [
+                "Take a `«session»` here.",
+                "Or, if the session should hold this instead, change the type that your `session` names.",
+            ],
+        }
         IdentityLetsEverybodyIn {
             holes: [function, returned, value],
             text: "`«function»` can't turn anybody away, since it returns `«returned»`",

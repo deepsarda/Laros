@@ -220,11 +220,25 @@ pub(super) fn check_identity(
         let item = key.clone();
         out.push(Diagnostic::new(error, Anchor::Item { item, part }));
     }
+    let body = db.signature_body(key);
+    let taken = &body.signature_types.params;
+    if let ([param], [written], Some(session)) =
+        (&function.params[..], &taken[..], &db.signed_in().session)
+        && !param.ty.contains_unknown()
+        && !session.contains_unknown()
+        && param.ty.behind_null() != session
+    {
+        let error = T033::IdentityTakesAnother {
+            function: name,
+            session: &*print_ty(session),
+        };
+        out.push(Diagnostic::new(error, at_type(key, *written)));
+    }
     let returned = &function.return_ty;
     let turns_away = as_result_ty(returned).is_some_and(
         |(_, error)| !matches!(error, Ty::Adt(error) if !error.def.is_std_named("Denial")),
     );
-    let written = db.signature_body(key).signature_types.returns;
+    let written = body.signature_types.returns;
     if let (Ty::Adt(value), Some(written), false) = (without_failure(returned), written, turns_away)
     {
         let error = T033::IdentityLetsEverybodyIn {

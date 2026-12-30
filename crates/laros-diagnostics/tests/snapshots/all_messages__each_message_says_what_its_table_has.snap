@@ -1962,6 +1962,9 @@ T033.read-in-a-helper: `«function»` reads `«value»`, and a helper function c
     - Read `«value»` in the function that calls this one, and pass what's needed here as a parameter.
 T033.identity-takes-the-session: `@identity` hands `«function»` the session's data, so it takes one parameter
     - For example: `«function»(SessionData data)`, with the record that your `session` names.
+T033.identity-takes-another: `@identity` hands `«function»` the session's data, and that's a `«session»`
+    - Take a `«session»` here.
+    - Or, if the session should hold this instead, change the type that your `session` names.
 T033.identity-lets-everybody-in: `«function»` can't turn anybody away, since it returns `«returned»`
     - Return `«value»?`, and `null` for somebody who isn't signed in.
     - To say why, return a `Result<«value», Denial>`.
