@@ -13,15 +13,22 @@ use crate::name_case::starts_uppercase;
 use crate::parser::{CATCH_NAMES, is_boundary};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
-/// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S065`), an
-/// `@for` (`S126`) and a `@catch` (`S127`, `S128`).
+/// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S065`), a
+/// `for` that shows markup (`S126`) and a `@catch` (`S127`, `S128`).
 pub(super) fn validate_markup(node: &SyntaxNode, errors: &mut Errors<'_>) {
     if let Some(tag) = ast::StartTag::cast(node.clone()) {
         validate_attributes(&tag, errors);
     } else if let Some(insertion) = ast::InsertionExpr::cast(node.clone()) {
         validate_insertion_value(&insertion, errors);
-    } else if let Some(markup_for) = ast::MarkupFor::cast(node.clone()) {
-        validate_for_key(&markup_for, errors);
+    } else if let Some(it) = ast::MarkupFor::cast(node.clone()) {
+        if it.ty().is_some() && it.iterable().is_some() && it.for_key().is_none() {
+            report_missing_key(node, SyntaxKind::AT_FOR, errors);
+        }
+    } else if let Some(it) = ast::ForStmt::cast(node.clone()) {
+        let lacks_key = it.ty().is_some() && it.iterable().is_some() && it.for_key().is_none();
+        if lacks_key && shows_markup(node) {
+            report_missing_key(node, SyntaxKind::KW_FOR, errors);
+        }
     } else if let Some(catch) = ast::MarkupCatch::cast(node.clone()) {
         validate_catch(&catch, errors);
     }
@@ -89,23 +96,49 @@ fn validate_insertion_value(insertion: &ast::InsertionExpr, errors: &mut Errors<
     }
 }
 
-/// An `@for` has a `key`. One whose header broke, or that has no block, has had its error, and may
-/// have lost the `key` to it.
-fn validate_for_key(markup_for: &ast::MarkupFor, errors: &mut Errors<'_>) {
-    let node = markup_for.syntax();
-    let whole = token_of(node, SyntaxKind::R_PAREN).is_some()
+/// Whether the statement `node` stands directly in a block that produces markup: "Where a block sits decides it,
+/// never what it holds" (Language specification → Markup → Markup statements).
+fn shows_markup(node: &SyntaxNode) -> bool {
+    let mut around = node.ancestors().skip(1).map(|node| node.kind());
+    let shows = around.find(|kind| {
+        !matches!(
+            kind,
+            SyntaxKind::BLOCK
+                | SyntaxKind::EXPR_STMT
+                | SyntaxKind::IF_STMT
+                | SyntaxKind::ELSE_BRANCH
+                | SyntaxKind::FOR_STMT
+                | SyntaxKind::MATCH_EXPR
+                | SyntaxKind::MATCH_ARM
+        )
+    });
+    matches!(
+        shows,
+        Some(
+            SyntaxKind::COMPONENT_DECL
+                | SyntaxKind::PAGE_DECL
+                | SyntaxKind::LAYOUT_DECL
+                | SyntaxKind::MARKUP_IF
+                | SyntaxKind::MARKUP_FOR
+                | SyntaxKind::MARKUP_MATCH
+                | SyntaxKind::MARKUP_CATCH
+        )
+    )
+}
+
+/// Reports the `for` at `node`, which shows markup, starts with a `word` and has no `key`. One whose header broke, or
+/// that has no block, has had its error, and may have lost the `key` to it.
+fn report_missing_key(node: &SyntaxNode, word: SyntaxKind, errors: &mut Errors<'_>) {
+    let is_whole = token_of(node, SyntaxKind::R_PAREN).is_some()
         && has_block(node)
         && node
             .children()
             .all(|child| child.kind() != SyntaxKind::ERROR);
-    let Some(keyword) = token_of(node, SyntaxKind::AT_FOR) else {
-        return;
-    };
     // The error of a `@foreach` has shown a `key`.
-    let is_said = keyword.text() == "@foreach";
-    let has_list = markup_for.ty().is_some() && markup_for.iterable().is_some();
-    if whole && !is_said && has_list && markup_for.for_key().is_none() {
-        errors.push(S126 {}, keyword.text_range());
+    let keyword = token_of(node, word).filter(|word| !word.text().ends_with("foreach"));
+    if is_whole && let Some(keyword) = keyword {
+        let word = keyword.text();
+        errors.push(S126 { word }, keyword.text_range());
     }
 }
 

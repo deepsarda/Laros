@@ -536,8 +536,8 @@ S123.holds-nothing: `<«name»>` doesn't need a closing tag, because nothing can
     - Take out the `</«name»>`.
 S123.line-break: `<br>` doesn't have a closing tag
     - Write `<br>` instead.
-S126: This `@for` needs a `key`, so that Laros can tell its items apart when the list changes
-    - Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`.
+S126: This `«word»` needs a `key`, so that Laros can tell its items apart when the list changes
+    - Write what's different for each of them after a `;`, for example: `«word» (Todo todo of todos; key todo.id) { … }`.
 S127: A `@catch` always has two names in its parentheses, without types
     - Write it this way, for example: `@catch (error, ctx) { … }`. The first is what went wrong. With the second, you can offer to try again: `ctx.retry()`.
 S128: A `@catch` only works as the last thing inside a `<Boundary>`

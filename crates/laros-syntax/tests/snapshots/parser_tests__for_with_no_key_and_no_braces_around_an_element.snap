@@ -48,3 +48,4 @@ SOURCE_FILE@0..43
   MARKUP_TEXT@42..43 "\n"
 === DIAGNOSTICS ===
 S126@4..8 "@for"
+    word: @for

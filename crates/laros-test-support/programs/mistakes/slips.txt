@@ -487,7 +487,7 @@ page Home() {
   List<string> names = ["Asha", "Ravi"]
   <ul>
     @for (string name of names) {
-!! S126
+!! S126  word: @for
       <li>@{name}</li>
     }
   </ul>

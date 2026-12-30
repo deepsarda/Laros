@@ -14,7 +14,7 @@ use crate::recovery::{assert_the_first_is_shown, behind_the_token_before};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 fn no_key(input: &str, nth: usize) -> Diag {
-    diag(S126 {}, at(input, "@for", nth), "@for")
+    diag(S126 { word: "@for" }, at(input, "@for", nth), "@for")
 }
 
 macro_rules! one_for_with_no_key {

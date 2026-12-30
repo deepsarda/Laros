@@ -33,7 +33,7 @@ misplaced_head! {
     head_in_a_markup_if:
         "page P(boolean a) {\n  <div>@if (a) { head { title: \"No\" } }</div>\n}\n";
     head_in_a_for:
-        "page P(List<number> xs) {\n  for (number x of xs) {\n    head { title: \"No\" }\n  }\n}\n";
+        "page P(List<number> xs) {\n  for (number x of xs; key x) {\n    head { title: \"No\" }\n  }\n}\n";
     head_in_a_match_arm:
         "page P(Status s) {\n  match (s) {\n    _ => {\n      head { title: \"No\" }\n    }\n  }\n}\n";
     head_in_a_timer:
@@ -165,7 +165,7 @@ style_inside! {
     style_in_an_if:
         "component C(boolean a) {\n  if (a) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
     style_in_a_for:
-        "component C(List<number> xs) {\n  for (number x of xs) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
+        "component C(List<number> xs) {\n  for (number x of xs; key x) {\n    style { .a { color: red; } }\n  }\n  <p>x</p>\n}\n";
     style_in_a_store:
         "store S {\n  mut number n = 0\n  style { .a { color: red; } }\n}\n";
     style_in_a_handlers_lambda:

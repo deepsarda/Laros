@@ -263,9 +263,9 @@ messages! {
         }
     }
     S126 {
-        holes: [],
-        text: "This `@for` needs a `key`, so that Laros can tell its items apart when the list changes",
-        help: ["Write what's different for each of them after a `;`, for example: `@for (Todo todo of todos; key todo.id) { … }`."],
+        holes: [word],
+        text: "This `«word»` needs a `key`, so that Laros can tell its items apart when the list changes",
+        help: ["Write what's different for each of them after a `;`, for example: `«word» (Todo todo of todos; key todo.id) { … }`."],
     }
     S127 {
         holes: [],

@@ -29,7 +29,7 @@ macro_rules! syntax_codes_s120_to_s139 {
                 explain: "HTML's void elements, like `<br>`, `<img>` and `<input>`, hold nothing and count as closed straight away, so they have no closing tag.",
             }
             S126 {
-                meaning: "`@for` with no `key`",
+                meaning: "a `for` that shows markup and has no `key`",
                 severity: Error,
                 explain: "A row's `key` tells its item from every other, so a row keeps its element and its state when the list changes.",
             }

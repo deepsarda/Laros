@@ -128,7 +128,7 @@ S122  closing tag that misspells or leaves out the name of the element it closes
 S123  closing tag of an element that never has one, like `br`
 S124  `<>`, a tag with no name, as JSX writes a fragment  retired
 S125  `@{ }` in markup with nothing in it  retired
-S126  `@for` with no `key`
+S126  a `for` that shows markup and has no `key`
 S127  `@catch` whose parentheses hold anything but two names
 S128  `@catch` anywhere but as a `<Boundary>`'s last child
 S129  attribute written more than once on one tag
