@@ -89,6 +89,19 @@ fn a_type_that_typescript_works_out_counts_wherever_the_export_has_it() {
             "type Page = { first: § };\nexport function page(): Page { return { first: {} }; }\n",
             "page",
         ),
+        ("export interface Page { get first(): § }\n", "Page"),
+        (
+            "export interface Page { size: number; [at: number]: § }\n",
+            "Page",
+        ),
+        (
+            "export function each(call: (draft: §) => void): void {}\n",
+            "each",
+        ),
+        (
+            "type Choose = () => §;\nexport const choose: Choose = () => ({});\n",
+            "choose",
+        ),
         (
             "export default function save(draft: §): void {}\n",
             "default",
@@ -103,6 +116,21 @@ fn a_type_that_typescript_works_out_counts_wherever_the_export_has_it() {
         assert_import(&wrong, &of(found), &[worked_out(POSTS, name, found)]);
         assert_imported(&right, &of("{ id?: string }"));
     }
+}
+
+/// What a parent has is a part of the type too.
+#[test]
+fn a_parent_that_typescript_works_out_is_named_at_the_import() {
+    let of = |parent: &str| {
+        format!(
+            "interface Row {{ id: string }}\ninterface Title {{ title: string }}\nexport interface Page extends {parent} {{ size: number }}\n"
+        )
+    };
+    for found in ["Partial<Row>", "Omit<Row, \"id\">"] {
+        let says = worked_out(POSTS, "Page", found);
+        assert_import("{ «Page» }", &of(&format!("Title, {found}")), &[says]);
+    }
+    assert_imported("{ Page }", &of("Title, Row"));
 }
 
 /// The file that's named is the one to change. The two files import from each other.

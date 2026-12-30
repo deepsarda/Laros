@@ -3,10 +3,15 @@
 //! "one translator reads a saved file's types, a binding file's written types and `dom`'s". So what holds for a
 //! package's types is in `packages`, and here's what a binding file has of its own.
 //!
-//! `store.ts` has the queries of a shop, and `people.ts` types that it uses.
+//! `store.ts` has the queries of a shop, and `people.ts` types that it uses. `drawing.ts` has the types of a library that
+//! somebody wrapped: texts, parents, callbacks and objects that hold many.
 
 mod calls_into_a_binding_file;
+mod functions_of_a_binding_file;
+mod objects_that_hold_many;
+mod parents_of_a_type;
 mod rows_of_a_binding_file;
+mod texts_of_a_binding_file;
 mod types_of_a_binding_file;
 mod what_is_not_read_yet;
 
@@ -47,5 +52,25 @@ import { nameOf, Address, Page as PageOf } from \"../bindings/people.ts\"
 import * as store from \"~/bindings/store.ts\"
 import Chart from \"chart-kit\"",
     after: "",
+    ..DB
+};
+
+/// A row is a whole function `sketch` of an ordinary file.
+const DRAWING: InProject<'static> = InProject {
+    path: "lib/sketch.lr",
+    item: "sketch",
+    before: "\
+import { lastSize, draw, drawAll, frame, named, counted, round, near } from \"~/bindings/drawing.ts\"
+import { on, listen, each, sized, asked, later, beep, pen, open, circles, names, pack, tagged } from \"~/bindings/drawing.ts\"
+import { Size, Step, Width, Named, Shape, Circle, Label, Pair, Turned, Dot } from \"~/bindings/drawing.ts\"
+import { Shop, Ground, Stage, Words, Loop, Egg, Listener, Writer, Circles, Names, Bag } from \"~/bindings/drawing.ts\"
+record Note { string id; string value }
+record Sum { string id; number value }",
+    beside: &[
+        ("bindings/drawing.ts", include_str!("drawing.ts")),
+        PEOPLE,
+        STORE,
+        CHART_KIT,
+    ],
     ..DB
 };

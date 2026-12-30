@@ -4,6 +4,7 @@
 mod broken;
 mod deep_and_large;
 mod exports;
+mod objects_and_functions;
 mod same_answer;
 mod shown;
 mod whole_files;
