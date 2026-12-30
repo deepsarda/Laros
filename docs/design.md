@@ -30778,6 +30778,8 @@ pub enum ReadingRow { DatabaseCall, PackageValue }   // Types → Reading: any c
 | `ReadingRow::DatabaseCall` | Every call a `db/` file makes | `todosOf`, called from `db/todos.lr` |
 | `ReadingRow::PackageValue` | Every other package's or binding file's value | A Markdown package's value, called from a server file |
 
+**`expr_ty` of a choice between several kinds of values.** Where any text may stand, the values of an `if`, a `match` or a `??` need no one type (Language specification → **Types**, under **The expected type**, rule 3), and `expr_ty` holds each value's own. That one says how the value is written as text. The choice as a whole has the type its values have together. Where they have none, it's a `string` with the label of any of them, or in page text a `Markup` as soon as one of them isn't a text. It has a `?` if one of them may be `null`. A `Markup` carries no label, so whoever needs the label beside markup asks each value.
+
 **The result has the types of two bodies apart**, the block's and the signature's, because each counts its expressions from zero, so an `ExprId` alone doesn't say which of the two it's in (**Diagnostics**, under **Anchors: where a diagnostic points**).
 
 **The gate reads two things here**: whether a declaration has an error, as **Diagnostics** defines it (under **What a diagnostic is**), and `compiled_against`, the signatures and type declarations its `infer` read, which is what it was compiled against (**Five details**, under **4. The gate is per declaration**). `infer` keeps that list itself, so it depends on nothing salsa may or may not expose.

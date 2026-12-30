@@ -512,7 +512,7 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | `local_ty` | The type of each local | The quick fix that writes a type in front of a lambda's parameter |
 | `members` | What each name behind a `.` is: a field, a method, a function of the library | Later the graph and lowering |
 | `narrowings` | What each test says | Later the graph and lowering |
-| `conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
+| `conversions`, `inner_conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
 | `crossings` | The values that go to JavaScript or come from there, and have another type on that side | Later lowering |
 | `instantiations`, `tag_type_args` | What the type parameters are in each use of generic code | Later lowering |
 | `plain_try_sites`, `catch_blocks` | What types alone can't decide | Later the graph |
