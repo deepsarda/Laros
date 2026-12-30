@@ -105,7 +105,8 @@ impl InferCtx<'_> {
             for param in &mut params {
                 param.ty = param.ty.subst_params(&targs);
             }
-            let type_of = |name: &Name| params.iter().find(|it| it.name == *name).map(|it| &it.ty);
+            let type_of =
+                |name: &Name| params.iter().find(|it| it.is_called(name)).map(|it| &it.ty);
             let values = elem.attrs.iter().filter_map(|attr| {
                 let AttrValue::Value(value) = attr.value else {
                     return None;
@@ -168,7 +169,7 @@ impl InferCtx<'_> {
             if let Some(props) = &props
                 && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)
                 && !attr.name.is_missing()
-                && !(props.params.iter()).any(|p| p.is_lost || p.name == attr.name)
+                && !(props.params.iter()).any(|p| p.is_lost || p.is_called(&attr.name))
             {
                 if is_store {
                     let (store, name) = (elem.tag.clone(), attr.name.clone());
@@ -184,7 +185,7 @@ impl InferCtx<'_> {
             let param = component_params
                 .iter()
                 .flatten()
-                .find(|it| it.name == meant);
+                .find(|it| it.is_called(&meant));
             let expected_prop_ty = param.map(|it| it.ty.clone());
             passed.push(meant);
 

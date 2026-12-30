@@ -47,6 +47,14 @@ pub struct ParamSig {
     pub is_lost: bool,
 }
 
+impl ParamSig {
+    /// Whether it's the one that `name` means. Two names that are missing are two mistakes, and not the same name.
+    #[must_use]
+    pub fn is_called(&self, name: &Name) -> bool {
+        !name.is_missing() && self.name == *name
+    }
+}
+
 /// Signature of a `function`, `impl` method, or `interface` method.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FnSig {

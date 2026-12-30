@@ -25,7 +25,7 @@ impl InferCtx<'_> {
         params: &[ParamSig],
     ) {
         for (index, attr) in tag.attrs.iter_mut().enumerate() {
-            let is_it = |param: &ParamSig| param.name == attr.name && is_event(param);
+            let is_it = |param: &ParamSig| param.is_called(&attr.name) && is_event(param);
             // `key` is never a prop.
             if attr.prefix != AttrPrefix::Plain
                 || attr.name.as_str() == "key"
