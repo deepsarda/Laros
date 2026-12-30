@@ -27340,7 +27340,7 @@ pub enum CExpr {
     Slot(Slot), Item(ItemRef), Const(ConstValue), StaticText(TextRef),   // StaticText: by reference to the body, never copied
     Call { target: CallTarget, args: Vec<CExpr>, wait: bool, origin: Origin },
     Field { base: Box<CExpr>, name: Name }, OptField { base: Box<CExpr>, name: Name },   // a.b; a?.b, which gives null, never undefined
-    At { list: Box<CExpr>, index: Box<CExpr> },                // list[i]: null when out of range
+    At { of: Box<CExpr>, index: Box<CExpr> },                  // list[i], map[key]: null when there's nothing there
     Record { fields: Vec<(Name, CExpr)> },                      // a record: a plain object, fields under their names in code
     Case { tag: TagText, fields: Vec<(Name, CExpr)> },          // a value entering a union: { $: tag, … }; a type case's value is `value`
     TagIs { value: Box<CExpr>, tags: TagSet }, Unwrap(Box<CExpr>),   // a test of a union's tag; `.value` of a narrowed type case
@@ -30237,7 +30237,7 @@ The walk visits a block's statements in order. For each kind, what it checks, th
 | `!a`, `-a` | A `boolean`; `a`'s type, a `number` or a unit type |
 | `a + b`, `a * b` and the rest of arithmetic | By **Operators**, under **Arithmetic**, and **Unit types** |
 | `a < b`, `a == b`, `a && b`, `a is T` | `boolean` |
-| `a[i]` | By the collection's own entry in the names data: a `List<T>` with a `number` index gives a `T?`. As the target of an assignment it's a `T`, also for `scores[i] += 1`, since an index out of range panics there |
+| `a[i]` | By the type of the collection: a `List<T>` with a `number` index gives a `T?`, and a `Map<K, V>` with a key of type `K` a `V?`. As the target of an assignment it's a `T` or a `V`. That goes for `scores[i] += 1` on a list too, since an index out of range panics there. On a map only the whole entry can be set |
 | `x?` | By the `?` table (**Errors**, under **The ? operator**). **A `?` on a call whose value isn't a `Result`** is accepted: the call gets its value's type, and the site is recorded for **The fact engine**, which decides it from the callee's `fails`, since whether such a call can fail depends on the callee's body (its section, under **`raises` and `fails`**, check 2) |
 | `await x` | `T`, for an `Async<T, E>`; allowed only in a `derived` initializer |
 | A call | The callee's return type, with its type arguments put in (below, under **Generic calls, and inference**) |
