@@ -1,19 +1,17 @@
-//! Unary and binary operator typing & narrowing generation for `==`, `!=`, `!`, `&&`, `||`, `??`.
+//! What the operators give: `!`, `-` and `await` in front of a value, and `&&`, `||` and `??` between two.
+//! Comparing is in [`super::compare`], and arithmetic in [`super::units`].
 
+use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
-use laros_diagnostics::{Arg, Message};
-use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
+use laros_hir::{BinaryOp, ExprId, UnaryOp};
 
-use crate::fits::{
-    Part, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, is_std_named,
-    no_equality, one_of, peel_pii,
-};
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::fits::{apply_pii, as_async_ty, as_stream_ty, is_std_named, peel_pii};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::super::narrow::Narrowing;
 use super::said_by;
-use super::units::{error_of_currencies, has_negative};
+use super::units::has_negative;
 
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_unary(
@@ -32,10 +30,10 @@ impl InferCtx<'_> {
                 if let Some(n) = self.narrowings.get(&operand).cloned() {
                     self.narrowings.insert(expr_id, n.negate());
                 }
-                apply_pii(Ty::Prim(Prim::Boolean), is_pii)
+                apply_pii(Ty::BOOLEAN, is_pii)
             }
             UnaryOp::Neg => {
-                let op_ty = self.type_expr(operand, Some(&Ty::Prim(Prim::Number)));
+                let op_ty = self.type_expr(operand, Some(&Ty::NUMBER));
                 let op_r = self.unifier.resolve_deep(&op_ty);
                 let (peeled, is_pii) = peel_pii(&op_r);
                 if peeled.contains_unknown() {
@@ -79,15 +77,6 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Whether a side of `==` is read by the type of the other one: `"2026-10-03" == due` compares two dates.
-    fn is_read_by_other_side(&self, side: ExprId) -> bool {
-        let is_text = matches!(
-            self.body.exprs[side],
-            Expr::Lit(Literal::String(_)) | Expr::Str { .. }
-        );
-        is_text || !self.is_read_alone(side)
-    }
-
     pub(in crate::infer::expr) fn type_binary(
         &mut self,
         expr_id: ExprId,
@@ -107,185 +96,13 @@ impl InferCtx<'_> {
                 })
             }
             BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => {
-                let lt = self.type_expr(lhs, None);
-                let rt = self.type_expr(rhs, None);
-                let lr = self.unifier.resolve_deep(&lt);
-                let rr = self.unifier.resolve_deep(&rt);
-                if lr.contains_unknown() || rr.contains_unknown() {
-                    return Ty::Unknown;
-                }
-                if let Some(message) = error_of_currencies(op, &lr, &rr) {
-                    self.emit_expr(expr_id, message);
-                    return Ty::Prim(Prim::Boolean);
-                }
-                let compares = |this: &Self, left: &Ty, right: &Ty| {
-                    let has_order = |ty| {
-                        let order = this.impl_of(ty, &TypeDefId::Std(StdId::COMPARABLE));
-                        order.is_some()
-                    };
-                    has_order(left) && has_order(right) && fit_each_other(this.db, left, right)
-                };
-                if !compares(self, &lr, &rr) {
-                    self.emit_comparison(expr_id, op, (lhs, &lr), (rhs, &rr), compares);
-                }
-                self.answer_of(&lr, &rr)
+                let left = self.type_expr(lhs, None);
+                let right = self.type_expr(rhs, None);
+                self.type_comparison(expr_id, op, (lhs, &left), (rhs, &right))
             }
-            BinaryOp::Eq | BinaryOp::Ne => {
-                let lhs_is_null = matches!(self.body.exprs[lhs], Expr::Null);
-                let rhs_is_null = matches!(self.body.exprs[rhs], Expr::Null);
-                if lhs_is_null && rhs_is_null {
-                    self.emit_expr(lhs, T010::UnreadableNull {});
-                    return Ty::Prim(Prim::Boolean);
-                }
-                let (lt, rt) = if rhs_is_null {
-                    let lt = self.type_expr(lhs, None);
-                    let lr = self.unifier.resolve_deep(&lt);
-                    let rt = self.record_expr_ty(rhs, lr.clone());
-                    (lt, rt)
-                } else if lhs_is_null {
-                    let rt = self.type_expr(rhs, None);
-                    let rr = self.unifier.resolve_deep(&rt);
-                    let lt = self.record_expr_ty(lhs, rr.clone());
-                    (lt, rt)
-                } else if self.is_read_by_other_side(lhs) && !self.is_read_by_other_side(rhs) {
-                    let rt = self.type_expr(rhs, None);
-                    let lt = self.type_expr(lhs, Some(&rt));
-                    (lt, rt)
-                } else {
-                    let lt = self.type_expr(lhs, None);
-                    let rt = self.type_expr(rhs, Some(&lt));
-                    (lt, rt)
-                };
-
-                if lhs_is_null || rhs_is_null {
-                    let other_ty = self
-                        .unifier
-                        .resolve_deep(if lhs_is_null { &rt } else { &lt });
-                    if other_ty.contains_unknown() {
-                        return Ty::Unknown;
-                    }
-                    if let Ty::Nullable(inner) = other_ty {
-                        if let Some(place) = NarrowEnv::expr_place(
-                            self.body,
-                            self.res,
-                            if lhs_is_null { rhs } else { lhs },
-                        ) {
-                            let non_null = Narrowed {
-                                ty: inner.as_ref().clone(),
-                                case: None,
-                            };
-                            let narrowing = if op == BinaryOp::Ne {
-                                Narrowing {
-                                    if_true: vec![(place, non_null)],
-                                    if_false: Vec::new(),
-                                }
-                            } else {
-                                Narrowing {
-                                    if_true: Vec::new(),
-                                    if_false: vec![(place, non_null)],
-                                }
-                            };
-                            self.narrowings.insert(expr_id, narrowing);
-                        }
-                    } else if !other_ty.contains_var() {
-                        let (null, other) = if lhs_is_null { (lhs, rhs) } else { (rhs, lhs) };
-                        let may_be_null = |_: &Self, value: &Ty| matches!(value, Ty::Nullable(_));
-                        if let Some(message) = self.held_inside(&other_ty, may_be_null) {
-                            self.emit_expr(other, message);
-                        } else {
-                            let expected = Arg::Ty(self.print_ty(&other_ty));
-                            self.emit_expr(null, T010::NullNotTaken { expected });
-                        }
-                    }
-                } else {
-                    let lr = self.unifier.resolve_deep(&lt);
-                    let rr = self.unifier.resolve_deep(&rt);
-                    if lr.contains_unknown() || rr.contains_unknown() {
-                        return Ty::Unknown;
-                    }
-                    if let Some(message) = error_of_currencies(op, &lr, &rr) {
-                        self.emit_expr(expr_id, message);
-                    } else if !fit_each_other(self.db, &lr, &rr) {
-                        let compares = |this: &Self, left: &Ty, right: &Ty| {
-                            fit_each_other(this.db, left, right)
-                        };
-                        self.emit_comparison(expr_id, op, (lhs, &lr), (rhs, &rr), compares);
-                    } else if let Some(message) = self.error_of_equality(op, &lr, &rr) {
-                        self.emit_expr(expr_id, message);
-                    }
-                    return self.answer_of(&lr, &rr);
-                }
-                // The `null` stands outside a label (Types → Labels, rule 7).
-                Ty::Prim(Prim::Boolean)
-            }
-            BinaryOp::And | BinaryOp::Or => {
-                let no_boolean = |found| {
-                    T011::LogicNotBool {
-                        op: op.text(),
-                        found,
-                    }
-                    .into()
-                };
-                let (wrong_left, is_left_pii) = self.type_boolean(lhs);
-                // Where a `boolean` goes, `name || title` asks whether there is one, and `??` wouldn't help.
-                if op == BinaryOp::Or
-                    && expected != Some(&Ty::BOOLEAN)
-                    && let Some(found @ Ty::Nullable(held)) = &wrong_left
-                {
-                    self.emit_or_for_null(expr_id, lhs, found);
-                    let _ = self.type_expr(rhs, Some(held));
-                    return Ty::Unknown;
-                }
-                let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
-                let saved = self.narrow.clone();
-                if op == BinaryOp::And {
-                    self.narrow_by(&lhs_narrow.if_true);
-                } else {
-                    self.narrow_by(&lhs_narrow.if_false);
-                }
-                let (wrong_right, is_right_pii) = self.type_boolean(rhs);
-                self.narrow = saved;
-                let is_markup = |ty: &Ty| is_std_named(ty, "Markup");
-                if op == BinaryOp::And && wrong_right.as_ref().is_some_and(is_markup) {
-                    self.emit_expr(rhs, T011::AndForIf {});
-                    return Ty::Unknown;
-                }
-                for (side, wrong) in [(lhs, wrong_left), (rhs, wrong_right)] {
-                    if let Some(found) = wrong {
-                        self.emit_no_boolean(side, &found, no_boolean);
-                    }
-                }
-                let rhs_narrow = self.narrowings.get(&rhs).cloned().unwrap_or_default();
-                let combined = if op == BinaryOp::And {
-                    Narrowing::and(self.db, lhs_narrow, rhs_narrow)
-                } else {
-                    Narrowing::or(self.db, lhs_narrow, rhs_narrow)
-                };
-                self.narrowings.insert(expr_id, combined);
-                apply_pii(Ty::BOOLEAN, is_left_pii || is_right_pii)
-            }
-            BinaryOp::Nullish => {
-                // The left side may be `null`, and gives what's behind it.
-                let sides = [lhs, rhs];
-                let joined = self.type_as_one(
-                    sides.len(),
-                    expected,
-                    |at| Some(sides[at]),
-                    |this, at, expected| {
-                        if at == 1 {
-                            return this.type_or_check(rhs, expected);
-                        }
-                        let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
-                        let left = this.type_or_check(lhs, or_null.as_ref().or(expected));
-                        this.unifier.resolve_deep(&left).behind_null().clone()
-                    },
-                );
-                joined.unwrap_or_else(|(first, second)| {
-                    let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
-                    self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
-                    Ty::Unknown
-                })
-            }
+            BinaryOp::Eq | BinaryOp::Ne => self.type_equality(expr_id, op, lhs, rhs),
+            BinaryOp::And | BinaryOp::Or => self.type_logic(expr_id, op, lhs, rhs, expected),
+            BinaryOp::Nullish => self.type_nullish(expr_id, lhs, rhs, expected),
             BinaryOp::Invalid => {
                 let _ = self.type_expr(lhs, None);
                 let _ = self.type_expr(rhs, None);
@@ -294,39 +111,87 @@ impl InferCtx<'_> {
         }
     }
 
-    /// What comparing a `left` with a `right` gives.
-    fn answer_of(&self, left: &Ty, right: &Ty) -> Ty {
-        let is_labeled = [left, right]
-            .into_iter()
-            .any(|side| holds_label(self.db, side));
-        apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
+    /// Types `&&` and `||`, whose right side is read with what the left one says about its places.
+    fn type_logic(
+        &mut self,
+        expr_id: ExprId,
+        op: BinaryOp,
+        lhs: ExprId,
+        rhs: ExprId,
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let no_boolean = |found| {
+            T011::LogicNotBool {
+                op: op.text(),
+                found,
+            }
+            .into()
+        };
+        let (wrong_left, is_left_pii) = self.type_boolean(lhs);
+        // Where a `boolean` goes, `name || title` asks whether there is one, and `??` wouldn't help.
+        if op == BinaryOp::Or
+            && expected != Some(&Ty::BOOLEAN)
+            && let Some(found @ Ty::Nullable(held)) = &wrong_left
+        {
+            self.emit_or_for_null(expr_id, lhs, found);
+            let _ = self.type_expr(rhs, Some(held));
+            return Ty::Unknown;
+        }
+        let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
+        let saved = self.narrow.clone();
+        if op == BinaryOp::And {
+            self.narrow_by(&lhs_narrow.if_true);
+        } else {
+            self.narrow_by(&lhs_narrow.if_false);
+        }
+        let (wrong_right, is_right_pii) = self.type_boolean(rhs);
+        self.narrow = saved;
+        let is_markup = |ty: &Ty| is_std_named(ty, "Markup");
+        if op == BinaryOp::And && wrong_right.as_ref().is_some_and(is_markup) {
+            self.emit_expr(rhs, T011::AndForIf {});
+            return Ty::Unknown;
+        }
+        for (side, wrong) in [(lhs, wrong_left), (rhs, wrong_right)] {
+            if let Some(found) = wrong {
+                self.emit_no_boolean(side, &found, no_boolean);
+            }
+        }
+        let rhs_narrow = self.narrowings.get(&rhs).cloned().unwrap_or_default();
+        let combined = if op == BinaryOp::And {
+            Narrowing::and(self.db, lhs_narrow, rhs_narrow)
+        } else {
+            Narrowing::or(self.db, lhs_narrow, rhs_narrow)
+        };
+        self.narrowings.insert(expr_id, combined);
+        apply_pii(Ty::BOOLEAN, is_left_pii || is_right_pii)
     }
 
-    /// The error for `==` or `!=` between a `left` and a `right` where a part of one can't be compared.
-    fn error_of_equality(&self, op: BinaryOp, left: &Ty, right: &Ty) -> Option<Message> {
-        let mut sides = [left, right].into_iter();
-        let op = op.text();
-        let print = |ty: &Ty| self.print_ty(ty);
-        let found = sides.find_map(|ty| no_equality(self.db, ty))?;
-        let message = match &found {
-            Part::Param(param) => T011::EqualsTypeParam {
-                op,
-                param: Arg::Ty(print(param)),
-            }
-            .into(),
-            Part::Whole(_) => T011::EqualsNever {
-                op,
-                what: found.what(print),
-            }
-            .into(),
-            Part::Field { of, field, holds } => T011::EqualsInside {
-                op,
-                ty: Arg::Ty(print(of)),
-                field: field.clone(),
-                inner: one_of(holds, print),
-            }
-            .into(),
-        };
-        Some(message)
+    /// Types `??`, whose left side may be `null`, and gives what's behind it.
+    fn type_nullish(
+        &mut self,
+        expr_id: ExprId,
+        lhs: ExprId,
+        rhs: ExprId,
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let sides = [lhs, rhs];
+        let joined = self.type_as_one(
+            sides.len(),
+            expected,
+            |at| Some(sides[at]),
+            |this, at, expected| {
+                if at == 1 {
+                    return this.type_or_check(rhs, expected);
+                }
+                let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
+                let left = this.type_or_check(lhs, or_null.as_ref().or(expected));
+                this.unifier.resolve_deep(&left).behind_null().clone()
+            },
+        );
+        joined.unwrap_or_else(|(first, second)| {
+            let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+            self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
+            Ty::Unknown
+        })
     }
 }

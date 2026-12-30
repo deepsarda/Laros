@@ -2,6 +2,7 @@
 //! `null`, `raise`/`notFound`, indexing, strings, and timers.
 
 mod collections;
+mod compare;
 mod control;
 mod is_try;
 mod ops;
