@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use oxc_ast::ast::{
     Expression, TSLiteral, TSSignature, TSType, TSTypeAnnotation, TSTypeOperatorOperator,
-    TSTypeParameterDeclaration, TSTypeParameterInstantiation,
+    TSTypeParameterDeclaration, TSTypeParameterInstantiation, UnaryOperator,
 };
 use oxc_span::{GetSpan, Span};
 
@@ -136,7 +136,7 @@ impl<'a> Reader<'a> {
         } else if let Some(form) = self.signature_of_value(value.as_deref(), &[], nothrow) {
             form
         } else {
-            return WITHOUT_TYPE;
+            return self.written_or_said(None, value.as_deref(), &[]);
         };
         self.function(name, vec![form])
     }
@@ -162,6 +162,17 @@ impl<'a> Reader<'a> {
 
     pub(super) fn written(&mut self, ty: Written<'a>, meanings: &Meanings<'a>) -> JsType {
         ty.map_or(WITHOUT_TYPE, |ty| self.ty(&ty.type_annotation, meanings))
+    }
+
+    /// The type that's written behind a name, or what its `value` says where that's one literal: `page = 1`.
+    pub(super) fn written_or_said(
+        &mut self,
+        ty: Written<'a>,
+        value: Option<&Expression<'a>>,
+        meanings: &Meanings<'a>,
+    ) -> JsType {
+        let said = value.filter(|_| ty.is_none()).and_then(type_of_literal);
+        said.unwrap_or_else(|| self.written(ty, meanings))
     }
 
     pub(super) fn ty(&mut self, ty: &'a TSType<'a>, meanings: &Meanings<'a>) -> JsType {
@@ -407,6 +418,27 @@ impl<'a> Reader<'a> {
 
 /// Where a type belongs and the file writes none.
 const WITHOUT_TYPE: JsType = JsType::WorkedOut(String::new());
+
+/// The type of a `value` that's one literal, as a variable with it has it. `None` for any other, like `[1, 2]`.
+fn type_of_literal(value: &Expression<'_>) -> Option<JsType> {
+    if let Expression::UnaryExpression(it) = value {
+        let is_number = matches!(it.argument, Expression::NumericLiteral(_));
+        return (it.operator == UnaryOperator::UnaryNegation && is_number)
+            .then_some(JsType::Number);
+    }
+    if let Expression::StringLiteral(_) = value {
+        Some(JsType::String)
+    } else if let Expression::TemplateLiteral(it) = value {
+        // One without a `${ }` is a text like any other.
+        it.is_no_substitution_template().then_some(JsType::String)
+    } else if let Expression::NumericLiteral(_) = value {
+        Some(JsType::Number)
+    } else if let Expression::BooleanLiteral(_) = value {
+        Some(JsType::Boolean)
+    } else {
+        None
+    }
+}
 
 fn array_of(item: JsType) -> JsType {
     JsType::Named {

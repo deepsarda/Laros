@@ -24,7 +24,11 @@ impl<'a> Reader<'a> {
                 let name = param.pattern.get_identifier_name();
                 object.fields.extend(name.map(|name| JsField {
                     name: name.to_string(),
-                    ty: self.written(param.type_annotation.as_deref(), &meanings),
+                    ty: self.written_or_said(
+                        param.type_annotation.as_deref(),
+                        param.initializer.as_deref(),
+                        &meanings,
+                    ),
                     optional: param.optional,
                 }));
             }
@@ -135,19 +139,21 @@ impl<'a> Reader<'a> {
                     self.method_of_class(&mut object, it, meanings);
                 }
                 ClassElement::PropertyDefinition(it) if is_here(it.r#static, it.accessibility) => {
-                    let function = if it.type_annotation.is_none() {
-                        self.signature_of_value(it.value.as_ref(), meanings, false)
+                    let (written, value) = (it.type_annotation.as_deref(), it.value.as_ref());
+                    let function = if written.is_none() {
+                        self.signature_of_value(value, meanings, false)
                     } else {
                         None
                     };
                     let ty = match function {
                         Some(function) => JsType::Function(Box::new(function)),
-                        None => self.written(it.type_annotation.as_deref(), meanings),
+                        None => self.written_or_said(written, value, meanings),
                     };
                     add_field(&mut object, &it.key, ty, it.optional);
                 }
                 ClassElement::AccessorProperty(it) if is_here(it.r#static, it.accessibility) => {
-                    let ty = self.written(it.type_annotation.as_deref(), meanings);
+                    let written = it.type_annotation.as_deref();
+                    let ty = self.written_or_said(written, it.value.as_ref(), meanings);
                     add_field(&mut object, &it.key, ty, false);
                 }
                 ClassElement::TSIndexSignature(it) => object.is_open |= it.r#static == is_static,

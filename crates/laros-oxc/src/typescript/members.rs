@@ -54,7 +54,11 @@ impl<'a> Reader<'a> {
             read.push(JsParam {
                 // `{ id, title }: Draft` has none.
                 name: name.map_or("value", |name| name.as_str()).to_owned(),
-                ty: self.written(param.type_annotation.as_deref(), &meanings),
+                ty: self.written_or_said(
+                    param.type_annotation.as_deref(),
+                    param.initializer.as_deref(),
+                    &meanings,
+                ),
                 optional: param.optional || param.initializer.is_some(),
                 rest: false,
             });

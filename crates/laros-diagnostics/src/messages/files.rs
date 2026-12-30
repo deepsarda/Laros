@@ -266,8 +266,8 @@ messages! {
             text: "The types of `«name»` aren't all written out in `«file»`",
             help: [
                 "If it's a function, write a type behind each parameter and one behind the parentheses, for example: `function slug(title: string): string { … }`.",
-                "If it's a value, write the type behind its name, for example: `const limit: number = 5`.",
-                "If it's a class, write a type behind each field and each method, for example: `kind: string = \"pay\"`. What's `private` needs none.",
+                "If it's a value, write the type behind its name, for example: `const sizes: number[] = [1, 2]`.",
+                "If it's a class, write a type behind each field and each method, for example: `tags: string[] = []`. What's `private` needs none.",
             ],
         }
         Broken {

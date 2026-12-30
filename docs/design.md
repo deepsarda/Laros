@@ -13052,7 +13052,7 @@ import { postsByAuthor } from "~/bindings/posts.queries.ts"
 
 A **binding file** is an ordinary TypeScript file in the project's **`bindings/` folder**, for the few places where a package needs TypeScript itself.
 
-1. It's imported by its `.ts` path, and **every export a Laros file imports has its type written** (rule 4): written out, as `UserRow` is (API reference → **6.1 The session**). A type TypeScript has to work out, like `typeof users.$inferSelect`, or one of its utility types, like `Partial<PostRow>`, isn't read: it's an error at the import, which says to write the type out. With `import * as store`, the error is at the name behind the dot, as in `store.draftOf`, so an export that nothing uses needs no type. It reads no `process.env`.
+1. It's imported by its `.ts` path, and **every export a Laros file imports has its type written** (rule 4): written out, as `UserRow` is (API reference → **6.1 The session**). A type TypeScript has to work out, like `typeof users.$inferSelect`, or one of its utility types, like `Partial<PostRow>`, isn't read: it's an error at the import, which says to write the type out. **A plain literal says its own type**: `export const limit = 5` is a `number`, `name = "SlugTaken"` in a class a `string`, and so is the parameter in `greet(name = "you")`. With `import * as store`, the error is at the name behind the dot, as in `store.draftOf`, so an export that nothing uses needs no type. It reads no `process.env`.
 
    ```
    error: `draftOf` uses the type `Partial<PostRow>`, which only TypeScript can work out.
@@ -30698,6 +30698,7 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 
 | Written out: read | Worked out by TypeScript: the error at the Laros import |
 | --- | --- |
+| One literal as a value: a text, a number, `true` or `false` | Any longer value without a written type, like `[1, 2]`, `a + b` and `load()` |
 | Every form API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**, translates, written directly: `string`, `number`, `boolean`, `null`, `undefined`, literal types, unions, `Date`, `Uint8Array`, `ArrayBuffer`, `Buffer`, `Blob`, `File`, an async iterable, `Promise<T>`, a tuple | `typeof x` and `keyof T` |
 | `void`, as a return type, and in `Promise<void>` | Indexed access, `T["id"]` |
 | Object types, with optional members, and index signatures (`{ [key: string]: number }`) | Conditional types, `T extends U ? A : B` |
@@ -30708,7 +30709,7 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 
 A written type's names resolve in the binding file's own type declarations, then its imports from other binding files, then its imports from packages, through their saved files. An alias is read through to what it names, so `type Database = LibSQLDatabase` is the package's class.
 
-**A class is read by what other code can use**: its public fields, methods and getters, its constructor, and the class that it extends, so `class SlugTaken extends Error { constructor(readonly slug: string) { … } }` has a `slug`, and the `message` of every `Error`. Each has its type written out. What's `private`, `protected` or a `#name` isn't there for Laros, so it needs none.
+**A class is read by what other code can use**: its public fields, methods and getters, its constructor, and the class that it extends, so `class SlugTaken extends Error { constructor(readonly slug: string) { … } }` has a `slug`, and the `message` of every `Error`. Each has its type written out, or is one literal. What's `private`, `protected` or a `#name` isn't there for Laros, so it needs none.
 
 *Three exports, one for each outcome*, imported by a `db/` file:
 
