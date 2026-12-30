@@ -232,12 +232,11 @@ fn a_comment_in_a_collection_checks_nothing_again() {
 fn another_type_of_a_collections_field_checks_what_reads_it_again() {
     let ran = COLLECTION.after_writing("string title", "number title");
     assert_eq!(ran.for_the_user, COLLECTION.checked_again());
-    let mismatch = T010::Mismatch {
-        found: "number",
-        expected: "string",
-    };
     // The list that the function returns says what the lambda has to give.
-    assert_eq!(ran.errors, [COLLECTION.error_at("r.title", mismatch)]);
+    assert_eq!(
+        ran.errors,
+        [COLLECTION.error_at("r.title", T010::NumberForText {})]
+    );
 }
 
 #[test]

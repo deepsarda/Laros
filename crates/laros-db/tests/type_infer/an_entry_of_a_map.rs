@@ -1,8 +1,8 @@
 //! `MapEntry { key: …, value: … }` (API reference → 1.1 and 1.5). Its types are those of its two values.
 
-use laros_diagnostics::messages::{T010, T011};
+use laros_diagnostics::messages::T011;
 
-use crate::programs::{Around, Says, assert_rows};
+use crate::programs::{Around, Says, assert_rows, does_not_fit};
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -83,5 +83,5 @@ fn an_entry_takes_its_types_from_its_key_and_its_value() {
 }
 
 fn mismatch(expected: &str, found: &str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }

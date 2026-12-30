@@ -2,7 +2,7 @@
 //! `Histogram`, with a record of labels, and with none where the label type is `void`.
 
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::T015;
+use laros_diagnostics::messages::{T010, T015};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -241,7 +241,11 @@ fn a_label_that_is_missing_or_one_too_many_or_of_another_type() {
         ),
         (
             "checkouts.add(CheckoutLabels { plan: «\"Pro\"», firstOrder: true })",
-            mismatch("string", "Plan"),
+            T010::CaseAsText {
+                case: "Pro",
+                r#union: "Plan",
+            }
+            .into(),
             right,
         ),
     ]);

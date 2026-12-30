@@ -2,7 +2,7 @@
 //! returns it. It fits wherever a type is expected, and the code behind it knows what was tested (Language
 //! specification → Types, `never`; Errors → Bugs).
 
-use laros_diagnostics::messages::{T010, T011, T015, T017};
+use laros_diagnostics::messages::{T010, T015, T017};
 use laros_diagnostics::{Arg, Message};
 
 use crate::programs::{Around, Says, assert_no_row_is_wrong, assert_rows, wrong_rows};
@@ -173,10 +173,7 @@ fn a_default_that_never_goes_on_tells_the_code_behind_it_nothing() {
         &[],
         vec![(
             "number m = n ?? panic(\"no n\")\nreturn m + «n»",
-            says(T011::Arithmetic {
-                op: "+",
-                found: "number?",
-            }),
+            says(T010::MaybeNull { found: "number?" }),
         )],
     );
 }
@@ -265,10 +262,7 @@ fn navigate_ends_nothing() {
         ],
         vec![(
             "number? now = n\nif (now == null) { navigate(\"/\") }\nnumber x = «now» + 1",
-            says(T011::Arithmetic {
-                op: "+",
-                found: "number?",
-            }),
+            says(T010::MaybeNull { found: "number?" }),
         )],
     );
 }
@@ -368,13 +362,7 @@ fn what_stops_the_work_takes_its_message_and_nothing_else() {
         FUNCTION,
         &[],
         vec![
-            (
-                "panic(«3»)",
-                says(T010::Mismatch {
-                    found: "number",
-                    expected: "string",
-                }),
-            ),
+            ("panic(«3»)", says(T010::NumberForText {})),
             (
                 "«panic()»",
                 says(T015::MissingArg {

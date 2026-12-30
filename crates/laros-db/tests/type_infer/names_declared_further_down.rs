@@ -40,11 +40,7 @@ fn a_function_of_a_body_calls_one_that_stands_further_down() {
     for around in [COMPONENT, store] {
         around.assert_mistakes(vec![(
             &of_another_type,
-            T010::Mismatch {
-                found: "number",
-                expected: "string",
-            }
-            .into(),
+            T010::NumberForText {}.into(),
             &words,
         )]);
     }

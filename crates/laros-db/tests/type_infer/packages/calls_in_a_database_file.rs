@@ -145,10 +145,7 @@ fn a_call_in_a_database_file_is_handled_too() {
         ),
         (
             "function string load() { return «store.count(\"prices\")?» }",
-            T010::Mismatch {
-                found: "number",
-                expected: "string",
-            }
+            T010::NumberForText {}
             .into(),
             "function string load() { return \"@{store.count(\"prices\")?}\" }",
         ),

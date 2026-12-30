@@ -293,10 +293,7 @@ fn reassignment_branch_mutation_loop_exit_and_three_member_union_do_not_unsoundl
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "noLoopLeak"),
         vec![RenderedDiag::expected(
-            T010::Mismatch {
-                expected: "string",
-                found: "string?",
-            },
+            T010::MaybeNull { found: "string?" },
             "lib/a.lr",
             src,
             "y",

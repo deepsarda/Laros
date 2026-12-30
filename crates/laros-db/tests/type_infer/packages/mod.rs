@@ -14,9 +14,9 @@ mod saved_files;
 mod values_of_no_known_shape;
 mod where_nobody_decides;
 
-use laros_diagnostics::messages::{T010, T017, T019};
+use laros_diagnostics::messages::{T017, T019};
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 pub(crate) const CHART_KIT: (&str, &str) =
@@ -39,7 +39,7 @@ function number twice(number n) { return n * 2 }",
 };
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 fn still_in_result(value: &'static str) -> Says {

@@ -196,10 +196,7 @@ fn empty_literals_zero_field_record_and_mismatched_expected_types_check_expr_ty(
                 1,
             ),
             RenderedDiag::expected(
-                T010::Mismatch {
-                    expected: "number",
-                    found: "null",
-                },
+                T010::NullNotTaken { expected: "number" },
                 "lib/bad.lr",
                 bad_src,
                 "null",

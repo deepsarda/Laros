@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
 use laros_db::{DbLocate, ItemId, LarosDb, body, infer, match_report, placed_diagnostics};
+use laros_diagnostics::messages::T010;
 use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
 };
@@ -44,6 +45,19 @@ pub(crate) enum Says {
 impl<M: Into<Message>> From<M> for Says {
     fn from(message: M) -> Self {
         Self::Sentence(message.into())
+    }
+}
+
+/// What's said of a value of the type `found` where `expected` goes. One that's nearly right has a sentence of its
+/// own, and those are written out in `values_that_nearly_fit`; the tests of other things only name the two types.
+pub(crate) fn does_not_fit(found: &str, expected: &str) -> Message {
+    let without_null = expected.strip_suffix('?').unwrap_or(expected);
+    match (found, without_null) {
+        ("string", "number") => T010::TextForNumber {}.into(),
+        ("number", "string") => T010::NumberForText {}.into(),
+        ("null", _) if without_null == expected => T010::NullNotTaken { expected }.into(),
+        _ if found.strip_suffix('?') == Some(expected) => T010::MaybeNull { found }.into(),
+        _ => T010::Mismatch { found, expected }.into(),
     }
 }
 

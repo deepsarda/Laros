@@ -8,7 +8,7 @@
 //! - A lambda whose parameter has no name yet has the parser's error, and none about the parameter's type.
 
 use laros_db::{ItemId, body, parse};
-use laros_diagnostics::messages::{S020, T010, T011, T014};
+use laros_diagnostics::messages::{S020, T010, T014};
 use laros_diagnostics::{Message, NoSource};
 use laros_hir::{BinaryOp, Expr};
 use laros_types::{Conversion, Ty, TypeDefId};
@@ -105,10 +105,7 @@ fn top_level_constant_checks_initializer_fit_and_records_union_conversion() {
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "PORT"),
         vec![RenderedDiag::expected(
-            T010::Mismatch {
-                found: "string",
-                expected: "number",
-            },
+            T010::TextForNumber {},
             "lib/a.lr",
             src,
             "\"not a number\"",
@@ -342,10 +339,7 @@ fn match_arm_block_checks_expected_type_and_records_union_conversion() {
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "badBlockExpr"),
         vec![RenderedDiag::expected(
-            T010::Mismatch {
-                found: "number",
-                expected: "string",
-            },
+            T010::NumberForText {},
             "lib/a.lr",
             src,
             "42",
@@ -394,10 +388,7 @@ fn unary_negation_on_non_number_suppresses_cascading_t010_mismatch() {
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "badNeg"),
         vec![RenderedDiag::expected(
-            T011::Arithmetic {
-                op: "-",
-                found: "string",
-            },
+            T010::TextForNumber {},
             "lib/a.lr",
             src,
             "\"hi\"",

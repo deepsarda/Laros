@@ -2,10 +2,9 @@
 //! (Language specification → Statements → Blocks and their values, rule 2). So such an `if` is what a function, a
 //! lambda, an arm or a branch gives, as a `match` is.
 
-use laros_diagnostics::Message;
-use laros_diagnostics::messages::{T010, T017};
+use laros_diagnostics::messages::T017;
 
-use crate::programs::{Around, Says, assert_rows};
+use crate::programs::{Around, Says, assert_rows, does_not_fit};
 
 /// Each row is a whole function `f`.
 const FILE: Around = Around {
@@ -128,11 +127,7 @@ fn an_if_with_an_else_is_what_a_lambda_an_arm_and_a_branch_give() {
 
 #[test]
 fn a_branch_without_a_value_or_with_a_wrong_one_is_an_error() {
-    let not_a_number = |found| -> Vec<Says> {
-        let expected = "number";
-        let message: Message = T010::Mismatch { expected, found }.into();
-        vec![message.into()]
-    };
+    let not_a_number = |found| -> Vec<Says> { vec![does_not_fit(found, "number").into()] };
     let gives_none = |expected| vec![T017::MissingReturn { expected }.into()];
     let wrong = vec![
         (

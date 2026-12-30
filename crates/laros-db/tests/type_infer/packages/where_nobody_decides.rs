@@ -1,7 +1,7 @@
 //! Where nothing could be done about a throw of a package, a call gives its value directly, with no `Result` (API
 //! reference → 7.3 → A package call returns a `Result`, rule 3). Nothing there can wait for a promise either.
 
-use laros_diagnostics::messages::{T018, T019};
+use laros_diagnostics::messages::{T010, T018, T019};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -151,7 +151,7 @@ fn a_promise_that_a_mount_holds_is_an_async() {
         ),
         (
             "mount Result<Chart, JsError> other = «Chart({ kind: color })»",
-            mismatch("Chart", "Result<Chart, JsError>"),
+            T010::MissingOk {}.into(),
             "mount Chart other = Chart({ kind: color })",
         ),
     ]);

@@ -9,9 +9,7 @@ mod in_records_and_cases;
 mod in_tags;
 mod read_by_its_place;
 
-use laros_diagnostics::messages::T010;
-
-use crate::programs::{Around, Says};
+use crate::programs::{Around, Says, does_not_fit};
 
 /// A function that has a value of each kind, and the generic functions and types that the rows use.
 const IN_SHOW: Around = Around {
@@ -36,5 +34,5 @@ function void show(User user, Admin admin, Account account, User? maybe, Plan pl
 };
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }

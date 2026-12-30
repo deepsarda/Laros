@@ -4,7 +4,7 @@
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T015};
 
-use crate::programs::{Around, Says, assert_rows};
+use crate::programs::{Around, Says, assert_rows, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 const IN_A_COMPONENT: InProject<'_> = InProject {
@@ -41,7 +41,7 @@ expose function Result<number, SaveError> importTodos(string csv) reports Progre
 };
 
 fn mismatch(expected: &str, found: &str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 #[test]

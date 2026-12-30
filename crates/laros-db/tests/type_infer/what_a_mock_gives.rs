@@ -4,7 +4,7 @@
 use laros_diagnostics::Code;
 use laros_diagnostics::messages::T010;
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 const IN_A_TEST: InProject<'_> = InProject {
@@ -76,7 +76,7 @@ fn assert_types(rows: &[(&str, &[&str])]) {
 }
 
 fn mismatch(expected: &str, found: &str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn a_function_that_gives_a_result_shows_its_value_or_its_error() {
         ),
         (
             "mock getCard => «milk»",
-            mismatch("Result<Card, CardError>", "Card"),
+            T010::MissingOk {}.into(),
             "mock getCard => Ok(milk)",
         ),
         (

@@ -4,7 +4,7 @@
 
 use laros_diagnostics::messages::{T010, T015, T018};
 
-use crate::programs::{Around, Program, Says, assert_rows, wrong_errors};
+use crate::programs::{Around, Program, Says, assert_rows, does_not_fit, wrong_errors};
 
 const STEPS: Around = Around {
     path: "lib/a.server.lr",
@@ -50,7 +50,7 @@ function number answer(List<string> words, number count) reports Progress {
 };
 
 fn mismatch(expected: &'static str, found: &'static str) -> Vec<Says> {
-    vec![T010::Mismatch { found, expected }.into()]
+    vec![does_not_fit(found, expected).into()]
 }
 
 fn takes_one(callee: &'static str, found: u32) -> Vec<Says> {
@@ -145,7 +145,16 @@ fn a_chunk_may_be_a_case_of_a_union() {
             ),
         ],
         vec![
-            ("send(«\"Thinking\"»)", mismatch("Step", "string")),
+            (
+                "send(«\"Thinking\"»)",
+                vec![
+                    T010::CaseAsText {
+                        case: "Thinking",
+                        r#union: "Step",
+                    }
+                    .into(),
+                ],
+            ),
             ("send(«word»)", mismatch("Step", "string")),
             ("send(Said(«count»))", mismatch("string", "number")),
         ],

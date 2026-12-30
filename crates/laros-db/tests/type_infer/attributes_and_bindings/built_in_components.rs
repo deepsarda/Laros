@@ -5,7 +5,7 @@ use laros_base::Name;
 use laros_diagnostics::messages::{T010, T023, T026};
 use laros_diagnostics::{Arg, Code, NoteId};
 
-use crate::programs::{Program, Says, types_of_generic_tags, wrong_errors};
+use crate::programs::{Program, Says, does_not_fit, types_of_generic_tags, wrong_errors};
 use crate::rows_in_a_project::InProject;
 
 const PAGE: InProject<'_> = InProject {
@@ -97,7 +97,7 @@ fn no_text(component: &'static str, prop: &'static str, expected: &'static str) 
 }
 
 fn mismatch(expected: &'static str, found: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 /// The page with `row` in it.
@@ -339,7 +339,7 @@ fn markdown_takes_a_text_or_the_chunks_of_one() {
         ),
         (
             "<Markdown text=@{«name»} />",
-            mismatch("MarkdownText", "string?"),
+            T010::MaybeNull { found: "string?" }.into(),
             "<Markdown text=@{name ?? \"\"} />",
         ),
         (

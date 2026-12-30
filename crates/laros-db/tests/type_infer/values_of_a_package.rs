@@ -3,9 +3,9 @@
 //! What's declared in Laros beside it has its types, and its errors, as everywhere.
 
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T014, T015, T016};
+use laros_diagnostics::messages::{T011, T014, T015, T016};
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 /// A function of the browser, which is given a package's value and others.
@@ -60,7 +60,7 @@ fn needs_mut(name: &'static str, twin: &'static str) -> Says {
 }
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 fn near_member(ty: &'static str, name: &'static str, near: &'static str) -> Says {

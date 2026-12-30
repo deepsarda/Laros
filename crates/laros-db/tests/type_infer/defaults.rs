@@ -2,12 +2,12 @@
 //! (Language specification → Types, under The expected type).
 
 use laros_db::{DbLocate, ItemId, infer, signature_body};
-use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate, messages::T010};
+use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate};
 use laros_types::print_ty;
 
 use crate::programs::{
-    Around, Program, Says, assert_no_row_is_wrong, assert_rows, types_of_all_expressions,
-    wrong_errors,
+    Around, Program, Says, assert_no_row_is_wrong, assert_rows, does_not_fit,
+    types_of_all_expressions, wrong_errors,
 };
 use crate::{item_key, make_db};
 
@@ -63,7 +63,7 @@ const LAYOUT: Place = (
 );
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 /// The expressions of a right declaration that has them in its defaults only, each with its type, in the order in

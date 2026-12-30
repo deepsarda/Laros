@@ -1,9 +1,9 @@
 //! The pattern and the flags of a `regex(…)` are written right there, so that the pattern can be checked when the app
 //! is built (Language specification → Modules → The pattern passed to regex; API reference → 1.12).
 
-use laros_diagnostics::messages::{T010, T015};
+use laros_diagnostics::messages::T015;
 
-use crate::programs::{Around, Says, assert_rows};
+use crate::programs::{Around, Says, assert_rows, does_not_fit};
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -25,11 +25,7 @@ fn no_flag(name: &'static str) -> Says {
 }
 
 fn no_text(found: &'static str) -> Says {
-    T010::Mismatch {
-        found,
-        expected: "string",
-    }
-    .into()
+    does_not_fit(found, "string").into()
 }
 
 #[test]

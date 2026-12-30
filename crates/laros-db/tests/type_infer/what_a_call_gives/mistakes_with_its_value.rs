@@ -1,10 +1,10 @@
 //! A live value or a `Result` used as if it were what it holds, and `?` or `await` where neither has a meaning.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{T010, T014, T017, T018, T019};
+use laros_diagnostics::messages::{T014, T017, T018, T019};
 
 use super::{Body, COMPONENT, EXPOSED, HANDLER, TEST, Table, assert_errors};
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 
 fn says(message: impl Into<Message>) -> Vec<Says> {
     vec![Says::Sentence(message.into())]
@@ -19,7 +19,7 @@ fn still_in_result(value: &str) -> Vec<Says> {
 }
 
 fn mismatch(found: &str, expected: &str) -> Vec<Says> {
-    says(T010::Mismatch { found, expected })
+    says(does_not_fit(found, expected))
 }
 
 fn no_field_of_a_union(r#type: &str, name: &str) -> Vec<Says> {

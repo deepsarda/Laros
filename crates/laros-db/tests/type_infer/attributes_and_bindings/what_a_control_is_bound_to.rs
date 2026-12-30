@@ -7,7 +7,7 @@ use crate::programs::{
     wrong_errors,
 };
 
-use super::mismatch;
+use super::red_in_quotes;
 
 fn other_type(control: &str, expected: &str, found: &str) -> Vec<Says> {
     vec![
@@ -343,7 +343,7 @@ fn a_field_of_a_form_is_bound_by_the_type_of_the_field() {
             (
                 "Color",
                 "<select field=@{f}><option value=@{«\"Red\"»}>a</option></select>",
-                mismatch("Color", "string"),
+                red_in_quotes(),
             ),
         ],
     );

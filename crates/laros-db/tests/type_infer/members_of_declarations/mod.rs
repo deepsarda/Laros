@@ -9,12 +9,12 @@ mod stores;
 mod stores_after_a_test;
 mod stores_rendered;
 
-use laros_diagnostics::messages::{T010, T014, T015};
+use laros_diagnostics::messages::{T014, T015};
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 /// A member with a name that isn't like any other.

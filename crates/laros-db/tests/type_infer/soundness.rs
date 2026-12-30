@@ -185,26 +185,18 @@ fn non_nullable_null_comparison_nested_break_missing_return_action_literal_and_u
         infer_diags_rendered(&db, "lib/a.lr", "cmpNull"),
         vec![
             RenderedDiag::expected(
-                T011::Comparison {
-                    left: "number",
-                    right: "null",
-                    op: "==",
-                },
+                T010::NullNotTaken { expected: "number" },
                 "lib/a.lr",
                 src,
-                "x == null",
+                "null",
                 0,
             ),
             RenderedDiag::expected(
-                T011::Comparison {
-                    left: "number",
-                    right: "null",
-                    op: "==",
-                },
+                T010::NullNotTaken { expected: "number" },
                 "lib/a.lr",
                 src,
-                "5 == null",
-                0,
+                "null",
+                1,
             ),
         ]
     );
@@ -317,26 +309,8 @@ fn wrong_operands_members_loops_indexes_returns_arguments_tries_awaits_and_raise
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "joinsAndOps"),
         vec![
-            RenderedDiag::expected(
-                T010::Mismatch {
-                    expected: "number",
-                    found: "string",
-                },
-                "lib/a.lr",
-                src,
-                "\"x\"",
-                0,
-            ),
-            RenderedDiag::expected(
-                T011::Arithmetic {
-                    op: "-",
-                    found: "string",
-                },
-                "lib/a.lr",
-                src,
-                "txt",
-                1,
-            ),
+            RenderedDiag::expected(T010::TextForNumber {}, "lib/a.lr", src, "\"x\"", 0,),
+            RenderedDiag::expected(T010::TextForNumber {}, "lib/a.lr", src, "txt", 1),
             RenderedDiag::expected(
                 T011::Comparison {
                     left: "User",

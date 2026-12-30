@@ -29,6 +29,7 @@
 //! - `values_as_text.rs`: `Duration wait = "30s"`, `getByRole("button")` and `"Asia/Kolkata"`, and the texts that are none.
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
+//! - `values_that_nearly_fit`: a value that may be `null`, a text for a number, and a missing `Ok( )`.
 //! - `the_expected_type.rs`: the places that say which type they want.
 //! - `plain_values_that_go_stale.rs`: a plain value in a body that reads what changes later.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
@@ -118,6 +119,7 @@ mod type_parameters_left_open;
 mod units;
 mod values_as_text;
 mod values_of_a_package;
+mod values_that_nearly_fit;
 mod what_a_call_gives;
 mod what_a_mock_gives;
 mod what_a_test_of_personal_data_gives;

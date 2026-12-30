@@ -7,9 +7,9 @@ mod read;
 mod recorded;
 mod set;
 
-use laros_diagnostics::messages::{T010, T014, T016};
+use laros_diagnostics::messages::{T014, T016};
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 /// A record with a field of each kind that a form can have, and a function that a form runs.
@@ -75,7 +75,7 @@ component Shown(Form<Profile, Saved> form, Draft<Note> draft) {",
 };
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 fn may_be_null(inner: &'static str, name: &'static str) -> Says {

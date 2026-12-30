@@ -32,16 +32,7 @@ fn t010_and_l001_cover_mismatches_labels_and_unreadable_literals() {
                 "secret",
                 1,
             ),
-            RenderedDiag::expected(
-                T010::Mismatch {
-                    expected: "number",
-                    found: "string",
-                },
-                "lib/a.lr",
-                src,
-                "\"text\"",
-                0,
-            ),
+            RenderedDiag::expected(T010::TextForNumber {}, "lib/a.lr", src, "\"text\"", 0,),
         ]
     );
 

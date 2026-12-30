@@ -10,10 +10,11 @@ mod in_declarations;
 use laros_db::{ItemId, file_diagnostics, file_items, infer, match_report};
 use laros_diagnostics::{
     Message, NoSource,
-    messages::{T010, T015},
+    messages::T015,
     words::{Place, row},
 };
 
+use crate::programs::does_not_fit;
 use crate::{RenderedDiag, assert_no_leaked_vars, fp, make_db, render_diags};
 
 /// A program with its errors at the `«…»`, in order.
@@ -43,7 +44,7 @@ fn word(word: &str, place: Place) -> Message {
 }
 
 fn mismatch(expected: &str, found: &str) -> Message {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected)
 }
 
 fn unknown_field(record: &str, field: &str) -> Message {

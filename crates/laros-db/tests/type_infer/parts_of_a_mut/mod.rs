@@ -5,10 +5,10 @@ mod after_a_test_for_null;
 mod by_its_owner;
 mod by_others;
 
-use laros_diagnostics::messages::{T010, T015, T016};
+use laros_diagnostics::messages::{T015, T016};
 
 use crate::programs::{
-    Program, Says, assert_no_row_is_wrong, types_of_all_expressions, wrong_errors,
+    Program, Says, assert_no_row_is_wrong, does_not_fit, types_of_all_expressions, wrong_errors,
 };
 
 const TYPES: &str = "\
@@ -117,5 +117,5 @@ fn owned_outside(name: &'static str, owner: &'static str, here: &'static str) ->
 }
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }

@@ -2,10 +2,10 @@
 //! a name after a `null` arm, a chain with `?.`, a text with a label (Language specification →
 //! Types, under The expected type).
 
-use laros_diagnostics::messages::{T010, T011, T012, T014, T020};
+use laros_diagnostics::messages::{T010, T012, T014, T020};
 
 use crate::programs::{
-    Program, Says, assert_no_row_is_wrong, types_of_all_expressions, wrong_errors,
+    Program, Says, assert_no_row_is_wrong, does_not_fit, types_of_all_expressions, wrong_errors,
 };
 
 const TYPES: &str = "\
@@ -52,7 +52,7 @@ fn assert_read(right: &[(&str, &[&str])], alike: Vec<(&str, Says)>) {
 }
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 fn nullable(inner: &'static str, name: &'static str) -> Says {
@@ -79,7 +79,11 @@ fn a_for_reads_the_cases_of_its_list_by_the_type_of_its_variable() {
         vec![
             (
                 "for (Light each of [Shade, «\"Sun\"»]) {}",
-                mismatch("string", "Light"),
+                T010::CaseAsText {
+                    case: "Sun",
+                    r#union: "Light",
+                }
+                .into(),
             ),
             (
                 "for (Light each of «plans») {}",
@@ -111,11 +115,10 @@ fn a_bare_case_is_read_by_the_other_side_of_a_comparison() {
             ),
         ],
         vec![(
-            "boolean isFree = «\"Free\" == plan»",
-            T011::Comparison {
-                op: "==",
-                left: "string",
-                right: "Plan",
+            "boolean isFree = «\"Free\"» == plan",
+            T010::CaseAsText {
+                case: "Free",
+                r#union: "Plan",
             }
             .into(),
         )],

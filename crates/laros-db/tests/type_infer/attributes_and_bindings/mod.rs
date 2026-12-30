@@ -12,10 +12,21 @@ mod what_field_may_change;
 
 use laros_diagnostics::messages::{T010, T026};
 
-use crate::programs::{Around, Says};
+use crate::programs::{Around, Says, does_not_fit};
 
 fn mismatch(expected: &str, found: &str) -> Vec<Says> {
-    vec![T010::Mismatch { found, expected }.into()]
+    vec![does_not_fit(found, expected).into()]
+}
+
+/// For `"Red"` in quotes where a `Color` goes.
+fn red_in_quotes() -> Vec<Says> {
+    vec![
+        T010::CaseAsText {
+            case: "Red",
+            r#union: "Color",
+        }
+        .into(),
+    ]
 }
 
 /// In an attribute, a binding or a key that takes a text or a number.

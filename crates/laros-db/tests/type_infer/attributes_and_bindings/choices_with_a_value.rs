@@ -4,7 +4,7 @@ use laros_diagnostics::messages::{T010, T023, T026};
 
 use crate::programs::{Around, Says, assert_rows_alone};
 
-use super::{mismatch, not_a_text};
+use super::{mismatch, not_a_text, red_in_quotes};
 
 const WITH_STATE: Around = Around {
     path: "ui/pick.component.lr",
@@ -104,7 +104,7 @@ fn an_option_has_a_value_of_the_type_that_its_select_is_bound_to() {
         vec![
             (
                 "<select field=@{color}><option value=@{«\"Red\"»}>a</option></select>",
-                mismatch("Color", "string"),
+                red_in_quotes(),
             ),
             (
                 "<select field=@{color}><option «value»=\"Red\">a</option></select>",
@@ -166,7 +166,7 @@ fn radio_buttons_with_one_target_choose_one_value() {
         vec![
             (
                 "<input type=\"radio\" field=@{color} value=@{«\"Red\"»} />",
-                mismatch("Color", "string"),
+                red_in_quotes(),
             ),
             (
                 "<input type=\"radio\" field=@{color} «value»=\"Red\" />",
@@ -187,7 +187,7 @@ fn checkboxes_with_a_value_collect_a_set() {
         vec![
             (
                 "<input type=\"checkbox\" field=@{colors} value=@{«\"Red\"»} />",
-                mismatch("Color", "string"),
+                red_in_quotes(),
             ),
             (
                 "<input type=\"checkbox\" field=@{colors} «value»=\"Red\" />",

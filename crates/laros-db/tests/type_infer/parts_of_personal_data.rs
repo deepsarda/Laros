@@ -320,7 +320,12 @@ fn a_labeled_value_that_may_be_missing_says_how_its_label_comes_off() {
             ("List<string>? all = «emails»", needs_reveal("List<string>")),
             (
                 "Pii<List<string>> all = «maybe»",
-                mismatch("Pii<List<string>>?", "Pii<List<string>>"),
+                vec![
+                    T010::MaybeNull {
+                        found: "Pii<List<string>>?",
+                    }
+                    .into(),
+                ],
             ),
             // Another type gets no advice about a label.
             (

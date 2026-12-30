@@ -1,9 +1,9 @@
 //! `uses Viewer?` (Language specification → Clauses → uses, rules 2 and 6): the name "is `null` for a visitor who
 //! isn't signed in", and it's "tested like any nullable".
 
-use laros_diagnostics::messages::{T010, T014};
+use laros_diagnostics::messages::T014;
 
-use crate::programs::Says;
+use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 const IDENTITY: (&str, &str) = (
@@ -98,7 +98,7 @@ fn a_viewer_who_may_be_missing_is_tested_first() {
         }
         .into()
     };
-    let mismatch = |expected, found| -> Says { T010::Mismatch { found, expected }.into() };
+    let mismatch = |expected, found| -> Says { does_not_fit(found, expected).into() };
     FOR_ANYONE.assert_mistakes(vec![
         (
             "string name = «Viewer.name»",

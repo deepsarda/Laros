@@ -145,7 +145,13 @@ fn a_single_value_of_another_type() {
                   «"Free"» => 1
                   _      => 2
                 }"#,
-                vec![mismatch("string", "Plan")],
+                vec![
+                    T010::CaseAsText {
+                        case: "Free",
+                        r#union: "Plan",
+                    }
+                    .into(),
+                ],
             ),
             (
                 "number x = match (pause) {
@@ -159,7 +165,7 @@ fn a_single_value_of_another_type() {
                   «null» => 1
                   _    => 2
                 }",
-                vec![mismatch("null", "number")],
+                vec![T010::NullNotTaken { expected: "number" }.into()],
             ),
         ],
     );

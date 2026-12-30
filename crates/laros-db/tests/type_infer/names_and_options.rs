@@ -2,9 +2,11 @@
 //! component (Language specification → Expressions → Calls). A function that's only a value has no names.
 
 use laros_diagnostics::Code;
-use laros_diagnostics::messages::{T010, T015};
+use laros_diagnostics::messages::T015;
 
-use crate::programs::{Around, Says, assert_no_row_is_wrong, assert_rows, wrong_rows};
+use crate::programs::{
+    Around, Says, assert_no_row_is_wrong, assert_rows, does_not_fit, wrong_rows,
+};
 
 /// The three places that a function can be declared in, each with the expressions of `greet` and `same` where
 /// those belong to the declaration that the rows are in.
@@ -84,7 +86,7 @@ fn in_its_place(around: Around, wrong: Vec<String>) -> impl Iterator<Item = Stri
 }
 
 fn mismatch(found: &'static str, expected: &'static str) -> Says {
-    T010::Mismatch { found, expected }.into()
+    does_not_fit(found, expected).into()
 }
 
 fn missing(callee: &'static str, name: &'static str) -> Says {
