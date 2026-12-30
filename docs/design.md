@@ -30424,7 +30424,7 @@ pub struct Narrowed { ty: Ty, case: Option<CaseIdx> }          // a type, or a u
 pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Narrowed)> }
 ```
 
-**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, a union narrows only when exactly one case is left.**
+**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, a union narrows only when exactly one case is left.** **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
 
 | `Narrowed` | Given by | Example |
 | --- | --- | --- |
