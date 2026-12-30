@@ -170,15 +170,23 @@ messages! {
             text: "There may be no `«entry»` yet, so `«sign»=` has nothing to start with",
             help: ["Say what to start with: `«entry» = («entry» ?? «start») «sign» «value»`."],
         }
-        // `users[id].name = "Asha"` and `tags[key].append("web")`
-        PartOfAnEntry {
+        // `users[id].name = "Asha"`
+        PartOfARecord {
             holes: [entry],
             text: "There may be no `«entry»`, so a part of it can't change on its own",
-            help: [
-                "If it's a record, put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`.",
-                "If it's a list, say what to start with, for example: `«entry» = («entry» ?? []).appended(name)`.",
-                "The same goes for a map, for example: `«entry» = («entry» ?? {}).with(key, value)`.",
-            ],
+            help: ["Put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`."],
+        }
+        // `groups[key].append(item)`
+        PartOfAList {
+            holes: [entry],
+            text: "There may be no `«entry»` yet, and so no list to change",
+            help: ["Say what to start with, for example: `«entry» = («entry» ?? []).appended(item)`."],
+        }
+        // `grid[row][column] = 1`
+        PartOfAMap {
+            holes: [entry],
+            text: "There may be no `«entry»` yet, and so no map to change",
+            help: ["Say what to start with, for example: `«entry» = («entry» ?? {}).with(key, value)`."],
         }
         MaybeNull {
             holes: [found],

@@ -2051,10 +2051,12 @@ T023.prop-is-no-text: `«prop»` of `«component»` is a `«expected»`, and a v
     - Put the value in `@{ }` instead, for example: `«prop»=@{…}`.
 T024.nothing-to-start-with: There may be no `«entry»` yet, so `«sign»=` has nothing to start with
     - Say what to start with: `«entry» = («entry» ?? «start») «sign» «value»`.
-T024.part-of-an-entry: There may be no `«entry»`, so a part of it can't change on its own
-    - If it's a record, put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`.
-    - If it's a list, say what to start with, for example: `«entry» = («entry» ?? []).appended(name)`.
-    - The same goes for a map, for example: `«entry» = («entry» ?? {}).with(key, value)`.
+T024.part-of-a-record: There may be no `«entry»`, so a part of it can't change on its own
+    - Put it in a variable first, and then set the whole entry, for example: `User? user = «entry»`, then `if (user != null) { «entry» = user.with(age: 1) }`.
+T024.part-of-a-list: There may be no `«entry»` yet, and so no list to change
+    - Say what to start with, for example: `«entry» = («entry» ?? []).appended(item)`.
+T024.part-of-a-map: There may be no `«entry»` yet, and so no map to change
+    - Say what to start with, for example: `«entry» = («entry» ?? {}).with(key, value)`.
 T024.maybe-null: This is a `«found»`, so it may be `null`, and `[ ]` needs a value that's there
     - Test it first, for example: `if (prices != null) { … }`. An entry like `tags[name]` goes into a variable for that.
     - Or say what counts instead of `null`, for example: `(tags[name] ?? [])[0]`.

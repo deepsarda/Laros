@@ -101,7 +101,15 @@ impl InferCtx<'_> {
             None => return Ty::nullable(entry_ty),
             Some(StepUse::Set) => return entry_ty,
             Some(StepUse::Changed) => {
-                self.emit_expr(entry, T024::PartOfAnEntry { entry: shown });
+                let (held, _) = peel_pii(value.behind_null());
+                let message: Message = if as_list_ty(held).is_some() {
+                    T024::PartOfAList { entry: shown }.into()
+                } else if is_std_named(held, "Map") {
+                    T024::PartOfAMap { entry: shown }.into()
+                } else {
+                    T024::PartOfARecord { entry: shown }.into()
+                };
+                self.emit_expr(entry, message);
             }
             Some(StepUse::Combined(operator, with)) => {
                 let is_sum = matches!(operator, BinaryOp::Add | BinaryOp::Sub);
