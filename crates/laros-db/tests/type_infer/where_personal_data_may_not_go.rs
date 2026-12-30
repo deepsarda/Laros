@@ -37,7 +37,7 @@ function Result<User, NoUser> load(string name) { return Err(NoUser { why: name 
 function void send(Database db, Invoice invoice, User user, User? maybe, Group group, Contact contact, Message message, Folder folder, Login login, List<User> users, List<string> names, Pii<string> email, Pii<string>? phone, Pii<number> age, Password password, Pii<Link> link) {",
     after: "}\n",
     beside: &[TYPES_OF_THE_PACKAGE],
-    without_a_type: &["log"],
+    without_a_type: &["log", "http"],
 };
 
 const SAVE: InProject<'static> = InProject {
@@ -278,24 +278,41 @@ fn a_database_package_takes_personal_data_in_a_db_file() {
     ]);
 }
 
+/// A call of `http`, whose answer is a text.
+fn http(call: &str) -> String {
+    format!("Result<string, HttpError> got = http.{call}")
+}
+
+/// "A `Pii` in its URL, a header or the body is a compile error until revealed" (7.1 `http`).
 #[test]
-#[ignore = "waits for the types of `http`"]
-fn a_request_to_another_service_holds_no_personal_data() {
+fn a_request_to_another_service_holds_no_personal_data_in_its_address_and_its_options() {
+    let get = |options: &str| http(&format!("get<string>(\"https://a.example\", {options})"));
+    let form = |to: &str| {
+        http(&format!(
+            "post<string>(\"https://a.example\", form: {{ \"to\": {to} }})"
+        ))
+    };
+    let at = |path: &str| {
+        http(&format!(
+            "get<string>(\"https://a.example/bills/@{{{path}}}\")"
+        ))
+    };
     SEND.assert_mistakes(vec![
         (
-            "string answer = http.post<string>(\"https://a.example/bills\", body: «email»).orUnavailable(\"It's up\")?",
-            Says::Something(Code::T010),
-            "string answer = http.post<string>(\"https://a.example/bills\", body: user.name).orUnavailable(\"It's up\")?",
+            &get("query: { \"for\": «email» }"),
+            labeled("string"),
+            &get("query: { \"for\": user.name }"),
         ),
         (
-            "string answer = http.get<string>(\"https://a.example/bills\", query: { \"for\": «email» }).orUnavailable(\"It's up\")?",
-            Says::Something(Code::T010),
-            "string answer = http.get<string>(\"https://a.example/bills\", query: { \"for\": user.name }).orUnavailable(\"It's up\")?",
+            &get("headers: { \"x-user\": «email» }"),
+            labeled("string"),
+            &get("headers: { \"x-user\": email.reveal(\"the mail service\") }"),
         ),
+        (&form("«email»"), labeled("string"), &form("user.name")),
         (
-            "string answer = http.get<string>(«\"https://a.example/bills/@{email}\"»).orUnavailable(\"It's up\")?",
-            Says::Something(Code::T010),
-            "string answer = http.get<string>(\"https://a.example/bills/@{user.name}\").orUnavailable(\"It's up\")?",
+            &at("«email»"),
+            T039::PersonalData {}.into(),
+            &at("user.name"),
         ),
     ]);
 }
