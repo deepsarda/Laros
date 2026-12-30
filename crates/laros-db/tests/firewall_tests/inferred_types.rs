@@ -201,6 +201,7 @@ fn adding_field_to_record_does_not_rerun_infer_of_pass_through_function() {
             (
                 "Todo",
                 &[
+                    "item",
                     "lowered_body_pair",
                     "lowered_signature_body_pair",
                     "signature_body",
@@ -252,6 +253,7 @@ fn adding_field_to_record_reruns_infer_of_field_reading_function() {
             (
                 "Todo",
                 &[
+                    "item",
                     "lowered_body_pair",
                     "lowered_signature_body_pair",
                     "signature_body",

@@ -69,6 +69,7 @@ fn adding_a_field_to_a_record_does_not_rerun_callers_signature_or_decl_checks() 
             (
                 "Todo",
                 &[
+                    "item",
                     "lowered_signature_body_pair",
                     "signature_body",
                     "signature_resolution",
@@ -238,6 +239,7 @@ fn editing_record_field_does_not_invalidate_namespace_importer_signature() {
             (
                 "Todo",
                 &[
+                    "item",
                     "lowered_signature_body_pair",
                     "signature_body",
                     "signature_resolution",

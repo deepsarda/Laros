@@ -263,7 +263,7 @@ fn a_replaced_javascript_name_is_no_error_once_an_imported_union_has_a_case_of_i
         &[
             (OTHER, REPARSE),
             (OTHER, &["file_exports"]),
-            ("U", &["union_cases"]),
+            ("U", &["item"]),
             (READER, &["own_cases", "front_end_diagnostics"]),
             ("f", &["body_resolution"]),
         ],
@@ -479,7 +479,7 @@ fn assert_no_new_case(to: &str, ran: Ran<'_>) {
 fn an_edit_of_another_declaration_beside_an_imported_union_resolves_no_body_again() {
     assert_no_new_case(
         "union U = Fine | Slow\nrecord R { string id; number n }\n",
-        &[("U", &["union_cases"])],
+        &[("U", &["item"])],
     );
 }
 
@@ -488,6 +488,6 @@ fn an_edit_of_another_declaration_beside_an_imported_union_resolves_no_body_agai
 fn the_cases_of_an_imported_union_in_another_order_resolve_no_body_again() {
     assert_no_new_case(
         "union U = Slow | Fine\nrecord R { string id }\n",
-        &[("U", &["union_cases"]), (READER, &["own_cases"])],
+        &[("U", &["item"]), (READER, &["own_cases"])],
     );
 }

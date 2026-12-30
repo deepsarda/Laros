@@ -2,7 +2,7 @@
 //! (Compiler → 10. The front end → Queries, and what an edit rebuilds), and of Incremental builds → Every kind of edit,
 //! and where it stops, on markup, a `style` block, a type and a new file.
 
-use laros_diagnostics::messages::{T023, T028};
+use laros_diagnostics::messages::{T015, T023, T028};
 
 use crate::after_an_edit::{CHECKED, Edit, Files, MEMBERS, NEW, Said, assert_edits};
 use crate::{DB_TODOS_SRC, TODO_ITEM_SRC};
@@ -140,6 +140,21 @@ fn another_name_of_a_prop_checks_the_page_that_gives_it_again() {
     );
 }
 
+/// The import has the one error, which `name_errors_after_an_edit` is about: nothing that the page gives the component
+/// has another.
+#[test]
+fn a_renamed_component_checks_the_page_that_imports_it_again() {
+    assert_edits(
+        PROJECT,
+        &[edit(
+            ITEM,
+            "component TodoItem",
+            "component TodoRow",
+            &[("TodoRow", NEW), ("Todos", CHECKED)],
+        )],
+    );
+}
+
 #[test]
 fn an_edit_in_a_database_function_checks_that_function_alone() {
     assert_edits(
@@ -177,6 +192,34 @@ fn another_type_of_a_field_checks_what_reads_or_builds_the_record_again() {
                 DB,
                 "string title",
                 "string? title",
+                &[OF_TODO, bodies].concat(),
+            )
+        }],
+    );
+}
+
+#[test]
+fn another_field_of_a_record_checks_what_reads_or_builds_one_again() {
+    let record = "Todo";
+    let field = "note";
+    let bodies: &[(&str, &[&str])] = &[
+        ("TodoItem", &["infer"]),
+        ("Todos", CHECKED),
+        ("type:Todo", &["impls_of"]),
+    ];
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            equal: &["TodoItem"],
+            says: vec![(
+                PAGE,
+                "«Todo { id: \"1\", title: \"Tea\", done: false }»",
+                T015::MissingField { record, field }.into(),
+            )],
+            ..edit(
+                DB,
+                "boolean done",
+                "boolean done; string note",
                 &[OF_TODO, bodies].concat(),
             )
         }],

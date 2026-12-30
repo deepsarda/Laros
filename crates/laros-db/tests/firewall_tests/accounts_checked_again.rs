@@ -1,9 +1,9 @@
 //! The design's `accounts.lr`, with the edits of its table (Compiler → 11. Type checking → Queries, and what an edit
 //! rebuilds). `people.lr` uses it from outside, and each of its functions reads another part.
 
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{T010, T014, T025};
 
-use crate::after_an_edit::{CHECKED, Edit, Files, MEMBERS, assert_edits};
+use crate::after_an_edit::{CHECKED, Edit, Files, MEMBERS, NEW, assert_edits, looked_up_again};
 
 const ACCOUNTS: &str = "lib/accounts.lr";
 const PEOPLE: &str = "lib/people.lr";
@@ -154,6 +154,49 @@ fn another_signature_checks_what_calls_it_again() {
     );
 }
 
+#[test]
+fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one_again() {
+    let name = "name";
+    let ty = "Account";
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            path: ACCOUNTS,
+            from: "\n\nunion Account = type User | type Admin",
+            to: "\nrecord Guest { string name }\n\nunion Account = type User | type Admin | type Guest",
+            runs: vec![
+                ("Guest", NEW),
+                ("type:Guest", &["impls_of", "inhabited"]),
+                ("Account", MEMBERS),
+                ("type:Account", &["impls_of", "inhabited"]),
+                ("type:Admin", &["impls_of"]),
+                ("type:User", &["impls_of"]),
+                ("label", CHECKED),
+                ("labels", &["infer"]),
+                ("kind", CHECKED),
+            ],
+            // `labels` never relied on two members, and what `kind` leaves out is said by its `match_report`.
+            equal: &["kind", "labels"],
+            says: vec![
+                (
+                    ACCOUNTS,
+                    "return «who.name»",
+                    T014::FieldNotOnUnion { r#type: ty, name }.into(),
+                ),
+                (
+                    PEOPLE,
+                    "«match (who) { User(_) => \"user\"; Admin(_) => \"admin\" }»",
+                    T025::LeftOut {
+                        cases: "`Guest`",
+                        example: "Guest value",
+                    }
+                    .into(),
+                ),
+            ],
+        }],
+    );
+}
+
 /// `label` reads what an `Admin` holds, and no other body does.
 fn of_admin(to: &'static str) -> Edit {
     Edit {
@@ -173,4 +216,77 @@ fn of_admin(to: &'static str) -> Edit {
 #[test]
 fn another_type_of_a_field_checks_what_reads_the_records_fields_again() {
     assert_edits(PROJECT, &[of_admin("List<number> permissions")]);
+}
+
+#[test]
+fn another_field_of_a_record_checks_what_reads_its_fields_again() {
+    let mut edit = of_admin("List<string> permissions; number level");
+    edit.runs.extend([
+        ("type:Account", ["impls_of"].as_slice()),
+        ("type:Admin", &["impls_of"]),
+        ("type:User", &["impls_of"]),
+    ]);
+    assert_edits(PROJECT, &[edit]);
+}
+
+/// Its name is new in the file, and nothing else there says it.
+#[test]
+fn another_declaration_checks_nothing_but_itself() {
+    let two = |path, from, to, types: &[&'static str]| {
+        let mut runs = vec![("two", NEW)];
+        runs.extend(types.iter().map(|ty| (*ty, ["impls_of"].as_slice())));
+        Edit {
+            path,
+            from,
+            to,
+            runs,
+            equal: &[],
+            says: vec![],
+        }
+    };
+    assert_edits(
+        PROJECT,
+        &[
+            two(
+                ACCOUNTS,
+                "\n\nfunction List<string> labels",
+                "\n\nfunction number two() { return 2 }\n\nfunction List<string> labels",
+                &["type:Account", "type:Admin", "type:User"],
+            ),
+            two(
+                PEOPLE,
+                "\nfunction Account same",
+                "\nfunction number two() { return 2 }\nfunction Account same",
+                &[],
+            ),
+        ],
+    );
+}
+
+/// What's about one declaration reads that one, which comes out equal when only others of its file change. That's what
+/// keeps the edits above from checking all of the file again.
+#[test]
+fn another_declaration_looks_up_each_of_its_file_and_no_other() {
+    for (path, from, to, looked_up) in [
+        (
+            ACCOUNTS,
+            "\n\nunion Account",
+            "\n\nfunction number two() { return 2 }\n\nunion Account",
+            vec!["Account", "Admin", "User", "label", "labels", "two"],
+        ),
+        (
+            PEOPLE,
+            "\nfunction Account same",
+            "\nfunction number two() { return 2 }\nfunction Account same",
+            vec!["howMany", "isRoot", "kind", "same", "two"],
+        ),
+        // The list itself comes out equal.
+        (ACCOUNTS, "\"Admin @{", "\"The admin @{", vec![]),
+    ] {
+        assert_eq!(
+            looked_up_again(PROJECT, path, from, to),
+            looked_up,
+            "`{to}`"
+        );
+    }
 }

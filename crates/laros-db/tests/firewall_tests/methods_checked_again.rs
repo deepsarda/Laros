@@ -3,7 +3,7 @@
 
 use laros_diagnostics::messages::T010;
 
-use crate::after_an_edit::{CHECKED, Edit, Files, assert_edits};
+use crate::after_an_edit::{CHECKED, Edit, Files, NEW, assert_edits};
 
 const TODOS: &str = "lib/todos.lr";
 const USERS: &str = "lib/users.lr";
@@ -74,5 +74,51 @@ fn another_return_type_of_a_method_checks_what_calls_it_again() {
             equal: &["shown"],
             says: vec![(USERS, "«todo.shown()»", T010::MaybeNull { found }.into())],
         }],
+    );
+}
+
+/// A call looks its method up among all of the type, so it's checked again. The other methods aren't: none calls it.
+#[test]
+fn another_method_checks_what_calls_a_method_of_its_type_again() {
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            path: TODOS,
+            from: "  function boolean isOpen",
+            to: "  function boolean hasTitle() { return self.title != \"\" }\n  function boolean isOpen",
+            runs: vec![
+                ("hasTitle", NEW),
+                ("impl Todo", &["signature", "decl_checks"]),
+                ("type:Todo", &["impls_of"]),
+                // A method can't have a field's name.
+                ("Todo", &["decl_checks"]),
+                ("allShown", &["infer"]),
+            ],
+            equal: &["allShown"],
+            says: vec![],
+        }],
+    );
+}
+
+#[test]
+fn another_declaration_beside_an_impl_checks_none_of_its_methods_again() {
+    let beside = |from, to, name| Edit {
+        path: TODOS,
+        from,
+        to,
+        runs: vec![(name, NEW), ("type:Todo", &["impls_of"])],
+        equal: &[],
+        says: vec![],
+    };
+    assert_edits(
+        PROJECT,
+        &[
+            beside(
+                "\nfunction number zero",
+                "\nfunction number one() { return 1 }\nfunction number zero",
+                "one",
+            ),
+            beside("number zero()", "number nought()", "nought"),
+        ],
     );
 }

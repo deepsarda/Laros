@@ -47,6 +47,7 @@ const FRONT_END: &[&str] = &[
     "file_scope_errors",
     "file_scope_with_errors",
     "files_in",
+    "item",
     "lowered_body_pair",
     "lowered_signature_body_pair",
     "names_to_offer",
@@ -174,6 +175,13 @@ fn edited(files: &Files, before: &[Said], path: &str, from: &str, to: &str) -> E
     let keys = laros.fold(keys, |keys, path| keys.items(&db, path));
     let ran = executed_queries(&db, &keys);
     Edited { db, was, is, ran }
+}
+
+/// Each declaration that's looked up in its file's list again once `to` stands for `from` in the file `path`.
+pub(crate) fn looked_up_again(files: &Files, path: &str, from: &str, to: &str) -> Vec<String> {
+    let ran = edited(files, &[], path, from, to).ran;
+    let of_one = ran.into_iter().filter(|(query, _)| query == "item");
+    of_one.map(|(_, name)| name).collect()
 }
 
 /// What's different from what `edit` should run and say, in the project `files`, where `before` is said already.

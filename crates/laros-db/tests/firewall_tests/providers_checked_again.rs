@@ -5,9 +5,9 @@
 //! What `signed_in` gives after an edit is in `who_is_signed_in`, and which types a provider's edit asks about again in
 //! `provided_values`.
 
-use laros_diagnostics::messages::{T010, T033};
+use laros_diagnostics::messages::{T010, T015, T033};
 
-use crate::after_an_edit::{CHECKED, Edit, Files, Runs, assert_edits};
+use crate::after_an_edit::{CHECKED, Edit, Files, MEMBERS, NEW, Runs, assert_edits};
 
 const IDENTITY: &str = "identity.server.lr";
 const SHOP: &str = "shop.server.lr";
@@ -103,6 +103,89 @@ fn edit(path: &'static str, from: &'static str, to: &'static str, runs: Runs) ->
     }
 }
 
+/// What runs for each type of a file whose names changed: whether an `impl` of it came or went.
+fn looks_for_impls(types: &[&'static str]) -> Runs {
+    types
+        .iter()
+        .map(|ty| (*ty, ["impls_of"].as_slice()))
+        .collect()
+}
+
+const OF_IDENTITY: &[&str] = &[
+    "type:Guest",
+    "type:SessionData",
+    "type:UserId",
+    "type:Viewer",
+];
+const OF_SHOP: &[&str] = &["type:Cart", "type:Rollout"];
+
+/// The session is still about `SessionData`, so whoever only ends it isn't checked again.
+#[test]
+fn another_field_of_the_session_checks_what_reads_or_starts_one_again() {
+    let mut runs = looks_for_impls(OF_IDENTITY);
+    runs.extend([
+        OF_ALL_SERVER_FILES,
+        ("SessionData", MEMBERS),
+        ("type:SessionData", &["inhabited"]),
+        ("session SessionData", &["decl_checks"]),
+        ("currentViewer", &["infer"]),
+        ("signIn", CHECKED),
+    ]);
+    let record = "SessionData";
+    let field = "device";
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            equal: &["currentViewer"],
+            says: vec![(
+                IDENTITY,
+                "«SessionData { userId: UserId(name) }»",
+                T015::MissingField { record, field }.into(),
+            )],
+            ..edit(
+                IDENTITY,
+                "SessionData { UserId userId }",
+                "SessionData { UserId userId; string device }",
+                runs,
+            )
+        }],
+    );
+}
+
+/// `session` is about another type now, for everyone who names it, and `currentViewer` is given that type.
+#[test]
+fn a_session_of_another_type_checks_everyone_who_names_the_session_again() {
+    let mut runs = looks_for_impls(OF_IDENTITY);
+    runs.extend([
+        OF_ALL_SERVER_FILES,
+        ("session Guest", NEW),
+        ("currentViewer", &["signature", "decl_checks"]),
+        ("currentViewer", CHECKED),
+        ("signIn", CHECKED),
+        ("signOut", CHECKED),
+        ("test nobody is signed in", &["infer"]),
+    ]);
+    let found = "SessionData";
+    let expected = "Guest";
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            equal: &["test nobody is signed in"],
+            says: vec![(
+                IDENTITY,
+                "«SessionData { userId: UserId(name) }»",
+                T010::Mismatch { found, expected }.into(),
+            )],
+            ..edit(
+                IDENTITY,
+                "session SessionData\n\n@identity(user: userId)\nfunction Viewer? currentViewer(SessionData data)",
+                "session Guest\n\n@identity(user: userId)\nfunction Viewer? currentViewer(Guest data)",
+                runs,
+            )
+        }],
+    );
+}
+
 /// `identity` is about another type now, which only the test names. One query gives the session and the visitor, so who
 /// names `session` is checked again as well, and comes out equal. No function here requires a `Viewer`, since nothing
 /// provides one any more.
@@ -128,6 +211,48 @@ fn another_type_of_the_visitor_checks_everyone_who_names_the_visitor_again() {
                 ],
             )
         }],
+    );
+}
+
+#[test]
+fn another_field_of_what_is_provided_checks_what_reads_its_fields_again() {
+    let mut of_viewer = looks_for_impls(OF_IDENTITY);
+    of_viewer.extend([
+        OF_ALL_SERVER_FILES,
+        ("Viewer", NEW),
+        ("type:Viewer", &["inhabited"]),
+        ("currentViewer", &["infer"]),
+        ("whoIsIt", &["infer"]),
+    ]);
+    let mut of_cart = looks_for_impls(OF_SHOP);
+    of_cart.extend([
+        OF_ALL_SERVER_FILES,
+        ("Cart", MEMBERS),
+        ("type:Cart", &["inhabited"]),
+        ("inCart", &["infer"]),
+    ]);
+    assert_edits(
+        PROJECT,
+        &[
+            Edit {
+                equal: &["currentViewer", "whoIsIt"],
+                ..edit(
+                    IDENTITY,
+                    "number level = 1 }",
+                    "number level = 1; boolean isNew = false }",
+                    of_viewer,
+                )
+            },
+            Edit {
+                equal: &["inCart"],
+                ..edit(
+                    SHOP,
+                    "Cart { number count }",
+                    "Cart { number count; string? note }",
+                    of_cart,
+                )
+            },
+        ],
     );
 }
 
@@ -171,5 +296,29 @@ fn another_signature_of_what_provides_nothing_asks_nobody_again_what_is_provided
                 vec![("twice", &["signature", "decl_checks"]), ("twice", CHECKED)],
             )
         }],
+    );
+}
+
+#[test]
+fn another_function_that_provides_nothing_checks_nobody_again() {
+    let mut of_shop = looks_for_impls(OF_SHOP);
+    of_shop.extend([OF_ALL_SERVER_FILES, ("two", NEW)]);
+    assert_edits(
+        PROJECT,
+        &[
+            edit(
+                SHOP,
+                "\nfunction number twice",
+                "\nfunction number two() { return 2 }\nfunction number twice",
+                of_shop,
+            ),
+            // No server file.
+            edit(
+                LIBRARY,
+                "function number thrice",
+                "function number two() { return 2 }\nfunction number thrice",
+                vec![("two", NEW)],
+            ),
+        ],
     );
 }

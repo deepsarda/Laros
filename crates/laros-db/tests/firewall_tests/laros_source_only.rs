@@ -328,6 +328,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "signature",
         "type_decl",
         "decl_checks",
+        "item",
     ];
     assert_eq!(
         executed_queries(&db, &keys),
