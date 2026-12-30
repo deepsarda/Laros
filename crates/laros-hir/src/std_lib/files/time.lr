@@ -1,0 +1,4 @@
+<!-- `time` (API reference → 3.3). -->
+function Instant now() {}
+function TimeZone zone() {}
+function Duration elapsed() {}

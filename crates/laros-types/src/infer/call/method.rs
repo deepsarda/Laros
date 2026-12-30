@@ -31,8 +31,9 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         // Check `log.info` / `log.warn` / `log.error` / `log.debug` unnamed args after message.
-        if let Some(Resolution::Std(std_id)) = self.res.expr_resolutions.get(base)
+        if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base)
             && std_id.name() == "log"
+            && !LibraryFile::forms(LibraryOwner::Std(std_id), name, false).is_empty()
         {
             for (idx, a) in args.iter().enumerate() {
                 let is_wrong = idx > 0 && a.name.is_none();

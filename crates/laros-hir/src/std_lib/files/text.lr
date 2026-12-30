@@ -1,0 +1,6 @@
+<!-- `text` (API reference → 3.5). -->
+function number compare(string a, string b, boolean ignoreCase = false) {}
+function string slug(string s) {}
+function string fixed(number n, number places) {}
+function List<string> graphemes(string s) {}
+function string csv(List<List<string>> rows, boolean forSpreadsheet, string separator = ",") {}

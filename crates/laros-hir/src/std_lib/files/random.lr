@@ -1,0 +1,10 @@
+<!-- `random` (API reference → 3.2). -->
+function number number() {}
+function number whole(number from, number to) {}
+function boolean chance(Percent p) {}
+function T? pick<T>(List<T> items) {}
+function List<T> shuffled<T>(List<T> items) {}
+function Bytes bytes(number count) {}
+function string uuid() {}
+function string id(number length = 21) {}
+function List<number> seeded(string seed, number count) {}

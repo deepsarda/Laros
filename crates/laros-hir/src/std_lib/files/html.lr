@@ -1,0 +1,5 @@
+<!-- `html` (API reference → 3.8). -->
+function string escape(string text) {}
+function SafeHtml sanitize(string text, HtmlProfile allow = Rich) {}
+function SafeHtml unsafe(string text, @plain string reason) {}
+function string render(Markup m) {}

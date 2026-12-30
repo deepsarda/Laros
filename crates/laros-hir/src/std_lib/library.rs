@@ -118,7 +118,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 78] = sources! {
+static SOURCES: [Source; 84] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -134,22 +134,28 @@ static SOURCES: [Source; 78] = sources! {
         "browser": LibraryOwner::Types("browser"),
         "components": LibraryOwner::Types("components"),
         "config": LibraryOwner::Types("config"),
+        "crypto": LibraryOwner::Std(StdId::must("crypto")),
         "everywhere": LibraryOwner::Everywhere,
         "failures": LibraryOwner::Types("failures"),
         "format": LibraryOwner::Std(StdId::must("format")),
         "forms": LibraryOwner::Types("forms"),
+        "html": LibraryOwner::Std(StdId::must("html")),
         "http": LibraryOwner::Std(StdId::must("http")),
         "json": LibraryOwner::Std(StdId::must("json")),
         "live": LibraryOwner::Types("live"),
+        "log": LibraryOwner::Std(StdId::must("log")),
         "math": LibraryOwner::Std(StdId::must("math")),
         "modules": LibraryOwner::Types("modules"),
         "nullable": LibraryOwner::Nullable,
         "number": LibraryOwner::Std(StdId::must("number")),
         "pages": LibraryOwner::Types("pages"),
         "platform": LibraryOwner::Types("platform"),
+        "random": LibraryOwner::Std(StdId::must("random")),
         "server": LibraryOwner::Types("server"),
         "string": LibraryOwner::Std(StdId::must("string")),
         "tests": LibraryOwner::Types("tests"),
+        "text": LibraryOwner::Std(StdId::must("text")),
+        "time": LibraryOwner::Std(StdId::must("time")),
         "values": LibraryOwner::Types("values"),
     }
 };
@@ -384,10 +390,13 @@ fn has_mark(attrs: &[Name], mark: &str) -> bool {
 /// Whether the functions of `owner` do nothing but work out a result, so that a label on what they take is on the
 /// result too. What any other module takes may leave the program, like the body of `http.post`.
 fn works_out(owner: LibraryOwner) -> bool {
-    const MODULES: [StdId; 3] = [
+    const MODULES: [StdId; 6] = [
+        StdId::must("crypto"),
         StdId::must("format"),
+        StdId::must("html"),
         StdId::must("json"),
         StdId::must("math"),
+        StdId::must("text"),
     ];
     matches!(owner, LibraryOwner::Std(id) if id.kind() == StdKind::Type || MODULES.contains(&id))
 }

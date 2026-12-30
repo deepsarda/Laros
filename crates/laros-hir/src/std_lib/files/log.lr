@@ -1,0 +1,5 @@
+<!-- `log` (API reference → 16.1). The values behind a message have names of their own, so the checker reads them. -->
+function void debug(string message) {}
+function void info(string message) {}
+function void warn(string message) {}
+function void error(string message) {}
