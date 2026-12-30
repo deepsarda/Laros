@@ -365,6 +365,12 @@ messages! {
             text: "`is` tests a nullable, a union, or a package class, and this is a `«found»`",
             help: ["Use `==` to compare values instead of `is`."],
         }
+        // `save is Done`, where `save` is an `Action` or a `Form`.
+        NotItsStatus {
+            holes: [found, value],
+            text: "`is` tests a nullable, a union, or a package class, and this is a `«found»`",
+            help: ["To see how far it is, test its `status`, for example: `«value».status is Done`."],
+        }
         NotMember {
             holes: [target, found],
             text: "`«target»` isn't a member or case of `«found»`",

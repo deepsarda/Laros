@@ -58,7 +58,7 @@ impl InferCtx<'_> {
         }
 
         let place = NarrowEnv::expr_place(self.body, self.res, value);
-        let says = match self.what_is_says(tested, target) {
+        let says = match self.what_is_says(value, tested, target) {
             Ok(says) => says,
             Err(message) => {
                 // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing
@@ -85,11 +85,12 @@ impl InferCtx<'_> {
         }
     }
 
-    /// What a value of the type `tested` is where the test for `target` holds, and where it doesn't, if that's one
+    /// What a `value` of the type `tested` is where the test for `target` holds, and where it doesn't, if that's one
     /// thing. `None` if the test says nothing that's known here. On a `T?` stands `T`, or what may stand there for a
     /// `T`, and a `null` is none of them (rules 1 and 4).
     fn what_is_says(
         &mut self,
+        value: ExprId,
         tested: &Ty,
         target: TypeRefId,
     ) -> Result<Option<(Narrowed, Option<Narrowed>)>, Message> {
@@ -105,6 +106,10 @@ impl InferCtx<'_> {
         }
         if union.is_none() && !may_be_null {
             let found = Arg::Ty(self.print_ty(tested));
+            if tested.is_live() && self.has_member(tested, None, &Name::new("status")) {
+                let value = self.quote(value);
+                return Err(T012::NotItsStatus { found, value }.into());
+            }
             return Err(T012::NotTestable { found }.into());
         }
 

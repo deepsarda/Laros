@@ -189,8 +189,14 @@ impl InferCtx<'_> {
             },
         );
         joined.unwrap_or_else(|(first, second)| {
-            let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
-            self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
+            let left = self.expr_ty.get(lhs).cloned().unwrap_or(Ty::Unknown);
+            let left = self.unifier.resolve_deep(&left);
+            if let Some(mistake) = self.still_closed(&left, |_, _| true) {
+                self.emit_expr(lhs, mistake);
+            } else {
+                let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
+            }
             Ty::Unknown
         })
     }

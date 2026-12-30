@@ -134,6 +134,9 @@ impl InferCtx<'_> {
         if let Ty::Nullable(inner) = &effective_base {
             if self.target_steps.contains_key(&expr_id) {
                 self.emit_null_in_target(expr_id);
+            } else if inner.is_live() && !self.has_member(inner, None, name) {
+                // `save.status.value`: with a `?.` it would have no such member either.
+                self.report_no_member(expr_id, base, (inner, false), None, name);
             } else if !self.check_narrowing_ended_diagnostic(expr_id, base) {
                 self.emit_expr(
                     expr_id,
