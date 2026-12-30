@@ -174,6 +174,35 @@ component Second() {{
     assert_mistakes(&shown("section"), &[]);
 }
 
+/// What's found at a tag doesn't depend on the tags above it.
+#[test]
+fn two_components_that_hand_their_content_on_to_each_other() {
+    let components = "component Answer(List<string> more, Markup children) {
+  <p>@{children}</p>
+  if (more.length > 0) { <Answers more=@{more}>More</Answers> }
+}
+
+component Answers(List<string> more, Markup children) {
+  <Answer more=@{more}>@{children}</Answer>
+}
+";
+    assert_uses(
+        components,
+        &[
+            (
+                "<Answers more=@{xs}><div>Yes</div></Answers>",
+                &["Shown: Closed: <div>, by <p> of Answer"],
+                "<Answers more=@{xs}><b>Yes</b></Answers>",
+            ),
+            (
+                "<Answer more=@{xs}>No</Answer>\n<Answers more=@{xs}><div>Yes</div></Answers>",
+                &["Shown: Closed: <div>, by <p> of Answer"],
+                "<Answer more=@{xs}>No</Answer>\n<Answers more=@{xs}><b>Yes</b></Answers>",
+            ),
+        ],
+    );
+}
+
 /// With one more list around it each time.
 #[test]
 fn a_component_that_hands_its_content_on_to_itself() {
