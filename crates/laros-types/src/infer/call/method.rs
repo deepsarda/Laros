@@ -44,6 +44,7 @@ impl InferCtx<'_> {
                     self.emit_expr(a.value, T015::LogUnnamedArg {});
                 }
                 let ty = self.type_expr(a.value, is_wrong.then_some(&Ty::Unknown));
+                self.check_logged(a.value, &ty);
                 self.check_kept(a.value, &ty, KeptAs::Log);
             }
             self.members.insert(expr_id, MemberRef::ProjectMember);

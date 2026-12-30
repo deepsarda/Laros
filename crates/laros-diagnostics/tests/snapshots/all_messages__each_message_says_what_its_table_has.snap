@@ -2106,6 +2106,16 @@ T037.session-without-end: `session «session»` has no `@maxAge`, so it would ne
     - Write `@maxAge(30d, renew: 1d)`.
 T037.source-worked-out: A source starts with one call of `sources`, like `sources.windowSize().width`
     - Work out anything more in a `derived`, for example: `derived boolean narrow = width < 600`.
+T038.logged: `log` hides personal data by its type, and inside `«function»` this is a `«ty»`
+    - Log it where `«function»` is called, since `«param»` is a real type there.
+T038.decoded: `«call»` reads a value by its type, and inside `«function»` this is a `«ty»`
+    - Call it where `«function»` is called, and pass the value to `«function»`.
+T038.exposed: `«function»` is exposed, so a browser can send anything, and Laros can't check it against `«param»`
+    - Write a real type in place of `«param»`, for example: `expose function void save(Todo todo)`.
+T038.local: A `local` value is read back by its type, and here that's a `«ty»`
+    - Write a real type in place of `«param»`.
+T038.leaves: This is a `«ty»`, and it can't go to a package or another service from here, because `«function»` doesn't know what `«param»` is
+    - Do it where `«function»` is called, since the real type is known there.
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.

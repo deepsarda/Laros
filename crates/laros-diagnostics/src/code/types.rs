@@ -188,6 +188,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "A session says how long it lives: `@maxAge(30d, renew: 1d) session SessionData`. A `source` starts with one call of the `sources` module, and may pick one field of it: `source number width = sources.windowSize().width`. What you make of that value goes into a `derived`.",
             }
+            T038 {
+                meaning: "value whose type isn't known yet where Laros needs it",
+                severity: Error,
+                explain: "Inside a function with a type parameter, a `T` can be anything, even a `Pii<string>`. A few steps depend on what it really is: `log` hides personal data, and what a browser sends or what's read back is checked against its type. Do those where the function is called, since `T` is a real type there.",
+            }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",
                 severity: Error,

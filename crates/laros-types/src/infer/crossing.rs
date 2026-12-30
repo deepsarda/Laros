@@ -48,7 +48,9 @@ impl InferCtx<'_> {
         let border = self.border_of(items, many, &held);
         let mistake = match across(self.db, many, &held, border) {
             Ok(()) => {
-                self.crossings.insert(items, held);
+                if self.check_read_from_package(items, &held) {
+                    self.crossings.insert(items, held);
+                }
                 return;
             }
             Err(misfit) => self.mistake_of_crossing(misfit),

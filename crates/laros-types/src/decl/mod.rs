@@ -8,6 +8,7 @@ mod attributes;
 mod callers;
 mod checks;
 mod db;
+mod exposed;
 mod implements;
 mod impls;
 mod inhabited;

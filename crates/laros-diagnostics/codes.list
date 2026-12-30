@@ -315,6 +315,7 @@ T034  two members of a type that can't be told apart
 T035  function that touches data without saying whether it reads or writes
 T036  name of a function where only a call of it works
 T037  `session` without an end, or a `source` that's more than one call
+T038  value whose type isn't known yet where Laros needs it
 T039  address in quotes that leads nowhere, or that has personal data in it
 T040  text that isn't the value it should be
 T041  new amount in a currency that isn't used any more

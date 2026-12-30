@@ -216,7 +216,7 @@ impl InferCtx<'_> {
         };
         let ret = self.call_function(expr_id, &called, type_args, args, expected);
         if !is_of_package {
-            self.check_read(expr_id, &form.function, form.sig());
+            self.check_read(expr_id, callee, &form.function, form.sig());
         }
         Some(if updates { Ty::Void } else { ret })
     }

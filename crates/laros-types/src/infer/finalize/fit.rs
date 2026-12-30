@@ -7,7 +7,8 @@ use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{Expr, ExprId, InnerBodyId, TypeRef};
 
 use crate::fits::{
-    Border, FitResult, FitSite, Misfit, across, fits, is_std_named, passed_params, peel_pii,
+    Border, FitResult, FitSite, Misfit, across, fits, is_of_javascript, is_std_named,
+    passed_params, peel_pii,
 };
 use crate::ty::Ty;
 
@@ -40,18 +41,33 @@ impl InferCtx<'_> {
             // How many parameters it has is known, whatever their types are.
             return !self.emit_lambda_count(expr_id, &a, &e);
         }
+        let fit = fits(self.db, &a, &e, site);
+        // With everything that's in it, also a label.
+        let crosses_over = !fit.is_ok() && across(self.db, &a, &e, Border::IntoDatabase).is_ok();
+        let leaves = crosses_over || fit.is_ok() && self.joined.contains(&expr_id);
+        let is_known = if crosses_over && !is_of_javascript(&e) {
+            self.check_read_from_package(expr_id, &e)
+        } else if leaves {
+            self.check_leaving(expr_id, &a)
+        } else {
+            true
+        };
+        if !is_known {
+            return false;
+        }
         // It needs a reason in every package, a database's too, whatever type the package says that it takes.
         if self.joined.contains(&expr_id) && is_std_named(a.behind_null(), "Password") {
             self.emit_expr(expr_id, T010::PasswordToPackage {});
             return false;
         }
         let border = self.border_of(expr_id, &a, &e);
-        let a = if border == Border::IntoDatabase {
-            peel_pii(&a).0.clone()
+        let (a, fit) = if border == Border::IntoDatabase {
+            let plain = peel_pii(&a).0.clone();
+            let fit = fits(self.db, &plain, &e, site);
+            (plain, fit)
         } else {
-            a
+            (a, fit)
         };
-        let fit = fits(self.db, &a, &e, site);
         let mut misfit = Misfit::Types;
         if !fit.is_ok() {
             match across(self.db, &a, &e, border) {
@@ -63,11 +79,6 @@ impl InferCtx<'_> {
             }
         }
         // The parameter of a package may be a type that has labels, like the `T` of a function that takes anything.
-        let leaves = if fit.is_ok() {
-            self.joined.contains(&expr_id)
-        } else {
-            across(self.db, &a, &e, Border::IntoDatabase).is_ok()
-        };
         if leaves
             && border != Border::IntoDatabase
             && self.emit_label_that_leaves(expr_id, &a, site)

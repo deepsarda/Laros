@@ -118,8 +118,7 @@ record Price { number paise }
 «example»
 
 === Where a type parameter can't go
-?? none
-   types: a value whose type has a `T` in it, given to a `log` call
+!! T038.logged  function: firstN, param: T, ty: List<T>
 --- lib/a.lr
 «example»
 

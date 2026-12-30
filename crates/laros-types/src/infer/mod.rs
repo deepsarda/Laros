@@ -27,6 +27,7 @@ mod nearly;
 mod packages;
 mod pat;
 mod provided;
+mod real_type;
 mod result;
 mod shown;
 mod signature;

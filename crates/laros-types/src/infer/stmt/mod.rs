@@ -138,6 +138,7 @@ impl InferCtx<'_> {
             match stmt {
                 Stmt::Value {
                     kind,
+                    ty,
                     local,
                     init,
                     attr_args,
@@ -145,6 +146,9 @@ impl InferCtx<'_> {
                 } => {
                     self.check_args_of_attributes(&attr_args);
                     let lowered = self.declared_ty(local);
+                    if kind == ValueKind::LocalMut {
+                        self.check_read_back(ty, &lowered);
+                    }
                     if let Some(init_expr) = init {
                         let saved_derived = std::mem::replace(
                             &mut self.scope.in_derived_init,

@@ -57,7 +57,7 @@ fn every_whole_file_of_the_design_doc_has_the_name_errors_it_is_meant_to() {
 }
 
 /// How many `??` and `?+` stand in `marked_lines.txt`. It only gets lower.
-const NOT_YET: usize = 22;
+const NOT_YET: usize = 21;
 
 #[test]
 fn each_line_marked_as_a_mistake_has_its_error_and_no_line_around_it_has_one() {

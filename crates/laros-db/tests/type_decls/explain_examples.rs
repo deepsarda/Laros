@@ -376,6 +376,22 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T038,
+        path: "lib/a.lr",
+        breaking: concat!(
+            "function List<T> firstN<T>(List<T> items) {\n",
+            "  log.info(\"taking\", items: items)\n",
+            "  return items.take(10)\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "function List<T> firstN<T>(List<T> items) {\n",
+            "  log.info(\"taking\", length: items.length)\n",
+            "  return items.take(10)\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::T039,
         path: "components/a.component.lr",
         breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",

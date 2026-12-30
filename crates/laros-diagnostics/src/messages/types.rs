@@ -272,4 +272,31 @@ messages! {
             help: ["Work out anything more in a `derived`, for example: `derived boolean narrow = width < 600`."],
         }
     }
+    T038 {
+        Logged {
+            holes: [ty, function, param],
+            text: "`log` hides personal data by its type, and inside `«function»` this is a `«ty»`",
+            help: ["Log it where `«function»` is called, since `«param»` is a real type there."],
+        }
+        Decoded {
+            holes: [call, ty, function],
+            text: "`«call»` reads a value by its type, and inside `«function»` this is a `«ty»`",
+            help: ["Call it where `«function»` is called, and pass the value to `«function»`."],
+        }
+        Exposed {
+            holes: [function, param],
+            text: "`«function»` is exposed, so a browser can send anything, and Laros can't check it against `«param»`",
+            help: ["Write a real type in place of `«param»`, for example: `expose function void save(Todo todo)`."],
+        }
+        Local {
+            holes: [ty, param],
+            text: "A `local` value is read back by its type, and here that's a `«ty»`",
+            help: ["Write a real type in place of `«param»`."],
+        }
+        Leaves {
+            holes: [ty, function, param],
+            text: "This is a `«ty»`, and it can't go to a package or another service from here, because `«function»` doesn't know what `«param»` is",
+            help: ["Do it where `«function»` is called, since the real type is known there."],
+        }
+    }
 }

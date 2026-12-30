@@ -39,7 +39,13 @@ impl InferCtx<'_> {
 
     /// Checks the type that the `call` of `function` reads from data, if it reads any: only the caller says it, as the
     /// `T` of `json.parse<T>(string text)` stands in none of the parameters.
-    pub(super) fn check_read(&mut self, call: ExprId, function: &LibraryFunction, sig: &FnSig) {
+    pub(super) fn check_read(
+        &mut self,
+        call: ExprId,
+        callee: ExprId,
+        function: &LibraryFunction,
+        sig: &FnSig,
+    ) {
         let is_read = |n: &usize| {
             let is_it = |ty: &Ty| matches!(ty, Ty::Param(param) if param.0 as usize == *n);
             !sig.params.iter().any(|param| param.ty.any_node(&is_it))
@@ -55,6 +61,9 @@ impl InferCtx<'_> {
         let Some(ty) = used.and_then(|used| used.type_args.get(n).cloned()) else {
             return;
         };
+        if !self.check_read_as(call, callee, &ty) {
+            return;
+        }
         if function.data == Some(DataForm::Form) {
             self.check_form_fields(call, &ty, FormOf::Request);
         } else {

@@ -5,6 +5,7 @@ mod def_id;
 mod label;
 mod print;
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use laros_hir::StdId;
@@ -259,6 +260,18 @@ impl Ty {
 
     fn holds(&self) -> Holds {
         self.inside().holds
+    }
+
+    /// The type parameter that it mentions first, at any depth.
+    pub(crate) fn first_param(&self) -> Option<TypeParamId> {
+        let first = Cell::new(None);
+        self.any_node(&|it| {
+            if let Self::Param(param) = it {
+                first.set(Some(*param));
+            }
+            first.get().is_some()
+        });
+        first.get()
     }
 
     pub(crate) fn any_node(&self, pred: &impl Fn(&Self) -> bool) -> bool {

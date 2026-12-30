@@ -19,6 +19,7 @@ mod records_from_a_package;
 mod records_given_to_a_package;
 mod rows_of_a_database;
 mod saved_files;
+mod values_of_an_open_type;
 mod values_of_no_known_shape;
 mod where_nobody_decides;
 

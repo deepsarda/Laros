@@ -193,6 +193,7 @@ mod what_send_and_report_take;
 mod what_stands_behind_a_question_mark;
 mod where_a_functions_name_goes;
 mod where_a_redirect_may_stand;
+mod where_a_type_parameter_cant_go;
 mod where_personal_data_may_not_go;
 mod who_steers_a_live_value;
 mod withdrawn_currencies;
