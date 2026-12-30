@@ -1,7 +1,5 @@
 //! Lowering syntactic `TypeRef` nodes from a signature body into Salsa-free [`Ty`] values.
 
-use std::iter;
-
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
@@ -82,20 +80,30 @@ impl TyLowerCtx<'_> {
         ty
     }
 
-    /// The type that a package exports by these `names`, from the import path `path`: `Stripe.Checkout.Session`.
-    /// `Unknown` where nobody has saved its types.
-    fn lower_import<'n>(
+    /// The type that is written as `segments`, like `Stripe.Checkout.Session`, where the first one is what the import
+    /// path `path` exports as `first`, or all that it exports. `Unknown` where nobody has saved its types.
+    fn lower_import(
         &mut self,
+        ty_id: TypeRefId,
         path: &str,
-        names: impl IntoIterator<Item = &'n Name>,
+        first: Option<&Name>,
+        segments: &[Name],
         args: &[TypeRefId],
     ) -> Ty {
         let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
-        let names: Vec<&str> = names.into_iter().map(Name::as_str).collect();
-        let exports = self.db.package_exports(path);
-        exports.map_or(Ty::Unknown, |them| {
-            them.type_with(path, &names.join("."), args)
-        })
+        let Some(exports) = self.db.package_exports(path) else {
+            return Ty::Unknown;
+        };
+        let names = first.into_iter().chain(&segments[1..]).map(Name::as_str);
+        let name = names.collect::<Vec<_>>().join(".");
+        if exports.get(path, &name).is_none()
+            && let (Some((front, last)), [of @ .., _]) = (name.rsplit_once('.'), segments)
+            && exports.names_in(path, front).next().is_some()
+        {
+            let ty = Arg::Ty(join_segments(of).into());
+            self.report_no_type(ty_id, ty, Name::new(last), exports.names_in(path, front));
+        }
+        exports.type_with(path, &name, args)
     }
 
     fn lower_inner(&mut self, ty_id: TypeRefId) -> Ty {
@@ -171,7 +179,7 @@ impl TyLowerCtx<'_> {
                 let ty = type_of_browser(self.db, name.as_str(), args);
                 ty.unwrap_or_else(|| {
                     if !name.is_missing() {
-                        self.report_no_type_of_browser(ty_id, name);
+                        self.report_no_type(ty_id, Arg::Ty("dom".into()), name, names_of_types());
                     }
                     Ty::Unknown
                 })
@@ -211,19 +219,21 @@ impl TyLowerCtx<'_> {
                     } => {
                         let name = export_name.clone();
                         let name = name.unwrap_or_else(|| Name::new("default"));
-                        let names = iter::once(&name).chain(&segments[1..]);
-                        self.lower_import(package, names, args)
+                        self.lower_import(ty_id, package, Some(&name), segments, args)
                     }
                     FileBinding::ImportedNamespace {
                         target: ImportTarget::Package(package),
-                    } => self.lower_import(package, &segments[1..], args),
+                    } => self.lower_import(ty_id, package, None, segments, args),
                     FileBinding::BindingFileExport { file, export_name } => {
-                        let names = iter::once(export_name).chain(&segments[1..]);
-                        self.lower_import(&path_of_binding_file(file), names, args)
+                        let path = path_of_binding_file(file);
+                        self.lower_import(ty_id, &path, Some(export_name), segments, args)
                     }
                     FileBinding::ImportedNamespace {
                         target: ImportTarget::BindingFile(file),
-                    } => self.lower_import(&path_of_binding_file(file), &segments[1..], args),
+                    } => {
+                        let path = path_of_binding_file(file);
+                        self.lower_import(ty_id, &path, None, segments, args)
+                    }
                     FileBinding::LocalItem(_)
                     | FileBinding::ImportedItem(_)
                     | FileBinding::ImportedNamespace { .. }
@@ -245,9 +255,15 @@ impl TyLowerCtx<'_> {
         }
     }
 
-    fn report_no_type_of_browser(&mut self, ty_id: TypeRefId, name: Name) {
-        let ty = Arg::Ty("dom".into());
-        if let Some(near) = nearest_name(name.as_str(), names_of_types()) {
+    /// Says that nothing in `ty` is called `name`, where the types that it has are `names`.
+    fn report_no_type<'n>(
+        &mut self,
+        ty_id: TypeRefId,
+        ty: Arg,
+        name: Name,
+        names: impl IntoIterator<Item = &'n str>,
+    ) {
+        if let Some(near) = nearest_name(name.as_str(), names) {
             let near = Name::new(near);
             self.emit_body(T014::Near { ty, name, near }, ty_id);
         } else {

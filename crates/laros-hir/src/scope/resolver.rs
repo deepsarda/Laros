@@ -265,14 +265,25 @@ impl<'a> ScopeResolver<'a> {
         if let Some(package) = self.project.unreadable_package(raw_path) {
             self.report_at_path(index, F062 { package });
         }
+        let target = ImportTarget::Package(raw_path.to_owned());
         match kind {
             ImportKind::Named(specs) => {
-                self.bind_named_specs(specs, index, |_, _, spec| FileBinding::PackageImport {
-                    package: raw_path.to_owned(),
-                    export_name: Some(spec.imported.clone()),
+                self.bind_named_specs(specs, index, |this, spec_idx, spec| {
+                    let name = &spec.imported;
+                    if let Some((message, near)) = this.project.error_of_import(&target, name) {
+                        this.report_imported_name(index, spec_idx, message, near.as_ref());
+                    }
+                    FileBinding::PackageImport {
+                        package: raw_path.to_owned(),
+                        export_name: Some(name.clone()),
+                    }
                 });
             }
             ImportKind::Default(local) => {
+                let error = self.project.error_of_import(&target, &Name::new("default"));
+                if let Some((message, _)) = error {
+                    self.report_at_specifier(index, 0, message);
+                }
                 self.insert_import_binding(
                     local,
                     FileBinding::PackageImport {
@@ -286,9 +297,7 @@ impl<'a> ScopeResolver<'a> {
             ImportKind::Namespace(local) => {
                 self.insert_import_binding(
                     local,
-                    FileBinding::ImportedNamespace {
-                        target: ImportTarget::Package(raw_path.to_owned()),
-                    },
+                    FileBinding::ImportedNamespace { target },
                     index,
                     0,
                 );
@@ -318,12 +327,12 @@ impl<'a> ScopeResolver<'a> {
             let line = Arg::Count(line);
             self.report_at_path(index, F063::Broken { file, line });
         }
+        let target = ImportTarget::BindingFile(target_path.clone());
         match kind {
             ImportKind::Named(specs) => {
                 self.bind_named_specs(specs, index, |this, spec_idx, spec| {
                     let name = &spec.imported;
-                    let error = this.project.error_of_binding_import(&target_path, name);
-                    if let Some((message, near)) = error {
+                    if let Some((message, near)) = this.project.error_of_import(&target, name) {
                         this.report_imported_name(index, spec_idx, message, near.as_ref());
                     }
                     FileBinding::BindingFileExport {
@@ -335,16 +344,14 @@ impl<'a> ScopeResolver<'a> {
             ImportKind::Namespace(local) => {
                 self.insert_import_binding(
                     local,
-                    FileBinding::ImportedNamespace {
-                        target: ImportTarget::BindingFile(target_path),
-                    },
+                    FileBinding::ImportedNamespace { target },
                     index,
                     0,
                 );
             }
             ImportKind::Default(local) => {
                 let name = Name::new("default");
-                let error = self.project.error_of_binding_import(&target_path, &name);
+                let error = self.project.error_of_import(&target, &name);
                 if let Some((message, _)) = error {
                     self.report_at_specifier(index, 0, message);
                 }

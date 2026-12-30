@@ -7,12 +7,12 @@ use laros_base::{Container, FilePath, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, Message, NoteId};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileKind, FileScope,
-    Item, ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames,
-    ProjectView, Signature, StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports,
-    docs_for_item, lower_body, lower_item_tree, lower_signature_body, resolve_body,
-    resolve_file_scope, resolve_signature_body,
+    ImportTarget, Item, ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules,
+    ProjectNames, ProjectView, Signature, StyleCss, classify_file_kind, compute_body_kinds,
+    compute_file_exports, docs_for_item, lower_body, lower_item_tree, lower_signature_body,
+    resolve_body, resolve_file_scope, resolve_signature_body,
 };
-use laros_types::{error_of_binding_import, package_of, saved_file_of};
+use laros_types::{error_of_import, package_of, saved_file_of};
 
 use crate::Db;
 use crate::inputs::{FilePathId, ItemId, SourceFile};
@@ -188,12 +188,12 @@ impl ProjectView for DbProject<'_> {
         Some(binding_exports(self.db, file).err()?.line)
     }
 
-    fn error_of_binding_import(
+    fn error_of_import(
         &self,
-        path: &FilePath,
+        target: &ImportTarget,
         name: &Name,
     ) -> Option<(Message, Option<Name>)> {
-        error_of_binding_import(&DbDecl { db: self.db }, path, name)
+        error_of_import(&DbDecl { db: self.db }, target, name)
     }
 }
 
@@ -220,12 +220,12 @@ impl ProjectNames for ProjectOf<'_> {
         DbProject { db: self.db }.exports_of(path)
     }
 
-    fn error_of_binding_name(
+    fn error_of_name_in(
         &self,
-        path: &FilePath,
+        target: &ImportTarget,
         name: &Name,
     ) -> Option<(Message, Option<Name>)> {
-        DbProject { db: self.db }.error_of_binding_import(path, name)
+        DbProject { db: self.db }.error_of_import(target, name)
     }
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {

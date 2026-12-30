@@ -236,6 +236,11 @@ messages! {
             text: "`«file»` has no default export",
             help: ["Write what you need from it in braces, for example: `import { load } from \"~/bindings/store.ts\"`."],
         }
+        NoDefaultInPackage {
+            holes: [path, name],
+            text: "`«path»` has no default export",
+            help: ["Write what you need from it in braces, for example: `import { «name» } from \"«path»\"`."],
+        }
     }
     F063 {
         WorkedOut {

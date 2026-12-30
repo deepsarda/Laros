@@ -53,8 +53,8 @@ pub(super) enum Holder {
         /// Its path as the import writes it.
         path: String,
     },
-    /// A binding file imported whole: what it exports.
-    BindingFile(FilePath),
+    /// A binding file or a package imported whole: what it exports.
+    Foreign(ImportTarget),
     /// The module `dom`.
     Dom,
     /// `dom.window`.
@@ -96,8 +96,8 @@ impl Holder {
                 path: path.clone(),
             }),
             Resolution::External(FileBinding::ImportedNamespace {
-                target: ImportTarget::BindingFile(file),
-            }) => Some(Self::BindingFile(file.clone())),
+                target: target @ (ImportTarget::BindingFile(_) | ImportTarget::Package(_)),
+            }) => Some(Self::Foreign(target.clone())),
             Resolution::Std(_)
             | Resolution::External(_)
             | Resolution::Local(_)
@@ -254,8 +254,8 @@ impl ResolveCtx<'_> {
             Holder::DatabaseFile(file) => self.member_of_db_file(project, file, name, at.name),
             Holder::Content => self.member_of_content(&project.modules(), name, at.name),
             Holder::Env => self.member_of_env(&project.modules(), name, at.name),
-            Holder::BindingFile(file) => {
-                let Some((message, near)) = project.error_of_binding_name(file, name) else {
+            Holder::Foreign(target) => {
+                let Some((message, near)) = project.error_of_name_in(target, name) else {
                     return Member::WaitsForTypes;
                 };
                 self.report_name(message, at.name, near.as_ref());

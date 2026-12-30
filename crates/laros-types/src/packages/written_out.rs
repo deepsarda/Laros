@@ -1,20 +1,58 @@
-//! Whether an import from a binding file can be read: the export is there, and each type that it's made of is written
-//! out (Compiler → 11. Type checking → At a package's and a binding file's boundary).
+//! Whether an import from a binding file or a package can be read: the export is there, and each type that one of a
+//! binding file is made of is written out (Compiler → 11. Type checking → At a package's and a binding file's boundary).
 
 use std::collections::{BTreeSet, VecDeque};
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::messages::{F028, F063};
-use laros_diagnostics::{Anchor, Arg, Message, nearest_name};
+use laros_diagnostics::{Anchor, Arg, Message, NoteId, nearest_name};
+use laros_hir::ImportTarget;
 use laros_oxc::js::JsType;
 
 use crate::decl::DeclDb;
 
 use super::binding_file_at;
 
-/// What's wrong with importing `name` from the binding file `file`, and the name that's meant if another one is near.
+/// What's wrong with importing `name` from `target`, and the name that's meant if another one is near.
 #[must_use]
-pub fn error_of_binding_import(
+pub fn error_of_import(
+    db: &dyn DeclDb,
+    target: &ImportTarget,
+    name: &Name,
+) -> Option<(Message, Option<Name>)> {
+    match target {
+        ImportTarget::BindingFile(file) => error_in_binding_file(db, file, name),
+        ImportTarget::Package(path) => error_in_package(db, path, name),
+        ImportTarget::LarosFile { .. }
+        | ImportTarget::Asset(..)
+        | ImportTarget::PackageStylesheet(_) => None,
+    }
+}
+
+/// The error where the entry point `path` of a saved package exports no `name`.
+fn error_in_package(db: &dyn DeclDb, path: &str, name: &Name) -> Option<(Message, Option<Name>)> {
+    let exports = db.package_exports(path)?;
+    let names: Vec<&Name> = exports.names(path)?.collect();
+    let named = || names.iter().filter(|it| it.as_str() != "default");
+    if names.contains(&name) || named().next().is_none() {
+        return None;
+    }
+    if name.as_str() == "default" {
+        let name = (*named().next()?).clone();
+        return Some((F028::NoDefaultInPackage { path, name }.into(), None));
+    }
+    let near = nearest_name(name.as_str(), named().map(|it| it.as_str())).map(Name::new);
+    let (file, name) = (Arg::Ty(path.into()), name.clone());
+    let message = if let Some(near) = near.clone() {
+        F028::Near { file, name, near }.into()
+    } else {
+        let names = Arg::names(NoteId::Names, named().map(|it| (*it).clone()));
+        F028::OtherNames { file, name, names }.into()
+    };
+    Some((message, near))
+}
+
+fn error_in_binding_file(
     db: &dyn DeclDb,
     file: &FilePath,
     name: &Name,

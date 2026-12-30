@@ -29,7 +29,7 @@ pub use dom::type_declared_in;
 pub(crate) use dom::{
     is_list_of_elements, names_of_types, type_of_browser, word_of_browser, written,
 };
-pub use written_out::error_of_binding_import;
+pub use written_out::error_of_import;
 
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";
@@ -117,8 +117,27 @@ impl PackageExports {
     /// both names: `default.Checkout.Session`.
     #[must_use]
     pub fn get(&self, path: &str, name: &str) -> Option<&PackageExport> {
+        self.entry(path)?.get(name)
+    }
+
+    fn entry(&self, path: &str) -> Option<&BTreeMap<Name, PackageExport>> {
         let entry = path.strip_prefix(package_of(path))?;
-        self.0.get(&format!(".{entry}"))?.get(name)
+        self.0.get(&format!(".{entry}"))
+    }
+
+    /// The names that `import { … } from "path"` can bring in.
+    fn names(&self, path: &str) -> Option<impl Iterator<Item = &Name>> {
+        let names = self.entry(path)?.keys();
+        Some(names.filter(|name| name.as_str() != WHOLE && !name.as_str().contains('.')))
+    }
+
+    /// The names of the types that are in the type `name`: `Session` for `Stripe.Checkout`.
+    pub(crate) fn names_in(&self, path: &str, name: &str) -> impl Iterator<Item = &str> {
+        let exports = self.entry(path).into_iter().flatten();
+        exports.filter_map(move |(it, _)| {
+            let last = it.as_str().strip_prefix(name)?.strip_prefix('.')?;
+            Some(last).filter(|last| !last.contains('.'))
+        })
     }
 
     /// The type that [`Self::get`] finds, with the type arguments `args` that are written behind it.

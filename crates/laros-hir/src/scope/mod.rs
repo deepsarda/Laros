@@ -181,11 +181,11 @@ pub trait ProjectView {
         None
     }
 
-    /// What's wrong with importing `name` from the binding file at `path`, and the name that's meant, if another is
-    /// near.
-    fn error_of_binding_import(
+    /// What's wrong with importing `name` from the binding file or the package `target`, and the name that's meant, if
+    /// another is near.
+    fn error_of_import(
         &self,
-        _path: &FilePath,
+        _target: &ImportTarget,
         _name: &Name,
     ) -> Option<(Message, Option<Name>)> {
         None
@@ -209,8 +209,8 @@ pub trait ProjectNames {
     /// `db.<file>`. `None` when it isn't one of the project's.
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;
 
-    /// As [`ProjectView::error_of_binding_import`], for a name read through `import * as`.
-    fn error_of_binding_name(&self, _: &FilePath, _: &Name) -> Option<(Message, Option<Name>)> {
+    /// As [`ProjectView::error_of_import`], for a name read through `import * as`.
+    fn error_of_name_in(&self, _: &ImportTarget, _: &Name) -> Option<(Message, Option<Name>)> {
         None
     }
 

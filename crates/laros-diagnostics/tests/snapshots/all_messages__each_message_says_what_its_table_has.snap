@@ -1085,6 +1085,8 @@ F028.not-exported: `«file»` doesn't export `«name»`
     - If it's in the file already, put `export` in front of it there. If it isn't, write it there first.
 F028.no-default: `«file»` has no default export
     - Write what you need from it in braces, for example: `import { load } from "~/bindings/store.ts"`.
+F028.no-default-in-package: `«path»` has no default export
+    - Write what you need from it in braces, for example: `import { «name» } from "«path»"`.
 F029.database: You don't import `«name»`, because it's a function of the database
     - To use it in server code, take the import out, and call it as `«right»()?`. The `?` hands on an error of the database.
     - To use it on a page, call `«right»()?` in a function of your own, in a file that ends in `.server.lr`, and import that function here. If everyone may call it, write `@public expose` in front of it. If only people who are signed in may, write `expose` there, and `requires Viewer` behind its parentheses.
