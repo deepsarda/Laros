@@ -15,6 +15,7 @@ use crate::fits::{
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::text::{mistake_in_text, text_of, type_of_text};
 use super::control::Bound;
 use super::kinds::{Address, Kind};
 
@@ -25,6 +26,13 @@ const BOOLEAN: Ty = Ty::Prim(Prim::Boolean);
 pub(in crate::infer) struct AddressOf {
     attribute: Name,
     address: Address,
+}
+
+impl AddressOf {
+    /// Whether it holds several addresses in one text.
+    pub(in crate::infer) fn is_several(&self) -> bool {
+        self.address == Address::Sources
+    }
 }
 
 /// An attribute, and where it stands.
@@ -107,6 +115,12 @@ impl InferCtx<'_> {
             let anchor = self.anchor_of(at);
             self.diagnostics
                 .push(Diagnostic::of_word(row, name.as_str(), anchor));
+            self.read_attribute(at.attr);
+            return;
+        }
+        if matches!(name.as_str(), "data-outdated" | "data-waiting") {
+            let attribute = name.clone();
+            self.emit_at(at, T026::SetByLaros { attribute });
             self.read_attribute(at.attr);
             return;
         }
@@ -223,8 +237,20 @@ impl InferCtx<'_> {
                     let found = Arg::Ty(self.print_ty(&ty));
                     self.emit_at(at, T026::Private { attribute, found });
                 }
+                self.check_quoted(at, address, &link, &text_of(parts));
             }
-            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
+            AttrValue::Text(text) => {
+                self.check_quoted(at, address, &link, text);
+            }
+            AttrValue::Bare | AttrValue::Missing => {}
+        }
+    }
+
+    fn check_quoted(&mut self, at: &At<'_>, address: Address, link: &Ty, text: &str) {
+        if address != Address::Sources
+            && let Some(mistake) = mistake_in_text(link, text)
+        {
+            self.emit_at(at, mistake);
         }
     }
 
@@ -258,7 +284,9 @@ impl InferCtx<'_> {
         let is_text = *value == Ty::STRING || is_std_named(value, "Url");
         match of.address {
             _ if is_private(value) => Some(T026::Private { attribute, found }.into()),
-            Address::Source => Some(T026::NotASource { attribute, found }.into()),
+            Address::Source | Address::Sources => {
+                Some(T026::NotASource { attribute, found }.into())
+            }
             Address::Form if !is_text => Some(T026::FormAction { found }.into()),
             Address::Form | Address::Page | Address::Other => None,
         }
@@ -276,6 +304,16 @@ impl InferCtx<'_> {
             AttrValue::Value(value) => return self.check_value(*value, choice, &BTreeMap::new()),
             // It stands for `null`: none is chosen.
             AttrValue::Text(text) if text.is_empty() && matches!(choice, Ty::Nullable(_)) => return,
+            AttrValue::Text(text) if text.is_empty() => {
+                if self
+                    .mistake_of_fit(&type_of_text(Some(choice), false), choice)
+                    .is_some()
+                {
+                    let expected = Arg::Ty(self.print_ty(choice));
+                    self.emit_at(at, T026::NothingChosen { expected });
+                }
+                return;
+            }
             AttrValue::TextWithHoles(parts) => {
                 let _ = self.type_text(parts, Some(choice));
             }

@@ -25,6 +25,8 @@ pub(super) enum Address {
     Form,
     /// Where a picture, a sound or a film comes from.
     Source,
+    /// The `srcset` of a picture: several sources in one text, each with its width.
+    Sources,
     Other,
 }
 
@@ -34,7 +36,7 @@ impl Address {
         match self {
             Self::Page => &["ImageAsset", "FileAsset"],
             Self::Form => &["Form"],
-            Self::Source => &["Url", "ImageAsset", "FileAsset", "Upload"],
+            Self::Source | Self::Sources => &["Url", "ImageAsset", "FileAsset", "Upload"],
             Self::Other => &[],
         }
     }
@@ -83,7 +85,7 @@ const KINDS: &[(&str, Kind)] = &[
     ("spellcheck", Kind::TrueOrFalse),
     ("src", Kind::Address(Address::Source)),
     ("srcdoc", Kind::Html),
-    ("srcset", Kind::Address(Address::Source)),
+    ("srcset", Kind::Address(Address::Sources)),
     ("switch", Kind::OnOff),
     ("writingsuggestions", Kind::TrueOrFalse),
     ("xlink:href", Kind::Address(Address::Other)),

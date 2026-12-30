@@ -12,6 +12,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::member::Member;
+use super::super::packages::is_of_a_package;
 use super::attribute::At;
 
 impl InferCtx<'_> {
@@ -21,18 +22,30 @@ impl InferCtx<'_> {
             self.read_attribute(at.attr);
             return self.check_event_without_code(at);
         };
-        let takes_event = if let Expr::Lambda(lambda) = self.body.exprs[value] {
-            !self.body.inner[lambda].params.is_empty()
-        } else {
-            false
-        };
+        let written = &self.body.exprs[value];
+        let is_lambda = matches!(written, Expr::Lambda(_));
+        let takes_event =
+            matches!(written, Expr::Lambda(id) if !self.body.inner[*id].params.is_empty());
         let event = [self.event_named(&at.attr.name)];
         let mut expected = Ty::func(event[..usize::from(takes_event)].to_vec(), Ty::Void);
         let ty = self.type_expr(value, Some(&expected));
-        if let Ty::Fn(function) = self.unifier.resolve_deep(&ty)
-            && function.params.len() == 1
-        {
-            expected = Ty::func(event, Ty::Void);
+        let resolved = self.unifier.resolve_deep(&ty);
+        if let Ty::Fn(function) = &resolved {
+            match &function.params[..] {
+                [] => {}
+                [param] if is_lambda || may_be_an_event(param) => {
+                    expected = Ty::func(event, Ty::Void);
+                }
+                // Each parameter of a lambda has an error of its own.
+                _ if is_lambda || resolved.contains_unknown() => {}
+                params => {
+                    let found = match params.len() {
+                        1 => "1 value".to_owned(),
+                        many => format!("{many} values"),
+                    };
+                    return self.emit_expr(value, T026::HandlerParameters { found });
+                }
+            }
         }
         self.check_function(value, &at.attr.name, &ty, &expected);
     }
@@ -89,6 +102,13 @@ impl InferCtx<'_> {
         let last = self.body.blocks[block].stmts.last();
         last.is_some_and(|&last| matches!(self.body.stmts[last], Stmt::Assign { .. }))
     }
+}
+
+/// Whether a function that takes a `param` may take an event: a type of a package, or one that nobody knows.
+fn may_be_an_event(param: &Ty) -> bool {
+    let param = param.behind_null();
+    matches!(param, Ty::Unknown | Ty::JsValue | Ty::Var(_))
+        || matches!(param, Ty::Adt(adt) if is_of_a_package(&adt.def))
 }
 
 /// The event `name` as a tag writes it: `on:click`.

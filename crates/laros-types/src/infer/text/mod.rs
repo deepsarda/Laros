@@ -1,9 +1,11 @@
 //! Texts that are a value of another type where that's expected, like the `"2026-10-03"` of a `PlainDate`
 //! (Language specification → Lexical structure → A string literal as another type's literal).
 
+mod address;
 mod time;
 
 use laros_diagnostics::Message;
+use laros_hir::StrPart;
 
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -50,7 +52,19 @@ pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
     wanted.cloned().unwrap_or(Ty::Prim(Prim::String))
 }
 
-/// What's wrong with `text`, which is written as a value of `ty`. Only dates and times are read.
+/// What's wrong with `text`, which is written as a value of `ty`. Only addresses, dates and times are read.
 pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
-    time::mistake_in_time(written_as_text(ty)?, text)
+    match written_as_text(ty)? {
+        "Link" => address::mistake_in_address(text),
+        name => time::mistake_in_time(name, text),
+    }
+}
+
+/// The text that `parts` make, with `@{…}` for each value in it.
+pub(super) fn text_of(parts: &[StrPart]) -> String {
+    let texts = parts.iter().map(|part| match part {
+        StrPart::Text(text) => text.as_str(),
+        StrPart::Interp(_) => "@{…}",
+    });
+    texts.collect()
 }

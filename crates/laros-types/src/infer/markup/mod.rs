@@ -24,7 +24,7 @@ use crate::ty::{Prim, Ty};
 use super::InferCtx;
 use super::call::TypeParams;
 use super::result::CatchBlockInfo;
-use super::text::{mistake_in_text, type_of_text};
+use super::text::{mistake_in_text, text_of, type_of_text};
 
 pub(super) use attribute::AddressOf;
 use attribute::At;
@@ -297,9 +297,12 @@ impl InferCtx<'_> {
         let Some(found) = type_without_code(&attr.value, &expected) else {
             return;
         };
-        if let AttrValue::Text(text) = &attr.value
-            && let Some(mistake) = mistake_in_text(&found, text)
-        {
+        let mistake = match &attr.value {
+            AttrValue::Text(text) => mistake_in_text(&found, text),
+            AttrValue::TextWithHoles(parts) => mistake_in_text(&found, &text_of(parts)),
+            AttrValue::Bare | AttrValue::Value(_) | AttrValue::Missing => None,
+        };
+        if let Some(mistake) = mistake {
             self.emit_element_attr(elem_id, attr_idx, mistake);
         }
         if expected.contains_var() || fits(self.db, &found, &expected, FitSite::Normal).is_ok() {

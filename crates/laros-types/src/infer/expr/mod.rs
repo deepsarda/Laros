@@ -22,9 +22,10 @@ use super::InferCtx;
 use super::assign::{Code, StepUse};
 use super::call::Called;
 use super::case_pat::{Written, null_of_another_language};
+use super::markup::AddressOf;
 use super::narrow::{NarrowLifetime, Place};
 use super::pat::Matched;
-use super::text::{mistake_in_text, type_of_text};
+use super::text::{mistake_in_text, text_of, type_of_text};
 
 impl InferCtx<'_> {
     /// Checks `expr_id` against `expected` at `site`, propagating `expected` downward and
@@ -65,10 +66,8 @@ impl InferCtx<'_> {
             Expr::Missing | Expr::Refused { .. } => Ty::Unknown,
             Expr::Lit(lit) => {
                 let ty = self.type_lit(&lit, expected);
-                if let Literal::String(text) = &lit
-                    && let Some(mistake) = mistake_in_text(&ty, text)
-                {
-                    self.emit_expr(expr_id, mistake);
+                if let Literal::String(text) = &lit {
+                    self.check_written(expr_id, &ty, text);
                 }
                 ty
             }
@@ -142,7 +141,11 @@ impl InferCtx<'_> {
             Expr::Map(entries) => self.type_map(expr_id, &entries, expected),
             Expr::EmptyBraces => self.type_empty_braces(expr_id, expected),
             Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields, expected),
-            Expr::Str { parts, tag } => self.type_str(&parts, tag, expected),
+            Expr::Str { parts, tag } => {
+                let ty = self.type_str(&parts, tag, expected);
+                self.check_written(expr_id, &ty, &text_of(&parts));
+                ty
+            }
             Expr::Element(elem_id) => self.check_element(elem_id),
             Expr::Timer {
                 kind,
@@ -395,6 +398,15 @@ impl InferCtx<'_> {
             },
         );
         Ty::Unknown
+    }
+
+    /// Checks what's written in the text `expr_id`, if it's a value of another type: a `Link`, a `PlainDate`.
+    fn check_written(&mut self, expr_id: ExprId, ty: &Ty, text: &str) {
+        let around = self.scope.address.as_ref();
+        let holds_several = around.is_some_and(AddressOf::is_several);
+        if !holds_several && let Some(mistake) = mistake_in_text(ty, text) {
+            self.emit_expr(expr_id, mistake);
+        }
     }
 
     fn type_str(&mut self, parts: &[StrPart], tag: Option<ExprId>, expected: Option<&Ty>) -> Ty {

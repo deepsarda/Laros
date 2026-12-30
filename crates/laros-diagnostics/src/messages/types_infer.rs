@@ -856,6 +856,24 @@ messages! {
                 "With a value to pass, write an arrow in front, for example: `«event»=@{() => add(1)}`.",
             ],
         }
+        HandlerParameters {
+            holes: [found],
+            text: "A handler takes the event or nothing, and this one takes «found»",
+            help: ["Call it from a lambda, for example: `on:click=@{() => move(1, 2)}`."],
+        }
+        NothingChosen {
+            holes: [expected],
+            text: "`value=\"\"` stands for nothing chosen, and `«expected»` has no `null`",
+            help: [
+                "Write the variable's type with a `?`: `«expected»?`.",
+                "Or give this option a value, for example: `value=@{Red}`.",
+            ],
+        }
+        SetByLaros {
+            holes: [attribute],
+            text: "Laros sets `«attribute»` by itself while a newer value is on its way, so you can't write it",
+            help: ["To style the wait, use it in your styles, for example: `[«attribute»] { opacity: 0.6 }`."],
+        }
         OffInQuotes {
             holes: [attribute],
             text: "`«attribute»` is on as soon as it's there, also with `\"false\"`",
@@ -953,6 +971,21 @@ messages! {
                 "Write a fixed value, for example: `url mut string q = \"\"`.",
                 "Or leave it out, and put a `?` behind the type, for example: `url mut string? q`.",
             ],
+        }
+    }
+    T039 {
+        LeadsNowhere {
+            holes: [address, path],
+            text: "`«address»` doesn't say where it leads from",
+            help: [
+                "For a page of your app, begin with a `/`, for example: `/«path»`.",
+                "For another site, write all of it, for example: `https://example.com`.",
+            ],
+        }
+        RunsCode {
+            holes: [],
+            text: "A link can't run code",
+            help: ["To do something on a click, use a button: `<button on:click=@{save}>`."],
         }
     }
     T040 {
