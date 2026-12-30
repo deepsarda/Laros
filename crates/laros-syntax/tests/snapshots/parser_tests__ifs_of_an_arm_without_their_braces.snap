@@ -1,0 +1,125 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (105 bytes, trailing-lf) ===
+match (s) {
+  Paid => if (sure) return
+  Sent(by) => if (late) { n = 1 } else n += by
+  _ => g()
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..105
+  EXPR_STMT@0..98
+    MATCH_EXPR@0..98
+      KW_MATCH@0..5 "match"
+      WHITESPACE@5..6 " "
+      L_PAREN@6..7 "("
+      PATH_EXPR@7..8
+        NAME@7..8 "s"
+      R_PAREN@8..9 ")"
+      WHITESPACE@9..10 " "
+      L_BRACE@10..11 "{"
+      NEWLINE@11..12 "\n"
+      WHITESPACE@12..14 "  "
+      MATCH_ARM@14..38
+        CASE_PAT@14..18
+          NAME@14..18 "Paid"
+        WHITESPACE@18..19 " "
+        FAT_ARROW@19..21 "=>"
+        WHITESPACE@21..22 " "
+        IF_STMT@22..38
+          KW_IF@22..24 "if"
+          WHITESPACE@24..25 " "
+          CONDITION@25..31
+            L_PAREN@25..26 "("
+            PATH_EXPR@26..30
+              NAME@26..30 "sure"
+            R_PAREN@30..31 ")"
+          WHITESPACE@31..32 " "
+          BLOCK@32..38
+            RETURN_STMT@32..38
+              KW_RETURN@32..38 "return"
+      NEWLINE@38..39 "\n"
+      WHITESPACE@39..41 "  "
+      MATCH_ARM@41..85
+        CASE_PAT@41..49
+          NAME@41..45 "Sent"
+          L_PAREN@45..46 "("
+          BIND_PAT@46..48
+            NAME@46..48 "by"
+          R_PAREN@48..49 ")"
+        WHITESPACE@49..50 " "
+        FAT_ARROW@50..52 "=>"
+        WHITESPACE@52..53 " "
+        IF_STMT@53..85
+          KW_IF@53..55 "if"
+          WHITESPACE@55..56 " "
+          CONDITION@56..62
+            L_PAREN@56..57 "("
+            PATH_EXPR@57..61
+              NAME@57..61 "late"
+            R_PAREN@61..62 ")"
+          WHITESPACE@62..63 " "
+          BLOCK@63..72
+            L_BRACE@63..64 "{"
+            WHITESPACE@64..65 " "
+            ASSIGN_STMT@65..70
+              PATH_EXPR@65..66
+                NAME@65..66 "n"
+              WHITESPACE@66..67 " "
+              EQ@67..68 "="
+              WHITESPACE@68..69 " "
+              LITERAL_EXPR@69..70
+                NUMBER@69..70 "1"
+            WHITESPACE@70..71 " "
+            R_BRACE@71..72 "}"
+          WHITESPACE@72..73 " "
+          ELSE_BRANCH@73..85
+            KW_ELSE@73..77 "else"
+            WHITESPACE@77..78 " "
+            BLOCK@78..85
+              ASSIGN_STMT@78..85
+                PATH_EXPR@78..79
+                  NAME@78..79 "n"
+                WHITESPACE@79..80 " "
+                PLUS_EQ@80..82 "+="
+                WHITESPACE@82..83 " "
+                PATH_EXPR@83..85
+                  NAME@83..85 "by"
+      NEWLINE@85..86 "\n"
+      WHITESPACE@86..88 "  "
+      MATCH_ARM@88..96
+        WILDCARD_PAT@88..89
+          UNDERSCORE@88..89 "_"
+        WHITESPACE@89..90 " "
+        FAT_ARROW@90..92 "=>"
+        WHITESPACE@92..93 " "
+        CALL_EXPR@93..96
+          PATH_EXPR@93..94
+            NAME@93..94 "g"
+          ARG_LIST@94..96
+            L_PAREN@94..95 "("
+            R_PAREN@95..96 ")"
+      NEWLINE@96..97 "\n"
+      R_BRACE@97..98 "}"
+  NEWLINE@98..99 "\n"
+  ASSIGN_STMT@99..104
+    PATH_EXPR@99..100
+      NAME@99..100 "y"
+    WHITESPACE@100..101 " "
+    EQ@101..102 "="
+    WHITESPACE@102..103 " "
+    LITERAL_EXPR@103..104
+      NUMBER@103..104 "2"
+  NEWLINE@104..105 "\n"
+=== DIAGNOSTICS ===
+S194.braces-around-a-block@31..31 ""
+    word: if
+    example: if (count > 1) { log.info("many") }
+    safe: "{ return }" over 32..38
+S194.braces-around-a-block@77..77 ""
+    word: else
+    example: else { log.info("one") }
+    safe: "{ n += by }" over 78..85

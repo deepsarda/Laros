@@ -11,7 +11,7 @@ use crate::reads_as::shape;
 use crate::{Entry, assert_parse, at, check, diag, of_word};
 
 /// Texts with `§` for an arm of a `match` that's a statement, or all of a lambda's body.
-const PLACES: [(Entry, &str); 13] = [
+pub(super) const PLACES: [(Entry, &str); 13] = [
     (Entry::Body, "match (s) {\n  §\n  B => g()\n}\ny = 2\n"),
     (Entry::Body, "match (s) {\n  B => {}\n  §\n}\ny = 2\n"),
     (Entry::Body, "match (s) { §; _ => {} }\ny = 2\n"),
@@ -82,7 +82,7 @@ const PATTERNS: [&str; 4] = ["A", "A(b, c)", "1 | 2", "_"];
 const BEHIND_THE_ARROW: [&str; 4] = [" ", "\n      ", "\n\n      ", " <!-- it's one -->\n      "];
 
 /// The tree of `statement`, which stands alone in a function's body.
-fn alone(statement: &str) -> String {
+pub(super) fn alone(statement: &str) -> String {
     let checked = check(Entry::Body, &format!("{statement}\n"));
     assert_eq!(checked.found, [], "{statement:?}");
     let mut nodes = checked.root().children();
