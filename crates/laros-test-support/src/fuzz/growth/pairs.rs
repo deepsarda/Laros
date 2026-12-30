@@ -41,6 +41,7 @@ fn slow_before(constructs: &[&Shape]) -> Vec<Text> {
     vec![
         then(closers, named("unclosed string holes"), closers),
         trivia_before(named("spaces"), named("unclosed quoted attribute holes")),
+        trivia_before(named("blank lines"), named("clauses")),
     ]
 }
 

@@ -74,10 +74,9 @@ pub fn gets_a_clause(attr: &str) -> bool {
 
 impl FunctionDecl {
     /// Whether it may have a `requires` and a `uses`: an exposed function, a raw route or a provider (Clauses, the
-    /// table).
+    /// table). Reads all that stands in front of its clauses.
     #[must_use]
     pub fn may_have_a_clause(&self) -> bool {
-        // Both stand in front of the clauses, and each clause asks.
         let mut before_clauses = self
             .syntax()
             .children_with_tokens()

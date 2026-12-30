@@ -53,6 +53,8 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
         list: Vec::new(),
     };
     let mut missing_elses = MissingElses::default();
+    // The function whose clauses were checked last, and whether it may have any.
+    let mut asked = None;
     // Where the last `impl` ends. None stands in another.
     let mut impl_end = TextSize::default();
     for node in root.descendants() {
@@ -82,7 +84,7 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             SyntaxKind::ATTRIBUTE => filled_texts::validate_message(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
-            SyntaxKind::CLAUSE => clauses::validate_clause(&node, &mut errors),
+            SyntaxKind::CLAUSE => clauses::validate_clause(&node, &mut asked, &mut errors),
             SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),
             SyntaxKind::ASSIGN_STMT => {
                 let is_in_an_impl = node.text_range().start() < impl_end;

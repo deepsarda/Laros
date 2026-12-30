@@ -12,14 +12,19 @@ use crate::lexer::syntax_anchor;
 use crate::{SyntaxKind, SyntaxNode};
 
 /// Only what a request comes in by has a `requires` or a `uses`. A component has no `requires` (requires, rule 4),
-/// and none has a `?` (uses, rule 2).
-pub(super) fn validate_clause(node: &SyntaxNode, errors: &mut Errors<'_>) {
+/// and none has a `?` (uses, rule 2). What stands in front of a function's clauses says whether it may have any, so
+/// that's read for the first one, and `asked` keeps the answer for the others.
+pub(super) fn validate_clause(
+    node: &SyntaxNode,
+    asked: &mut Option<(ast::FunctionDecl, bool)>,
+    errors: &mut Errors<'_>,
+) {
     let Some(clause) = ast::Clause::cast(node.clone()) else {
         return;
     };
     if let Some(keyword @ (ClauseKeyword::Requires | ClauseKeyword::Uses)) = clause.keyword()
         && let Some(function) = node.parent().and_then(ast::FunctionDecl::cast)
-        && !function.may_have_a_clause()
+        && !may_have_a_clause(function, asked)
     {
         let clause = keyword.as_str();
         errors.push(S209::ClauseNotHere { clause }, node.text_range());
@@ -58,6 +63,20 @@ pub(super) fn validate_clause(node: &SyntaxNode, errors: &mut Errors<'_>) {
             );
         }
     }
+}
+
+fn may_have_a_clause(
+    function: ast::FunctionDecl,
+    asked: &mut Option<(ast::FunctionDecl, bool)>,
+) -> bool {
+    if let Some((last, answer)) = asked
+        && *last == function
+    {
+        return *answer;
+    }
+    let answer = function.may_have_a_clause();
+    *asked = Some((function, answer));
+    answer
 }
 
 fn is_nullable(ty: &ast::Type) -> bool {
