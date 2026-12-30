@@ -301,3 +301,36 @@ fn a_prop_that_is_not_text_takes_no_text_in_quotes() {
         ],
     );
 }
+
+/// "`U reduce(U start, f)` folds the items; the start is required" (API reference → 1.4 `List<T>`). JavaScript has the
+/// function first.
+#[test]
+fn a_reduce_takes_its_start_in_front_of_the_function() {
+    let order = || vec![T015::ReduceOrder {}.into()];
+    assert_rows(
+        IN_SHOW,
+        &[(
+            "number all = names.reduce(0, (number sum, string s) => sum + s.length)",
+            &[
+                "names: List<string>",
+                "0: number",
+                "sum: number",
+                "s: string",
+                "s.length: number",
+                "sum + s.length: number",
+                "(number sum, string s) => sum + s.length: (number, string) => number",
+                "names.reduce(0, (number sum, string s) => sum + s.length): number",
+            ],
+        )],
+        vec![
+            (
+                "number all = names.reduce(«(number sum, string s) => sum + s.length», 0)",
+                order(),
+            ),
+            (
+                "string all = names.reduce(«(string soFar, string s) => \"@{soFar}@{s}\"», \"\")",
+                order(),
+            ),
+        ],
+    );
+}

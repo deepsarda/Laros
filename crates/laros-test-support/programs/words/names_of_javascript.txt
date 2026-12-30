@@ -188,6 +188,24 @@ log.info("a", v: math.round(a))
 record Math { number a }
 function Math f(Math b) { return b }
 
+=== name: Boolean
+--- wrong, in a function
+boolean v = «Boolean»(text)
+--- corrected
+boolean v = text != ""
+--- lookalike, lib/a.lr
+record Boolean { number a }
+function Boolean f(Boolean b) { return b }
+
+=== name: String
+--- wrong, in a function
+string v = «String»(count)
+--- corrected
+string v = "@{count}"
+--- lookalike, lib/a.lr
+record String { number a }
+function String f(String b) { return b }
+
 === name: Number
 --- wrong, in a function
 number? v = «Number»(text)

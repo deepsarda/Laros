@@ -92,11 +92,12 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
 
 /// What a sentence shows that isn't a piece of a program: files, the shape of a value in markup, and a
 /// part of the word that the reader wrote, like the `new` of `new Map`.
-pub(super) const NO_PIECE_OF_A_PROGRAM: [&str; 8] = [
+pub(super) const NO_PIECE_OF_A_PROGRAM: [&str; 9] = [
     "app.config.lr",
     ".server.lr",
     "bindings/",
     "@{ }",
+    "Some( )",
     "{{ }}",
     "#[…]",
     "new",

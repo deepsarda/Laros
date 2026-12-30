@@ -39,6 +39,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "prices.with(\"tea\", 3)",
             "text.includes(\"a\")",
             "!text.includes(\"a\")",
+            "name != \"\"",
             "value is string",
             "!(value is string)",
             "value is List<string>",

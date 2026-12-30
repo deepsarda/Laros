@@ -125,6 +125,15 @@ function None f(None b) { return b }
 union Choice = None | Some(string value)
 function Choice f() { return None }
 
+=== name: Some
+--- wrong, in a function
+string? v = «Some»(text)
+--- corrected
+string? v = text
+--- lookalike, lib/a.lr
+union Choice = Some(string a) | Nothing
+function Choice f(string a) { return Some(a) }
+
 === name: undefined
 --- wrong, in a function
 string? s = «undefined»

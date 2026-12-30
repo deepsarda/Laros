@@ -51,6 +51,7 @@ const NOTHING_REPORTED: &str =
     "It's there for a stream, and for a function that says how far it is with `reports`";
 const A_DIGEST: &str =
     "`crypto.hash(text)` makes a digest, and `crypto.hmac(text, using: key)` signs one";
+const FIXED: &str = "Write `text.fixed` instead, for example: `text.fixed(n, places: 2)`";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
@@ -104,6 +105,7 @@ const ROWS: &[Row] = &[
     ("Stream", &["poll"], Instead(ALREADY_SENDS, "<div>@match (answer) { Pending(p) => <p>@{p.partial.length}</p>; Done | Failed => nothing }</div>"), "<button on:click=@{() => «answer.WORD»(5s)}>Ask again</button>"),
     ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
     ("number", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{size}\")"), "log.info(\"v\", v: «size.WORD»())"),
+    ("number", &["toFixed"], Instead(FIXED, "log.info(\"v\", v: text.fixed(size, places: 2))"), "log.info(\"v\", v: «size.WORD»(2))"),
     ("string", &["len", "size"], Called("length"), "log.info(\"v\", v: «word.WORD»)"),
     ("string", &["charAt"], Called("characters"), "log.info(\"v\", v: «word.WORD»)"),
     ("string", &["lower", "toLower"], Called("toLowerCase"), "log.info(\"v\", v: «word.WORD»())"),
