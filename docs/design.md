@@ -8350,7 +8350,7 @@ function string title(Question q) { return q.text }
 1. **A field that every case of a union has, with the same type, can be read without a test**: `who.name` and `q.text`. For a type case, it's a field of the member, and where the member is a union itself, one that all of its cases have. A case that has no such field makes the read an error, which names the case. So a case added later shows each line that has to think of it. **Behind a test, only the cases that are left count** (Expressions → **is**, rule 4).
 2. **One that may be `null` in some of the cases may be `null`**: `who.phone` is a `string?`. Any other difference between the types is an error, and `is` or `match` tells the cases apart.
 3. **`.with(…)` and an assignment work on it too.** `who.with(name: "Asha")` gives an `Account` that's the same case with another `name`, and `next.name = "Asha"`, with a `mut Account next`, changes it in place. The new value has to fit the field in each case, so `null` goes only where each of them has the `?`. Behind a test, the cases that are left decide here as well: in `if (p is Heading)`, `p.with(level: 2)` is right, and gives a value of the same union. A method isn't called this way: the union gets a method of its own, in an `impl`. **A method of the union with the same name wins**, so `who.name` is that method then.
-4. **A package's union works the same**, like Stripe's `event.id`. Its case `Unlisted` counts as having the fields that all the listed cases have: they're read when the value comes in, by the same types, and a value without one of them is an error there, like any that doesn't have its type.
+4. **A package's union works the same**, like Stripe's `event.id`. Its case `Unlisted` counts as having the fields that all the listed cases have: they're read when the value comes in, by the same types, and a value without one of them is an error there, like any that doesn't have its type. A package's object has no `.with(…)`, so neither has its union. An assignment changes the object itself (**Statements**, under **Assignment**, rule 7).
 
 #### What can be a member
 
@@ -27366,7 +27366,7 @@ pub enum CExpr {
     Slot(Slot), Item(ItemRef), Const(ConstValue), StaticText(TextRef),   // StaticText: by reference to the body, never copied
     Call { target: CallTarget, args: Vec<CExpr>, wait: bool, origin: Origin },
     Field { base: Box<CExpr>, name: Name }, OptField { base: Box<CExpr>, name: Name },   // a.b; a?.b, which gives null, never undefined
-    At { of: Box<CExpr>, index: Box<CExpr> },                  // list[i], map[key]: null when there's nothing there
+    At { of: Box<CExpr>, index: Box<CExpr> },                  // list[i], map[key]: null when there's nothing there, or no `of`
     Record { fields: Vec<(Name, CExpr)> },                      // a record: a plain object, fields under their names in code
     Case { tag: TagText, fields: Vec<(Name, CExpr)> },          // a value entering a union: { $: tag, … }; a type case's value is `value`
     TagIs { value: Box<CExpr>, tags: TagSet }, Unwrap(Box<CExpr>),   // a test of a union's tag; `.value` of a narrowed type case
@@ -27415,7 +27415,7 @@ pub enum CallTarget {
 | **`==` and `!=`** | `Eq`, `Strict` for strings, booleans and a test against `null`; `Number` for numbers, since `NaN` equals `NaN`; `Deep` for everything that's compared part by part (records, unions, lists, maps, sets, dates, money, `Bytes`) | Language specification → **Expressions**, under **Comparison and equality** |
 | **`<` and the other orderings** | JavaScript's operator for `number`; the type's `compare` for any other `Comparable` type, through its API function or its `impl` | Same place, rule 1 |
 | **Arithmetic** | JavaScript's operator on `number`; the type's API function for a unit, an amount of money or a moment | Language specification → **Expressions**, under **Arithmetic** |
-| **`a?.b`**, **`list[i]`** and **`map[key]`** | `OptField` and `At`, which give `null`, never JavaScript's `undefined` | Language specification → **Expressions**, under **Member access and indexing** |
+| **`a?.b`**, **`list[i]`** and **`map[key]`** | `OptField` and `At`, which give `null`, never JavaScript's `undefined`. `At` does so where the list or the map is `null` itself, too | Language specification → **Expressions**, under **Member access and indexing** |
 | **An `@{ }` string** | `Text`: each hole written by its type's text form, through one runtime function shared by both forms | Language specification → **Types**, under **Using one type where another is expected** (a text value) |
 | **A call of a function that waits**, in a body where calls are waited for | `wait: true`, and the body is `async`. Whether a callee waits is its summary's `Waits` op (**The fact engine**, under **Does**) | Language specification → **Expressions**, under **Calls**, rules 6 and 9 |
 | **A call of a server function in a body with a lifetime** | A live value: `Let { how: Live }` holding the read, made by its stub in the browser and by its read handle on a server | Same rules |
@@ -30263,7 +30263,7 @@ The walk visits a block's statements in order. For each kind, what it checks, th
 | `!a`, `-a` | A `boolean`; `a`'s type, a `number` or a unit type |
 | `a + b`, `a * b` and the rest of arithmetic | By **Operators**, under **Arithmetic**, and **Unit types** |
 | `a < b`, `a == b`, `a && b`, `a is T` | `boolean` |
-| `a[i]` | By the type of the collection: a `List<T>` with a `number` index gives a `T?`, and a `Map<K, V>` with a key of type `K` a `V?`. As the target of an assignment it's a `T` or a `V`. That goes for `scores[i] += 1` on a list too, since an index out of range panics there. On a map only the whole entry can be set |
+| `a[i]` | By the type of the collection: a `List<T>` with a `number` index gives a `T?`, and a `Map<K, V>` with a key of type `K` a `V?`. A collection that may be `null` gives the same type, since the `?` is there already. As the target of an assignment it's a `T` or a `V`, and the collection has to be there. That goes for `scores[i] += 1` on a list too, since an index out of range panics there. On a map only the whole entry can be set |
 | `x?` | By the `?` table (**Errors**, under **The ? operator**). **A `?` on a call whose value isn't a `Result`** is accepted: the call gets its value's type, and the site is recorded for **The fact engine**, which decides it from the callee's `fails`, since whether such a call can fail depends on the callee's body (its section, under **`raises` and `fails`**, check 2) |
 | `await x` | `T`, for an `Async<T, E>`; allowed only in a `derived` initializer |
 | A call | The callee's return type, with its type arguments put in (below, under **Generic calls, and inference**) |
@@ -30454,7 +30454,7 @@ pub struct Narrowed { ty: Ty, left: CasesLeft }                // a type, and wh
 pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Narrowed)> }
 ```
 
-**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, the tested case is ruled out**, on top of what the tests before it have ruled out. **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
+**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; an `==` with a case without fields, which says what an `is` with it says; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, the tested case is ruled out**, on top of what the tests before it have ruled out. **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
 
 | `Narrowed` | Given by | Example |
 | --- | --- | --- |
