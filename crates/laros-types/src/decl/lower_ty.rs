@@ -144,8 +144,8 @@ impl TyLowerCtx<'_> {
         {
             return Ty::adt(TypeDefId::Currency(currency), []);
         }
-        // Any other type of the project or of the library has no dot (Types → Writing types, rule 6), nor has a case of a
-        // package's union.
+        // Any other type of the project or of the library has no dot (Types → Writing types, rule 6), nor has a case
+        // of a package's union.
         let is_import = matches!(res, Resolution::External(_));
         let is_type = is_import
             || matches!(res, Resolution::Item(key) if key.kind.is_type())

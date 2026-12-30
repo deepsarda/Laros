@@ -46,8 +46,8 @@ impl TyLowerCtx<'_> {
         }
     }
 
-    /// Lowers the type of a part of something: a field, a member of a union, a type in `< >`. None of them is an `Owned`
-    /// (Types → Owned values).
+    /// Lowers the type of a part of something: a field, a member of a union, a type in `< >`. None of them is an
+    /// `Owned` (Types → Owned values).
     pub(super) fn lower_part(&mut self, ty_id: TypeRefId) -> Ty {
         let ty = self.lower(ty_id);
         if matches!(ty.behind_null(), Ty::Owned(_)) {

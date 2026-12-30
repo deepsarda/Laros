@@ -296,11 +296,9 @@ impl InferCtx<'_> {
                 }
                 let record = self.library_record(std_id);
                 let ty = record.or_else(|| type_of_module(self.db, std_id));
+                let is_a_type = std_id.kind() == StdKind::Type || type_params_of(std_id).is_some();
                 // In front of a `.`, the library's names have errors of their own.
-                if ty.is_none()
-                    && (std_id.kind() == StdKind::Type
-                        || is_a_module(std_id)
-                        || type_params_of(std_id).is_some())
+                if (is_a_module(std_id) || ty.is_none() && is_a_type)
                     && !expected.is_some_and(Ty::contains_unknown)
                     && self.name_behind(expr_id).is_none()
                 {
