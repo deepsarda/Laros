@@ -66,17 +66,20 @@ fn with_and_without_the_names(row: &str) -> [String; 2] {
 }
 
 #[track_caller]
-fn assert_types_on_both_ways(rows: &[(&str, &[&str])]) {
+pub(super) fn assert_types_on_both_ways(project: &InProject<'_>, rows: &[(&str, &[&str])]) {
     for (row, types) in rows {
         let types = with_and_without_the_names(&types.join("\n"));
         for (row, types) in with_and_without_the_names(row).into_iter().zip(types) {
-            MAILS.assert_types(&[(&row, &types.lines().collect::<Vec<_>>())]);
+            project.assert_types(&[(&row, &types.lines().collect::<Vec<_>>())]);
         }
     }
 }
 
 #[track_caller]
-fn assert_mistakes_on_both_ways(project: &InProject<'_>, rows: Vec<(&str, Message, &str)>) {
+pub(super) fn assert_mistakes_on_both_ways(
+    project: &InProject<'_>,
+    rows: Vec<(&str, Message, &str)>,
+) {
     let rows: Vec<_> = rows
         .iter()
         .flat_map(|(wrong, says, right)| {
@@ -110,70 +113,73 @@ fn near(record: &str, field: &str, near: &str) -> Message {
 
 #[test]
 fn an_object_has_the_same_types_with_the_name_of_its_type_and_without_it() {
-    assert_types_on_both_ways(&[
-        (
-            "function Result<void, JsError> work(User who) { return send(§Mail { to: who.id, body: \"Hi\" }) }",
-            &[
-                "who: User",
-                "who.id: string",
-                "\"Hi\": string",
-                "§Mail { to: who.id, body: \"Hi\" }: Mail",
-                "send(§Mail { to: who.id, body: \"Hi\" }): Result<void, JsError>",
-            ],
-        ),
-        (
-            "function Mail work(Address from) { return §Mail { to: \"a\", body: \"b\", from: from, copies: [§Address { name: \"c\", mail: \"d\" }] } }",
-            &[
-                "\"a\": string",
-                "\"b\": string",
-                "from: Address",
-                "\"c\": string",
-                "\"d\": string",
-                "§Address { name: \"c\", mail: \"d\" }: Address",
-                "[§Address { name: \"c\", mail: \"d\" }]: List<Address>",
-                "§Mail { to: \"a\", body: \"b\", from: from, copies: [§Address { name: \"c\", mail: \"d\" }] }: Mail",
-            ],
-        ),
-        // Its type argument comes from what's expected.
-        (
-            "function Page<Address> work() { return §Page { items: [], next: null } }",
-            &[
-                "[]: List<Address>",
-                "null: string?",
-                "§Page { items: [], next: null }: Page<Address>",
-            ],
-        ),
-        // A field that takes any names is a map.
-        (
-            "function Letter work() { return §Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } } }",
-            &[
-                "\"a\": string",
-                "\"html\": \"plain\" | \"html\"",
-                "\"b\": string",
-                "{ replyTo: \"b\" }: Map<string, string>",
-                "§Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } }: Letter",
-            ],
-        ),
-        // Of packages with a saved file.
-        (
-            "function void work(User who) { Stripe.CustomerCreateParams params = §Stripe.CustomerCreateParams { name: who.nick } }",
-            &[
-                "who: User",
-                "who.nick: string?",
-                "§Stripe.CustomerCreateParams { name: who.nick }: Stripe.CustomerCreateParams",
-            ],
-        ),
-        (
-            "function Chart.Options work() { return §Chart.Options { kind: \"bar\", data: §Chart.Data { labels: [\"tea\"] } } }",
-            &[
-                "\"bar\": string",
-                "\"tea\": string",
-                "[\"tea\"]: List<string>",
-                "§Chart.Data { labels: [\"tea\"] }: Chart.Data",
-                "§Chart.Options { kind: \"bar\", data: §Chart.Data { labels: [\"tea\"] } }: Chart.Options",
-            ],
-        ),
-    ]);
+    assert_types_on_both_ways(
+        &MAILS,
+        &[
+            (
+                "function Result<void, JsError> work(User who) { return send(§Mail { to: who.id, body: \"Hi\" }) }",
+                &[
+                    "who: User",
+                    "who.id: string",
+                    "\"Hi\": string",
+                    "§Mail { to: who.id, body: \"Hi\" }: Mail",
+                    "send(§Mail { to: who.id, body: \"Hi\" }): Result<void, JsError>",
+                ],
+            ),
+            (
+                "function Mail work(Address from) { return §Mail { to: \"a\", body: \"b\", from: from, copies: [§Address { name: \"c\", mail: \"d\" }] } }",
+                &[
+                    "\"a\": string",
+                    "\"b\": string",
+                    "from: Address",
+                    "\"c\": string",
+                    "\"d\": string",
+                    "§Address { name: \"c\", mail: \"d\" }: Address",
+                    "[§Address { name: \"c\", mail: \"d\" }]: List<Address>",
+                    "§Mail { to: \"a\", body: \"b\", from: from, copies: [§Address { name: \"c\", mail: \"d\" }] }: Mail",
+                ],
+            ),
+            // Its type argument comes from what's expected.
+            (
+                "function Page<Address> work() { return §Page { items: [], next: null } }",
+                &[
+                    "[]: List<Address>",
+                    "null: string?",
+                    "§Page { items: [], next: null }: Page<Address>",
+                ],
+            ),
+            // A field that takes any names is a map.
+            (
+                "function Letter work() { return §Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } } }",
+                &[
+                    "\"a\": string",
+                    "\"html\": \"plain\" | \"html\"",
+                    "\"b\": string",
+                    "{ replyTo: \"b\" }: Map<string, string>",
+                    "§Letter { to: \"a\", kind: \"html\", headers: { replyTo: \"b\" } }: Letter",
+                ],
+            ),
+            // Of packages with a saved file.
+            (
+                "function void work(User who) { Stripe.CustomerCreateParams params = §Stripe.CustomerCreateParams { name: who.nick } }",
+                &[
+                    "who: User",
+                    "who.nick: string?",
+                    "§Stripe.CustomerCreateParams { name: who.nick }: Stripe.CustomerCreateParams",
+                ],
+            ),
+            (
+                "function Chart.Options work() { return §Chart.Options { kind: \"bar\", data: §Chart.Data { labels: [\"tea\"] } } }",
+                &[
+                    "\"bar\": string",
+                    "\"tea\": string",
+                    "[\"tea\"]: List<string>",
+                    "§Chart.Data { labels: [\"tea\"] }: Chart.Data",
+                    "§Chart.Options { kind: \"bar\", data: §Chart.Data { labels: [\"tea\"] } }: Chart.Options",
+                ],
+            ),
+        ],
+    );
 }
 
 #[test]
@@ -427,10 +433,13 @@ fn a_class_is_called_and_not_built_with_braces() {
         "function Result<void, JsError> work() { return swap(Box(\"a\")?) }",
     )]);
     // Nobody can call this one, so its fields are all there is.
-    assert_types_on_both_ways(&[(
-        "function Figure work() { return §Figure { name: \"a\" } }",
-        &["\"a\": string", "§Figure { name: \"a\" }: Figure"],
-    )]);
+    assert_types_on_both_ways(
+        &MAILS,
+        &[(
+            "function Figure work() { return §Figure { name: \"a\" } }",
+            &["\"a\": string", "§Figure { name: \"a\" }: Figure"],
+        )],
+    );
     MAILS.assert_types(&[(
         "function Result<void, JsError> work() { return charge({ amount: 5 }) }",
         &[
@@ -441,19 +450,20 @@ fn a_class_is_called_and_not_built_with_braces() {
     )]);
 }
 
-/// "The compiler writes the tag", as for a case. Without the name, nothing says which text belongs there.
+/// "The compiler writes the tag", as for a case. Among the objects of a union, only its name says which one is meant.
 #[test]
 fn the_name_of_an_object_with_a_tag_stands_for_its_tag() {
     MAILS.assert_right(&[
         "function Result<void, JsError> work() { return take(OrderCreated { id: \"a\" }) }",
         "function OrderPaid work() { return OrderPaid { id: \"a\", total: 5 } }",
         "function OrderCreated work() { return OrderCreated { type: \"order.created\", id: \"a\" } }",
+        "function OrderCreated work() { return { id: \"a\" } }",
     ]);
     MAILS.assert_mistakes(vec![
         (
-            "function OrderCreated work() { return «{ id: \"a\" }» }",
+            "function Result<void, JsError> work() { return take(«{ id: \"a\" }») }",
             misses("OrderCreated", "type").into(),
-            "function OrderCreated work() { return OrderCreated { id: \"a\" } }",
+            "function Result<void, JsError> work() { return take(OrderCreated { id: \"a\" }) }",
         ),
         // The name of the union doesn't say it either.
         (
