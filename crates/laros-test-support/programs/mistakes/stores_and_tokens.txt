@@ -96,7 +96,7 @@ import { User, getUser } from "~/lib/users.server"
 
 store Account {
   User user = «await» getUser()
-!! S205.anywhere-else
+!! S205.in-a-store
 }
 --- with lib/users.server.lr
 record User { string name }

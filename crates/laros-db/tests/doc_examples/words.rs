@@ -92,7 +92,7 @@ fn as_file(example: &DocExample) -> String {
 #[test]
 fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     let extracted = design_doc_examples(&workspace()).expect("the document");
-    let (mut awaits, mut attributes) = (0, 0);
+    let (mut awaits, mut attributes, mut marked) = (0, 0, 0);
     let mut wrong = Vec::new();
     for example in &extracted.examples {
         let text = as_file(example);
@@ -102,10 +102,17 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
             attributes += usize::from(element.kind() == SyntaxKind::ATTRIBUTE);
         }
         for error in wrong_words(&text) {
-            wrong.push(format!("{} {error:?}\n{text}", example.start_line));
+            let (code, _, at) = &error;
+            let is_marked = text.contains("<!-- error: state inside a row -->");
+            if is_marked && *code == Code::S208 && at == "editing" {
+                marked += 1;
+            } else {
+                wrong.push(format!("{} {error:?}\n{text}", example.start_line));
+            }
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(marked, 1, "the example with state inside a row");
     println!("{awaits} awaits and {attributes} attributes");
     assert!(
         awaits >= 11 && attributes >= 300,

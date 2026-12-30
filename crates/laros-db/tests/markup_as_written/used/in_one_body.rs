@@ -54,9 +54,9 @@ component Note(Markup children) {
                 "derived Markup more = if (b) <i>More</i> else <b>Less</b>\n<p>@{more}</p>",
             ),
             (
-                "Markup row = <tr><td>@{x}</td></tr>\n<table>@{row}</table>",
+                "Markup row = <tr><td>One</td></tr>\n<table>@{row}</table>",
                 &["Shown: Added tbody: <tr>, by <table>"],
-                "Markup row = <tr><td>@{x}</td></tr>\n<table><tbody>@{row}</tbody></table>",
+                "Markup row = <tr><td>One</td></tr>\n<table><tbody>@{row}</tbody></table>",
             ),
         ],
     );
