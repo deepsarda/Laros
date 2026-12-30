@@ -7,6 +7,7 @@ mod named_by_a_case;
 mod named_like_a_member;
 mod passed_on;
 mod read;
+mod read_in_a_handler;
 mod recorded;
 mod set;
 
