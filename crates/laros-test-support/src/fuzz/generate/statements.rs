@@ -167,22 +167,27 @@ impl Writer<'_> {
             9 => self.for_statement(depth, ctx),
             10 => self.while_statement(depth, ctx),
             11 => self.match_expr(depth, ctx.arms()),
-            12 if ctx == Ctx::Function && self.takes_return() => {
-                self.text("return");
-                if self.rng.below(4) > 0 {
-                    self.text(" ");
-                    self.expr(depth);
-                }
-            }
-            13 if self.in_loop => {
-                let word = self.pick(&["break", "continue"]);
-                self.text(word);
-            }
+            12 if ctx == Ctx::Function && self.takes_return() => self.return_statement(depth),
+            13 if self.in_loop => self.loop_word(),
             14 => self.function(depth),
             15 => self.comment_among_statements(depth),
             16 if ctx == Ctx::Function => self.after_response(depth),
             _ => self.value_statement(depth),
         }
+    }
+
+    fn return_statement(&mut self, depth: u32) {
+        self.text("return");
+        if self.rng.below(4) > 0 {
+            self.text(" ");
+            self.expr(depth);
+        }
+    }
+
+    /// `break` or `continue`.
+    fn loop_word(&mut self) {
+        let word = self.pick(&["break", "continue"]);
+        self.text(word);
     }
 
     /// A comment on a line of its own, or, on one line, before a statement: it's none itself, and
@@ -348,15 +353,27 @@ impl Writer<'_> {
             (Arms::Statements, 0) => self.statement_block(depth, Ctx::Function),
             (Arms::Statements, 1) => self.for_statement(inner, Ctx::Function),
             (Arms::Statements, 2) => self.if_statement(inner, Ctx::Function),
+            (Arms::Statements, 3) => self.statement_without_a_value(inner, Ctx::Function),
             (Arms::TestStatements, 0) => self.statement_block(depth, Ctx::Test),
             (Arms::TestStatements, 1) => self.for_statement(inner, Ctx::Test),
             (Arms::TestStatements, 2) => self.if_statement(inner, Ctx::Test),
+            (Arms::TestStatements, 3) => self.statement_without_a_value(inner, Ctx::Test),
             (Arms::Markup, 0) => self.statement_block(depth, Ctx::Branch),
             (Arms::Markup, 1) => self.for_statement(inner, Ctx::Branch),
             (Arms::Markup, 2) => self.if_statement(inner, Ctx::Branch),
             (Arms::Markup, 3 | 4) => self.element(depth),
             (_, 5) => self.value_before_a_word(depth),
             _ => self.expr(depth),
+        }
+    }
+
+    /// One that an arm holds without braces where nothing has to use the value of the `match`.
+    fn statement_without_a_value(&mut self, depth: u32, ctx: Ctx) {
+        match self.rng.below(4) {
+            0 if self.in_loop => self.loop_word(),
+            1 if ctx == Ctx::Function && self.takes_return() => self.return_statement(depth),
+            2 => self.while_statement(depth, ctx),
+            _ => self.assignment(depth),
         }
     }
 
