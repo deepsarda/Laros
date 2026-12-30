@@ -52,6 +52,7 @@ mod settings_checked_again;
 mod signature_types;
 mod todos_checked_again;
 mod type_declarations;
+mod types_of_the_browser;
 mod variables_of_env;
 mod what_a_file_holds;
 mod who_is_signed_in;
