@@ -16,6 +16,7 @@ impl InferCtx<'_> {
     /// Checks the `value` that every call of the function `target` gives from here on: what the function returns,
     /// or a state of its live value if it's exposed.
     pub(super) fn check_mock(&mut self, target: ExprId, value: ExprId) {
+        self.takes_a_function(target);
         let ty = self.type_expr(target, None);
         let Ty::Fn(function) = self.unifier.resolve_deep(&ty) else {
             let _ = self.type_expr(value, Some(&Ty::Unknown));

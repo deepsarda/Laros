@@ -170,6 +170,7 @@ impl Translator<'_> {
             written_params: Vec::new(),
             data: None,
             is_for_tests: false,
+            mocks: false,
         }
     }
 

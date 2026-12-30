@@ -242,4 +242,22 @@ messages! {
             help: ["Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something."],
         }
     }
+    T036 {
+        TaskOfAnAction {
+            holes: [function, action],
+            text: "`«function»` is what the action `«action»` runs, so nothing else can call it or name it",
+            help: ["Run the action instead: `«action».run(…)`."],
+        }
+        // The task of a form, or of an action that no variable holds.
+        TaskElsewhere {
+            holes: [function],
+            text: "`«function»` is what an action or a form runs, so nothing else can call it or name it",
+            help: ["Put what both need into a function of its own, and call that from each."],
+        }
+        ExposedAsValue {
+            holes: [function],
+            text: "`«function»` is an exposed function, so it can't be passed as a value",
+            help: ["Call it and pass the result. For a save, pass an event and let the owner run the action."],
+        }
+    }
 }

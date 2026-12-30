@@ -2,5 +2,6 @@
 function void offline() {}
 function void online() {}
 function void slow(Duration d) {}
+@mocks
 function void fail<F>(F f, number status) {}
 function void saveData(boolean on = true) {}

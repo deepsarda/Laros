@@ -32,7 +32,7 @@ impl InferCtx<'_> {
             nulls_of_chain: _,
             target_steps: _,
             local_lifetime: _,
-            local_task_uses: _,
+            named_functions: _,
             expr_ty,
             read_alone: _,
             unknown_exprs: _,

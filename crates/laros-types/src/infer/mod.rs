@@ -18,6 +18,7 @@ mod marked;
 mod markup;
 mod member;
 mod mock;
+mod named_functions;
 mod narrow;
 mod near_names;
 mod nearly;
@@ -63,6 +64,7 @@ use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
 use field::record_of_fields;
 use markup::AddressOf;
+use named_functions::NamedFunctions;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
 
@@ -213,6 +215,7 @@ pub fn infer_body(
     }
 
     ctx.check_written_keys();
+    ctx.check_named_functions();
 
     let (block, catch_blocks, of_block) = ctx.into_result();
     diagnostics.extend(of_block);
@@ -318,7 +321,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     /// The target of every assignment, and what it's a part of.
     target_steps: BTreeMap<ExprId, StepUse>,
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
-    local_task_uses: BTreeMap<LocalId, usize>,
+    named_functions: NamedFunctions,
     expr_ty: ArenaMap<ExprId, Ty>,
     /// What [`Self::is_read_alone`] answered for an expression.
     read_alone: RefCell<ArenaMap<ExprId, bool>>,
@@ -395,7 +398,7 @@ impl<'a> InferCtx<'a> {
             nulls_of_chain: BTreeSet::new(),
             target_steps: BTreeMap::new(),
             local_lifetime: BTreeMap::new(),
-            local_task_uses: BTreeMap::new(),
+            named_functions: NamedFunctions::default(),
             expr_ty: ArenaMap::new(),
             read_alone: RefCell::new(ArenaMap::new()),
             unknown_exprs: 0,

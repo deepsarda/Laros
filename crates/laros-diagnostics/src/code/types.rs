@@ -173,6 +173,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`@reads(…)` or `@writes(…)` in front of a function says whether it only fetches data or may change something, and Laros goes by it: a read may be tried again, and a save refreshes what's on the page. Every function in `db/` has one of them, and so does a function that calls another service with `http`. Never both: one that does both is a write.",
             }
+            T036 {
+                meaning: "name of a function where only a call of it works",
+                severity: Error,
+                explain: "The function that you give to `action` or `formFor` belongs to that action or form, which keeps track of each run. So nothing else calls it. An exposed function is no value either: who may call it, what it reads and how it can fail are read at each call, and a variable would hide them.",
+            }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",
                 severity: Error,

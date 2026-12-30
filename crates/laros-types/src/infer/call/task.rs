@@ -184,12 +184,7 @@ impl InferCtx<'_> {
                 let info = &self.body.locals[local];
                 let is_function = matches!(info.origin, LocalOrigin::Function);
                 if is_function {
-                    let name = info.name.clone();
-                    let uses = self.local_task_uses.entry(local).or_insert(0);
-                    *uses += 1;
-                    if *uses > 1 {
-                        self.emit_expr(call, T015::LocalTaskExclusivity { name });
-                    }
+                    self.takes_a_task(helper, call, local);
                 }
                 is_function
             }
@@ -207,7 +202,9 @@ impl InferCtx<'_> {
             )
             | None => false,
         };
-        if !is_function {
+        if is_function {
+            self.takes_a_function(task);
+        } else {
             let name = helper.name().to_owned();
             self.emit_expr(task, T015::InvalidTaskArg { name });
         }

@@ -175,6 +175,11 @@ impl InferCtx<'_> {
             let function = function.unwrap_or_else(|| name.as_str().to_owned());
             self.emit_expr(callee, T015::OnlyInTests { function });
         }
+        if form.function.mocks
+            && let Some(mocked) = args.first()
+        {
+            self.takes_a_function(mocked.value);
+        }
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
         self.members.insert(

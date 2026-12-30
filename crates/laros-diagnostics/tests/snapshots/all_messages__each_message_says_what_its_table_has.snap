@@ -1953,6 +1953,12 @@ T035.both-marks: `«function»` has both `@reads` and `@writes`
     - Keep `@writes(…)` if it changes anything, and `@reads(…)` if it only fetches data.
 T035.calls-a-service: `«function»` calls `«call»`, but has neither `@reads` nor `@writes`
     - Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something.
+T036.task-of-an-action: `«function»` is what the action `«action»` runs, so nothing else can call it or name it
+    - Run the action instead: `«action».run(…)`.
+T036.task-elsewhere: `«function»` is what an action or a form runs, so nothing else can call it or name it
+    - Put what both need into a function of its own, and call that from each.
+T036.exposed-as-value: `«function»` is an exposed function, so it can't be passed as a value
+    - Call it and pass the result. For a save, pass an event and let the owner run the action.
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.
