@@ -43,6 +43,15 @@ if (!text.includes(regex("^[0-9]{5}$"))) { log.info("a") }
 --- lookalike
 number c = (a) / 2 / b
 log.info("a", c: c / a / b, d: "/^[0-9]{5}$/")
+--- wrong, in a function
+string s = text.replace(«/[^a-z]/g», "")
+--- corrected
+string s = text.replaceAll(regex("[^a-z]"), with: "")
+--- corrected
+string s = text.replaceFirst(regex("[^a-z]"), with: "")
+--- lookalike
+number c = a / b
+log.info("a", c: c, d: "/[^a-z]/g")
 
 === before: $
 --- wrong, in a function

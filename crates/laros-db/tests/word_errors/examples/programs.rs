@@ -19,8 +19,7 @@ union Plan = Free | Pro
 union Shape = Circle | Square
 union Value = string | number | type List<string>
 newtype UserId(string)
-function number sum(List<number> values) { return values.length }
-function void go(string text, string title, string name, number count, Todo todo, User user, Value value, Plan plan, Shape shape, Bytes bytes, Url url, PlainDate day, Money<Inr> total, Set<string> tags, List<string> names, List<string> more, List<number> values, List<Todo> todos, Map<string, number> prices, List<MapEntry<string, number>> entries) {
+function void go(string text, string title, string name, number count, Todo todo, User user, Value value, Plan plan, Shape shape, Bytes bytes, Url url, PlainDate day, Money<Inr> total, Set<string> tags, List<string> names, List<string> more, List<Todo> todos, Map<string, number> prices, List<MapEntry<string, number>> entries) {
   log.info(\"a\", v: §)
 }
 ",
@@ -29,6 +28,7 @@ function void go(string text, string title, string name, number count, Todo todo
 pub(super) const VALUE_WITH_THE_MODULE_TEXT: Around = (
     LR,
     "\
+function number total(List<number> prices) { return prices.sum() }
 function void go(string a, string b, string name, string plan, List<number> prices) {
   log.info(\"a\", v: §)
 }

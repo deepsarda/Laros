@@ -22,6 +22,8 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
             "random.uuid()",
             "[1ms, 1m, 1h, 1d]",
             "regex(\"[a-z]+\", ignoreCase: true)",
+            "text.replaceAll(regex(\"[^a-z]\"), with: \"\")",
+            "text.replaceFirst(\" \", with: \"-\")",
             "Bytes.fromBase64(text)",
             "Url.decode(text)",
             "List.range(0, 11)",
@@ -92,8 +94,8 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
 ];
 
 /// What a sentence shows that isn't a piece of a program: files, the shape of a value in markup, and a
-/// part of the word that the reader wrote, like the `new` of `new Map`.
-pub(super) const NO_PIECE_OF_A_PROGRAM: [&str; 9] = [
+/// part of the word that the reader wrote, like the `new` of `new Map` and the `g` of `/a/g`.
+pub(super) const NO_PIECE_OF_A_PROGRAM: [&str; 10] = [
     "app.config.lr",
     ".server.lr",
     "bindings/",
@@ -101,6 +103,7 @@ pub(super) const NO_PIECE_OF_A_PROGRAM: [&str; 9] = [
     "Some( )",
     "{{ }}",
     "#[…]",
+    "g",
     "new",
     "type",
 ];

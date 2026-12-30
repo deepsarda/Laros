@@ -32,7 +32,6 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "names.prepended(name)",
             "names.appendedAll(more)",
             "todos.groupedBy((Todo t) => t.done)",
-            "sum(values)",
             "prices.keys",
             "prices.values",
             "prices.entries",
@@ -98,6 +97,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "text.graphemes(name)",
             "plan == \"free\"",
             "prices.max()",
+            "total(prices)",
         ],
     ),
     (

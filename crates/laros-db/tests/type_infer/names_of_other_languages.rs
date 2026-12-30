@@ -35,11 +35,13 @@ enum Laros {
     Called(&'static str),
     /// Nothing with a name: the sentence that says so, and the right code.
     Instead(&'static str, &'static str),
+    /// Two names, for two things that the word stands for: a sentence for each, and the right code for each.
+    Either([&'static str; 2], [&'static str; 2]),
     /// A name for each part, and the right code for the one that the line is after.
     Parts(&'static str),
 }
 
-use Laros::{Called, Instead, Parts};
+use Laros::{Called, Either, Instead, Parts};
 
 const IN_STATUS: &str = "Use a `match` on its `status` to get what came out, with the cases `Done(value)` and `Failed(e)`";
 const NO_COPY: &str = "Each variable has a value of its own, so leave this out";
@@ -56,6 +58,16 @@ const A_DIGEST: &str =
 const FIXED: &str = "Write `text.fixed` instead, for example: `text.fixed(n, places: 2)`";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
+
+const BY_ITS_ORDER: &str = "To sort by the items' own order, write `.sorted()`";
+const BY_A_FUNCTION: &str =
+    "With a function that says which of two comes first, write `.sortedWith(…)`";
+const EVERY_ONE: &str =
+    "To change every one, as with a `g`, write for example: `.replaceAll(\" \", with: \"-\")`";
+const ONLY_THE_FIRST: &str =
+    "To change only the first one, write for example: `.replaceFirst(\" \", with: \"-\")`";
+const AS_PEOPLE_DO: &str = "Write `text.compare(a, b)`, which gives the order that people expect";
+const LIKE_A_DIE: &str = "Write `random.whole(1, 6)`. Both ends can come up";
 
 const BACK_IN_TIME: &str = "To go back in time, write a `-`, for example: `time.now() - 30d`";
 const RIGHT_NOW: &str = "To get the current time, write `time.now()`";
@@ -96,7 +108,7 @@ const ROWS: &[Row] = &[
     ("List", &["concat"], Called("appendedAll"), "log.info(\"v\", v: «names.WORD»(given))"),
     ("List", &["unshift"], Called("prepend"), "«names.WORD»(\"Ravi\")"),
     ("List", &["splice"], Called("insert"), "«names.WORD»(\"Ravi\", at: 0)"),
-    ("List", &["toSorted"], Called("sorted"), "log.info(\"v\", v: «names.WORD»())"),
+    ("List", &["toSorted"], Either([BY_ITS_ORDER, BY_A_FUNCTION], ["log.info(\"v\", v: names.sorted())", "log.info(\"v\", v: names.sortedWith((string a, string b) => b.compare(a)))"]), "log.info(\"v\", v: «names.WORD»((string a, string b) => b.compare(a)))"),
     ("List", &["includes", "contains"], Called("has"), "log.info(\"v\", v: «names.WORD»(\"Ravi\"))"),
     ("List", &["findIndex"], Called("indexWhere"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
     ("List", &["some"], Called("any"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
@@ -116,7 +128,9 @@ const ROWS: &[Row] = &[
     ("Set", &["contains"], Called("has"), "log.info(\"v\", v: «tags.WORD»(\"tea\"))"),
     ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
     ("PendingFacts", &["partial"], Instead(NOTHING_REPORTED, "<div>@match (note) { Pending(p) => <p class:slow=@{p.slow}>Loading</p>; Done | Failed => nothing }</div>"), "<div>@match (note) { Pending(p) => <p>@{«p.WORD»}</p>; Done | Failed => nothing }</div>"),
+    ("PlainDate", &["dayOfWeek"], Called("weekday"), "if («PlainDate(\"2027-01-01\").WORD» is Sunday) {}"),
     ("PlainDate", &["subtract"], Called("minus"), "log.info(\"v\", v: «PlainDate(\"2027-01-01\").WORD»(days: 1))"),
+    ("PlainDateTime", &["dayOfWeek"], Called("weekday"), "if («PlainDateTime(\"2027-01-01T09:00\").WORD» is Sunday) {}"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
     ("crypto", &["createHash"], Called("hash"), "log.info(\"v\", v: «crypto.WORD»(word).toHex())"),
@@ -140,6 +154,8 @@ const ROWS: &[Row] = &[
     ("dom.Window", &["FileReader"], Instead(A_PICKED_FILE, "Action<void, string, JsError> read = action(() => file.text())"), "<button on:click=@{() => «dom.WORD»()}>a</button>"),
     ("dom.Window", &["location ="], Instead(TO_ANOTHER_PAGE, GOES_THERE), "<button on:click=@{() => { «dom.location» = \"/settings\" }}>a</button>"),
     ("typeof dom.Notification", &["requestPermission"], Instead(ASKS_TOO, "Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())"), "<button on:click=@{() => «dom.Notification.WORD»()}>a</button>"),
+    ("random", &["between", "int", "integer", "range"], Instead(LIKE_A_DIE, "log.info(\"v\", v: random.whole(1, 6))"), "log.info(\"v\", v: «random.WORD»(1, 6))"),
+    ("random", &["choice"], Called("pick"), "log.info(\"v\", v: «random.WORD»(names))"),
     ("Stream", &["poll"], Instead(ALREADY_SENDS, "<div>@match (answer) { Pending(p) => <p>@{p.partial.length}</p>; Done | Failed => nothing }</div>"), "<button on:click=@{() => «answer.WORD»(5s)}>Ask again</button>"),
     ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
     ("number", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{size}\")"), "log.info(\"v\", v: «size.WORD»())"),
@@ -150,10 +166,12 @@ const ROWS: &[Row] = &[
     ("string", &["upper", "toUpper"], Called("toUpperCase"), "log.info(\"v\", v: «word.WORD»())"),
     ("string", &["contains"], Called("includes"), "log.info(\"v\", v: «word.WORD»(\"tea\"))"),
     ("string", &["slice", "substring", "substr"], Parts("log.info(\"v\", v: word.take(2))"), "log.info(\"v\", v: «word.WORD»(0, 2))"),
-    ("string", &["replace"], Called("replaceFirst"), "log.info(\"v\", v: «word.WORD»(\"tea\", with: \"chai\"))"),
+    ("string", &["localeCompare"], Instead(AS_PEOPLE_DO, "log.info(\"v\", v: text.compare(word, \"tea\"))"), "log.info(\"v\", v: «word.WORD»(\"tea\"))"),
+    ("string", &["replace"], Either([EVERY_ONE, ONLY_THE_FIRST], ["log.info(\"v\", v: word.replaceAll(\" \", with: \"-\"))", "log.info(\"v\", v: word.replaceFirst(\" \", with: \"-\"))"]), "log.info(\"v\", v: «word.WORD»(\" \", \"-\"))"),
     ("string", &["match", "exec"], Called("find"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
     ("string", &["matchAll"], Called("findAll"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
     ("string", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{word}\")"), "log.info(\"v\", v: «word.WORD»())"),
+    ("ZonedDateTime", &["dayOfWeek"], Called("weekday"), "if («ZonedDateTime(\"2026-03-28T09:00+00:00[Europe/London]\").WORD» is Sunday) {}"),
     ("ZonedDateTime", &["toPlainDate"], Called("date"), "log.info(\"v\", v: «ZonedDateTime(\"2026-03-28T09:00+00:00[Europe/London]\").WORD»)"),
 ];
 
@@ -192,6 +210,16 @@ function void f(List<string> given, Map<string, number> counted, Set<string> see
     (errors_of_all_stages(PATH, &text), expected)
 }
 
+fn either(owner: &str, foreign: &str, first: &str, second: &str) -> Message {
+    T014::ForeignEither {
+        owner,
+        foreign,
+        first,
+        second,
+    }
+    .into()
+}
+
 #[test]
 fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_has_none() {
     let mut wrong = Vec::new();
@@ -225,16 +253,20 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
                     guidance,
                 }
                 .into(),
+                Either([first, second], _) => either(owner, foreign, first, second),
                 Parts(_) => T014::ForeignParts { owner, foreign }.into(),
             };
             let line = line.replace("WORD", foreign);
             check(ty, &line, &[message]);
         }
         let right = match laros {
-            Called(member) => line.replace("WORD", member).replace(['«', '»'], ""),
-            Instead(_, right) | Parts(right) => (*right).to_owned(),
+            Called(member) => vec![line.replace("WORD", member).replace(['«', '»'], "")],
+            Instead(_, right) | Parts(right) => vec![(*right).to_owned()],
+            Either(_, right) => right.map(str::to_owned).into(),
         };
-        check(ty, &right, &[]);
+        for right in right {
+            check(ty, &right, &[]);
+        }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
@@ -270,6 +302,19 @@ fn each_part_that_the_error_shows_can_be_had_of_a_list_and_of_a_text() {
     assert_eq!(found, expected);
 }
 
+/// In JavaScript, a pattern with a `g` changes every match, and one without it the first alone. In Laros the name says so.
+#[test]
+fn a_pattern_can_be_replaced_everywhere_or_once() {
+    let line = "log.info(\"v\", v: «word.replace»(regex(\"[^a-z]+\"), \"\"))";
+    let message = either("string", "replace", EVERY_ONE, ONLY_THE_FIRST);
+    let (found, expected) = errors("string", line, &[message]);
+    assert_eq!(found, expected);
+    for name in ["replaceAll", "replaceFirst"] {
+        let right = format!("log.info(\"v\", v: word.{name}(regex(\"[^a-z]+\"), with: \"\"))");
+        assert_eq!(errors("string", &right, &[]).0, [], "{name}");
+    }
+}
+
 /// Without this, a row could be added to the table and never be tested.
 #[test]
 fn the_rows_above_are_the_whole_table_of_the_compiler() {
@@ -282,8 +327,9 @@ fn the_rows_above_are_the_whole_table_of_the_compiler() {
         .flat_map(|owner| texts.iter().map(move |word| (*owner, *word)))
         .filter_map(|(owner, word)| {
             let laros = match member_word(owner, word)? {
-                MemberWord::Member(it) | MemberWord::Guidance(it) => it,
-                MemberWord::Parts => "",
+                MemberWord::Member(it) | MemberWord::Guidance(it) => [it, ""],
+                MemberWord::Either(first, second) => [first, second],
+                MemberWord::Parts => ["", ""],
             };
             Some((owner, word, laros))
         })
@@ -291,9 +337,10 @@ fn the_rows_above_are_the_whole_table_of_the_compiler() {
     let above: BTreeSet<_> = ROWS
         .iter()
         .flat_map(|(owner, words, laros, _)| {
-            let laros = match laros {
-                Called(laros) | Instead(laros, _) => laros,
-                Parts(_) => "",
+            let laros = match *laros {
+                Called(laros) | Instead(laros, _) => [laros, ""],
+                Either(both, _) => both,
+                Parts(_) => ["", ""],
             };
             words.iter().map(move |word| (*owner, *word, laros))
         })
