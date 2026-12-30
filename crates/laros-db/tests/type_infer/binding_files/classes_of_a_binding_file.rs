@@ -283,17 +283,29 @@ fn what_a_constructor_is_given_has_to_fit_its_parameters() {
 /// "An abstract class, or one with no public constructor, can't be called."
 #[test]
 fn a_class_that_nobody_else_can_make_an_object_of_is_not_called() {
-    let not_callable = |found| Says::from(T015::NotCallable { found });
+    let not_callable = |name| Says::from(T015::ClassNotCallable { name });
     REFUSALS.assert_mistakes(vec![
         (
             "function Result<Figure, JsError> show() { return «Figure()» }",
-            not_callable("typeof Figure"),
+            not_callable("Figure"),
             "function Result<Figure, JsError> show() { return Square(4) }",
         ),
         (
             "function Result<Ticket, JsError> show() { return «Ticket()» }",
-            not_callable("typeof Ticket"),
+            not_callable("Ticket"),
             "function Result<Ticket, JsError> show() { return Ticket.make() }",
+        ),
+        // By the name that this file gives it.
+        (
+            "function Result<Drawn, JsError> show() { return «Drawn()» }",
+            not_callable("Drawn"),
+            "function Result<Drawn, JsError> show() { return Square(4) }",
+        ),
+        // One of its objects is no class.
+        (
+            "function Result<number, JsError> show(Square square) { return «square()» }",
+            T015::NotCallable { found: "Square" }.into(),
+            "function Result<number, JsError> show(Square square) { return square.area() }",
         ),
     ]);
 }

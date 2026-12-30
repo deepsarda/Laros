@@ -104,6 +104,7 @@ const REFUSALS: InProject<'static> = InProject {
 import Cart from \"~/bindings/refusals.ts\"
 import { PayError, SlugTaken, OldSlug, OutOfStock, Returned, Lost, Retried, Figure, Square, Ticket, Span, Timer } from \"~/bindings/refusals.ts\"
 import { Shelf, Rows, Sales, Printed, Luggage, Right, Mixed, find, report, log, area } from \"~/bindings/refusals.ts\"
+import { Figure as Drawn } from \"~/bindings/refusals.ts\"
 import { ShopError, Pages } from \"~/bindings/base.ts\"
 import Chart from \"chart-kit\"
 record Taken { string slug; string message; string? note }",

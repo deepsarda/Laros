@@ -1784,6 +1784,9 @@ T015.only-in-tests: Only a test can call `«function»`
     - In your app, take what a person gives you, like a field of a form.
 T015.not-callable: This is a `«found»`, so it can't be called
     - Remove the `( )`, or call a function or method instead.
+T015.class-not-callable: The class `«name»` doesn't let you make one by calling it
+    - If it's `abstract`, call a class that extends it.
+    - If its constructor is `private`, call the function that the class has for making one.
 T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be called
     - Hold it as a type of yours first, for example: `Order order = answer`.
 T015.wrong-arg-count: `«callee»` takes «expected», and here it has «found»
