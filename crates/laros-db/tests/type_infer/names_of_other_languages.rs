@@ -5,9 +5,9 @@
 use std::collections::BTreeSet;
 
 use laros_base::Name;
-use laros_diagnostics::Message;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
+use laros_diagnostics::{Message, NoSource};
 use laros_hir::{LibraryFile, LibraryOwner};
 
 use crate::RenderedDiag;
@@ -138,7 +138,7 @@ component Fields(
     let marked = format!(
         "record SaveError {{}}
 cookie string {COOKIE}
-function void f(List<string> given, Map<string, number> counted, Set<string> seen, Result<string, SaveError> saved, number size, string word) {{
+function void f(List<string> given, Map<string, number> counted, Set<string> seen, Result<string, SaveError> saved, number size, string word, Pii<string> email) {{
   mut List<string> names = given
   mut Map<string, number> ages = counted
   mut Set<string> tags = seen
@@ -194,6 +194,37 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
         check(ty, &right, &[]);
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// `slice` and `substring` have a name for each part, and the error shows each of them in use.
+#[test]
+fn each_part_that_the_error_shows_can_be_had_of_a_list_and_of_a_text() {
+    let parts = Message::from(T014::ForeignParts {
+        owner: "string",
+        foreign: "slice",
+    });
+    let help = parts.help(&NoSource);
+    let calls: Vec<&str> = help.split('`').skip(1).step_by(2).collect();
+    assert_eq!(
+        calls,
+        [
+            ".take(2)",
+            ".skip(1)",
+            ".skip(2).take(3)",
+            ".takeLast(2)",
+            ".skipLast(1)"
+        ]
+    );
+    for call in calls {
+        for (ty, value) in [("List", "names"), ("string", "word"), ("string", "email")] {
+            let (found, _) = errors(ty, &format!("log.info(\"v\", v: {value}{call})"), &[]);
+            assert_eq!(found, [], "{value}{call}");
+        }
+    }
+    // Personal data is called by the name of what's in it.
+    let line = "log.info(\"v\", v: «email.slice»(0, 2))";
+    let (found, expected) = errors("string", line, &[parts]);
+    assert_eq!(found, expected);
 }
 
 /// Without this, a row could be added to the table and never be tested.

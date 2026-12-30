@@ -72,6 +72,7 @@
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_misspelled_field_or_prop;
+mod a_result_that_nothing_takes;
 mod a_test_with_is;
 mod a_type_around_its_text;
 mod a_visitor_who_may_be_missing;
@@ -106,6 +107,7 @@ mod matches;
 mod members_of_declarations;
 mod names_and_options;
 mod names_declared_further_down;
+mod names_of_library_functions;
 mod names_of_modules;
 mod names_of_other_languages;
 mod narrowing;
