@@ -30,7 +30,7 @@ use super::result::MemberRef;
 pub(super) enum Member {
     /// A field, a fact of the library, or the `value` of a newtype.
     Value { member: MemberRef, ty: Ty },
-    /// `.with(…)` of a record, which takes its fields.
+    /// `.with(…)` of a record, which takes its fields, or of a union, which takes those that every case has.
     With {
         member: MemberRef,
         ty: Ty,
@@ -291,8 +291,10 @@ impl InferCtx<'_> {
             return Some(Member::Library { forms, on, is_pii });
         }
         let in_cases = self.in_every_case(base_ty, left, name, is_pii);
-        if let Some(member) = in_cases.as_member(base_ty, name) {
-            return Some(member);
+        let of_union = (base_ty, left);
+        let member = self.member_of_every_case(expr_id, of_union, (name, is_pii), &in_cases);
+        if member.is_some() {
+            return member;
         }
         if *base_ty == Ty::JsValue {
             let name = name.clone();
@@ -371,7 +373,7 @@ impl InferCtx<'_> {
     pub(super) fn has_member(&self, ty: &Ty, left: &CasesLeft, name: &Name) -> bool {
         let (ty, left) = (ty.behind_null(), &left.behind_null(ty));
         let in_cases = || self.in_every_case(ty, left, name, false);
-        self.has_own_member(ty, left, name) || in_cases().as_member(ty, name).is_some()
+        self.has_own_member(ty, left, name) || in_cases().member(false).is_some()
     }
 
     /// Whether a `ty` has a member `name` that isn't only a field of every case of the union that it is.

@@ -167,7 +167,7 @@ impl InferCtx<'_> {
             }
             Member::With { member, ty, fields } => {
                 self.types.members.insert(callee, member);
-                self.check_with(expr_id, &effective_base, &fields, args);
+                self.check_with(expr_id, (base, &effective_base), &fields, args);
                 ty
             }
             Member::Method {
@@ -227,9 +227,15 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Checks the arguments of `call`, a `.with(…)` on the record `record`, which has these `fields`. Each may be left
-    /// out, so they're options.
-    fn check_with(&mut self, call: ExprId, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
+    /// Checks the arguments of `call`, a `.with(…)` on `base`, a `record` or a union, which takes these `fields`. Each
+    /// may be left out, so they're options.
+    fn check_with(
+        &mut self,
+        call: ExprId,
+        (base, record): (ExprId, &Ty),
+        fields: &[(Name, Ty)],
+        args: &[CallArg],
+    ) {
         let written = args.iter().filter_map(|arg| arg.name.as_ref());
         let names: Vec<Name> = fields.iter().map(|(name, _)| name.clone()).collect();
         let left = left_of(names.iter(), written);
@@ -240,8 +246,13 @@ impl InferCtx<'_> {
                 given.push(arg.clone());
                 continue;
             };
-            if !self.has_lost_part(record) {
-                self.emit_no_field(name_in(call, at), record, name, &names, &left);
+            let node = name_in(call, at);
+            let in_cases = self.in_cases_left(base, record, name);
+            let is_known = !in_cases.is_open && !self.has_lost_part(record);
+            if is_known && in_cases.is_in_some() {
+                self.report_in_cases(node, base, record, name, in_cases);
+            } else if is_known {
+                self.emit_no_field(node, record, name, &names, &left);
             }
             self.read_args(std::slice::from_ref(arg));
         }

@@ -62,6 +62,12 @@ pub enum MemberRef {
     },
     /// `.with(field: value, ...)` on a record.
     RecordWith { owner: TypeDefId },
+    /// The same on a union, for the fields that every case has, or every one that tests have left. It copies the case
+    /// that's there.
+    WithOfEveryCase {
+        union_def: TypeDefId,
+        stands: FieldStands,
+    },
     /// `.value` on a newtype.
     NewtypeValue { owner: TypeDefId },
     /// A qualified union case (`Shape.Circle` or `Plan.Pro`).

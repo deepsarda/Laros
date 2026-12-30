@@ -1,12 +1,12 @@
-//! A field that every case of a union has, which can be read without a test: `who.name`, or `event.id` of a package's
-//! event (Language specification → Types → A field that every case has).
+//! A field that every case of a union has, which can be read, copied with `.with(…)` and assigned without a test:
+//! `who.name`, or `event.id` of a package's event (Language specification → Types → A field that every case has).
 
 use std::collections::BTreeSet;
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
-use laros_hir::{Expr, ExprId};
+use laros_diagnostics::{Arg, BodyNode};
+use laros_hir::ExprId;
 
 use crate::cases::Union;
 use crate::decl::UnionMemberKind;
@@ -15,6 +15,7 @@ use crate::library::{is_written_with_braces, members_of};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::assign::StepUse;
 use super::super::cases_left::CasesLeft;
 use super::super::result::{FieldStands, MemberRef};
 use super::{Member, holder_of, written_path};
@@ -22,9 +23,12 @@ use super::{Member, holder_of, written_path};
 /// How many unions may be inside of one. A generic union that holds itself has no end.
 const MOST_UNIONS: usize = 1_000;
 
+/// What `.with(…)` gives in each case: that same case.
+const COPY: Ty = Ty::SelfTy;
+
 /// What the cases of a union have by one name.
 #[derive(Default)]
-pub(super) struct InCases {
+pub(in crate::infer) struct InCases {
     /// The first case with a field of that name, and the first one where its type differs in more than a `?`.
     has: Option<(Name, Ty)>,
     other: Option<(Name, Ty)>,
@@ -33,44 +37,49 @@ pub(super) struct InCases {
     /// Whether a case has something else by that name: a method, or a fact of the library like `length`.
     is_no_field: bool,
     may_be_null: bool,
+    /// Whether it's never `null` in one of the cases, so code can't set it to that.
+    refuses_null: bool,
+    /// The fields of the first case, where the cases are asked for `.with(…)`.
+    fields: Vec<Name>,
     stands: Option<FieldStands>,
     /// Whether an error in a declaration leaves it open.
-    pub(super) is_open: bool,
+    pub(in crate::infer) is_open: bool,
     /// The unions that were asked, with their cases that are left. They share their members, so many ways lead to one.
     asked: BTreeSet<(Ty, CasesLeft)>,
 }
 
 impl InCases {
     /// Whether one of the cases has something by that name.
-    pub(super) const fn is_in_some(&self) -> bool {
+    pub(in crate::infer) const fn is_in_some(&self) -> bool {
         self.has.is_some() || self.is_no_field
     }
 
-    /// The field `name` of the union `ty`, if each of its cases has it.
-    pub(super) fn as_member(&self, ty: &Ty, name: &Name) -> Option<Member> {
-        let (Ty::Adt(union), Some((stands, ty))) = (ty, self.field()) else {
-            return None;
-        };
-        let member = MemberRef::FieldOfEveryCase {
-            union_def: union.def.clone(),
-            name: name.clone(),
-            stands,
-        };
-        Some(Member::Value { member, ty })
-    }
-
-    /// Where the field stands and its type, if each case has it.
-    fn field(&self) -> Option<(FieldStands, Ty)> {
+    /// Where the member stands and its type, if each case has it. Code can't set it to all that it may be: `null` only
+    /// goes where each of them takes it.
+    pub(super) fn member(&self, is_set: bool) -> Option<(FieldStands, Ty)> {
         if self.is_open || self.is_no_field || self.none.is_some() || self.other.is_some() {
             return None;
         }
         let ty = self.has.as_ref()?.1.behind_null().clone();
-        let ty = if self.may_be_null {
+        let ty = if self.may_be_null && !(is_set && self.refuses_null) {
             Ty::nullable(ty)
         } else {
             ty
         };
         Some((self.stands?, ty))
+    }
+
+    /// Notes that the next case has a `.with(…)`, which takes its `fields`.
+    fn note_copy<'n>(
+        &mut self,
+        fields: impl Iterator<Item = &'n Name>,
+        stands: FieldStands,
+        case: impl FnOnce() -> Name,
+    ) {
+        if self.has.is_none() {
+            self.fields = fields.cloned().collect();
+        }
+        self.note(Some(COPY), stands, case);
     }
 
     /// Notes what the next case has: a field of the type `ty`, or none.
@@ -86,7 +95,9 @@ impl InCases {
             FieldStands::ByTag
         });
         self.is_open |= ty.contains_unknown();
-        self.may_be_null |= matches!(ty, Ty::Nullable(_));
+        let is_nullable = matches!(ty, Ty::Nullable(_));
+        self.may_be_null |= is_nullable;
+        self.refuses_null |= !is_nullable;
         if let Some((_, first)) = &self.has {
             if self.other.is_none() && first.behind_null() != ty.behind_null() {
                 self.other = Some((case(), ty));
@@ -98,6 +109,49 @@ impl InCases {
 }
 
 impl InferCtx<'_> {
+    /// The member `name` of the union `ty`, if each of its `cases` that are `left` has it. The `step` reads, sets or
+    /// calls it.
+    pub(super) fn member_of_every_case(
+        &self,
+        step: ExprId,
+        (ty, left): (&Ty, &CasesLeft),
+        (name, is_pii): (&Name, bool),
+        cases: &InCases,
+    ) -> Option<Member> {
+        let Ty::Adt(union) = ty else {
+            return None;
+        };
+        let union_def = union.def.clone();
+        let is_set = self.target_steps.get(&step) == Some(&StepUse::Set);
+        let (stands, of_member) = cases.member(is_set)?;
+        if of_member == COPY {
+            let fields = cases.fields.iter().filter_map(|name| {
+                let field = self.in_every_case(ty, left, name, false);
+                Some((name.clone(), field.member(true)?.1))
+            });
+            return Some(Member::With {
+                member: MemberRef::WithOfEveryCase { union_def, stands },
+                ty: apply_pii(ty.clone(), is_pii),
+                fields: fields.collect(),
+            });
+        }
+        let name = name.clone();
+        let member = MemberRef::FieldOfEveryCase {
+            union_def,
+            name,
+            stands,
+        };
+        let ty = of_member;
+        Some(Member::Value { member, ty })
+    }
+
+    /// What the cases of `base` have by the `name`, a value of the type `ty`, as far as the tests in front of it have
+    /// left them.
+    pub(in crate::infer) fn in_cases_left(&self, base: ExprId, ty: &Ty, name: &Name) -> InCases {
+        let left = self.left_of(base, ty);
+        self.in_every_case(holder_of(ty).0, &left, name, false)
+    }
+
     /// What the cases that are `left` of a `ty` have by the `name`, where the value may stand behind a `Pii`. Nothing,
     /// if it's no union.
     pub(super) fn in_every_case(
@@ -128,6 +182,7 @@ impl InferCtx<'_> {
         if cases.is_open {
             return;
         }
+        let is_copy = name.as_str() == "with" && !ty.is_live();
         for (index, member) in union.declared().iter().enumerate() {
             let Some(left_inside) = left.at(&[index]) else {
                 continue;
@@ -143,7 +198,7 @@ impl InferCtx<'_> {
                 // It has what all the listed ones have, so it says nothing new unless a test has ruled some of them out.
                 if *left != CasesLeft::All {
                     let of_all = self.in_every_case(ty, &CasesLeft::All, name, is_pii);
-                    let (stands, ty) = of_all.field().unzip();
+                    let (stands, ty) = of_all.member(false).unzip();
                     cases.note(ty, stands.unwrap_or(FieldStands::ByTag), case);
                 }
                 continue;
@@ -153,7 +208,12 @@ impl InferCtx<'_> {
                     let field = fields.iter().find(|field| field.name == *name);
                     let ty = field.map(|field| field.ty.subst_params(union.args()));
                     let ty = ty.map(|ty| apply_pii(ty, is_pii));
-                    cases.note(ty, FieldStands::InCase, case);
+                    if is_copy && ty.is_none() {
+                        let fields = fields.iter().map(|field| &field.name);
+                        cases.note_copy(fields, FieldStands::InCase, case);
+                    } else {
+                        cases.note(ty, FieldStands::InCase, case);
+                    }
                     continue;
                 }
                 UnionMemberKind::TypeCase { ty } | UnionMemberKind::TaggedObject { ty, .. } => {
@@ -165,10 +225,13 @@ impl InferCtx<'_> {
             let own = members_of(value).and_then(|(def, args)| {
                 self.declared_member(&def, args, &CasesLeft::All, name, is_pii)
             });
-            if let Some(Member::Value { member, ty }) = own
-                && matches!(&member, MemberRef::Field { owner, .. } if is_written_with_braces(owner))
+            if let Some(Member::Value { member, ty }) = &own
+                && matches!(member, MemberRef::Field { owner, .. } if is_written_with_braces(owner))
             {
-                cases.note(Some(ty), FieldStands::InValue, case);
+                cases.note(Some(ty.clone()), FieldStands::InValue, case);
+            } else if let Some(Member::With { fields, .. }) = &own {
+                let fields = fields.iter().map(|(name, _)| name);
+                cases.note_copy(fields, FieldStands::InValue, case);
             } else if self.has_own_member(value, &CasesLeft::All, name) {
                 cases.is_no_field = true;
             } else if Union::of(self.db, value).is_some() {
@@ -183,10 +246,10 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Says at `expr_id` why the union `ty` that `base` is has no `name`, though one of its `cases` has.
-    pub(super) fn report_in_cases(
+    /// Says at `node` why the union `ty` that `base` is has no `name`, though one of its `cases` has.
+    pub(in crate::infer) fn report_in_cases(
         &mut self,
-        expr_id: ExprId,
+        node: BodyNode,
         base: ExprId,
         ty: &Ty,
         name: &Name,
@@ -205,7 +268,7 @@ impl InferCtx<'_> {
                     value,
                     case,
                 };
-                self.emit_expr(expr_id, error);
+                self.emit_at_node(node, error);
             }
             (Some((case, first)), None, Some((other, second))) => {
                 let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
@@ -218,21 +281,9 @@ impl InferCtx<'_> {
                     other,
                     value,
                 };
-                self.emit_expr(expr_id, error);
+                self.emit_at_node(node, error);
             }
-            _ => self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type, name }),
+            _ => self.emit_at_node(node, T014::FieldNotOnUnion { r#type, name }),
         }
-    }
-
-    /// Reports that the `step` of a target is a field of every case, which can only be read.
-    pub(in crate::infer) fn emit_change_in_every_case(&mut self, step: ExprId) {
-        let Expr::Field { base, name, .. } = &self.body.exprs[step] else {
-            return;
-        };
-        let ty = self.types.expr_ty.get(*base).cloned();
-        let ty = self.unifier.resolve_deep(&ty.unwrap_or(Ty::Unknown));
-        let r#type = Arg::Ty(self.print_ty(holder_of(ty.behind_null()).0));
-        let name = name.clone();
-        self.emit_expr(step, T014::FieldNotOnUnion { r#type, name });
     }
 }

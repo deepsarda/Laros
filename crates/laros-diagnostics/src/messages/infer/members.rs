@@ -96,7 +96,7 @@ messages! {
             text: "`«name»` has more than one type in `«type»`: `«first»` in `«case»` and `«second»` in `«other»`",
             help: ["Find out which one it is first, for example: `if («value» is «case») { … }`."],
         }
-        // A method of the cases, or `who.name = "Asha"`, since a field that all of them have can only be read.
+        // A method of the cases, like `who.label()`.
         FieldNotOnUnion {
             holes: [r#type, name],
             text: "A `«type»` can be one of several things, so it has no `«name»` of its own",

@@ -8207,7 +8207,7 @@ User older = asha.with(age: 22)
 2. A field with `= value` has a **default**. Every other field is required. A default is `pure` code: see **Effects and contexts**, under **Contexts**.
 3. A **record literal** names the type and sets fields by name. A missing required field, or an unknown one, is a compile error. Field order doesn't matter.
 4. **A record with no fields is written by its name alone.** `NotFound` means `NotFound {}`. So the standard error types read like cases, as in `Err(NotFound)`, and so does a currency, as in `Money(500, Usd)`. It holds for your own records too.
-5. `.with(field: value, ...)` returns a copy with some fields changed.
+5. `.with(field: value, ...)` returns a copy with some fields changed. A union has it too, for the fields that each of its cases has: see **Types**, under **A field that every case has**.
 6. A field can't be assigned on its own. `user.age = 22` compiles only when `user` is a `mut` variable the current scope owns, and then it builds a new record. See **Statements**.
 7. **Attributes on a field**, like `@email` or `@length(min: 3)`, add checks to the type's decoder. **They run where data enters the app, and a row read back from your database counts**: never when a record literal or `.with(...)` builds a value, and never on your own server's answer as it arrives in the browser. Where data enters is one table, under **Reading: what the decoder does, by where the data comes from**. See **Attributes**.
 8. A record compiles to a plain JavaScript object. Its name exists only at compile time, with one exception: as a member of a union, the name is the tag of its case. See **Unions**.
@@ -8349,7 +8349,7 @@ function string title(Question q) { return q.text }
 
 1. **A field that every case of a union has, with the same type, can be read without a test**: `who.name` and `q.text`. For a type case, it's a field of the member, and where the member is a union itself, one that all of its cases have. A case that has no such field makes the read an error, which names the case. So a case added later shows each line that has to think of it. **Behind a test, only the cases that are left count** (Expressions → **is**, rule 4).
 2. **One that may be `null` in some of the cases may be `null`**: `who.phone` is a `string?`. Any other difference between the types is an error, and `is` or `match` tells the cases apart.
-3. **Only reading works this way.** To set such a field, find out first which case it is. A method isn't called this way either: the union gets a method of its own, in an `impl`. **A method of the union with the same name wins**, so `who.name` is that method then.
+3. **`.with(…)` and an assignment work on it too.** `who.with(name: "Asha")` gives an `Account` that's the same case with another `name`, and `next.name = "Asha"`, with a `mut Account next`, changes it in place. The new value has to fit the field in each case, so `null` goes only where each of them has the `?`. Behind a test, the cases that are left decide here as well: in `if (p is Heading)`, `p.with(level: 2)` is right, and gives a value of the same union. A method isn't called this way: the union gets a method of its own, in an `impl`. **A method of the union with the same name wins**, so `who.name` is that method then.
 4. **A package's union works the same**, like Stripe's `event.id`. Its case `Unlisted` counts as having the fields that all the listed cases have: they're read when the value comes in, by the same types, and a value without one of them is an error there, like any that doesn't have its type.
 
 #### What can be a member
@@ -13748,7 +13748,7 @@ error: `sorted` needs items that have an order, and a `User` has none
 | `a ?? b`, `a?.b` | `T?` | The fallback; the member only when there's a value | `nickname ?? "friend"` | v1 | the same |
 | `Result<T, E> orError(E e)` | `T?` | `Err(e)` when `null` | `coupons[code].orError(UnknownCode)` | v1 | |
 | `T orBug(string reason)` | `T?` | The value; a `null` is a bug reported with the reason | `cart.items.first.orBug("checkout opens only with items")` | v1 | `x!` |
-| `.with(field: value, …)` | A record | A copy with fields changed; runs no field checks | `user.with(username: "asha")` | v1 | spread |
+| `.with(field: value, …)` | A record, or a union whose cases all have the field | A copy with fields changed; runs no field checks | `user.with(username: "asha")` | v1 | spread |
 | `.value` | A newtype | Its base value | `order.value` | v1 | |
 | `.compare(Self other)` | A `Comparable` | Below 0, 0 or above 0 | `a.compare(b)` | v1 | |
 

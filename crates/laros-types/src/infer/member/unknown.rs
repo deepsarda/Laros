@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
-use laros_diagnostics::{Arg, NoteId, nearest_name};
+use laros_diagnostics::{Arg, BodyNode, NoteId, nearest_name};
 use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId};
 
 use crate::cases::Union;
@@ -79,7 +79,8 @@ impl InferCtx<'_> {
         } else if is_nameless {
             self.emit_expr(expr_id, T014::FieldNotOnNameless { r#type: ty, name });
         } else if in_cases.is_in_some() || is_a_case {
-            self.report_in_cases(expr_id, base, of, &name, in_cases);
+            let node = BodyNode::Expr(expr_id.into_raw());
+            self.report_in_cases(node, base, of, &name, in_cases);
         } else {
             self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         }
@@ -238,7 +239,7 @@ impl InferCtx<'_> {
             if Union::of(self.db, ty).is_some() {
                 let is_in_each = |name: &Name| {
                     let cases = self.in_every_case(ty, left, name, false);
-                    cases.as_member(ty, name).is_some()
+                    cases.member(false).is_some()
                 };
                 let first = (0..).find(|&case| left.at(&[case]).is_some());
                 let of_the_first = self.declared_names(def, first).into_iter();
