@@ -73,12 +73,16 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
         SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::BAD_STRING => {
             parse_string_pattern(p)
         }
-        SyntaxKind::NAME => {
-            // Case (`Circle(r)`, `Pending`) vs Bind (`x`).
-            if starts_uppercase(p.current_text()) || p.nth(1) == SyntaxKind::DOT {
+        SyntaxKind::NAME
+        | SyntaxKind::KW_STRING
+        | SyntaxKind::KW_NUMBER
+        | SyntaxKind::KW_BOOLEAN => {
+            // Case (`Circle(r)`, `Pending`, `number`) vs Bind (`x`).
+            let is_case = !p.at(SyntaxKind::NAME) || starts_uppercase(p.current_text());
+            if is_case || p.nth(1) == SyntaxKind::DOT {
                 let case = p.checkpoint();
                 let m = p.start();
-                p.bump();
+                p.bump_remap(Some(SyntaxKind::NAME));
                 while p.eat(SyntaxKind::DOT) {
                     if p.nth(1) != SyntaxKind::DOT {
                         report_lowercase_case(p);
@@ -121,15 +125,23 @@ fn report_list(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether a type and the name it gives the value stand at the cursor: `User u`,
-/// `Stripe.Checkout.Session s`, `(() => void) run`. After one of the language's own types nothing
-/// else could.
+/// `Stripe.Checkout.Session s`, `(() => void) run`. One of the language's own types is one too, unless
+/// it's a case: `number`, or `number(_)`.
 ///
 /// Written as in another language, `string[] a`, the end of the pattern after the name tells, since
 /// `A | B b` could be two patterns. `A | B` reads as one type of TypeScript's, so `B` is asked about
 /// with `A`: up to the byte offset `read_to`, no pattern is such a binding.
 fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
-    let is_own = p.current().is_builtin_type();
-    if is_own || (p.at(SyntaxKind::NAME) && p.is_type_then_value_ident()) {
+    if p.current().is_builtin_type() {
+        let next = p.nth(1);
+        let is_a_case = ends_a_pattern(next)
+            || matches!(
+                next,
+                SyntaxKind::PIPE | SyntaxKind::L_PAREN | SyntaxKind::UNDERSCORE
+            );
+        return !is_a_case && (!p.nth_break_before(1) || p.in_list_or_parens());
+    }
+    if p.at(SyntaxKind::NAME) && p.is_type_then_value_ident() {
         return true;
     }
     if p.offset() < *read_to {
@@ -142,10 +154,15 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
     // In a case's parentheses no line break ends anything, so the name may stand on the line below.
     p.nth(ty.end) == SyntaxKind::NAME
         && (!p.nth_break_before(ty.end) || p.in_list_or_parens())
-        && matches!(
-            p.nth(ty.end + 1),
-            SyntaxKind::FAT_ARROW | SyntaxKind::COMMA | SyntaxKind::R_PAREN
-        )
+        && ends_a_pattern(p.nth(ty.end + 1))
+}
+
+/// Whether the `next` token stands behind a whole pattern.
+const fn ends_a_pattern(next: SyntaxKind) -> bool {
+    matches!(
+        next,
+        SyntaxKind::FAT_ARROW | SyntaxKind::COMMA | SyntaxKind::R_PAREN
+    )
 }
 
 /// A string to compare with, which holds no `@{ }` (Language specification → Patterns → Pattern forms).
@@ -166,7 +183,7 @@ fn report_lowercase_case(p: &mut Parser<'_>) {
     p.error_at(needs_uppercase(NoteId::ACase, text), range);
 }
 
-/// Reads the `_` of `User _`, as C# writes it, as the one of `User(_)`. The case's name was read since `case`.
+/// Reads the `_` of `User _`, as C# writes it, and says that `User` is enough. The case's name was read since `case`.
 fn parse_underscore_behind(p: &mut Parser<'_>, case: Checkpoint) {
     if !p.at(SyntaxKind::UNDERSCORE) || p.current_break_before() {
         return;
@@ -178,8 +195,8 @@ fn parse_underscore_behind(p: &mut Parser<'_>, case: Checkpoint) {
     let message = S013::BehindACase {
         case: p.quote(name),
     };
-    let in_parens = (p.with_blanks_before(underscore), "(_)".to_owned());
-    p.error_with_changes(message, underscore, [in_parens]);
+    let with_blanks = p.with_blanks_before(underscore);
+    p.error_with_wider_fix(message, underscore, with_blanks, "");
     let any = p.start();
     p.bump();
     any.complete(p, SyntaxKind::WILDCARD_PAT);

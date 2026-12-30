@@ -12,11 +12,13 @@ use laros_hir::{
 };
 
 use crate::cases::Union;
-use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
+use crate::library::{
+    is_an_interface, is_written_with_braces, left_off, type_of_the_language, type_params_of,
+};
 use crate::packages::{
     is_of_a_package, names_of_types, path_of_binding_file, type_named, type_of_browser,
 };
-use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
+use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
 
@@ -298,20 +300,7 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         }
         let name = std_id.name();
-        // The language's own types, which nothing declares.
-        let own = match std_id {
-            StdId::STRING => Some(Ty::Prim(Prim::String)),
-            StdId::NUMBER => Some(Ty::Prim(Prim::Number)),
-            StdId::JS_VALUE => Some(Ty::JsValue),
-            StdId::CURRENCY => Some(Ty::std_adt(std_id, [])),
-            _ => match name {
-                "boolean" => Some(Ty::Prim(Prim::Boolean)),
-                "void" => Some(Ty::Void),
-                "never" => Some(Ty::Never),
-                _ => None,
-            },
-        };
-        if let Some(own) = own {
+        if let Some(own) = type_of_the_language(std_id) {
             if args.is_empty() {
                 return own;
             }

@@ -217,13 +217,17 @@ impl ResolveCtx<'_> {
                 }
             }
             Namespace::Type | Namespace::IsTarget if self.is_only_a_value(name, anchor) => None,
-            Namespace::Type | Namespace::IsTarget => self.find_type(name),
+            Namespace::Type | Namespace::IsTarget | Namespace::CasePattern { qualified: false } => {
+                self.find_type(name)
+            }
             // `T.parse(text)`: a type parameter is declared, and what's wrong with a member of one
             // is for type checking to say.
             Namespace::Value { next, .. } if next.member().is_some() => {
                 self.find_in_file(name).or_else(|| self.find_type(name))
             }
-            Namespace::Value { .. } | Namespace::CasePattern { .. } => self.find_in_file(name),
+            Namespace::Value { .. } | Namespace::CasePattern { qualified: true } => {
+                self.find_in_file(name)
+            }
             Namespace::Component => self
                 .file_binding(name)
                 .or_else(|| lookup_std_component(name.as_str()).map(Resolution::Std)),

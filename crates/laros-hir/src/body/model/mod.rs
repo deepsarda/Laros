@@ -429,9 +429,33 @@ pub enum Pat {
     Missing,
     Wildcard,
     Bind(LocalId),
-    Typed { ty: TypeRefId, local: LocalId },
-    Case { path: Path, args: Vec<PatId> },
+    Typed {
+        ty: TypeRefId,
+        local: LocalId,
+    },
+    /// `Circle(r)`, or `Circle` alone, without `args`, which takes the case whatever it holds.
+    Case {
+        path: Path,
+        args: Option<Vec<PatId>>,
+    },
     Lit(Literal),
     Null,
     Or(Vec<PatId>),
+}
+
+impl Pat {
+    /// The patterns in its parentheses, or the sides of its `|`.
+    #[must_use]
+    pub fn inside(&self) -> &[PatId] {
+        match self {
+            Self::Case { args, .. } => args.as_deref().unwrap_or_default(),
+            Self::Or(sides) => sides,
+            Self::Missing
+            | Self::Wildcard
+            | Self::Bind(_)
+            | Self::Typed { .. }
+            | Self::Lit(_)
+            | Self::Null => &[],
+        }
+    }
 }

@@ -190,13 +190,13 @@ messages! {
             text: "`«case»` holds «holds», and this pattern has «found»",
             help: ["Write a name for each, in their order, and `_` for one you don't need, for example: `«example»`."],
         }
-        // `User => …` for the case of a member that's a type.
+        // `User() => …` for the case of a member that's a type.
         UnnamedMember {
             holes: [case, found, example],
             text: "`«case»` holds 1 value, and this pattern has «found»",
             help: [
                 "Give the value a name, for example: `«example»`.",
-                "If you don't need it, write `«case»(_)`.",
+                "If you don't need it, write just `«case»`.",
             ],
         }
         MapCall {

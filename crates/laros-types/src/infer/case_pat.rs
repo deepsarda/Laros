@@ -4,44 +4,41 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T012, T014, T015, T022};
 use laros_diagnostics::{Arg, Message, NoteId, nearest_name};
-use laros_hir::{ExprId, Pat, PatId, Path, Resolution, TypeRef, TypeRefId};
+use laros_hir::{ExprId, Pat, PatId, Path, Resolution, StdId, TypeRef, TypeRefId};
 
-use crate::cases::{Case, Union, is_empty_record};
+use crate::cases::{Case, Union, is_empty_record, member_declared_as};
 use crate::decl::join_segments;
 use crate::fits::apply_pii;
-use crate::library::facts_of_a_failed_run;
-use crate::packages::{imported_type, is_of_a_package};
-use crate::ty::{Ty, TypeDefId};
+use crate::library::{facts_of_a_failed_run, type_of_the_language};
+use crate::packages::{imported_type, is_of_a_package, type_of_browser};
+use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
 use super::narrow::NarrowEnv;
 use super::pat::Matched;
 
 impl InferCtx<'_> {
-    /// Finds the case that `path` names in the matched union and types the patterns inside it. `input` is what
-    /// the run started with whose status is matched, if it's that of a run. Gives whether the pattern is right.
+    /// Finds the case that `path` names in the matched union and types the patterns inside it. A name alone has no
+    /// `args`, and takes the case whatever it holds. `input` is what the run started with whose status is matched, if
+    /// it's that of a run. Gives whether the pattern is right.
     pub(super) fn check_case_pat(
         &mut self,
         pat_id: PatId,
         path: &Path,
-        args: &[PatId],
+        args: Option<&[PatId]>,
         matched: &Matched,
         input: Option<&Ty>,
     ) -> bool {
+        let inside = args.unwrap_or_default();
         let means = self.res.pat_resolutions.get(pat_id);
         if let Some(message) = self.names_two_things(path, means, &matched.ty) {
-            self.check_inner_pats(args, []);
+            self.check_inner_pats(inside, []);
             self.emit_pat(pat_id, message);
             return false;
         }
         let union = Union::of(self.db, &matched.ty);
-        // `Shape` in `Shape.Circle(r)`.
-        let written_in = self.type_in_front(means, path);
-        let is_its_own =
-            path.segments.len() == 1 || written_in.as_ref() == union.as_ref().map(Union::def);
-        let name = path.segments.last();
-        let found = union.as_ref().zip(name).filter(|_| is_its_own);
-        let found = found.and_then(|(union, name)| union.case_named(name.as_str()));
+        let found = union.as_ref();
+        let found = found.and_then(|union| self.own_case(union, means, path));
         // `Chart.Bar(b)`, where the package's type is a member.
         let imported = self.type_of_a_package(means, path);
         let is_it = |case: &Case| {
@@ -52,15 +49,18 @@ impl InferCtx<'_> {
             let mut cases = union.as_ref()?.cases().enumerate();
             cases.find(|(_, case)| is_it(case))
         });
-        if union.is_none() && args.is_empty() && self.is_record_named(path, &matched.ty) {
+        if union.is_none() && inside.is_empty() && self.is_record_named(path, &matched.ty) {
             self.types.pat_cases.insert(pat_id, Vec::new());
             return true;
         }
         let Some((index, mut case)) = found else {
-            self.check_inner_pats(args, []);
+            self.check_inner_pats(inside, []);
+            // `Shape` in `Shape.Circle(r)`.
+            let written_in = self.type_in_front(means, path);
             let is_known = written_in.is_some() || imported.is_some();
             if self.should_be_a_case(pat_id, is_known, matched) {
-                let other = written_in.filter(|_| !is_its_own);
+                let own = union.as_ref().map(Union::def);
+                let other = written_in.filter(|written_in| Some(written_in) != own);
                 let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
             }
@@ -73,8 +73,8 @@ impl InferCtx<'_> {
             *facts = of_a_run;
         }
         let fields = case.fields.iter().map(|(_, ty)| ty.clone());
-        self.check_inner_pats(args, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
-        if let Some(message) = self.wrong_count(pat_id, &case, args.len()) {
+        self.check_inner_pats(inside, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
+        if let Some(message) = args.and_then(|args| self.wrong_count(pat_id, &case, args.len())) {
             // Its declaration may have broken off, so nobody knows how many it was going to have.
             if !self.has_lost_part(&matched.ty) {
                 self.emit_pat(pat_id, message);
@@ -88,12 +88,70 @@ impl InferCtx<'_> {
         true
     }
 
-    /// The type of a package that `path` names, whose first name `means` this: `Chart.Bar`.
+    /// The case of the `union` itself that `path` names, whose first name `means` this: `Circle`, or `Shape.Circle`.
+    pub(super) fn own_case(
+        &self,
+        union: &Union,
+        means: Option<&Resolution>,
+        path: &Path,
+    ) -> Option<(usize, Case)> {
+        let is_its_own = path.segments.len() == 1
+            || self.type_in_front(means, path).as_ref() == Some(union.def());
+        let name = path.segments.last().filter(|_| is_its_own)?;
+        union.case_named(name.as_str())
+    }
+
+    /// The type that `path` says alone of a `matched` value, where its first name `means` this: `User`, and `Page<Todo>`
+    /// for `Page`. `None` where a case of the matched union itself has the name.
+    pub(super) fn type_by_name(
+        &self,
+        means: Option<&Resolution>,
+        path: &Path,
+        matched: &Ty,
+    ) -> Option<Ty> {
+        let union = Union::of(self.db, matched);
+        if union.is_some_and(|union| self.own_case(&union, means, path).is_some()) {
+            return None;
+        }
+        // Only what's inside another value has to be imported.
+        if is_called(path, matched) {
+            return Some(matched.clone());
+        }
+        let ty = if let Some(ty) = self.type_of_a_package(means, path) {
+            ty
+        } else if path.segments.len() > 1 {
+            return None;
+        } else if let Resolution::TypeParam(name) = means? {
+            let params = &self.around.type_params;
+            let index = params.iter().rposition(|param| param == name)?;
+            Ty::Param(TypeParamId(index as u32))
+        } else {
+            let def = TypeDefId::named_by(means?)?;
+            let own = match &def {
+                TypeDefId::Std(id) => type_of_the_language(*id),
+                TypeDefId::Item(key) if !key.kind.is_type() => return None,
+                TypeDefId::Item(_) | TypeDefId::Currency(_) => None,
+            };
+            own.unwrap_or_else(|| Ty::adt(def, []))
+        };
+        let declared = if let Ty::Adt(named) = &ty {
+            member_declared_as(self.db, matched, &named.def)
+        } else {
+            None
+        };
+        Some(declared.unwrap_or(ty))
+    }
+
+    /// The type of a package or of the browser that `path` names, whose first name `means` this: `Chart.Bar`.
     pub(super) fn type_of_a_package(&self, means: Option<&Resolution>, path: &Path) -> Option<Ty> {
-        let Resolution::External(binding) = means? else {
+        let (_, behind) = path.segments.split_first()?;
+        let ty = if let Resolution::External(binding) = means? {
+            imported_type(self.db, binding, behind)?
+        } else if matches!(means?, Resolution::Std(StdId::DOM)) {
+            type_of_browser(self.db, &join_segments(behind), Vec::new())?
+        } else {
             return None;
         };
-        let ty = imported_type(self.db, binding, path.segments.iter().skip(1))?;
         (matches!(ty, Ty::Adt(_)) && !ty.contains_unknown()).then_some(ty)
     }
 
@@ -129,9 +187,7 @@ impl InferCtx<'_> {
     /// Whether `path` is the name of the record `ty`, which has no fields: the `Gone` in `Err(Gone)` of a
     /// `Result<void, Gone>`. It takes every value of the type, as its name makes one.
     fn is_record_named(&self, path: &Path, ty: &Ty) -> bool {
-        let Ty::Adt(adt) = ty else { return false };
-        matches!(&*path.segments, [name] if name.as_str() == adt.def.name())
-            && is_empty_record(self.db, ty)
+        is_called(path, ty) && is_empty_record(self.db, ty)
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has
@@ -149,7 +205,7 @@ impl InferCtx<'_> {
     fn not_a_case(
         &self,
         path: &Path,
-        args: &[PatId],
+        args: Option<&[PatId]>,
         other: Option<&TypeDefId>,
         matched: &Matched,
     ) -> Message {
@@ -242,7 +298,8 @@ impl InferCtx<'_> {
         let holds_nothing = case.holds_nothing(self.db);
         let mut case = case.clone();
         match written {
-            Written::AsAPattern(args, _) => {
+            Written::AsAPattern(None, _) => case.fields.clear(),
+            Written::AsAPattern(Some(args), _) => {
                 for ((name, _), &arg) in case.fields.iter_mut().zip(args) {
                     if let Pat::Bind(local) = self.body.pats[arg] {
                         *name = self.body.locals[local].name.clone();
@@ -269,7 +326,7 @@ impl InferCtx<'_> {
                 let (test, inside) = if holds_nothing {
                     (NoteId::ComparedWithAll, Written::AsAValue(None))
                 } else {
-                    (NoteId::LookedInside, Written::AsAPattern(&[], None))
+                    (NoteId::LookedInside, Written::AsAPattern(Some(&[]), None))
                 };
                 return test.with([tested, self.with_way(way, &case, inside)]);
             }
@@ -377,6 +434,11 @@ impl InferCtx<'_> {
     }
 }
 
+/// Whether `path` is the name of the type `ty`.
+fn is_called(path: &Path, ty: &Ty) -> bool {
+    matches!((&*path.segments, ty), ([name], Ty::Adt(adt)) if name.as_str() == adt.def.name())
+}
+
 /// What stands in front of the last name of `path`: `shop.Size` in `shop.Size.Small`.
 pub(super) fn names_in_front(path: &Path) -> String {
     let front = path.segments.split_last().map(|(_, front)| front);
@@ -389,8 +451,9 @@ pub(super) type InFront<'a> = (&'a TypeDefId, &'a str);
 /// How the case of a member is written with its union.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Written<'a> {
-    /// `TitleError(TooLong(m))`, with the patterns in the case, and the union it's written with already.
-    AsAPattern(&'a [PatId], Option<InFront<'a>>),
+    /// `TitleError(TooLong(m))`, with the patterns in the case, if it isn't its name alone, and the union it's written
+    /// with already.
+    AsAPattern(Option<&'a [PatId]>, Option<InFront<'a>>),
     /// `TitleError.Empty`, with the union that it's written with, if there's one.
     AsAValue(Option<InFront<'a>>),
     /// Behind the `is` that tests this value, where nothing but a name can stand, and the union it's written with.

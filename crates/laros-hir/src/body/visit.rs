@@ -363,14 +363,14 @@ pub fn walk_element<V: BodyVisitor>(visitor: &mut V, body: &Body, el_id: Element
 /// Visits the type references and sub-patterns of `pat_id` in written order
 /// (stack-guarded via `maybe_grow`).
 pub fn walk_pat<V: BodyVisitor>(visitor: &mut V, body: &Body, pat_id: PatId) {
-    laros_base::maybe_grow(|| match &body.pats[pat_id] {
-        Pat::Typed { ty, .. } => visitor.visit_type_ref(body, *ty),
-        Pat::Case { args: pats, .. } | Pat::Or(pats) => {
-            for &p in pats {
-                visitor.visit_pat(body, p);
-            }
+    laros_base::maybe_grow(|| {
+        let pat = &body.pats[pat_id];
+        if let Pat::Typed { ty, .. } = pat {
+            visitor.visit_type_ref(body, *ty);
         }
-        Pat::Missing | Pat::Wildcard | Pat::Bind(_) | Pat::Lit(_) | Pat::Null => {}
+        for &inside in pat.inside() {
+            visitor.visit_pat(body, inside);
+        }
     });
 }
 

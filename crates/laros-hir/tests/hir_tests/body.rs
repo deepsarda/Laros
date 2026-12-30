@@ -109,7 +109,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
             &Pat::Missing,
             &Pat::Case {
                 path: Path::single(Name::new("Failed")),
-                args: vec![fn_body.pats.iter().next().unwrap().0],
+                args: Some(vec![fn_body.pats.iter().next().unwrap().0]),
             },
         ]
     );

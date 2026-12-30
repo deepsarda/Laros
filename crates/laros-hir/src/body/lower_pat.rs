@@ -63,22 +63,23 @@ impl LowerCtx {
             }
             ast::Pat::CasePat(_) => {
                 let segments = case_segments(node).map(|(name, _)| name).collect();
-                let mut args: Vec<PatId> = node
-                    .children()
-                    .filter(|c| {
-                        is_pat_node(c.kind())
-                            || (c.kind() == SyntaxKind::ERROR && !is_extra_comma(c))
-                    })
-                    .map(|p| self.lower_pat(&p))
-                    .collect();
-                // Design doc (Compiler → 10. The front end → Bodies): `Failed( => raise` has
-                // `L_PAREN` with no parsed arg pattern -> synthesize `Pat::Missing` so match
-                // coverage knows an arg broke off!
-                let is_left_open =
-                    has_token(node, SyntaxKind::L_PAREN) && !has_token(node, SyntaxKind::R_PAREN);
-                if is_left_open && args.is_empty() {
-                    args.push(self.alloc_pat(Pat::Missing, Some(node)));
-                }
+                let args = has_token(node, SyntaxKind::L_PAREN).then(|| {
+                    let mut args: Vec<PatId> = node
+                        .children()
+                        .filter(|c| {
+                            is_pat_node(c.kind())
+                                || (c.kind() == SyntaxKind::ERROR && !is_extra_comma(c))
+                        })
+                        .map(|p| self.lower_pat(&p))
+                        .collect();
+                    // Design doc (Compiler → 10. The front end → Bodies): `Failed( => raise` has
+                    // `L_PAREN` with no parsed arg pattern -> synthesize `Pat::Missing` so match
+                    // coverage knows an arg broke off!
+                    if args.is_empty() && !has_token(node, SyntaxKind::R_PAREN) {
+                        args.push(self.alloc_pat(Pat::Missing, Some(node)));
+                    }
+                    args
+                });
                 self.alloc_pat(
                     Pat::Case {
                         path: Path { segments },

@@ -144,27 +144,25 @@ impl InferCtx<'_> {
         }
 
         let name = self.member_name_of_type_ref(target).map(Name::new);
-        let named = union.as_ref().zip(name.as_ref());
-        let named = named.and_then(|(union, name)| union.case_named(name.as_str()));
-        // `Plan` in `plan is Plan.Free` only says whose `Free`.
         let path = if let TypeRef::Named { path, .. } = &self.body.types[target] {
             Some(path)
         } else {
             None
         };
-        let has_dot = path.is_some_and(|path| path.segments.len() > 1);
         let means = self.res.type_resolutions.get(target);
+        let named = union.as_ref().zip(path);
+        let named = named.and_then(|(union, path)| self.own_case(union, means, path));
+        // `Plan` in `plan is Plan.Free` only says whose `Free`.
         let written_in = path.and_then(|path| self.type_in_front(means, path));
-        let own = union.as_ref().map(Union::def);
-        let is_of_union = written_in.is_some() && written_in.as_ref() == own;
-        let named = named.filter(|_| is_of_union || !has_dot);
         let found_in = if union.is_some() { of } else { tested };
-        // The `SaveError.Full` of a union is a case, and no type.
+        // The `SaveError.Full` of a union is a case, and no type. One named from its tag is a case too, which may have the
+        // name of a library's type: `Link`.
         let is_case = written_in.as_ref().zip(name.as_ref());
-        let is_case = is_case.is_some_and(|(union, name)| union.name() != name.as_str());
-        let other = written_in.filter(|_| !is_of_union);
-        let is_type =
-            !is_case && self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
+        let is_case = is_case.is_some_and(|(union, name)| union.name() != name.as_str())
+            || named.as_ref().is_some_and(|(_, case)| !case.is_a_type());
+        let own = union.as_ref().map(Union::def);
+        let other = written_in.filter(|written_in| Some(written_in) != own);
+        let is_type = !is_case && means != Some(&Resolution::CaseWaiting);
         let (index, holds) =
             if let Some((index, _)) = named.as_ref().filter(|(_, case)| case.member.is_none()) {
                 let ty = of.clone();

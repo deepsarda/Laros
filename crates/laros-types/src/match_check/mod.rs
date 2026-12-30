@@ -17,7 +17,7 @@ pub mod walk;
 use laros_base::ItemKey;
 use laros_diagnostics::messages::T025;
 use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Diagnostic, Message};
-use laros_hir::{Body, Expr, ExprId, MatchArm, Pat, PatId};
+use laros_hir::{Body, Expr, ExprId, MatchArm, PatId};
 
 use crate::decl::{DeclDb, can_have_a_value};
 use crate::infer::BodyTypes;
@@ -66,9 +66,7 @@ pub(crate) fn pats_in(body: &Body, pat: PatId) -> Vec<PatId> {
     let mut all = vec![pat];
     let mut at = 0;
     while let Some(&pat) = all.get(at) {
-        if let Pat::Case { args: inside, .. } | Pat::Or(inside) = &body.pats[pat] {
-            all.extend(inside);
-        }
+        all.extend(body.pats[pat].inside());
         at += 1;
     }
     all

@@ -33,7 +33,7 @@ impl ResolveCtx<'_> {
                     .pat_resolutions
                     .insert(pat_id, Resolution::Local(*local));
             }
-            Pat::Case { path, args } => {
+            pat @ Pat::Case { path, .. } => {
                 if let Some(first) = path.segments.first() {
                     let namespace = Namespace::CasePattern {
                         qualified: path.segments.len() > 1,
@@ -51,7 +51,7 @@ impl ResolveCtx<'_> {
                     });
                     self.out.pat_resolutions.insert(pat_id, res);
                 }
-                for &a in args {
+                for &a in pat.inside() {
                     self.resolve_pat(a);
                 }
             }
@@ -124,8 +124,8 @@ fn collect_bound_names(body: &Body, pat_id: PatId, names: &mut BTreeSet<Name>) {
                 names.insert(name.clone());
             }
         }
-        Pat::Case { args, .. } => {
-            for &arg in args {
+        pat @ Pat::Case { .. } => {
+            for &arg in pat.inside() {
                 collect_bound_names(body, arg, names);
             }
         }

@@ -181,24 +181,7 @@ impl InferCtx<'_> {
             }
             Pat::Typed { ty, local } => self.type_typed_pat(pat_id, *ty, *local, scrutinee),
             Pat::Lit(literal) => self.type_literal_pat(pat_id, literal, scrutinee),
-            Pat::Case { path, args } => {
-                if held.failed == BareFailed::OfTheCall && is_bare_failed(path) {
-                    self.check_inner_pats(args, [std_adt_named("RequestError", [Ty::Never])]);
-                    return None;
-                }
-                let matched = Matched::of(scrutinee);
-                let means = self.res.pat_resolutions.get(pat_id);
-                let class = self.type_of_a_package(means, path);
-                if let Some(class) = class.filter(|class| self.is_class_of(class, &matched.ty)) {
-                    return self.type_class_pat(pat_id, class, args, &matched.ty);
-                }
-                if matched.is_unknown() {
-                    self.check_inner_pats(args, []);
-                    return None;
-                }
-                self.check_case_pat(pat_id, path, args, &matched, held.input)
-                    .then(|| scrutinee.clone())
-            }
+            Pat::Case { path, args } => self.type_case_pat(pat_id, path, args.as_deref(), held),
             Pat::Or(alternatives) => {
                 for &alternative in alternatives {
                     self.check_pat(alternative, held);
@@ -218,6 +201,40 @@ impl InferCtx<'_> {
             NarrowLifetime::Immutable
         };
         self.local_lifetime.insert(local, lifetime);
+    }
+
+    /// `Circle(r)`, or a name alone, `Circle` and `User`, which has no `args`.
+    fn type_case_pat(
+        &mut self,
+        pat_id: PatId,
+        path: &Path,
+        args: Option<&[PatId]>,
+        held: Held<'_>,
+    ) -> Option<Ty> {
+        let inside = args.unwrap_or_default();
+        if held.failed == BareFailed::OfTheCall && is_bare_failed(path) {
+            self.check_inner_pats(inside, [std_adt_named("RequestError", [Ty::Never])]);
+            return None;
+        }
+        let matched = Matched::of(held.ty);
+        let means = self.res.pat_resolutions.get(pat_id);
+        if args.is_none()
+            && let Some(ty) = self.type_by_name(means, path, &matched.ty)
+            && self.takes(pat_id, &ty, held.ty, &matched)?
+        {
+            self.types.pat_cases.entry(pat_id).or_default();
+            return Some(ty);
+        }
+        let class = self.type_of_a_package(means, path);
+        if let Some(class) = class.filter(|class| self.is_class_of(class, &matched.ty)) {
+            return self.type_class_pat(pat_id, class, inside, &matched.ty);
+        }
+        if matched.is_unknown() {
+            self.check_inner_pats(inside, []);
+            return None;
+        }
+        self.check_case_pat(pat_id, path, args, &matched, held.input)
+            .then(|| held.ty.clone())
     }
 
     /// `User u`: the value itself, without its `null`, or a member of it as far down as a fit reaches.
@@ -244,34 +261,41 @@ impl InferCtx<'_> {
             ty = without_label(&ty).0;
         }
         self.bind(local, apply_pii(ty.clone(), matched.is_labeled));
-        if ty == *scrutinee {
-            return Some(ty);
-        }
-        if ty.contains_unknown() || matched.ty.contains_unknown() {
-            return None;
-        }
-        if self.is_class_of(&ty, &matched.ty) {
-            return Some(ty);
-        }
-        if matched.is_unknown() {
-            return None;
-        }
-        // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
-        let border = self.border_between(&matched.ty, &ty, false);
-        if !is_of_javascript(&ty) && across(self.db, &matched.ty, &ty, border).is_ok() {
-            return Some(ty);
-        }
-        let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
+        let is_member = self.takes(pat_id, &ty, scrutinee, &matched)?;
         if !is_member {
             let two = self.type_names_two_things(written, &matched.ty);
             let message = two.unwrap_or_else(|| {
                 let named = self.print_ty(&ty);
-                self.not_a_member(&named, &matched.ty, Written::AsAPattern(&[], None))
+                self.not_a_member(&named, &matched.ty, Written::AsAPattern(Some(&[]), None))
             });
             self.emit_pat(pat_id, message);
             self.bind(local, Ty::Unknown);
         }
         is_member.then_some(ty)
+    }
+
+    /// Whether a pattern that says the type `ty`, as in `User u` and `User`, takes something of the `scrutinee`: the
+    /// value itself, without its `null`, or a member of it as far down as a fit reaches, to which it keeps the way.
+    /// `None` when that isn't known.
+    fn takes(&mut self, pat_id: PatId, ty: &Ty, scrutinee: &Ty, matched: &Matched) -> Option<bool> {
+        if ty == scrutinee {
+            return Some(true);
+        }
+        if ty.contains_unknown() || matched.ty.contains_unknown() {
+            return None;
+        }
+        if self.is_class_of(ty, &matched.ty) {
+            return Some(true);
+        }
+        if matched.is_unknown() {
+            return None;
+        }
+        // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
+        let border = self.border_between(&matched.ty, ty, false);
+        if !is_of_javascript(ty) && across(self.db, &matched.ty, ty, border).is_ok() {
+            return Some(true);
+        }
+        self.record_way(pat_id, &matched.ty, ty)
     }
 
     /// Whether `ty` is a class of a package that an object of the type `matched` may be of. It fits by what it has.
@@ -281,8 +305,7 @@ impl InferCtx<'_> {
             && across(self.db, ty, matched, Border::Anywhere).is_ok()
     }
 
-    /// `RateError(_)`: a `class` of a package, as in `RateError e`, where the object needs no name (rule 9). Nothing
-    /// else goes in the parentheses.
+    /// `RateError(_)`: a `class` of a package, as `RateError` says it alone. Nothing else goes in the parentheses.
     fn type_class_pat(
         &mut self,
         pat_id: PatId,
@@ -422,7 +445,7 @@ impl InferCtx<'_> {
                 Pat::Bind(local) | Pat::Typed { local, .. } => {
                     names.push((self.body.locals[*local].name.clone(), *local, pat));
                 }
-                Pat::Case { args, .. } => pats.extend(args.iter().rev()),
+                case @ Pat::Case { .. } => pats.extend(case.inside().iter().rev()),
                 Pat::Or(alternatives) => pats.extend(alternatives.first()),
                 Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => {}
             }

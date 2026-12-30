@@ -48,6 +48,23 @@ pub(crate) fn written_args(id: StdId, args: &[Ty]) -> &[Ty] {
     written
 }
 
+/// The type of the language itself that `id` is, which nothing declares.
+#[must_use]
+pub(crate) fn type_of_the_language(id: StdId) -> Option<Ty> {
+    match id {
+        StdId::STRING => Some(Ty::Prim(Prim::String)),
+        StdId::NUMBER => Some(Ty::Prim(Prim::Number)),
+        StdId::JS_VALUE => Some(Ty::JsValue),
+        StdId::CURRENCY => Some(Ty::std_adt(id, [])),
+        _ => match id.name() {
+            "boolean" => Some(Ty::Prim(Prim::Boolean)),
+            "void" => Some(Ty::Void),
+            "never" => Some(Ty::Never),
+            _ => None,
+        },
+    }
+}
+
 /// The type whose members a value of type `ty` has, with its type arguments: `string`, whose facts and
 /// functions are in the library's file for it, as well as `List<T>` and a project's record. `Bgn` has
 /// those of `Currency`. `None` for what has no members, like a `boolean`.

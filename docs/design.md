@@ -945,6 +945,8 @@ A `match` **must handle every case**. If you leave one out, your code doesn't co
 
 Each arm goes on a line of its own. To put two on one line, write a `;` between them: `match (shape) { Circle(r) => r; Rect(w, h) => w }`. A comma there is an error.
 
+**When you don't need what a case holds, its name is enough**: `Circle => "round"`. It's the same for a member that is a type, like `Staff => "Staff"`.
+
 To handle several cases in one arm, separate them with `|`:
 
 ```
@@ -3343,7 +3345,7 @@ The cases inside each group, and what each means, are in API reference → **2.1
 match (post) {
   Pending               => <p>Loading…</p>
   Failed(App(NotFound)) => notFound
-  Failed(GaveUp(_))     => <p>Couldn't load the post. <button on:click=@{() => post.retry()}>Try again</button></p>
+  Failed(GaveUp)        => <p>Couldn't load the post. <button on:click=@{() => post.retry()}>Try again</button></p>
   Failed(e)             => raise e
   Done(p)               => <article><h1>@{p.title}</h1></article>
 }
@@ -4542,7 +4544,7 @@ match (add.status) {
   null | Pending | Done                  => nothing
   Failed(Invalid(List<FieldError> errs)) => <p role="alert">@{errs.first?.message ?? "Check the title."}</p>
   Failed(App(TooMany))                   => <p>Your list is full. Finish a few todos first.</p>
-  Failed(GaveUp(_))                      => <p>Couldn't save. <button on:click=@{() => add.retry()}>Try again</button></p>
+  Failed(GaveUp)                         => <p>Couldn't save. <button on:click=@{() => add.retry()}>Try again</button></p>
   Failed                                 => raise
 }
 ```
@@ -4588,7 +4590,7 @@ If an action's function requires something the page's own `requires` doesn't cov
 match (post.status) {
   null | Pending | Done           => nothing
   Failed(Denied(Unauthenticated)) => <a href="/login">Sign in to comment</a>
-  Failed(GaveUp(_))               => <button on:click=@{() => post.retry()}>Not posted. Try again</button>
+  Failed(GaveUp)                  => <button on:click=@{() => post.retry()}>Not posted. Try again</button>
   Failed                          => raise
 }
 ```
@@ -4734,7 +4736,7 @@ component PayButton(Cart cart) {
     Failed(App(CartChanged))     => <p>Your cart changed. Check it and pay again.</p>
     Failed(App(PaymentOnItsWay)) => <p>Your payment is on its way.</p>
     Failed(GaveUp(Unknown))      => <p>We couldn't confirm. <button on:click=@{() => paying.retry()}>Try again</button></p>
-    Failed(GaveUp(_))            => <p>Couldn't reach the payment page. <button on:click=@{() => paying.retry()}>Try again</button></p>
+    Failed(GaveUp)               => <p>Couldn't reach the payment page. <button on:click=@{() => paying.retry()}>Try again</button></p>
     Failed                       => raise
   }
 }
@@ -5039,7 +5041,7 @@ page Settings() requires Viewer {
     null       => nothing
     Pending(p) => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress> }
     Done       => <p>Saved.</p>
-    Failed(GaveUp(_)) => <p>Your photo wasn't saved. <button on:click=@{() => avatar.retry()}>Try again</button></p>
+    Failed(GaveUp) => <p>Your photo wasn't saved. <button on:click=@{() => avatar.retry()}>Try again</button></p>
     Failed     => raise
   }
 }
@@ -5386,7 +5388,7 @@ component TodoItem(Todo todo, Async<void>? status, void mark(boolean done), void
     </label>
     @match (status) {
       null | Pending | Done => nothing
-      Failed(GaveUp(_))     => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
+      Failed(GaveUp)        => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
       Failed                => raise
     }
   </li>
@@ -5450,7 +5452,7 @@ page Todos() requires Viewer {
     null | Pending | Done                     => nothing
     Failed(Invalid(List<FieldError> errs), f) => <p role="alert">@{errs.first?.message ?? "Check the title."} <button on:click=@{() => title = f.input.title}>Edit it</button></p>
     Failed(App(TooMany))                      => <p>Your list is full. Finish a few todos first.</p>
-    Failed(GaveUp(_))                         => <p>Couldn't save. <button on:click=@{() => add.retry()}>Try again</button></p>
+    Failed(GaveUp)                            => <p>Couldn't save. <button on:click=@{() => add.retry()}>Try again</button></p>
     Failed                                    => raise
   }
 
@@ -6543,7 +6545,7 @@ component Notifications() {
   Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
   Action<void, void> turnOff = action(() => push.unsubscribe())
   match (status) {
-    On(_)        => <p>Notifications are on for this device. <button on:click=@{() => turnOff.run()}>Turn off</button></p>
+    On           => <p>Notifications are on for this device. <button on:click=@{() => turnOff.run()}>Turn off</button></p>
     Off          => <button on:click=@{() => turnOn.run()}>Turn on notifications</button>
     Refused      => <p>Notifications are blocked. Allow them in your browser's settings.</p>
     NeedsInstall => <p>Add this app to your Home Screen to get notifications.</p>
@@ -6562,7 +6564,7 @@ function void tellShipped(Owned<UserId> user, Order o) {
   List<PushSubscription> devices = db.devices.of(user)?
   for (PushSubscription d of devices) {
     match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/@{o.id}") })) {
-      Ok(_)     => {}
+      Ok        => {}
       Err(Gone) => db.devices.forget(d.endpoint)?
       Failed(e) => log.warn("push not sent", failure: e)          <!-- one device's failure doesn't stop the others -->
     }
@@ -10872,7 +10874,7 @@ ArmStatement  = IfStmt | ForStmt .
 Pattern       = SinglePattern { "|" SinglePattern } .
 SinglePattern = "_" | Literal | "-" number_lit | "null" | Binding | CasePattern .   /* a Literal that isn't a RateLit */
 Binding       = [ Type ] value_identifier .
-CasePattern   = [ TypeName "." ] type_identifier [ "(" List(Pattern) ")" ] .
+CasePattern   = ( [ TypeName "." ] type_identifier | "string" | "number" | "boolean" ) [ "(" List(Pattern) ")" ] .
 ```
 
 ### Pattern forms
@@ -10900,19 +10902,20 @@ number area = match (shape) {
 | `42`, `-1`, `"admin"`, `true` | Exactly that value. A string here holds no `@{}`: it's a value to compare with, not one to work out | Nothing |
 | `null` | `null` | Nothing |
 | `Circle(r)` | The `Circle` case | Its fields, in order |
+| `Circle` | The `Circle` case, whatever it holds. On a union with `type User`, `User` is that member | Nothing |
 | `TitleError(Empty)` | The type case `TitleError`, when its value matches the pattern inside | Whatever the inner pattern binds |
 | `Failed(App(NotFound))` | Nested cases | Whatever the inner patterns bind |
 | `Pro \| Team` | Either case | Names that every alternative binds |
 
-1. A bare name starting **lowercase** binds. A bare name starting **uppercase** is a union case, or a record without fields, as in `Err(Gone)`. The grammar decides by the first letter: see **Lexical structure**, under **Names**.
-2. A case's fields are matched **by position**.
+1. A bare name starting **lowercase** binds. `string`, `number` and `boolean` don't: they're types, and no variable can have such a name. A bare name starting **uppercase** is a union case, or a record without fields, as in `Err(Gone)`. The grammar decides by the first letter: see **Lexical structure**, under **Names**.
+2. A case's fields are matched **by position, all of them**: `Rect(w)` is an error. **A case's name alone takes the case, whatever it holds**: `Rect => "a box"`. It binds nothing, so a field added later changes no such arm. It's also the form for a member that is a type, and for a package's class: `User => "a member"`, `number => "fixed"`, `RateError => "try later"`. On a value that may be `null`, it takes every other value: `string => "there"` beside `null => "missing"`. `Rect(_, _)` and `User(_)` say the same, and the formatter writes the name alone.
 3. In an or-pattern, every alternative must bind the same names, with the same types.
 4. **A typed binding names a type case.** A union's member that is a type, like `type User` in `Account`, is a case named by that type, and it holds one value. `User u` matches that case and binds its value. It's the same form that matches a nullable: `Viewer v`.
-5. **A type case's name is its type's**, so it can be lowercase. With `union Width = number | Auto`, the arms are `number n => ...` and `Auto => ...`.
-6. **The case form looks inside.** A type case is a case with one field, so `TitleError(Empty)` matches the `TitleError` case whose value is `Empty`. `User(u)` binds the same thing as `User u`, and the formatter writes `User u`. **When you don't need the value, it's `User(_)`.** `User _` is an error that says so, since a `_` is no name.
-7. **A typed binding reaches as far as a fit does.** With `union Actor = type Account | type Guest`, a `match` on an `Actor` may write `User u`, though `User` is a member of `Account` and not of `Actor`. No value may fit two members of a union, so there is one way in. The `is` test follows the same rule: see **Expressions**, under **is**.
-8. **A bare case names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
-9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. When you don't need the value, it's `RateError(_)`, as for a member. See **Exhaustiveness** below.
+5. **A type case's name is its type's**, so it can be lowercase. With `union Width = number | Auto`, the arms are `number n => ...` and `Auto => ...`, or `number => ...` when you don't need the value.
+6. **The case form looks inside.** A type case is a case with one field, so `TitleError(Empty)` matches the `TitleError` case whose value is `Empty`. `User(u)` binds the same thing as `User u`, and the formatter writes `User u`. `User _` is an error, since a `_` is no name: write `User`.
+7. **A typed binding reaches as far as a fit does**, and so does a type's name alone. With `union Actor = type Account | type Guest`, a `match` on an `Actor` may write `User u` or `User`, though `User` is a member of `Account` and not of `Actor`. No value may fit two members of a union, so there is one way in. The `is` test follows the same rule: see **Expressions**, under **is**.
+8. **A new case's name names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
+9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. See **Exhaustiveness** below.
 10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type of yours is written with its union, or as its string. See **Types**, under **What can be a member**.
 11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`. **What the arms above have taken is gone at every depth**: behind an arm `Done(null)`, the `u` of `Done(u)` isn't `null`.
 
@@ -11004,7 +11007,7 @@ string label = match (who) {          <!-- who is an Account -->
 Add a case to a union, and the compiler stops at **every** `match` that has to decide what it means. The rule covers every union: yours, the ones translated from an npm package, and the built-in ones, like `Result` and the states of a live value. So `Ok(title) => ...` followed by `_ => ...` is an error: write `Err(e) => ...`.
 
 1. **A typed binding names its case.** `User u` names `User`, so `Admin` must be named too.
-2. **A binding inside a case catches every case of the inner union.** In `Err(SaveError e)`, `e` takes every case of `SaveError`. That's allowed, because no arm names one of them.
+2. **A binding inside a case catches every case of the inner union**, and so does a name alone. In `Err(SaveError e)`, `e` takes every case of `SaveError`, as `Err(SaveError)` and `Err` do without a name for it. That's allowed, because no arm names one of them.
 3. **A typed binding that reaches through a member names that member's cases at that position.** On an `Actor`, naming `User` requires `Admin` too. So `User u`, `Admin m` and `Guest g` together are a complete `match`.
 4. **A package's union is no exception.** A `match` on one names every case the package lists, and **`Unlisted`**, the case every union a package hands back gets for a value its types didn't list. Some of those unions are long: Stripe's `Event` has 268 members. Code that handles a few kinds tests them with `is`, as a webhook does, and leaves `match` for unions it means to cover whole.
 
@@ -11023,7 +11026,7 @@ Both(by, left, right) => if (by is Times && left == Constant(1)) right else self
 
 Three exceptions, because catching the rest is their job:
 
-- **The platform's own unions:** the cases of `RequestError` outside `App`, with what's inside `Denied`, `GaveUp` and `Bug`, and `WaitReason`, `Freshness` and `FailureGroup`. They gain cases only with a **major version of the toolchain**, and then `laros fix` lists every `match` whose catch-all would take a new case. So `Failed(e) => raise e` handles every failure the same way, and a new one too. **Naming one of the platform's cases never asks for another**: `Failed(GaveUp(_)) => …` followed by `Failed => raise` is complete where the function has no errors of its own and, on an action's status, once the refusals of **The states of live values**, rule 4, are named. What's inside `App` is the called function's own union, and the rule applies there as anywhere else. See API reference → **20.1 Commands**.
+- **The platform's own unions:** the cases of `RequestError` outside `App`, with what's inside `Denied`, `GaveUp` and `Bug`, and `WaitReason`, `Freshness` and `FailureGroup`. They gain cases only with a **major version of the toolchain**, and then `laros fix` lists every `match` whose catch-all would take a new case. So `Failed(e) => raise e` handles every failure the same way, and a new one too. **Naming one of the platform's cases never asks for another**: `Failed(GaveUp) => …` followed by `Failed => raise` is complete where the function has no errors of its own and, on an action's status, once the refusals of **The states of live values**, rule 4, are named. What's inside `App` is the called function's own union, and the rule applies there as anywhere else. See API reference → **20.1 Commands**.
 - **`Currency`**, whose members are a list from a standard: `Inr => "₹"` may be followed by `_ => …`.
 - **A `@catch` block** in an error boundary may use `_` freely.
 
@@ -11041,7 +11044,7 @@ A `match` on an action's status must also name each refusal its page doesn't cov
 
 1. A left-off field is a wildcard, so **every state still needs an arm**.
 2. A `void` value keeps its position: a write's details are `Done(_, d)`.
-3. Your own unions **can't** leave off fields. A field added later would silently change what a short pattern binds.
+3. Your own unions **can't** leave off some of the fields. A field added later would silently change what a short pattern binds.
 4. A `match` on an action's status must also **name each refusal** that the page's own `requires` doesn't cover, and `Limited` when the function **reaches a limit**: it, or a function it calls from server code, has a `@rateLimit`. See API reference → **10.2 An action's members**.
 5. **A case of your own called `Pending`, `Done` or `Failed`** is written with its union when it's an arm of its own, in a `match` on a live value or on a call: `PaymentState.Failed(reason) => …`. Bare, those three names are the states.
 
@@ -11074,7 +11077,7 @@ A bare `raise` inside a `Failed` arm raises the failure that arm matched, so a c
 ```
 match (add.status) {
   null | Pending | Done => nothing
-  Failed(GaveUp(_))     => <button on:click=@{() => add.retry()}>Try again</button>
+  Failed(GaveUp)        => <button on:click=@{() => add.retry()}>Try again</button>
   Failed                => raise
 }
 ```
@@ -11234,7 +11237,7 @@ There's **no `try` and no `catch`**. **A panic stops the smallest unit that can 
 <!-- todos is an Async<List<Todo>>; TodoList is a component of yours -->
 match (todos) {
   Pending           => <p>Loading…</p>
-  Failed(GaveUp(_)) => <p>We couldn't reach the server. Try again.</p>
+  Failed(GaveUp)    => <p>We couldn't reach the server. Try again.</p>
   Failed(e)         => raise e
   Done(list)        => <TodoList todos=@{list} />
 }
@@ -11663,7 +11666,7 @@ error: a number on a line of its own isn't shown.
      null       => nothing
      Pending(p) => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress> }
      Done       => <p>Saved.</p>
-     Failed(GaveUp(_)) => <p>Couldn't send. <button on:click=@{() => send.retry()}>Try again</button></p>
+     Failed(GaveUp) => <p>Couldn't send. <button on:click=@{() => send.retry()}>Try again</button></p>
      Failed     => raise
    }
    ```
@@ -16333,7 +16336,7 @@ error: member writes with db.accounts.markSeen, and a provider's answer is reuse
 ```
 match (admin()) {
   Ok(Admin a) => fullReport()
-  Err(_)      => summary()
+  Err         => summary()
 }
 ```
 
@@ -17953,7 +17956,7 @@ Form<NewProject, Project, ProjectError> create = formFor(createProject, label: "
 match (create.status) {
   null | Pending  => nothing
   Done(Project p)  => redirect("/projects/@{p.id}")
-  Failed(GaveUp(_)) => <p>The project wasn't created. <button on:click=@{() => create.retry()}>Try again</button></p>
+  Failed(GaveUp) => <p>The project wasn't created. <button on:click=@{() => create.retry()}>Try again</button></p>
   Failed           => raise
 }
 ```
@@ -18324,7 +18327,7 @@ page Settings() requires Viewer {
     null       => nothing
     Pending(p) => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress> }
     Done       => <p>Saved.</p>
-    Failed(GaveUp(_)) => <p>Your photo wasn't saved. <button on:click=@{() => avatar.retry()}>Try again</button></p>
+    Failed(GaveUp) => <p>Your photo wasn't saved. <button on:click=@{() => avatar.retry()}>Try again</button></p>
     Failed     => raise
   }
 }
@@ -19642,7 +19645,7 @@ component Notifications() {
   Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
   Action<void, void> turnOff = action(() => push.unsubscribe())
   match (status) {
-    On(_)        => <p>Notifications are on for this device. <button on:click=@{() => turnOff.run()}>Turn off</button></p>
+    On           => <p>Notifications are on for this device. <button on:click=@{() => turnOff.run()}>Turn off</button></p>
     Off          => <button on:click=@{() => turnOn.run()}>Turn on notifications</button>
     Refused      => <p>Notifications are blocked. Allow them in your browser's settings.</p>
     NeedsInstall => <p>Add this app to your Home Screen to get notifications.</p>
@@ -19658,7 +19661,7 @@ function void tellShipped(Owned<UserId> user, Order o) {
   List<PushSubscription> devices = db.devices.of(user)?
   for (PushSubscription d of devices) {
     match (push.send(d, PushNotification { title: "Your order shipped", body: o.summary, open: Link("/orders/@{o.id}") })) {
-      Ok(_)     => {}
+      Ok        => {}
       Err(Gone) => db.devices.forget(d.endpoint)?
       Failed(e) => log.warn("push not sent", failure: e)          <!-- one device's failure doesn't stop the others -->
     }
@@ -21227,7 +21230,7 @@ error: stripe.paymentIntents.create takes an idempotencyKey, and placeOrder writ
 | `runInFailedArm` | `x.run(f.input)` in a `Failed` arm of `x.status`: a new save (chapter 10.2) | `x.retry()`, which resends the failed one | v1 |
 | `callKeyedByTurn` | **In a write, a call keyed by its position inside a `for` with no `key`**: its key is the loop's turn, so an item removed before a save is sent again moves its key to the next item (Runtime → **Writes and idempotency**) | Give the loop a key: `for (Line l of lines; key l.id)` | v1 |
 | `failedArmDoesNothing` | `Failed => nothing`: a failure nobody sees | Show it, or `raise` it | v1 |
-| `failedArmRaisesGaveUp` | An action's or a form's `Failed` arm that raises a `GaveUp`, when the person could simply try again. Not where the run can't be retried: its input holds a `Password`, or it runs a browser or worker function (chapter 10.2) | An arm for `Failed(GaveUp(_))` with a Try again button that calls `x.retry()` | v1 |
+| `failedArmRaisesGaveUp` | An action's or a form's `Failed` arm that raises a `GaveUp`, when the person could simply try again. Not where the run can't be retried: its input holds a `Password`, or it runs a browser or worker function (chapter 10.2) | An arm for `Failed(GaveUp)` with a Try again button that calls `x.retry()` | v1 |
 | `piiByTypeFallback` | A `Pii` field that reaches the browser only because its type was counted per type: the compiler couldn't follow the value to one exposed function (The graph → **4. Pages: copies and the two answers**) | Don't return the field, or let the value come from one function | v1 |
 | `gateWiderThanRead` | A read that every page using it gates with more than the read's own `requires`: any caller its `requires` lets in can call it (Security → **Page gates**) | Give the read the `requires` its pages have, or allow it | v1 |
 | `withdrawnCurrency` | Code that names a withdrawn currency to make an amount (chapter 1.9) | Use a current currency, or allow it | v1 |
@@ -29073,7 +29076,7 @@ component TodoItem(Todo todo, Async<void>? status, void mark(boolean done), void
     </label>
     @match (status) {
       null | Pending | Done => nothing
-      Failed(GaveUp(_))     => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
+      Failed(GaveUp)        => <button class="note" on:click=@{() => retry()}>Not saved. Try again</button>
       Failed                => raise
     }
   </li>
@@ -29520,7 +29523,7 @@ component Price(Product p) {
 
 The first parse closes the `if` with the component's `}`, puts the button inside the `if`, and leaves the component's `{` open at the end of the file. The `if` is a suspect: its block closed at column 0, not at column 2. The second parse ends the `if` before the `<button>` line, whose first token is at column 2, the `if`'s own indentation, with one error at the `if`'s `{`: "This `{` is never closed". The button goes back to the component's body, and the component closes at its own `}`. **One error, at the right place, and nothing left over.** Hover on the button shows it outside the `if`, as the person meant.
 
-*In the example*, deleting one `)` from `Failed(GaveUp(_))` leaves `Failed`'s `(` open. The `=>` after it can't continue a pattern, so the pattern closes there, with an error at the `(`, and the arm reads on. The last arm and the `</li>` are untouched, and hover works on every line.
+*In the example*, deleting one `)` from `Failed(GaveUp)` leaves `Failed`'s `(` open. The `=>` after it can't continue a pattern, so the pattern closes there, with an error at the `(`, and the arm reads on. The last arm and the `</li>` are untouched, and hover works on every line.
 
 **Nesting stops at 1,000 levels** (Language specification → **Lexical structure**, under **Source text**). The parser keeps one count of the openings that rule counts, open around it: brackets, blocks, elements, holes, and the `<` of a list of type arguments, which the type parser enters by recursion like any bracket. At the opening that would make it 1,001, it reports that rule's one error and wraps the opening and everything up to its matching close in one error node. **It finds that close with a loop over the tokens and a counter, never by recursing**, and the opening's own close ends the node, so the code around it parses as before.
 
@@ -29958,7 +29961,7 @@ block 2, Markup (the component's body)
       value(todo.title)
     match status, Markup               (an @match, read as match)
       arm  null | case? Pending | case? Done   => nothing
-      arm  case? Failed(case? GaveUp(_))       => element button …
+      arm  case? Failed(case? GaveUp)          => element button …
       arm  case? Failed                        => raise
 locals: todo, status, mark, retry      (parameters)
 inner:  lambda 0  () => mark(!todo.done)   a handler: a lifetime
@@ -30523,7 +30526,7 @@ The result keeps each test's `Narrowing` by expression, and each narrowed use's 
 
 | The matched type | Its cases |
 | --- | --- |
-| A union of yours, a package's union with its case `Unlisted`, the states of a live value | **Each of its cases.** A type case is a case with one field, its value, so it needs nothing of its own. The trailing fields that a state's pattern leaves off take whatever comes |
+| A union of yours, a package's union with its case `Unlisted`, the states of a live value | **Each of its cases.** A type case is a case with one field, its value, so it needs nothing of its own. The trailing fields that a state's pattern leaves off take whatever comes, and so do all the fields behind a name that stands alone |
 | `Currency` | Each currency, as a type case |
 | `T?` | Two: `null`, and a value, which has one field of the type `T` |
 | `boolean` | `true` and `false` |
@@ -30541,7 +30544,7 @@ The result keeps each test's `Narrowing` by expression, and each narrowed use's 
 ```text
 User u               on an Actor        →  Account(User(any))        u binds the inner value
 t                    on a Todo?         →  any
-Failed(GaveUp(_))    on an Async        →  Failed(GaveUp(any), any)  the state's other field: whatever comes
+Failed(GaveUp)       on an Async        →  Failed(GaveUp(any), any)  the state's other field: whatever comes
 "user"               on a package's union of strings "user" | "assistant"
                                         →  User                      the member the string names
 ```
@@ -30558,7 +30561,7 @@ The cases that no row names stay together in one table, however many there are.
 
 ```text
 arm 0   null | Pending | Done
-arm 1   Failed(GaveUp(_))
+arm 1   Failed(GaveUp)
 arm 2   Failed
 
 status

@@ -17,7 +17,8 @@ messages! {
         help: [
             "If both sides hold the same kind of value, give it the same name, for example: `Circle(size) | Square(size) => size`.",
             "If they don't, give each side a case of its own.",
-            "If you don't need them, write `_` in their place, for example: `Circle(_) | Square(_) => \"shape\"`.",
+            "If you don't need one of them, write `_` in its place, for example: `Rect(size, _) | Square(size) => size`.",
+            "If you don't need any, write just the cases, for example: `Rect | Square => \"shape\"`.",
         ],
     }
     F055 {

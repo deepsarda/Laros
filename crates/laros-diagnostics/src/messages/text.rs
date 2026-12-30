@@ -175,9 +175,9 @@ messages! {
         // `User _` in a pattern, as C# writes it.
         BehindACase {
             holes: [case],
-            text: "The `_` behind `«case»` goes in parentheses",
-            help: ["Write `«case»(_)`."],
-            quick_fix: 0 => "writes the parentheses",
+            text: "`«case»` doesn't need the `_` behind it",
+            help: ["Take it out and write just `«case»`."],
+            quick_fix: 0 => "takes the `_` out",
         }
         Dash {
             holes: [right],

@@ -217,20 +217,18 @@ impl<'a> Lowering<'a> {
                     .collect::<Option<_>>()
                     .map(Shape::Or),
                 Pat::Typed { .. } if without_label(ty) == self.ty(number) => Some(Shape::Any),
-                Pat::Typed { .. } => self.inside(number, &self.way(pat), &mut |this, number| {
-                    this.instances(ty, number)
-                }),
                 Pat::Lit(literal) => self.inside(number, &self.way(pat), &mut |this, number| {
                     this.literal(literal, number)
                 }),
-                Pat::Case { args, .. } => {
-                    let Some(&(_, case)) = self.inferred.pat_cases.get(&pat)?.first() else {
-                        // A record without fields, like the `Gone` in `Err(Gone)`, or a class: `RateError(_)`.
+                written @ (Pat::Typed { .. } | Pat::Case { .. }) => {
+                    let way = self.way(pat);
+                    let Some(((_, case), before)) = way.split_last() else {
+                        // The value itself, like the `Gone` in `Err(Gone)`, or a class: `RateError`.
                         return self
                             .inside(number, &[], &mut |this, number| this.instances(ty, number));
                     };
-                    self.inside(number, &[], &mut |this, number| {
-                        this.case(case, args, number)
+                    self.inside(number, before, &mut |this, number| {
+                        this.case(*case, written.inside(), number)
                     })
                 }
             }
@@ -277,7 +275,7 @@ impl<'a> Lowering<'a> {
             .zip(args)
             .map(|(&field, &arg)| self.shape(arg, field))
             .collect::<Option<_>>()?;
-        // A state may leave off its last fields, and a type case without a value holds nothing.
+        // A name alone says nothing of the fields, and a state may leave off its last ones.
         let Values::Cases { cases, .. } = &self.values[number] else {
             return None;
         };

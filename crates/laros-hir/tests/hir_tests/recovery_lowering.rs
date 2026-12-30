@@ -252,12 +252,12 @@ fn an_unclosed_case_pattern_is_one_error_at_its_paren_and_lowers_with_a_missing_
         [
             Pat::Case {
                 path: Path::single(Name::new("Pending")),
-                args: vec![],
+                args: None,
             },
             Pat::Missing,
             Pat::Case {
                 path: Path::single(Name::new("Failed")),
-                args: vec![Idx::from_raw(1)],
+                args: Some(vec![Idx::from_raw(1)]),
             },
         ]
     );

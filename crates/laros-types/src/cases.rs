@@ -315,6 +315,23 @@ fn type_case_name(ty: &Ty) -> Name {
     }
 }
 
+/// The member of `from` that's declared as `def`, with its type arguments, as far down as a fit reaches: `Page<Todo>` for
+/// `Page`. It may be `from` itself.
+pub(crate) fn member_declared_as(db: &dyn DeclDb, from: &Ty, def: &TypeDefId) -> Option<Ty> {
+    let mut seen = Vec::new();
+    let mut next = vec![from.clone()];
+    while let Some(ty) = next.pop() {
+        if matches!(&ty, Ty::Adt(adt) if adt.def == *def) {
+            return Some(ty);
+        }
+        if let Some(union) = Union::of(db, &ty).filter(|it| !seen.contains(it.def())) {
+            next.extend(union.cases().filter_map(|case| case.member));
+            seen.push(union.def().clone());
+        }
+    }
+    None
+}
+
 /// Whether a type is a member of another one, as far down as a fit reaches (rule 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Way {
