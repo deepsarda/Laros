@@ -242,7 +242,7 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
     match owner(file) {
         "BoundaryContext" => vec!["ctx"],
         "Collection" => vec!["content.<Collection>", "entry"],
-        "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
+        "Cookie" => vec!["name"],
         "Draft" => vec!["d"],
         "Field" => vec!["form.<field>"],
         "Form" => vec!["form"],
@@ -260,7 +260,7 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
 fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its_row() {
     let (table, _) = names_table(spec());
     let mut wrong = Vec::new();
-    // `name.set` is a cookie's and a gauge's, so what's declared is put together first.
+    // Several files can have the same word before the dot, so what's declared is put together first.
     let mut declared: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for Source { file, .. } in sources().filter(|it| !it.is_without_functions()) {
         let owners = before_the_dot(file);
