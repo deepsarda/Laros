@@ -46,6 +46,9 @@ pub(super) struct Enclosing {
     /// Inside a function, a handler, a timer or an `effect`: a variable made there is gone once that's
     /// done.
     pub(super) is_done_soon: bool,
+    /// Straight in an `effect`, a `mount` or a `cleanup`, which can't change state. A function or a timer in
+    /// one can.
+    pub(super) is_in_an_effect: bool,
 }
 
 impl Enclosing {
@@ -55,7 +58,16 @@ impl Enclosing {
         Self {
             record: None,
             is_done_soon: true,
+            is_in_an_effect: false,
             ..self
+        }
+    }
+
+    /// The same lookups, for the code of an `effect`, a `mount` or a `cleanup`.
+    pub(super) const fn in_an_effect(self) -> Self {
+        Self {
+            is_in_an_effect: true,
+            ..self.runs_later()
         }
     }
 }

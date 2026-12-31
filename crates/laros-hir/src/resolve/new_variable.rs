@@ -6,7 +6,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Change, Diagnostic, Edit, Message, NoteId, Place,
+    Arg, Change, Diagnostic, Edit, Message, NoteId, Place,
     messages::{F005, F007, S072, S118},
 };
 
@@ -104,6 +104,7 @@ impl ResolveCtx<'_> {
         let shown = name.clone();
         let message: Message = if !assigned.can_make_one {
             let place = match holder {
+                Some(_) if self.enclosing.is_in_an_effect => NoteId::OnALineAbove.into(),
                 Some(holder) => NoteId::AtTheTopOfThe.with([holder]),
                 None => NoteId::OnALineAbove.into(),
             };
@@ -119,6 +120,14 @@ impl ResolveCtx<'_> {
                 name: shown,
                 r#type: ty,
                 value,
+            }
+            .into()
+        } else if let Some(kind) = holder.filter(|_| self.enclosing.is_in_an_effect) {
+            F007::NewVariableInAnEffect {
+                name: shown,
+                r#type: ty,
+                value: Arg::Quote(self.anchor(ResolveAnchor::Expr(assigned.value))),
+                kind,
             }
             .into()
         } else if let Some(kind) = holder.filter(|_| self.enclosing.is_done_soon) {

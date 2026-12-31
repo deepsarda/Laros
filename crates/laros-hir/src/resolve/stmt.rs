@@ -145,7 +145,7 @@ impl<'a> ResolveCtx<'a> {
                 // A `mount` initializer runs at the first render and its cleanup when the
                 // component is removed: neither runs with the code around them. The cleanup
                 // sees the value the `mount` made.
-                let later = self.enclosing.runs_later();
+                let later = self.enclosing.in_an_effect();
                 self.resolve_type_ref(*ty);
                 self.with_enclosing(later, |ctx| {
                     ctx.first_value = Some((*init, *ty));
@@ -157,7 +157,7 @@ impl<'a> ResolveCtx<'a> {
                 }
             }
             Stmt::Effect { block, cleanup } => {
-                self.with_enclosing(self.enclosing.runs_later(), |ctx| {
+                self.with_enclosing(self.enclosing.in_an_effect(), |ctx| {
                     ctx.resolve_effect(*block, *cleanup);
                 });
             }
@@ -341,6 +341,7 @@ impl<'a> ResolveCtx<'a> {
     pub(super) fn resolve_inner_body(&mut self, ib_id: InnerBodyId) {
         let enclosing = Enclosing {
             is_done_soon: true,
+            is_in_an_effect: false,
             ..self.enclosing
         };
         self.with_enclosing(enclosing, |ctx| ctx.resolve_inner_scope(ib_id));

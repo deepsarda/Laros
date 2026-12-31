@@ -82,6 +82,16 @@ messages! {
             ],
             quick_fix: 1 => "writes the type in front, where the value shows it",
         }
+        // An `effect`, a `mount` and a `cleanup` can't change state, so a `mut` in the body is no use there.
+        NewVariableInAnEffect {
+            holes: [name, r#type, value, kind],
+            text: "There's no variable called `«name»` yet",
+            help: [
+                "To work it out from other values, make it right in the body of the «kind», with `derived`, for example: `derived «type» «name» = «value»`.",
+                "To use it only here, put its type in front, for example: `«type» «name» = «value»`.",
+            ],
+            quick_fix: 1 => "writes the type in front, where the value shows it",
+        }
         VariableToChange {
             holes: [name, r#where, r#type, value],
             text: "There's no variable called `«name»` yet",
