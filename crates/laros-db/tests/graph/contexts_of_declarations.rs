@@ -52,14 +52,14 @@ impl Guest {
     ]);
     let contexts = [
         ("lib/timers.lr", "plain", "none"),
-        ("lib/of-a-server.server.lr", "helper", "server"),
-        ("lib/of-a-server.server.lr", "exposed", "server"),
-        ("db/rows.lr", "all", "server"),
-        ("lib/sums.worker.lr", "sum", "worker"),
-        ("lib/sums.worker.lr", "cut", "worker"),
-        ("lib/sums.worker.lr", "most", "worker"),
-        ("lib/values.lr", "base", "pure"),
-        ("lib/values.lr", "isNamed", "pure"),
+        ("lib/of-a-server.server.lr", "helper", "Server"),
+        ("lib/of-a-server.server.lr", "exposed", "Server"),
+        ("db/rows.lr", "all", "Server"),
+        ("lib/sums.worker.lr", "sum", "Worker"),
+        ("lib/sums.worker.lr", "cut", "Worker"),
+        ("lib/sums.worker.lr", "most", "Worker"),
+        ("lib/values.lr", "base", "Pure"),
+        ("lib/values.lr", "isNamed", "Pure"),
         ("ui/shown.component.lr", "Shown", "none"),
         ("ui/basket.store.lr", "Basket", "none"),
     ];

@@ -158,12 +158,13 @@ fn what_a_page_shows_of_others_is_one_part_for_each_tag() {
         "0 root Body ProductPage",
         "1 match in 0 Part match product#0",
         "2 element in 1 Arm Done#0 › Part h1#0",
-        "3 element in 1 Arm Done#0 › Part p#0",
-        "4 use in 1 Arm Done#0 › Use AddToCart#0",
-        "5 match in 0 Part match recent#0",
-        "6 use in 5 Arm Done#1 › Use RecentList#0",
-        "7 match in 0 Part match reviews#0",
-        "8 use in 7 Arm Done#0 › Use ReviewList#0",
+        "3 await in 1 Arm Done#0 › Await stock",
+        "4 element in 3 Part p#0",
+        "5 use in 1 Arm Done#0 › Use AddToCart#0",
+        "6 match in 0 Part match recent#0",
+        "7 use in 6 Arm Done#1 › Use RecentList#0",
+        "8 match in 0 Part match reviews#0",
+        "9 use in 8 Arm Done#0 › Use ReviewList#0",
     ];
     let path = "routes/product/[id]/page.lr";
     assert_eq!(skeleton(&db, path, "ProductPage"), page.join("\n"));

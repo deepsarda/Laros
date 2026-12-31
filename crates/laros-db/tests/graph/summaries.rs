@@ -176,14 +176,14 @@ export function number sum(List<number> all) {
         ),
     ]);
     let server = "lib/sums.server.lr";
-    assert_eq!(does(&db, server, "slowly"), "server | Waits | Waits | none");
+    assert_eq!(does(&db, server, "slowly"), "Server | Waits | Waits | none");
     assert_eq!(
         does(&db, server, "doubled"),
-        "server | Waits | Waits | none"
+        "Server | Waits | Waits | none"
     );
     assert_eq!(
         does(&db, "lib/sums.worker.lr", "sum"),
-        "worker | Waits | Waits | none"
+        "Worker | Waits | Waits | none"
     );
 }
 
