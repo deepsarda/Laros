@@ -192,13 +192,15 @@ mod labels;
 mod access;
 #[macro_use]
 mod effects;
+#[macro_use]
+mod failures;
 
 syntax_codes_s001_to_s046! {
     syntax_codes_s048_to_s097, syntax_codes_s100_to_s119, syntax_codes_s120_to_s139,
     syntax_codes_s140_to_s149, syntax_codes_s150_to_s159, syntax_codes_s160_to_s169,
     syntax_codes_s170_to_s179, syntax_codes_s180_to_s189, syntax_codes_s190_to_s199,
     syntax_codes_s200_to_s209, file_and_name_codes, file_content_codes, config_codes, markup_codes,
-    type_codes, label_codes, access_codes, effect_codes, define_codes ;
+    type_codes, label_codes, access_codes, effect_codes, failure_codes, define_codes ;
 }
 
 impl Code {
@@ -224,6 +226,12 @@ impl Code {
     #[must_use]
     pub fn is_of_effects(self) -> bool {
         self.as_str().starts_with('E')
+    }
+
+    /// Whether it's about a call that can fail, and what becomes of that: an `R`.
+    #[must_use]
+    pub fn is_of_failures(self) -> bool {
+        self.as_str().starts_with('R')
     }
 
     /// Whether it's about how the code is written, and not about what it means: an `S`.

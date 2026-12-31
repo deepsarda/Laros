@@ -222,7 +222,7 @@ function number cut(number n) { return n }
     let calls = "\
 import { listTeas } from \"~/shop/teas.server\"
 import { most } from \"~/lib/most.worker\"
-function List<string> all() { return listTeas() }
+function List<string> all() { return listTeas()? }
 function number best(number n) { return most(n) }
 ";
     let shown = "\

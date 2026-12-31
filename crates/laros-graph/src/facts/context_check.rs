@@ -23,6 +23,8 @@ pub struct GraphError {
 pub enum GraphCase {
     /// Its context doesn't allow what it does.
     Context { context: Context, op: ContextOp },
+    /// The platform can fail the call, and nothing says what happens then.
+    Unhandled,
 }
 
 /// What the nodes of `body`, whose facts are `facts`, do that their contexts don't allow. In a region that takes the

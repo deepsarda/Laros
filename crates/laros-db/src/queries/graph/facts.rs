@@ -5,14 +5,15 @@ use std::sync::Arc;
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
-use laros_graph::chain::{Known, an_op, way_to};
+use laros_graph::chain::{HandsOn, Known, an_op, way_to};
+use laros_graph::checks::{passes_a_failure_on, unhandled_failures, waits_for_its_calls};
 use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
 use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
 use crate::queries::diagnostics::{front_end_diagnostics, written_wrong};
-use crate::queries::hir::{body, file_items};
+use crate::queries::hir::{body, body_kinds, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
@@ -59,7 +60,14 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
     let (graph, facts) = (body_graph(db, item), body_facts(db, item));
     let bodies = graph.bodies.iter().zip(&facts.bodies);
     let here = bodies.filter(|(body, _)| body.id == *id);
-    let errors = here.flat_map(|(body, facts)| context_errors(body, &facts.nodes));
+    let waits = waits_for_its_calls(id.place, &body_kinds(db, item));
+    let errors = here.flat_map(|(body, facts)| {
+        let mut errors = context_errors(body, &facts.nodes);
+        if waits {
+            errors.extend(unhandled_failures(body, &facts.nodes));
+        }
+        errors
+    });
     let errors = errors.map(|error| {
         let from = way_of(db, &error).pop().unwrap_or(error.from);
         GraphError { from, ..error }
@@ -69,14 +77,13 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
 
 /// The way from what `error` refuses to the code that does it, through each function between them.
 fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
-    let GraphCase::Context { op, .. } = error.case;
-    let refuses = an_op(|it| *it == Op::InContext(op));
-    way_to(
-        &DbDecl { db },
-        &|item| known(db, item),
-        &error.refused_at,
-        &refuses,
-    )
+    let known_of = |item: &ItemKey| known(db, item);
+    let way =
+        |hands_on: HandsOn<'_>| way_to(&DbDecl { db }, &known_of, &error.refused_at, hands_on);
+    match error.case {
+        GraphCase::Context { op, .. } => way(&an_op(|it| *it == Op::InContext(op))),
+        GraphCase::Unhandled => way(&passes_a_failure_on),
+    }
 }
 
 pub(super) fn known(db: &dyn Db, item: &ItemKey) -> Known {

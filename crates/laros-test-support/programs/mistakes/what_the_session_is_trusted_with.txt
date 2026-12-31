@@ -63,7 +63,7 @@ function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
 --- lookalike
 import { Viewer } from "~/lib/identity.server"
 expose function List<string> listProjects() requires Viewer { return db.projects.ofPerson(Viewer.userId)? }
-expose function string firstProject() requires Viewer { return listProjects().first ?? "Nothing yet" }
+expose function string firstProject() requires Viewer { return listProjects().first? ?? "Nothing yet" }
 
 === A function that deletes a project for any member
 Row: N4.

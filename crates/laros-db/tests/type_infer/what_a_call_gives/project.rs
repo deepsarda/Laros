@@ -64,7 +64,7 @@ expose function Note newestNote() {
 }
 
 @public
-expose function Result<Note, Conflict> addNote(Note note) { return db.notes.add(note) }
+expose function Result<Note, Conflict> addNote(Note note) { return Ok(db.notes.add(note)?) }
 
 @public
 expose function void clearNotes() { db.notes.clear()? }

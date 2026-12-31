@@ -26413,7 +26413,7 @@ Each of these has its entry in the API reference. The two pins, `@shared` and `@
 ```
 @public
 expose function List<Product>? recentlyViewed() uses Viewer? {
-  return viewsFor(Viewer)
+  return viewsFor(Viewer)?
 }
 
 function List<Product>? viewsFor(Viewer? v) {
@@ -32620,7 +32620,7 @@ pub struct PiiReturn { at: NodeId, ty: Ty }  // the first such return in written
 
 ```text
 recentlyViewed()          uses Viewer?: fixes Viewer
-  return viewsFor(Viewer)          the argument is the value itself: bring signed_out(viewsFor)
+  return viewsFor(Viewer)?         the argument is the value itself: bring signed_out(viewsFor)
 viewsFor(Viewer? v)       fixes v
   match (v)
     null     => null               can run

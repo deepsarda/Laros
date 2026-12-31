@@ -23,8 +23,9 @@ enum Rank {
     /// Which types meet in it. That may only follow from a name. One that starts at an unknown name doesn't: the types
     /// say nothing about what's unknown, so they know more there, like that `Slow` in `Slow x` is a case.
     Types,
-    /// What code may do where it runs. Only right code runs, so each of the others counts more.
-    Effects,
+    /// What code does when it runs: what it may not do there, and a failure that nothing is said about. Only right code
+    /// runs, so each of the others counts more.
+    Running,
 }
 
 impl Rank {
@@ -34,8 +35,8 @@ impl Rank {
             Self::Writing
         } else if error.code().is_of_types() {
             Self::Types
-        } else if error.code().is_of_effects() {
-            Self::Effects
+        } else if error.code().is_of_effects() || error.code().is_of_failures() {
+            Self::Running
         } else {
             Self::Meaning
         }
@@ -46,7 +47,7 @@ impl Rank {
 /// gives the text that one is about, and `lines` are the file's.
 ///
 /// - **A line has one**, of those that start there. How the code is written comes before what it means,
-///   that before its types, and what code may do where it runs comes last. Then it's the one that starts first,
+///   that before its types, and what code does when it runs comes last. Then it's the one that starts first,
 ///   with something missing before what follows it, then the longest. Of two about the same text it's the one from the words, then the one
 ///   found first. One that [yields](Diagnostic::yields) gives way to the row of a name behind it:
 ///   `new Date()` is about the `Date`.
@@ -76,7 +77,9 @@ pub fn one_per_line(
             Some(range) => placed.push((Rank::of(&error), range, error)),
         }
     }
-    let refused = placed.iter().filter(|(rank, ..)| *rank == Rank::Effects);
+    let refused = placed
+        .iter()
+        .filter(|(.., error)| error.code().is_of_effects());
     let refused: HashSet<TextRange> = refused.map(|&(_, range, _)| range).collect();
     placed.retain(|(_, range, error)| {
         !(refused.contains(range) && is_about_what_a_call_gives(error))

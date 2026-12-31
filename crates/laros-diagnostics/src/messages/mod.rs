@@ -91,6 +91,7 @@ mod clauses;
 mod config;
 mod declarations;
 mod effects;
+mod failures;
 mod file_contents;
 mod files;
 mod infer;
@@ -105,9 +106,9 @@ mod values;
 mod words;
 
 pub use self::{
-    access::*, brackets::*, clauses::*, config::*, declarations::*, effects::*, file_contents::*,
-    files::*, infer::*, labels::*, lines::*, markup::*, missing::*, names::*, text::*, types::*,
-    values::*, words::*,
+    access::*, brackets::*, clauses::*, config::*, declarations::*, effects::*, failures::*,
+    file_contents::*, files::*, infer::*, labels::*, lines::*, markup::*, missing::*, names::*,
+    text::*, types::*, values::*, words::*,
 };
 
 impl MessageRow {
@@ -121,6 +122,7 @@ impl MessageRow {
             config::ROWS,
             declarations::ROWS,
             effects::ROWS,
+            failures::ROWS,
             file_contents::ROWS,
             files::ROWS,
             labels::ROWS,

@@ -26,7 +26,7 @@ expose function List<Review> getReviews(ProductId id) { return db.reviews.of(id)
 
 @public
 expose function List<Product>? recentlyViewed() uses Viewer? {
-  return viewsFor(Viewer)
+  return viewsFor(Viewer)?
 }
 
 function List<Product>? viewsFor(Viewer? v) {

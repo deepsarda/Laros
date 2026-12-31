@@ -5,7 +5,7 @@ union WeatherError = UnknownCity | Away
 record Alert { string id; string text; Instant until }
 
 @public @rateLimit(60 per 1m, by: Ip) @fresh(10m)
-expose function Result<Forecast, WeatherError> getForecast(CityId city) { return forecastFor(city) }
+expose function Result<Forecast, WeatherError> getForecast(CityId city) { return Ok(forecastFor(city)?) }
 
 @reads(weather)
 function Result<Forecast, WeatherError> forecastFor(CityId city) {

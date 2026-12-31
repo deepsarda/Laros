@@ -2578,3 +2578,11 @@ E005.through: An optimistic change can't read state, but this one «does»
 E006.marked-reads: `«name»` is marked `@reads`, but it «does»
     - If it's meant to change something, mark it `@writes`, for example: `«mark»`. Laros may run a function that only reads again at any time, and each time it would change something.
     - If it should only read, take this out. A function that saves something can call both, one after the other.
+R001.missing: `«call»` can fail, so it needs a `?`
+    - To hand the failure to whoever called this function, write a `?` behind the call, for example: `db.todos.all()?`.
+      laros fix writes it
+    - To do something else when it fails, use `match`, with an arm for `Failed`, for example: `Failed => []`.
+R001.missing-at-the-end: `«call»` can fail, so this needs a `?` at the end
+    - To hand the failure on, write one `?` behind everything that follows the call, for example: `db.products.byId(id)?.price?`. A `?.` only skips a `null`.
+      laros fix writes it
+    - To do something else when it fails, use `match`, with an arm for `Failed`, for example: `Failed => []`.

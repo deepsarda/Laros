@@ -22,7 +22,6 @@ A comment's author made owned while a reader waits for the answer
 A component that reads the database
 A day in the visitor's time zone, worked out in `db/`
 A failed save that shows nothing
-A field read from the database's answer, with `?.` and no `?` behind it
 A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that deletes a project for any member
@@ -30,7 +29,6 @@ A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
 A helper that reads a key of the app, called in a component
-A helper that reads from the database, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
 A key for a call that only asks for something
 A key of the app in an address that the browser is sent to
@@ -67,7 +65,6 @@ A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
 A rate that's kept once the answer has gone
-A read from the database without its `?`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone
 A sign-in that believes whoever the browser says it is

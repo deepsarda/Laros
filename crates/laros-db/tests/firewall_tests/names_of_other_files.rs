@@ -8,7 +8,10 @@ use laros_db::graph::facts::GraphScope;
 use laros_db::{
     DbLocate, ItemId, LarosDb, NameId, as_shown, diagnostics_in_project, front_end_diagnostics,
 };
-use laros_diagnostics::{Arg, Change, Diagnostic, Locate, NoteId, Place, messages::F007};
+use laros_diagnostics::{
+    Arg, Change, Diagnostic, Locate, NoteId, Place,
+    messages::{F007, R001},
+};
 use laros_graph::body_graph::{BodyId, BodyPlace};
 
 use crate::{
@@ -328,9 +331,10 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 /// A component can't call what a server file only `export`s. The word is no part of what an import finds,
 /// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
 /// The types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
-/// with them the graph of `f`. So are those in `total`, whose own signature says the word, and its graph and its facts,
-/// since what's written on a function also says where its code runs and who it knows. All three come out the same, so
-/// nothing past them runs.
+/// with them the graph of `f`. It has an error for that now, whose place in the file is looked up. The types in `total`
+/// are worked out again too, since its own signature says the word, and so are its graph and its facts, since what's
+/// written on a function also says where its code runs and who it knows. Those three come out the same, so nothing past
+/// them runs.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -345,7 +349,8 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
 
     project.set(SERVER, &server.replace("export", "expose"));
     assert_eq!(project.told(PART), [shared_by("total", SERVER)]);
-    assert_eq!(project.told(SECOND), Vec::<String>::new());
+    let can_fail = said(Shown::saying(R001::Missing { call: "total" }));
+    assert_eq!(project.told(SECOND), [can_fail]);
     let scope = (SECOND, &SCOPE[..1]);
     project.assert_ran(
         "",
@@ -371,6 +376,8 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
             scope,
             ("lib/second.lr f", &["infer", "body_graph", "body_facts"]),
             ("graph:lib/second.lr f", &["graph_errors"]),
+            (SECOND, &["graph_diagnostics_for", "token_list", "line_map"]),
+            ("lib/second.lr f", &["body_source_map"]),
         ],
     );
 }

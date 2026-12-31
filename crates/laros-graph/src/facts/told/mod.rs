@@ -1,6 +1,7 @@
 //! An error of the graph in words: which code it is, and what it does there.
 
 mod around;
+mod failure;
 
 use std::sync::Arc;
 
@@ -60,8 +61,10 @@ fn with_its_ends(
     code_of: &dyn Fn(&ItemKey) -> CodeOf,
     error: &GraphError,
 ) -> Diagnostic {
-    let GraphCase::Context { context, op } = error.case;
     let refused = Place::of(&error.refused_at, code_of);
+    let GraphCase::Context { context, op } = error.case else {
+        return refused.unhandled();
+    };
     let (marked, what) = refused.does(op);
     let marked = refused.anchor(marked);
     let around = Around::of(&refused.code, refused.id, context);
