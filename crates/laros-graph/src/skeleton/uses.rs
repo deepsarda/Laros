@@ -1,16 +1,21 @@
 //! The parts that show another body: the tag of a component, and a call of a function that gives markup.
 
-use laros_base::{ItemKey, ItemName, Name};
-use laros_hir::{AttrPrefix, AttrValue, Body};
-use laros_types::{Ty, is_std_named};
+use laros_base::{ItemName, Name};
+use laros_hir::{AttrPrefix, AttrValue};
 
-use crate::body_graph::{BodyGraph, Callee, Link, NodeKind, Origin, PartKind, ValueNode};
+use crate::body_graph::{BodyGraph, BodyPlace, Callee, Link, NodeKind, Origin, PartKind};
 
-use super::model::{Bound, Passed, UseCallee};
+use super::bodies::Bodies;
+use super::model::{Passed, UseCallee};
 
-/// What the part `at` shows, which is made from `reads`. `None` for one that shows no other body, or something that only
-/// exists when the program runs.
-pub(super) fn shown_at(at: u32, reads: &[&Link], graph: &BodyGraph) -> Option<UseCallee> {
+/// What the part `at` shows, which is made from `reads`, and what a function is called that no tag names. `None` for a part
+/// that shows no other body, or something that only exists when the program runs.
+pub(super) fn shown_at(
+    at: u32,
+    reads: &[&Link],
+    graph: &BodyGraph,
+    bodies: &Bodies<'_>,
+) -> Option<(UseCallee, Option<Name>)> {
     let part = &graph.nodes[at as usize].kind;
     let is_tag = *part == NodeKind::Part(PartKind::Use);
     let call = match reads {
@@ -22,19 +27,33 @@ pub(super) fn shown_at(at: u32, reads: &[&Link], graph: &BodyGraph) -> Option<Us
         return None;
     };
     match callee {
-        Callee::Item(item) => Some(UseCallee::Item(item.clone())),
-        Callee::Param(taken) if taken.body == graph.id => Some(UseCallee::Bound(taken.index)),
-        Callee::Api(item) if is_tag => Some(UseCallee::Library(item.clone())),
+        Callee::Item(item) => {
+            let name = if let ItemName::Ident(name) = &item.name {
+                Some(name.clone())
+            } else {
+                None
+            };
+            Some((UseCallee::Item(item.clone()), name))
+        }
+        Callee::Param(taken) => {
+            let at = bodies.bound_at((taken.body.place, taken.index))?;
+            let name = bodies.bound()[at as usize].name.clone();
+            Some((UseCallee::Bound(at), Some(name)))
+        }
+        &Callee::Inner(function) => {
+            let place = BodyPlace::Function(function);
+            let root = bodies.root_of(place)?;
+            Some((UseCallee::Inner(root), bodies.name_of(place)))
+        }
+        Callee::Api(item) if is_tag => Some((UseCallee::Library(item.clone()), None)),
         Callee::Api(_)
         | Callee::BuiltIn(_)
         | Callee::Imported(_)
         | Callee::Package(_)
-        | Callee::Inner(_)
-        | Callee::Param(_)
-        | Callee::Method { .. }
         | Callee::OfStore(..)
+        | Callee::Method { .. }
         | Callee::Held
-        | Callee::Unknown => is_tag.then_some(UseCallee::Unknown),
+        | Callee::Unknown => is_tag.then_some((UseCallee::Unknown, None)),
     }
 }
 
@@ -43,26 +62,15 @@ pub(super) const fn call_of(at: u32) -> u32 {
     at + 1
 }
 
-/// What the function `callee` is called, which no tag names.
-pub(super) fn function_name(callee: &UseCallee, bound: &[Bound]) -> Option<Name> {
-    match callee {
-        UseCallee::Item(ItemKey {
-            name: ItemName::Ident(name),
-            ..
-        }) => Some(name.clone()),
-        UseCallee::Bound(at) => Some(bound[*at as usize].name.clone()),
-        UseCallee::Item(_) | UseCallee::Library(_) | UseCallee::Unknown => None,
-    }
-}
-
-/// The markup that the body itself takes and hands to the component of the tag `origin`, like `footer=@{footer}`. `reads`
-/// lead to the call of that component.
+/// The markup that the component of the tag `origin` gets as it is, like `footer=@{footer}`, and the functions of this
+/// declaration that give it some, like `row=@{(Person p) => <td>@{p.name}</td>}`. `reads` lead to the component's call.
 pub(super) fn passed_on(
-    body: &Body,
     origin: Origin,
     reads: &[&Link],
-    graph: &BodyGraph,
+    place: BodyPlace,
+    bodies: &Bodies<'_>,
 ) -> Vec<Passed> {
+    let body = bodies.body;
     let Origin::Element(element) = origin else {
         return Vec::new();
     };
@@ -76,27 +84,12 @@ pub(super) fn passed_on(
         }
         for value in body.values_of(value) {
             let mut reads = reads.iter().filter(|it| it.cause == Origin::Expr(value));
-            passed.extend(reads.find_map(|it| taken(it, graph)).map(|value| Passed {
+            let handed = reads.find_map(|it| bodies.held_at((place, it.from)));
+            passed.extend(handed.map(|value| Passed {
                 prop: attr.name.clone(),
                 value,
             }));
         }
     }
     passed
-}
-
-/// Which of the values that the body takes `link` leads from, if that's markup, or a function that gives some. The nodes of
-/// what a body takes are its first, in their order.
-pub(super) fn taken(link: &Link, graph: &BodyGraph) -> Option<u32> {
-    let node = &graph.nodes[link.from as usize];
-    // A value out of a list or a record links with that too, so the type decides.
-    let gives_markup = node.ty.as_ref().is_some_and(|ty| {
-        let given = if let Ty::Fn(function) = ty.behind_null() {
-            &function.ret
-        } else {
-            ty
-        };
-        is_std_named(given.behind_null(), "Markup")
-    });
-    (node.kind == NodeKind::Value(ValueNode::Param) && gives_markup).then_some(link.from)
 }

@@ -1,4 +1,4 @@
-//! The parts of a body with their steps, read off its graph.
+//! The parts of a declaration with their steps, read off its graph.
 
 use std::collections::BTreeMap;
 
@@ -7,12 +7,13 @@ use laros_hir::Body;
 use laros_types::{ItemSignature, ItemSignatureKind, Ty, TypeDefId};
 
 use crate::body_graph::{
-    BodyGraph, Branch, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, PartKind,
+    BodyGraph, BodyPlace, Branch, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, PartKind,
 };
 
+use super::bodies::Bodies;
 use super::model::{
-    Bound, BoundKind, Insert, Inserted, ShapePart, ShapeUse, SkeletonKind, SkeletonShape, Step,
-    StepKind,
+    Bound, BoundKind, Handed, Insert, Inserted, ShapePart, ShapeUse, SkeletonKind, SkeletonShape,
+    Step, StepKind,
 };
 use super::{names, uses};
 
@@ -24,28 +25,23 @@ pub fn shape_of(
     body: &Body,
     graph: &ItemGraph,
 ) -> Option<SkeletonShape> {
-    let shows_something = item.kind.has_component_body() || !body.elements.is_empty();
-    let root = graph.bodies.first().filter(|_| shows_something)?;
-    let params = body.params.iter().map(|&param| &body.locals[param].name);
+    if !item.kind.has_component_body() && body.elements.is_empty() {
+        return None;
+    }
+    let bodies = Bodies::of(item, body, graph);
     let mut shape = SkeletonShape {
         parts: Vec::new(),
-        bound: params.map(bound).collect(),
+        bound: bodies.bound().to_vec(),
         uses: Vec::new(),
         inserts: Vec::new(),
         gate: gate_of(signature),
     };
-    add_parts(&mut shape, item, body, root);
+    for graph in &graph.bodies {
+        if bodies.root_of(graph.id.place).is_some() {
+            add_parts(&mut shape, item, graph, &bodies);
+        }
+    }
     Some(shape)
-}
-
-fn bound(name: &Name) -> Bound {
-    let kind = if name.as_str() == "children" {
-        BoundKind::Children
-    } else {
-        BoundKind::Prop
-    };
-    let name = name.clone();
-    Bound { kind, name }
 }
 
 /// The providers that can turn a visitor away from a page or a layout.
@@ -62,12 +58,17 @@ fn gate_of(signature: &ItemSignature) -> Vec<TypeDefId> {
     provided.collect()
 }
 
-fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &BodyGraph) {
-    let name = if let ItemName::Ident(name) = &item.name {
+fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, graph: &BodyGraph, bodies: &Bodies<'_>) {
+    let body = bodies.body;
+    let place = graph.id.place;
+    let name = if let ItemName::Ident(name) = &item.name
+        && place == BodyPlace::Root
+    {
         Some(name.clone())
     } else {
-        None
+        bodies.name_of(place)
     };
+    let root = u32::try_from(shape.parts.len()).expect("fewer than 2^32 parts");
     shape.parts.push(ShapePart {
         kind: SkeletonKind::Root,
         parent: None,
@@ -84,16 +85,17 @@ fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &Bod
         };
         let part = u32::try_from(shape.parts.len()).expect("fewer than 2^32 parts");
         let mut own = names::of_part(body, kind, node.origin);
-        if let Some(callee) = uses::shown_at(index, stands.made_from(index), graph) {
+        if let Some((callee, name)) = uses::shown_at(index, stands.made_from(index), graph, bodies)
+        {
             let mut passed = Vec::new();
             if kind == PartKind::Use {
                 let props = stands.made_from(uses::call_of(index));
-                passed = uses::passed_on(body, node.origin, props, graph);
+                passed = uses::passed_on(node.origin, props, place, bodies);
                 own.is_keyed = names::is_keyed(body, node.origin);
             } else {
                 // `@{card("Disk", used)}`: a function shows its body as a component does.
                 kind = PartKind::Use;
-                own = Step::new(StepKind::Use, uses::function_name(&callee, &shape.bound));
+                own = Step::new(StepKind::Use, name);
             }
             shape.uses.push(ShapeUse {
                 part,
@@ -101,7 +103,7 @@ fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &Bod
                 passed,
             });
         } else if kind == PartKind::Insertion {
-            let value = inserted(stands.made_from(index), graph);
+            let value = inserted(stands.made_from(index), place, bodies);
             shape.inserts.push(Insert { part, value });
             if item.kind == ItemKind::Layout && is_children(value, &shape.bound) {
                 own = Step::new(StepKind::Children, None);
@@ -117,7 +119,7 @@ fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &Bod
             Some(names::of_branch(body, outer_node.origin, branch))
         });
         // What stands around a part comes in front of it.
-        let parent = around.map_or(0, |(outer, _)| placed[&outer]);
+        let parent = around.map_or(root, |(outer, _)| placed[&outer]);
         let fills = around.and_then(|(_, fills)| fills.cloned());
         // Two of one name are counted together, whether they have a key or not.
         let counted = Step {
@@ -173,13 +175,14 @@ impl<'a> Stands<'a> {
 }
 
 /// The value that an insertion shows, which is made from `reads`.
-fn inserted(reads: &[&Link], graph: &BodyGraph) -> Inserted {
-    let value = if let [link] = reads {
-        uses::taken(link, graph)
+fn inserted(reads: &[&Link], place: BodyPlace, bodies: &Bodies<'_>) -> Inserted {
+    if let [link] = reads
+        && let Some(Handed::Bound(value)) = bodies.held_at((place, link.from))
+    {
+        Inserted::Bound(value)
     } else {
-        None
-    };
-    value.map_or(Inserted::Opaque, Inserted::Bound)
+        Inserted::Opaque
+    }
 }
 
 fn is_children(value: Inserted, bound: &[Bound]) -> bool {

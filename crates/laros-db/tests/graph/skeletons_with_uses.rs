@@ -49,7 +49,7 @@ component Card(Markup children) { <section>@{children}</section> }
             "2 use in 0 Use Card#0",
             "3 use in 0 Use Counter#1 keyed",
             "4 use in 0 Use Card#1",
-            "5 use in 4 Use Card#0",
+            "5 use in 4 children: Use Card#0",
             "6 if in 0 Part if open#0",
             "7 use in 6 If then › Use Counter#0",
             "8 for in 0 Part for w#0",

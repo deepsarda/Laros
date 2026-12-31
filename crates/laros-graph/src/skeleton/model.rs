@@ -5,12 +5,13 @@ use laros_types::TypeDefId;
 
 use crate::body_graph::PartKind;
 
-/// The parts of a body, and what it takes from the place where it's shown.
+/// The parts of a declaration, and what it takes from the place where it's shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkeletonShape {
-    /// In written order. The first is the body's root, and all others stand in it.
+    /// Body by body, each in written order from its root on. The declaration's own block comes first. The others are the
+    /// functions and lambdas in it that show something.
     pub parts: Vec<ShapePart>,
-    /// In the order of the parameters.
+    /// Body by body, in the order of the parameters.
     pub bound: Vec<Bound>,
     /// Each part that shows another body, in written order.
     pub uses: Vec<ShapeUse>,
@@ -23,7 +24,7 @@ pub struct SkeletonShape {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShapePart {
     pub kind: SkeletonKind,
-    /// The part around it. Only the root has none.
+    /// The part around it. Only a root has none.
     pub parent: Option<u32>,
     /// The prop of the component around it that it's a part of. Where it shows is up to that component.
     pub fills: Option<Name>,
@@ -75,6 +76,8 @@ pub enum StepKind {
 /// A value that a body takes from where it's shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bound {
+    /// The root of the body.
+    pub root: u32,
     pub kind: BoundKind,
     pub name: Name,
 }
@@ -84,6 +87,8 @@ pub enum BoundKind {
     Prop,
     /// What stands between the tags, or what a layout has around it.
     Children,
+    /// A parameter of a function that's written in the declaration.
+    MarkupParam,
 }
 
 /// A part that shows another body.
@@ -91,17 +96,24 @@ pub enum BoundKind {
 pub struct ShapeUse {
     pub part: u32,
     pub callee: UseCallee,
-    /// The markup that the body itself takes and hands on to it. What's written between the tags or in an attribute are
-    /// parts, with the prop in their [`ShapePart::fills`].
+    /// The markup that it gets as it is, and the functions that give it some. What's written between the tags or in an
+    /// attribute are parts, with the prop in their [`ShapePart::fills`].
     pub passed: Vec<Passed>,
 }
 
-/// `footer=@{footer}`: a prop of the component gets a value that the body takes, as it is.
+/// A prop of a component with what it gets.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Passed {
     pub prop: Name,
-    /// Its place among the values that the body takes.
-    pub value: u32,
+    pub value: Handed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Handed {
+    /// `footer=@{footer}`: one of the values that the declaration's bodies take, by its place among them.
+    Bound(u32),
+    /// `row=@{(Person p) => <td>@{p.name}</td>}`: a function that's written in the declaration, by its root.
+    Body(u32),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,8 +122,10 @@ pub enum UseCallee {
     Item(ItemKey),
     /// A component of the library. It has no parts of its own.
     Library(ItemKey),
-    /// The function that the body takes as this value, by its place among them.
+    /// A function that the declaration takes, by its place among the bound values.
     Bound(u32),
+    /// A function that's written in the declaration, by its root.
+    Inner(u32),
     Unknown,
 }
 
@@ -124,7 +138,7 @@ pub struct Insert {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Inserted {
-    /// One of the values that the body takes, by its place among them.
+    /// One of the values that the declaration's bodies take, by its place among them.
     Bound(u32),
     /// Markup that only exists when the program runs, like one out of a list.
     Opaque,

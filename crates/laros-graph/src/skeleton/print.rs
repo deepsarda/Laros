@@ -4,7 +4,7 @@ use std::fmt::{self, Write as _};
 
 use crate::body_graph::PartKind;
 
-use super::model::{Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind};
+use super::model::{Handed, Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind};
 
 /// `Part match cart#0`. A step that has no second one beside it needs no number.
 impl fmt::Display for Step {
@@ -42,11 +42,15 @@ impl fmt::Display for Step {
 #[must_use]
 pub fn print_shape(shape: &SkeletonShape) -> String {
     let mut out = String::new();
-    let takes: Vec<&str> = shape.bound.iter().map(|it| it.name.as_str()).collect();
+    let takes = |root: usize| {
+        let bound = shape.bound.iter().filter(|it| it.root as usize == root);
+        let names: Vec<&str> = bound.map(|it| it.name.as_str()).collect();
+        names.join(", ")
+    };
     let requires: Vec<&str> = shape.gate.iter().map(|it| it.name()).collect();
-    for (word, names) in [("takes", takes), ("requires", requires)] {
+    for (word, names) in [("takes", takes(0)), ("requires", requires.join(", "))] {
         if !names.is_empty() {
-            let _ = writeln!(out, "{word}  {}", names.join(", "));
+            let _ = writeln!(out, "{word}  {names}");
         }
     }
     for (at, part) in shape.parts.iter().enumerate() {
@@ -71,7 +75,10 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         let is_opaque = |it: &Insert| it.part as usize == at && it.value == Inserted::Opaque;
         let passed = shape.uses.iter().filter(|it| it.part as usize == at);
         let passed = passed.flat_map(|it| &it.passed).map(|it| {
-            let value = &shape.bound[it.value as usize].name;
+            let value = match it.value {
+                Handed::Bound(at) => shape.bound[at as usize].name.to_string(),
+                Handed::Body(root) => format!("body {root}"),
+            };
             format!("  {}={value}", it.prop)
         });
         let passed: String = passed.collect();
@@ -80,9 +87,12 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         } else {
             ""
         };
+        // What the first one takes stands above all parts.
+        let params = Some(takes(at)).filter(|it| at > 0 && !it.is_empty());
+        let params = params.map_or_else(String::new, |it| format!("  takes {it}"));
         let _ = writeln!(
             out,
-            "{at:>3}  {kind:<9} {parent:<6}  {fills}{steps}{passed}{opaque}"
+            "{at:>3}  {kind:<9} {parent:<6}  {fills}{steps}{params}{passed}{opaque}"
         );
     }
     out
