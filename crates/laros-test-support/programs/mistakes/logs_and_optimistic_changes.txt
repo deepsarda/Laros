@@ -1,0 +1,190 @@
+What a `log` line shows only works out a value, since the line may be left out. And an optimistic change goes by what it
+was given, since it runs again later.
+
+=== A `log` line that loads what it shows
+Row: E4.
+--- wrong, lib/todos.server.lr
+@public
+expose function List<string> listTodos() {
+  log.debug("todos loaded", todos: «db.todos.all()»?)
+!! A000.open
+  return db.todos.all()?
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return ["Buy tea"] }
+--- corrected
+@public
+expose function List<string> listTodos() {
+  List<string> todos = db.todos.all()?
+  log.debug("todos loaded", todos: todos)
+  return todos
+}
+--- lookalike
+function string shortened(string title) { return title.take(20) }
+@public
+expose function List<string> listTodos() {
+  List<string> todos = db.todos.all()?
+  log.debug("todos loaded", count: todos.length, first: shortened(todos.first ?? ""))
+  return todos
+}
+
+=== A `log` line with a function that also changes state
+Row: E4.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  mut number count = 0
+  function number next() {
+    count += 1
+    return count
+  }
+  <button on:click=@{() => log.info("clicked", count: «next()»)}>@{count}</button>
+!! A000.open
+}
+--- corrected
+component Counter() {
+  mut number count = 0
+  function number next() {
+    count += 1
+    return count
+  }
+  <button on:click=@{() => {
+    number now = next()
+    log.info("clicked", count: now)
+  }}>@{count}</button>
+}
+--- lookalike
+component Counter() {
+  mut number count = 0
+  function number next() { return count + 1 }
+  <button on:click=@{() => {
+    log.info("clicked", count: next())
+    count += 1
+  }}>@{count}</button>
+}
+
+=== An optimistic change that reads the input's text
+Row: E6.
+--- wrong, ui/comments.component.lr
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: «text» }))
+!! A000.open
+    text = ""
+  }}>Send</button>
+}
+--- with lib/comments.server.lr
+record Comment { string id; string text }
+record NewComment { string id; string text }
+@public
+expose function List<Comment> listComments() {
+  List<string> texts = db.comments.all()?
+  return texts.map((string text) => Comment { id: text, text: text })
+}
+@public
+expose function void addComment(NewComment c) { db.comments.add(c.text)? }
+--- with db/comments.lr
+tag Comments
+@reads(Comments)
+function List<string> all() { return [] }
+@writes(Comments)
+function void add(string text) { }
+--- corrected
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => {
+      return now.appended(Comment { id: added.id, text: added.text })
+    })
+    text = ""
+  }}>Send</button>
+}
+--- lookalike
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    string sent = text
+    NewComment added = NewComment { id: random.uuid(), text: sent }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: sent }))
+    text = ""
+  }}>Send</button>
+}
+
+=== An optimistic change that reads the input's text in a function
+Row: E6.
+--- wrong, ui/comments.component.lr
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(string id) { return Comment { id: id, text: text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(«shown(added.id)»))
+!! A000.open
+    text = ""
+  }}>Send</button>
+}
+--- with lib/comments.server.lr
+record Comment { string id; string text }
+record NewComment { string id; string text }
+@public
+expose function List<Comment> listComments() {
+  List<string> texts = db.comments.all()?
+  return texts.map((string text) => Comment { id: text, text: text })
+}
+@public
+expose function void addComment(NewComment c) { db.comments.add(c.text)? }
+--- with db/comments.lr
+tag Comments
+@reads(Comments)
+function List<string> all() { return [] }
+@writes(Comments)
+function void add(string text) { }
+--- corrected
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(NewComment c) { return Comment { id: c.id, text: c.text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(shown(added)))
+    text = ""
+  }}>Send</button>
+}
+--- lookalike
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(string id) { return Comment { id: id, text: text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    Comment draft = shown(random.uuid())
+    NewComment added = NewComment { id: draft.id, text: draft.text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(draft))
+    text = ""
+  }}>Send</button>
+}

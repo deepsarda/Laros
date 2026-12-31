@@ -16,6 +16,7 @@ A component that calls a plain function which loads
 A constant that needs itself through another file
 A constant whose function reads the constant
 A form on a page, in a form that a layout above it has around everything
+A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
 A lambda that changes state, for a function that calls it inside `.filter`
 A layout that hands its page on as an attribute, to a component's branch
@@ -58,7 +59,7 @@ The page's title, changed by a worker
 The width of the window, read in a function of the component
 The width of the window, read while the component is worked out
 Two constants that need each other
-Two handlers, and an `if` that picks one
+Two handlers in a record, and a click that picks one
 `appended` alone on a line
 `navigate` to a page that isn't there
 `redirect` to a page that isn't there
