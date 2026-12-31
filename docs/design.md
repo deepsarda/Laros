@@ -15419,6 +15419,7 @@ if (found is Order) {
 | An exposed function or a page that reads no session, like a `@public` function that answers from a signed link | No | **Allowed** |
 
 ```
+<!-- routes/api/todos/[user]/route.server.lr, an excerpt: an admin's export of somebody's list -->
 @get @actsFor(UserId)
 function Response exportTodos(Request req, UserId user) requires Admin {   <!-- a raw route with a visitor -->
   List<Todo> todos = db.todos.forUser(user)?                             <!-- user is covered by @actsFor, and the manifest records it -->

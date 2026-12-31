@@ -62,12 +62,11 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     let found = wrong_words(ANY_FILE, "@Authorize\nfunction void f() { }\n");
     assert_eq!(found, [wrong]);
     let extracted = design_doc_examples(&workspace()).expect("the document");
-    let (mut awaits, mut attributes, mut marked, mut later, mut nameless) = (0, 0, 0, 0, 0);
+    let (mut awaits, mut attributes, mut marked, mut later) = (0, 0, 0, 0);
     let mut wrong = Vec::new();
     for example in &extracted.examples {
         let text = as_file(example);
-        let named = path_of(&example.code);
-        let path = named.unwrap_or(ANY_FILE);
+        let path = path_of(&example.code).unwrap_or(ANY_FILE);
         let root = parse_example_file(&file_path(path), &text).syntax();
         for element in root.descendants_with_tokens() {
             awaits += usize::from(element.kind() == SyntaxKind::KW_AWAIT);
@@ -80,9 +79,6 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
                 marked += 1;
             } else if example.is_later() && *code == Code::S206 && at == "queue" {
                 later += 1;
-            } else if named.is_none() && *code == Code::F068 {
-                // Nobody knows whether it's in the right file.
-                nameless += 1;
             } else {
                 wrong.push(format!("{} {error:?}\n{text}", example.start_line));
             }
@@ -91,7 +87,6 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!(marked, 1, "the example with state inside a row");
     assert_eq!(later, 2, "the examples of `@queue`, which ships later");
-    assert_eq!(nameless, 1, "the raw route that doesn't name its file");
     println!("{awaits} awaits and {attributes} attributes");
     assert!(
         awaits >= 11 && attributes >= 300,
