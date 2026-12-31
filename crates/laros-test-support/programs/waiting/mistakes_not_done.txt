@@ -12,7 +12,6 @@ A click that calls a function of another file which waits
 A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
 A click that calls the function of an action
-A click that reads the file which was picked
 A component that calls a plain function which loads
 A form on a page, in a form that a layout above it has around everything
 A function that changes state, handed by its name to one that calls it inside `.filter`

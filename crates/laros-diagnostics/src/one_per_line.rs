@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use laros_base::{TextRange, TextSize};
 
+use crate::messages::{T017, T018, T019};
 use crate::words::Place;
 use crate::{Arg, Diagnostic, LineMap, NoteId};
 
@@ -45,8 +46,8 @@ impl Rank {
 /// gives the text that one is about, and `lines` are the file's.
 ///
 /// - **A line has one**, of those that start there. How the code is written comes before what it means,
-///   that before its types, and what code may do where it runs comes last. Then it's the one that starts first, with something missing before what
-///   follows it, then the longest. Of two about the same text it's the one from the words, then the one
+///   that before its types, and what code may do where it runs comes last. Then it's the one that starts first,
+///   with something missing before what follows it, then the longest. Of two about the same text it's the one from the words, then the one
 ///   found first. One that [yields](Diagnostic::yields) gives way to the row of a name behind it:
 ///   `new Date()` is about the `Date`.
 /// - **An error about how the code is written stands for what's inside its text**, on the lines below too.
@@ -55,6 +56,7 @@ impl Rank {
 /// - **One that [repeats](Diagnostic::repeats) another** is shown only where nothing else was found.
 /// - **Of the uses of a name that one change elsewhere mends,** like an import, the first that a line has room
 ///   for is shown.
+/// - **One about what a call gives,** like an `Async` that isn't here yet, gives way where the call itself may not stand.
 /// - **Any other one about no text**, like a file's name, is always shown, before the others.
 #[must_use]
 pub fn one_per_line(
@@ -74,6 +76,11 @@ pub fn one_per_line(
             Some(range) => placed.push((Rank::of(&error), range, error)),
         }
     }
+    let refused = placed.iter().filter(|(rank, ..)| *rank == Rank::Effects);
+    let refused: HashSet<TextRange> = refused.map(|&(_, range, _)| range).collect();
+    placed.retain(|(_, range, error)| {
+        !(refused.contains(range) && is_about_what_a_call_gives(error))
+    });
     let of_names = placed
         .iter()
         .filter(|(.., error)| error.code().is_of_names());
@@ -122,6 +129,17 @@ pub fn one_per_line(
 /// Whether what `error` says is a row of the [words](crate::words).
 const fn has_a_row(error: &Diagnostic) -> bool {
     error.message.row().is_some()
+}
+
+/// Whether `error` says that what's wanted is still inside what a call gives, or that nobody looks at that.
+fn is_about_what_a_call_gives(error: &Diagnostic) -> bool {
+    let rows = [
+        &T017::DroppedResult,
+        &T017::DroppedWithoutCaller,
+        &T018::NotHereYet,
+        &T019::StillInResult,
+    ];
+    rows.iter().any(|row| error.message.is(row))
 }
 
 /// Whether `error` is the row of a name: of JavaScript's `Date`, or of React's `useState`.
