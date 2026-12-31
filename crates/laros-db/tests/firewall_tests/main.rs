@@ -55,6 +55,7 @@ mod project_names;
 mod provided_values;
 mod providers_checked_again;
 mod receipts_checked_again;
+mod rings_at_the_limit;
 mod routes_after_an_edit;
 mod saved_types_of_packages;
 mod settings_checked_again;
