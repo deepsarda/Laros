@@ -26611,7 +26611,7 @@ A read is a call node, its first use is a Uses link, and the nodes stand in writ
 
 | Function | Its schedule |
 | --- | --- |
-| `getSummary`: `getStock(id)?`, `getReviews(id)?`, then `return` | Both start at once, in the background, and the `return` waits for both. If both fail, the failure of the one written first is passed on |
+| `getSummary`: `getStock(id)?`, `getReviews(id)?`, then `return` | Both start at once, in the background, and the record behind `return` waits for both. If both fail, the failure of the one written first is passed on |
 | `reportFor`: `db.products.byId(…).orError(NotFound)?`, then `log.info` | The read is waited for on its line: it can pass an error of its own. The log line has nothing in the background above it, so it goes out at once |
 | A read, a `log.debug`, then another read | **The reads overlap.** The log line goes out when the first read passes, or is dropped if it fails |
 | `placeOrder`: the cart read, a check, the price read, a check, `db.orders.create`, `checkoutUrl` | Each read starts in the background and is waited for at the `if` that uses it. The order is written only after every line above has passed its `?`. The Stripe call is a write: it waits on its line |
@@ -33992,15 +33992,16 @@ export default {
 
 **The rule is API reference → 10.4**: server code runs as if each line finished before the next; only a read whose `?` can pass nothing but an outage or a bug runs in the background; a step someone outside could see is queued or waits; when a background read fails, the function leaves where it waits for it, the read written first winning. The graph adds what a `?` can pass, and a failure handler at every start (The graph → **Server code: the schedule**, under **How the schedule is built**). This part says what the compiler builds from those rules, and what the sequence pass and the runtime do with it.
 
-*Example first.* `getSummary` (The graph's first worked function): `getStock(id)?`, then `getReviews(id)?`, then `return`. Both reads can fail only by an outage. Its schedule is three instructions:
+*Example first.* `getSummary` (The graph's first worked function): `getStock(id)?`, then `getReviews(id)?`, then `return`. Both reads can fail only by an outage, and the record behind `return` uses both. Its schedule is four instructions:
 
 ```text
 start  getStock(id)        background, with a failure handler
 start  getReviews(id)      background, with a failure handler
-wait   before return       every read still outstanding, in the order they started: getStock, then getReviews
+wait   getStock            before the record, which uses its value
+wait   getReviews          before the record, which uses its value
 ```
 
-So both start at once, and the `return` waits for both. If both fail, `getStock`'s failure is passed on: it's written first.
+So both start at once, and the record waits for both. If both fail, `getStock`'s failure is passed on: it's written first. The `return` itself has no wait: when it's reached, nothing is outstanding any more.
 
 #### Which bodies get one
 
