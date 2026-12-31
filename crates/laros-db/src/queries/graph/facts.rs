@@ -5,8 +5,8 @@ use std::sync::Arc;
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
-use laros_graph::chain::{Known, way_to};
-use laros_graph::facts::{CodeOf, GraphCase, GraphError, context_errors, facts_of, told};
+use laros_graph::chain::{Known, an_op, way_to};
+use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
 use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
@@ -73,7 +73,8 @@ fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
         let (graph, facts) = (body_graph(db, item), body_facts(db, item));
         Known { graph, facts }
     };
-    way_to(&DbDecl { db }, &known, &error.refused_at, op)
+    let refuses = an_op(|it| *it == Op::InContext(op));
+    way_to(&DbDecl { db }, &known, &error.refused_at, &refuses)
 }
 
 /// What the graphs of the declarations in `file` have wrong, in their order. As the types, they wait until a

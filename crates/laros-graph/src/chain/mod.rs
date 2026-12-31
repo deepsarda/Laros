@@ -3,13 +3,15 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
+use std::vec::IntoIter;
 
 use laros_base::ItemKey;
-use laros_hir::ContextOp;
 use laros_types::DeclDb;
 
-use crate::body_graph::{BodyId, BodyPlace, Callee, ItemGraph, NodeId, NodeKind, Region};
-use crate::facts::{Elem, Op, runs_elsewhere};
+use crate::body_graph::{
+    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Node, NodeId, NodeKind, Region,
+};
+use crate::facts::{Elem, Facts, Op, runs_elsewhere};
 use crate::summary::Solved;
 
 /// What the search reads of a declaration.
@@ -19,44 +21,70 @@ pub struct Known {
     pub facts: Arc<Solved>,
 }
 
-/// The nodes from `refused` to the first one in written order that does `op` by itself. Each but the last is a call of
-/// the function that the next one stands in.
+/// Whether a node of a body, whose facts these are, hands on to the caller what an error is about.
+pub type HandsOn<'a> = &'a dyn Fn(&BodyGraph, &Node, &Facts) -> bool;
+
+/// The nodes from `refused` to the first one in written order that does it by itself. Each but the last is a call of the
+/// function that the next one stands in, and each behind `refused` `hands_on` what the error is about.
 #[must_use]
 pub fn way_to(
     db: &dyn DeclDb,
     known: &dyn Fn(&ItemKey) -> Known,
     refused: &NodeId,
-    op: ContextOp,
+    hands_on: HandsOn<'_>,
 ) -> Vec<NodeId> {
-    let mut seen = HashSet::from([refused.clone()]);
-    let mut way = vec![(refused.clone(), inside(db, known, refused, op))];
+    let way = first_way(refused, |node| inside(db, known, node, hands_on));
+    way.unwrap_or_else(|| vec![refused.clone()])
+}
+
+/// For [`way_to`]: an op that `is_it` says yes to, from code whose type is known.
+pub fn an_op(is_it: impl Fn(&Op) -> bool) -> impl Fn(&BodyGraph, &Node, &Facts) -> bool {
+    move |body, node, facts| {
+        // What a context has to allow has been allowed in a region of its own, and the caller only waits for it.
+        let is_asked = body.regions[node.region as usize] == Region::Callers;
+        let counts = is_asked || body.own_context.is_some();
+        facts.does.ops.iter().any(|(elem, via_unknown)| {
+            let Elem::Own(op) = elem else { return false };
+            !via_unknown && is_it(op) && (counts || !matches!(op, Op::InContext(_)))
+        })
+    }
+}
+
+/// The first way in written order from `start` to a node where the search ends. `next` gives the nodes that a node leads
+/// to, and `None` where it ends.
+pub(crate) fn first_way(
+    start: &NodeId,
+    mut next: impl FnMut(&NodeId) -> Option<IntoIter<NodeId>>,
+) -> Option<Vec<NodeId>> {
+    let mut seen = HashSet::from([start.clone()]);
+    let mut way = vec![(start.clone(), next(start))];
     // It keeps its own stack, since a chain of calls may be as long as the app has functions.
     while let Some((_, left)) = way.last_mut() {
         let Some(left) = left else {
-            return way.into_iter().map(|(node, _)| node).collect();
+            return Some(way.into_iter().map(|(node, _)| node).collect());
         };
         match left.next() {
             Some(node) if seen.insert(node.clone()) => {
-                let left = inside(db, known, &node, op);
+                let left = next(&node);
                 way.push((node, left));
             }
             Some(_) => {}
-            // Only calls in a ring lead here. Another call goes on from them.
+            // Nothing behind this one, or only calls in a ring. Another call goes on from them.
             None => {
                 way.pop();
             }
         }
     }
-    vec![refused.clone()]
+    None
 }
 
-/// The nodes that do `op` in the function that `node` calls. `None` if `node` does it by itself.
+/// The nodes that hand it on in the function that `node` calls. `None` if `node` does it by itself.
 fn inside(
     db: &dyn DeclDb,
     known: &dyn Fn(&ItemKey) -> Known,
     node: &NodeId,
-    op: ContextOp,
-) -> Option<std::vec::IntoIter<NodeId>> {
+    hands_on: HandsOn<'_>,
+) -> Option<IntoIter<NodeId>> {
     let of = known(&node.body.item);
     let body = of.graph.bodies.iter().find(|body| body.id == node.body)?;
     let call = &body.nodes[node.index as usize];
@@ -82,14 +110,8 @@ fn inside(
     let of = known(&called.item);
     let mut bodies = of.graph.bodies.iter().zip(&of.facts.bodies);
     let (body, facts) = bodies.find(|(body, _)| body.id == called)?;
-    let wanted = Elem::Own(Op::InContext(op));
     let does = (0..).zip(&body.nodes).zip(&facts.nodes);
-    let does = does.filter(|((_, node), facts)| {
-        // What stands in a region of its own has been allowed there, and the caller only waits for it.
-        let is_asked = body.regions[node.region as usize] == Region::Callers;
-        let counts = is_asked || body.own_context.is_some();
-        counts && facts.does.ops.via_unknown(&wanted) == Some(false)
-    });
+    let does = does.filter(|((_, node), facts)| hands_on(body, node, facts));
     let does = does.map(|((index, _), _)| NodeId {
         body: called.clone(),
         index,
