@@ -112,9 +112,10 @@ fn printed_error(db: &LarosDb, error: &GraphError) -> String {
         refused_at,
         from,
     } = error;
-    // What a context refuses is something that code does, and so is failing.
+    // What a context refuses is something that code does, and so is failing. A place refuses what code needs.
     let (case, fact) = match case {
         GraphCase::Context { .. } => ("Context", "Does"),
+        GraphCase::WrongPlace(_) => ("WrongPlace", "RunsOn"),
         GraphCase::Unhandled => ("Question", "Does"),
     };
     let (refused_at, from) = (printed_node(db, refused_at), printed_node(db, from));
