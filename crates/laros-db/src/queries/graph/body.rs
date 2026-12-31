@@ -58,12 +58,19 @@ fn written_at(tree: &SyntaxNode, origin: Origin, place: TextRange) -> Option<Str
         Origin::Expr(_) | Origin::Stmt(_) | Origin::Local(_) => Some(there.to_string()),
         Origin::Attr(..) => Some(around.find(is_attribute)?.to_string()),
         Origin::Element(_) => {
-            let tag = ast::Element::cast(there.into_node()?)?.start_tag()?;
+            // A tag that closes itself is as long as its element.
+            let element = there
+                .into_node()?
+                .ancestors()
+                .find_map(ast::Element::cast)?;
+            let tag = element.start_tag()?;
             let mut attributes = tag.tag_attributes().map(|it| it.syntax().to_string());
             let mut parts = vec![format!("<{}", tag.name_token()?.text())];
             parts.extend(attributes.next());
             parts.extend(attributes.next().map(|_| "…".to_owned()));
-            Some(format!("{}>", parts.join(" ")))
+            let closes_itself = tag.syntax().to_string().ends_with("/>");
+            let end = if closes_itself { " />" } else { ">" };
+            Some(parts.join(" ") + end)
         }
     }
 }

@@ -37,6 +37,10 @@ impl Walk<'_> {
         let is_exposed = matches!(&called, Callee::Item(item) if self.is_exposed(item));
         let is_a_value = matches!(called, Callee::Held | Callee::Inner(_) | Callee::Param(_));
         let held_in = is_a_value.then_some(callee);
+        let updates = matches!(
+            of.types.members.get(&callee),
+            Some(MemberRef::StdMember { updates: true, .. })
+        );
         let ty = of.types.expr_ty.get(expr).cloned();
         let node = self.call_node(called, cause, ty);
         let mut given = Vec::new();
@@ -49,6 +53,9 @@ impl Walk<'_> {
             LinkKind::Uses
         };
         self.take(kind, &given, node);
+        if let Some(changed) = receiver.filter(|_| updates) {
+            self.writes(node, changed, cause);
+        }
         reads.push(self.read_of(node, cause));
     }
 

@@ -6,9 +6,11 @@ use laros_hir::{
 };
 use laros_types::{MemberRef, TypeDefId};
 
-use super::super::model::{Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind};
+use super::super::model::{
+    BodyPlace, Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind, ValueNode,
+};
 use super::bodies::Source;
-use super::{Cause, Walk};
+use super::{Cause, Context, Walk};
 
 /// A node whose value some code reads.
 #[derive(Debug, Clone)]
@@ -176,8 +178,19 @@ impl Walk<'_> {
                 let read = self.lambda(expr, lambda, cause);
                 reads.push(read);
             }
+            &Expr::Timer {
+                arg, param, block, ..
+            } => {
+                self.made_from(arg, reads);
+                self.block_at(BodyPlace::Timer(expr), Context::Handler, None, |this| {
+                    if let Some((param, _)) = param {
+                        this.declare(ValueNode::Param, param, None);
+                    }
+                    this.body(block, false);
+                });
+            }
             // The rows of the walk table that aren't built yet.
-            Expr::Timer { .. } | Expr::SelfValue => {}
+            Expr::SelfValue => {}
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
     }

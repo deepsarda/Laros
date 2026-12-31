@@ -1,12 +1,16 @@
 //! Blocks and their statements: what's declared, what runs under a condition, and what a block gives.
 
 use laros_hir::{
-    BlockId, BlockRole, ElseBranch, ExprId, LocalId, MatchArm, MatchArmBody, Stmt, StmtId,
+    AssignOp, BlockId, BlockRole, ElseBranch, Expr, ExprId, LocalId, MatchArm, MatchArmBody,
+    Resolution, Stmt, StmtId,
 };
 
-use super::super::model::{NodeKind, Origin, ValueNode};
+use super::super::model::{
+    BodyPlace, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, ValueNode,
+};
+use super::bodies::Source;
 use super::reads::{Read, waited};
-use super::{Cause, Walk};
+use super::{Cause, Context, Walk};
 
 impl Walk<'_> {
     /// Walks the block of the body itself. Its last line is what the body gives, if it `gives` a value.
@@ -90,19 +94,107 @@ impl Walk<'_> {
                 }
             }
             &Stmt::Function(function) => self.nested_function(function),
+            &Stmt::Assign { target, op, value } => {
+                let cause = self.enter(Origin::Stmt(stmt));
+                self.assign(target, op, value, cause);
+            }
+            &Stmt::Ref { local, .. } => {
+                self.declare(ValueNode::Ref, local, None);
+            }
+            &Stmt::Mount {
+                local,
+                init,
+                cleanup,
+                ..
+            } => {
+                let node = self.declare(ValueNode::Mount, local, None);
+                let place = BodyPlace::Mount(stmt);
+                self.block_at(place, Context::Effect, Some(node), |this| {
+                    let cause = this.enter(Origin::Expr(init));
+                    let made = this.reads(init);
+                    this.give(&made, cause);
+                });
+                self.cleanup(stmt, cleanup);
+            }
+            &Stmt::Effect { block, cleanup } => {
+                self.block_at(BodyPlace::Effect(stmt), Context::Effect, None, |this| {
+                    this.body(block, false);
+                    this.cleanup(stmt, cleanup);
+                });
+            }
+            &Stmt::AfterResponse(block) => {
+                self.block_at(
+                    BodyPlace::AfterResponse(stmt),
+                    Context::Server,
+                    None,
+                    |this| {
+                        this.body(block, false);
+                    },
+                );
+            }
             // The rows of the walk table that aren't built yet.
-            Stmt::Ref { .. }
-            | Stmt::Mount { .. }
-            | Stmt::Effect { .. }
-            | Stmt::Assign { .. }
-            | Stmt::AfterResponse(_)
-            | Stmt::Head(_)
+            Stmt::Head(_)
             | Stmt::Mock { .. }
             | Stmt::Provide(_)
             | Stmt::Setting { .. }
             | Stmt::EnvDefault { .. }
             | Stmt::Catch { .. } => {}
             Stmt::Break | Stmt::Continue | Stmt::Style(_) | Stmt::Refused(_) | Stmt::Missing => {}
+        }
+    }
+
+    /// Walks the `cleanup` of the `effect` or the `mount` `of`.
+    fn cleanup(&mut self, of: StmtId, cleanup: Option<BlockId>) {
+        if let Some(block) = cleanup {
+            self.block_at(BodyPlace::Cleanup(of), Context::Effect, None, |this| {
+                this.body(block, false);
+            });
+        }
+    }
+
+    /// `target = value`. One like `+=` reads the old value too, and any other one only what picks the place: the `i` of
+    /// `items[i].name = "a"`.
+    fn assign(&mut self, target: ExprId, op: AssignOp, value: ExprId, cause: Cause) {
+        let step = self.node(NodeKind::Step(StepKind::Assign), cause, None);
+        let mut reads = self.reads(value);
+        if op.operator().is_some() {
+            self.read(target, &mut reads);
+        } else {
+            let mut at = target;
+            while let &(Expr::Field { base, .. } | Expr::Index { base, .. }) =
+                &self.of.body.exprs[at]
+            {
+                if let Expr::Index { index, .. } = self.of.body.exprs[at] {
+                    self.made_from([index], &mut reads);
+                }
+                at = base;
+            }
+        }
+        self.uses(&reads, step);
+        self.writes(step, target, cause);
+    }
+
+    /// Links the node with the variable that it changes, or changes a part of.
+    pub(super) fn writes(&mut self, node: u32, target: ExprId, cause: Cause) {
+        let of = self.of;
+        let mut at = target;
+        while let &(Expr::Field { base, .. } | Expr::Index { base, .. }) = &of.body.exprs[at] {
+            at = base;
+        }
+        let Some(&Resolution::Local(local)) = of.names.expr_resolutions.get(at) else {
+            return;
+        };
+        let written = self.locals.get(local).and_then(|read| read.first());
+        if let Some(Source::Node { body, node: to }) = written.map(|read| read.from) {
+            let to = if body == self.here {
+                LinkEnd::Node(to)
+            } else {
+                LinkEnd::Outer(NodeId {
+                    body: self.bodies[body].graph.id.clone(),
+                    index: to,
+                })
+            };
+            self.link(LinkKind::Writes, node, to, cause);
         }
     }
 

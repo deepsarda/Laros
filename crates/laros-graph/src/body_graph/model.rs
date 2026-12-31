@@ -28,6 +28,18 @@ pub enum BodyPlace {
     Root,
     /// A lambda, or a function that's declared in the block.
     Function(InnerBodyId),
+    Effect(StmtId),
+    /// What makes the value of a `mount`.
+    Mount(StmtId),
+    /// The `cleanup` of an `effect` or a `mount`.
+    Cleanup(StmtId),
+    /// The block of a timer.
+    Timer(ExprId),
+    /// What an event calls that's named in its attribute, like the `clear` of `on:click=@{clear}`. A lambda that's
+    /// written there has its own.
+    Event(ElementId, u32),
+    /// The block of an `after response`.
+    AfterResponse(StmtId),
 }
 
 /// A node of the project.
@@ -119,6 +131,9 @@ pub enum ValueNode {
     Source,
     UrlMut,
     LocalMut,
+    /// An element of the page, by the name that `ref` gives it.
+    Ref,
+    Mount,
     /// A lambda or a function that's declared in the block, as a value: the body is what runs when it's called.
     Function(InnerBodyId),
     /// What the body gives: each `return`, and the last line of a block that gives a value.
@@ -166,6 +181,7 @@ pub enum PartKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum StepKind {
+    Assign,
     Raise,
     NotFound,
 }
@@ -217,6 +233,8 @@ pub enum LinkKind {
     Calls,
     /// The first fails into the second.
     Raises,
+    /// The first changes the second.
+    Writes,
 }
 
 /// What decides the context of a piece of the body.

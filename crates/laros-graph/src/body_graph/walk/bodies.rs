@@ -130,6 +130,17 @@ impl Walk<'_> {
         self.here = outer;
     }
 
+    /// Walks a body that's a block, or another piece of code that runs at its own time, always in the context `context`.
+    pub(super) fn block_at(
+        &mut self,
+        place: BodyPlace,
+        context: Context,
+        value: Option<u32>,
+        walk: impl FnOnce(&mut Self),
+    ) {
+        self.body_at(place, Some(Region::Fixed(context)), None, value, walk);
+    }
+
     pub(super) fn id(&self, place: BodyPlace) -> BodyId {
         BodyId {
             item: self.item.clone(),
@@ -163,8 +174,13 @@ impl Walk<'_> {
             (InnerBodyOrigin::Lambda, _) => true,
         };
         let node = self.node(NodeKind::Value(ValueNode::Function(id)), cause, ty);
+        let region = if self.handlers.contains(&id) {
+            Region::Fixed(Context::Handler)
+        } else {
+            Region::Callers
+        };
         let place = BodyPlace::Function(id);
-        self.body_at(place, Some(Region::Callers), None, Some(node), |this| {
+        self.body_at(place, Some(region), None, Some(node), |this| {
             for &(param, _) in &inner.params {
                 let mut defaults = inner.param_defaults.iter();
                 let default = defaults.find(|(of, _)| *of == param);

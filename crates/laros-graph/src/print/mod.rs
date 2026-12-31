@@ -1,5 +1,6 @@
 //! The graph as text, for `laros inspect` and the tests.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use laros_base::{Container, ItemKey, ItemName, Name};
@@ -26,7 +27,8 @@ pub fn print_graph(item: &ItemKey, graph: &ItemGraph, code: impl Fn(Origin) -> S
 /// What the bodies of an item are called.
 struct Names<'a> {
     item: &'a ItemKey,
-    /// Those of the bodies inside its block: a function's own name, and `lambda` with its number for one without.
+    /// Those of the bodies inside its block: a function's own name, and for any other one the word that it stands behind,
+    /// with its number among them, like `effect 0`.
     inner: Vec<(BodyPlace, String)>,
 }
 
@@ -37,24 +39,36 @@ impl<'a> Names<'a> {
             let value = NodeKind::Value(ValueNode::Function(function));
             nodes.clone().find(|node| node.kind == value)
         };
-        let mut lambdas = 0..;
-        let places = graph.bodies.iter().map(|body| body.id.place);
-        let inner = places.filter_map(|place| {
-            let BodyPlace::Function(function) = place else {
-                return None;
+        // The word that its code begins with.
+        let word = |origin: Origin| {
+            let code = code(origin);
+            let end = code.find(|it: char| !it.is_alphanumeric() && it != ':');
+            code[..end.unwrap_or(code.len())].to_owned()
+        };
+        let mut inner: Vec<(BodyPlace, String)> = Vec::new();
+        let mut numbers: BTreeMap<String, u32> = BTreeMap::new();
+        for body in &graph.bodies {
+            let place = body.id.place;
+            let word = match place {
+                BodyPlace::Root => continue,
+                BodyPlace::Function(function) => match value_of(function).map(|node| node.origin) {
+                    Some(origin @ Origin::Local(_)) => {
+                        inner.push((place, code(origin)));
+                        continue;
+                    }
+                    _ => "lambda".to_owned(),
+                },
+                BodyPlace::Effect(stmt) | BodyPlace::Mount(stmt) => word(Origin::Stmt(stmt)),
+                BodyPlace::Cleanup(_) => "cleanup".to_owned(),
+                BodyPlace::Timer(timer) => word(Origin::Expr(timer)),
+                BodyPlace::Event(element, at) => word(Origin::Attr(element, at)),
+                BodyPlace::AfterResponse(_) => "after response".to_owned(),
             };
-            let origin = value_of(function)?.origin;
-            let name = if let Origin::Local(_) = origin {
-                code(origin)
-            } else {
-                format!("lambda {}", lambdas.next()?)
-            };
-            Some((place, name))
-        });
-        Self {
-            item,
-            inner: inner.collect(),
+            let number = numbers.entry(word.clone()).or_default();
+            inner.push((place, format!("{word} {number}")));
+            *number += 1;
         }
+        Self { item, inner }
     }
 
     /// The name of the body `place` in its item.
@@ -151,7 +165,12 @@ fn said_of(at: u32, links: &[&Link], names: &Names<'_>) -> String {
         LinkKind::Uses,
         LinkKind::Argument,
     ];
-    const OUT: [LinkKind; 3] = [LinkKind::Control, LinkKind::Calls, LinkKind::Raises];
+    const OUT: [LinkKind; 4] = [
+        LinkKind::Control,
+        LinkKind::Calls,
+        LinkKind::Raises,
+        LinkKind::Writes,
+    ];
     let mut said: Vec<String> = Vec::new();
     let sides = IN.map(|kind| (kind, "from"));
     for (kind, side) in sides.into_iter().chain(OUT.map(|kind| (kind, "to"))) {
@@ -223,6 +242,8 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                 ValueNode::Source => "source",
                 ValueNode::UrlMut => "url mut",
                 ValueNode::LocalMut => "local mut",
+                ValueNode::Ref => "ref",
+                ValueNode::Mount => "mount",
                 ValueNode::Function(_) => "function",
                 ValueNode::Result => "result",
             };
@@ -239,6 +260,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
             };
             format!("Part({part})")
         }
+        NodeKind::Step(StepKind::Assign) => "Step(assign)".to_owned(),
         NodeKind::Step(StepKind::Raise) => "Step(raise)".to_owned(),
         NodeKind::Step(StepKind::NotFound) => "Step(notFound)".to_owned(),
         NodeKind::Sink(SinkKind::Href) => "Sink(href)".to_owned(),
@@ -300,6 +322,7 @@ const fn link_name(kind: LinkKind) -> &'static str {
         LinkKind::Argument => "Argument",
         LinkKind::Calls => "Calls",
         LinkKind::Raises => "Raises",
+        LinkKind::Writes => "Writes",
     }
 }
 

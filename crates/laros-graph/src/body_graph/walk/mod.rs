@@ -8,6 +8,8 @@ mod calls;
 mod markup;
 mod reads;
 
+use std::collections::BTreeSet;
+
 use laros_base::{ArenaMap, ItemKey};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, LocalId, ValueKind};
 use laros_types::{BodyTypes, DeclDb, Ty};
@@ -38,6 +40,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         bodies: Vec::new(),
         here: 0,
         functions: functions_of(of),
+        handlers: of.body.event_handler_bodies(),
         declared: ArenaMap::new(),
         locals: ArenaMap::new(),
         captures: Vec::new(),
@@ -88,6 +91,8 @@ struct Walk<'a> {
     here: usize,
     /// Which function each name of one stands for.
     functions: ArenaMap<LocalId, InnerBodyId>,
+    /// The lambdas that events call.
+    handlers: BTreeSet<InnerBodyId>,
     /// The body and the node of each function that's declared in a block.
     declared: ArenaMap<LocalId, (usize, u32)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.
@@ -256,11 +261,13 @@ impl Walk<'_> {
             region: Some(region),
             ..self.around
         };
-        self.within(around, |this| this.declare(kind, local, init));
+        self.within(around, |this| {
+            this.declare(kind, local, init);
+        });
     }
 
     /// Makes the node of a name that's bound to a value of its own.
-    fn declare(&mut self, kind: ValueNode, local: LocalId, init: Option<ExprId>) {
+    fn declare(&mut self, kind: ValueNode, local: LocalId, init: Option<ExprId>) -> u32 {
         let cause = self.enter(Origin::Local(local));
         let ty = self.of.types.local_ty.get(local).cloned();
         let node = self.node(NodeKind::Value(kind), cause, ty);
@@ -270,6 +277,7 @@ impl Walk<'_> {
         }
         let read = self.read_of(node, cause);
         self.locals.insert(local, vec![read]);
+        node
     }
 }
 
