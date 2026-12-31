@@ -18,6 +18,3 @@ pub mod links;
 pub mod places;
 pub mod print;
 pub mod routes;
-
-// Nothing uses its types yet. The body graph takes this line out.
-use laros_types as _;
