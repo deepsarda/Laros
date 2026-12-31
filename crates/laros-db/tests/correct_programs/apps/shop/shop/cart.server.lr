@@ -1,0 +1,59 @@
+import { UserId, Viewer } from "~/identity.server"
+import { Cart, CartId, Line, Product, ProductId } from "./catalog"
+
+cookie CartId cartId
+
+<!-- A signed-in person's cart, else a guest's by the cookie. `null` when there's none yet. -->
+@provides
+function Cart? cart() uses Viewer? {
+  if (Viewer != null) { return db.carts.ofOwner(Viewer.userId)? }
+  CartId? guest = cartId.value
+  return if (guest is CartId) db.carts.ofGuest(guest)? else null
+}
+
+@public
+expose function Cart? myCart() uses Cart? { return Cart }
+
+record CartAdd { ProductId product; number count }
+union CartError = NotFound
+
+impl CartAdd {
+  @validate
+  function List<FieldError> aWholeCount() {
+    return if (self.count < 1 || self.count % 1 != 0) [FieldError { field: count, message: "Choose a whole number from 1" }] else []
+  }
+}
+
+<!-- `count` is how many are in the cart afterwards. The name and the price are the server's own. -->
+@public
+expose function Result<void, CartError> addToCart(CartAdd a) uses Viewer?, Cart? {
+  Product p = db.products.byId(a.product).orError(NotFound)?
+  Line line = Line { product: p.id, name: p.name, price: p.price, count: a.count }
+  if (Viewer != null) {
+    db.carts.addLine(Viewer.userId, line)?
+  } else if (Cart != null) {
+    db.carts.addGuestLine(Cart.id, line)?
+  } else {
+    CartId made = CartId(random.uuid())
+    db.carts.addGuestLine(made, line)?
+    cartId.set(made)
+  }
+  return Ok()
+}
+
+@public
+expose function void removeFromCart(ProductId product) uses Viewer?, Cart? {
+  if (Viewer != null) {
+    db.carts.removeLine(Viewer.userId, product)?
+  } else if (Cart != null) {
+    db.carts.removeGuestLine(Cart.id, product)?
+  }
+}
+
+<!-- Every way to sign in calls this once the session has started. -->
+export function void adoptGuestCart(Owned<UserId> owner, Cart? guest) {
+  if (guest is Cart) {
+    db.carts.takeGuestCart(owner, guest.id)?
+    cartId.clear()
+  }
+}

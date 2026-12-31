@@ -1,5 +1,5 @@
-import { Product } from "~/shop/catalog"
-import { Cart } from "./cart.store"
+import { Product, Line, Cart, CartId } from "~/shop/catalog"
+import { myCart, addToCart, CartAdd, CartError } from "~/shop/cart.server"
 
 component Price(Product product, string size = "normal") {
   derived Percent? off = product.off()
@@ -14,14 +14,33 @@ component Price(Product product, string size = "normal") {
   }
 }
 
-component AddButton(Product product) uses Cart {
+component AddButton(Product product) {
+  Async<Cart?> cart = myCart()
+  <!-- One after another, over all buttons: a guest's first plant makes the cart that the second one goes into. -->
+  Action<CartAdd, void, CartError> adding = action(addToCart, by: (CartAdd a) => "cart", label: "Adding to your cart")
   mut boolean added = false
+
   function void add() {
-    Cart.add(product)
-    added = true
-    after(2s) { added = false }
+    match (cart) {
+      Pending | Failed => nothing
+      Done(now)        => {
+        Cart before = now ?? Cart { id: CartId(random.uuid()), items: [], orderId: random.uuid() }
+        Line line = Line { product: product.id, name: product.name, price: product.price, count: before.countOf(product.id) + 1 }
+        adding.run(CartAdd { product: line.product, count: line.count }).optimistic(cart, (Cart? c) => (c ?? before).withLine(line))
+        added = true
+        after(2s) { added = false }
+      }
+    }
   }
-  <button on:click=@{() => add()} disabled=@{product.left == 0}>
+
+  <!-- Until the cart is there, nobody knows which number comes next. -->
+  <button on:click=@{() => add()} disabled=@{product.left == 0 || !(cart is Done)}>
     @{if (product.left == 0) "Sold out" else if (added) "Added" else "Add to cart"}
   </button>
+  match (adding.status) {
+    null | Pending | Done => nothing
+    Failed(App(NotFound)) => <p role="alert">We don't sell this any more.</p>
+    Failed(GaveUp)        => <p role="alert">It isn't in your cart yet. <button on:click=@{() => adding.retry()}>Try again</button></p>
+    Failed                => raise
+  }
 }

@@ -1,4 +1,5 @@
-import { Product, ProductId, Line, delivery } from "./catalog"
+import { Product, ProductId, Line, Cart, CartId, delivery } from "./catalog"
+import { myCart } from "./cart.server"
 import { listProducts } from "./products.server"
 import { checkout, PlaceOrder, PayError } from "./checkout.server"
 import { Viewer, UserId, SessionId } from "~/identity.server"
@@ -8,17 +9,45 @@ Product fern = Product {
   id: ProductId("fern"), name: "Boston fern", price: Money(45000, Inr), was: Money(60000, Inr), category: HousePlants, light: Shade, left: 3
 }
 
+Cart twoFerns = Cart {
+  id: CartId("c1")
+  items: [Line { product: fern.id, name: fern.name, price: fern.price, count: 2 }]
+  orderId: "0b6f4c1e-5a0e-4c53-9d0f-6f3f2f1f7a10"
+}
+
 test "a sale shows how much it takes off" {
   assert fern.onSale() && fern.off() == 25pct
   assert delivery(Money(0, Inr)).isZero
 }
 
+test "a cart adds up its plants and the delivery" {
+  Line oneMore = twoFerns.items.first.orBug("it holds ferns").with(count: 3)
+  assert twoFerns.count() == 2 && twoFerns.total() == Money(97900, Inr)
+  assert twoFerns.withLine(oneMore).total() == Money(135000, Inr)
+  assert twoFerns.without(fern.id).total().isZero
+}
+
 test "the list shows what fits the search" {
   mock listProducts => Done([fern, fern.with(id: ProductId("spade"), name: "Spade")])
+  mock myCart => Done(null)
   Screen s = render(<Shop />, path: "/?q=fern")
   assert s.getByRole("listitem").count() == 1
   s.getByLabel("Search").fill("cactus")
   assert s.getByText("Nothing here fits").isVisible()
+}
+
+test "the header counts what's in the cart" {
+  mock listProducts => Done([fern])
+  mock myCart => Done(twoFerns)
+  assert render(<Shop />).getByRole("link", name: "Cart (2)").isVisible()
+}
+
+test "nobody hears that the cart is empty before it's there" {
+  mock listProducts => Done([fern])
+  mock myCart => Pending(why: Offline)
+  Screen s = render(<Shop />)
+  assert s.getByRole("link", name: "Cart", exact: true).isVisible()
+  assert !s.getByRole("button", name: "Add to cart").isEnabled()
 }
 
 test "a changed price stops the checkout" {

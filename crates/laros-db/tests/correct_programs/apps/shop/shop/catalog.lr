@@ -1,4 +1,5 @@
 newtype ProductId(string)
+newtype CartId(string)
 
 union Category = Seeds | Tools | Pots | @named("house-plants") HousePlants
 
@@ -17,6 +18,9 @@ record Product {
 
 record Line { ProductId product; string name; Money<Inr> price; number count = 1 }
 
+<!-- `orderId` is new at every change to the lines, and it's the id of the order when somebody pays. -->
+record Cart { CartId id; List<Line> items; @uuid string orderId }
+
 Money<Inr> freeDeliveryFrom = Money(99900, Inr)
 
 impl Product {
@@ -34,6 +38,23 @@ impl Product {
 
 impl Line {
   function Money<Inr> total() { return self.price * self.count }
+}
+
+impl Cart {
+  function number count() { return self.items.reduce(0, (number sum, Line l) => sum + l.count) }
+
+  function Money<Inr> goods() { return self.items.map((Line l) => l.total()).sum() }
+
+  function Money<Inr> total() { return self.goods() + delivery(self.goods()) }
+
+  function number countOf(ProductId id) { return self.items.find((Line l) => l.product == id)?.count ?? 0 }
+
+  function Cart withLine(Line line) {
+    boolean there = self.items.any((Line l) => l.product == line.product)
+    return self.with(items: if (there) self.items.map((Line l) => if (l.product == line.product) line else l) else self.items.appended(line))
+  }
+
+  function Cart without(ProductId id) { return self.with(items: self.items.removedWhere((Line l) => l.product == id)) }
 }
 
 function Money<Inr> delivery(Money<Inr> goods) {

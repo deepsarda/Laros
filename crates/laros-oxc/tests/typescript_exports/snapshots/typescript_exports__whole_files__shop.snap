@@ -2,6 +2,7 @@
 source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
 expression: exports_of(text)
 ---
+export CartRow type CartRow
 export Database type "drizzle-orm/postgres-js".PostgresJsDatabase
 export LineRow type LineRow
 export Money type Money
@@ -10,16 +11,25 @@ export OrderRow type OrderRow
 export ProductRow type ProductRow
 export StatusRow type StatusRow
 export UserRow type UserRow
+export addCartLine value addCartLine
 export connect value connect
+export guestsCart value guestsCart
 export insertOrder value insertOrder
+export moveGuestCart value moveGuestCart
 export orderById value orderById
 export ordersOf value ordersOf
+export ownersCart value ownersCart
 export productRows value productRows
+export removeCartLine value removeCartLine
 export roleOf value roleOf
 export setPaid value setPaid
 export takeFromStock value takeFromStock
 export userByEmail value userByEmail
 export userById value userById
+CartRow
+  id: string
+  items: Array<LineRow>
+  orderId: string
 LineRow
   product: string
   name: string
@@ -55,20 +65,30 @@ UserRow
   name: string
   email: string
   passwordHash: string
+addCartLine
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: (string | null), id: string, line: LineRow, version: string): Promise<void>
 connect
   (url: string): "drizzle-orm/postgres-js".PostgresJsDatabase
+guestsCart
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string): Promise<(CartRow | undefined)>
 insertOrder
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string, lines: Array<NewLine>): Promise<OrderRow>
+moveGuestCart
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, guest: string, id: string, version: string): Promise<void>
 orderById
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string): Promise<(OrderRow | undefined)>
 ordersOf
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string): Promise<Array<OrderRow>>
+ownersCart
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string): Promise<(CartRow | undefined)>
 productRows
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: (string | null)): Promise<Array<ProductRow>>
+removeCartLine
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: (string | null), guest: (string | null), product: string, version: string): Promise<void>
 roleOf
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string): Promise<(string | null)>
 setPaid
-  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string): Promise<void>
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string, version: string): Promise<void>
 takeFromStock
   (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string, count: number): Promise<boolean>
 userByEmail

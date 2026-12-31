@@ -1,3 +1,4 @@
+import { Carts } from "./carts"
 import { UserId } from "~/identity.server"
 import { ProductId, Line } from "~/shop/catalog"
 import { connect, Database, insertOrder, ordersOf, orderById, setPaid } from "~/bindings/db.ts"
@@ -28,5 +29,6 @@ function Order place(UserId owner, string id, List<Line> lines) {
   return insertOrder(conn, owner.value, id, lines.map((Line l) => { product: l.product.value, count: l.count, price: { minor: l.price.minor, currency: l.price.currency.code } }))?
 }
 
-@writes(Orders(owner: owner)) @clock
-function void markPaid(UserId owner, OrderId id) { setPaid(conn, owner.value, id.value)? }
+<!-- It empties the cart too, unless the cart has changed since the person pressed Pay. -->
+@writes(Orders(owner: owner), Carts(owner: owner)) @clock
+function void markPaid(UserId owner, OrderId id) { setPaid(conn, owner.value, id.value, random.uuid())? }

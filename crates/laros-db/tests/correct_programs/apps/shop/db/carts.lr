@@ -1,0 +1,34 @@
+import { UserId } from "~/identity.server"
+import { Cart, CartId, Line, ProductId } from "~/shop/catalog"
+import { connect, Database, ownersCart, guestsCart, addCartLine, removeCartLine, moveGuestCart } from "~/bindings/db.ts"
+
+tag Carts(@owner UserId owner)
+tag GuestCarts(CartId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Carts(owner: owner))
+function Cart? ofOwner(UserId owner) { return ownersCart(conn, owner.value)? }
+
+@reads(GuestCarts(id: id))
+function Cart? ofGuest(CartId id) { return guestsCart(conn, id.value)? }
+
+<!-- Each write says what to set, so running it twice is safe. Its last id is the cart's next `orderId`. -->
+@writes(Carts(owner: owner))
+function void addLine(UserId owner, Line l) {
+  addCartLine(conn, owner.value, random.uuid(), { product: l.product.value, name: l.name, count: l.count, price: { minor: l.price.minor, currency: l.price.currency.code } }, random.uuid())?
+}
+
+@writes(Carts(owner: owner))
+function void removeLine(UserId owner, ProductId product) { removeCartLine(conn, owner.value, null, product.value, random.uuid())? }
+
+@writes(GuestCarts(id: cart))
+function void addGuestLine(CartId cart, Line l) {
+  addCartLine(conn, null, cart.value, { product: l.product.value, name: l.name, count: l.count, price: { minor: l.price.minor, currency: l.price.currency.code } }, random.uuid())?
+}
+
+@writes(GuestCarts(id: cart))
+function void removeGuestLine(CartId cart, ProductId product) { removeCartLine(conn, null, cart.value, product.value, random.uuid())? }
+
+@writes(Carts(owner: owner), GuestCarts(id: guest))
+function void takeGuestCart(UserId owner, CartId guest) { moveGuestCart(conn, owner.value, guest.value, random.uuid(), random.uuid())? }

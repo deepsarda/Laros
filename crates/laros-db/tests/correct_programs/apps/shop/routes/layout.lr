@@ -1,4 +1,5 @@
-import { Cart } from "~/ui/cart.store"
+import { Basket } from "~/ui/cart.store"
+import { Cart } from "~/shop/catalog"
 import { signOut } from "~/identity.server"
 
 layout RootLayout(Markup children) {
@@ -11,7 +12,7 @@ layout RootLayout(Markup children) {
 
   <html data-theme=@{theme}>
     <body>
-      <Cart>
+      <Basket>
         <header>
           <a href="/">Leaf &amp; Stem</a>
           <CartLink />
@@ -23,11 +24,15 @@ layout RootLayout(Markup children) {
             <main><h1>Something went wrong</h1><p>Quote @{ctx.errorId}.</p><button on:click=@{() => ctx.retry()}>Try again</button></main>
           }
         </Boundary>
-      </Cart>
+      </Basket>
     </body>
   </html>
 }
 
-component CartLink() uses Cart {
-  <a href="/cart">Cart (@{Cart.count})</a>
+component CartLink() uses Basket {
+  match (Basket.cart) {
+    Pending | Failed => <a href="/cart">Cart</a>
+    Done(null)       => <a href="/cart">Cart (0)</a>
+    Done(Cart c)     => <a href="/cart">Cart (@{c.count()})</a>
+  }
 }
