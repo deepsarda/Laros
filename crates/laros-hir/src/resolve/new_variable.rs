@@ -10,7 +10,9 @@ use laros_diagnostics::{
     messages::{F005, F007, S072, S118},
 };
 
-use crate::body::{AssignOp, Body, Expr, ExprId, LocalId, StmtId, TypeRef, TypeRefId, ValueKind};
+use crate::body::{
+    AssignOp, BinaryOp, Body, Expr, ExprId, LocalId, StmtId, TypeRef, TypeRefId, UnaryOp, ValueKind,
+};
 use crate::item_tree::ItemKind;
 use crate::literal::Literal;
 
@@ -252,8 +254,8 @@ fn changing(edit: Edit) -> Edit {
     Edit { changes, ..edit }
 }
 
-/// The type that `value` shows, with a value of it for an example: that of a number, a text, `true` or
-/// `false`.
+/// The type that `value` shows, with a value of it for an example: that of a number, a text, `true`,
+/// `false`, or a question with a yes or no as its answer, like `width > 100`.
 fn told_by(body: &Body, value: ExprId) -> Option<Example> {
     let is_number = |value: ExprId| matches!(body.exprs[value], Expr::Lit(Literal::Number(_)));
     #[expect(
@@ -267,7 +269,23 @@ fn told_by(body: &Body, value: ExprId) -> Option<Example> {
             ty: "string",
             value: "\"tea\"",
         }),
-        Expr::Lit(Literal::Bool(_)) => Some(Example {
+        Expr::Lit(Literal::Bool(_))
+        | Expr::Is { .. }
+        | Expr::Unary {
+            op: UnaryOp::Not, ..
+        }
+        | Expr::Binary {
+            op:
+                BinaryOp::Lt
+                | BinaryOp::Le
+                | BinaryOp::Gt
+                | BinaryOp::Ge
+                | BinaryOp::Eq
+                | BinaryOp::Ne
+                | BinaryOp::And
+                | BinaryOp::Or,
+            ..
+        } => Some(Example {
             ty: "boolean",
             value: "false",
         }),
