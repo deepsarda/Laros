@@ -125,13 +125,17 @@ impl ResolveCtx<'_> {
             }
             .into()
         } else if let Some(kind) = holder.filter(|_| self.enclosing.is_in_an_effect) {
-            F007::NewVariableInAnEffect {
-                name: shown,
-                r#type: ty,
-                value: Arg::Quote(self.anchor(ResolveAnchor::Expr(assigned.value))),
-                kind,
+            if told.is_some() {
+                F007::NewVariableInAnEffect {
+                    name: shown,
+                    r#type: ty,
+                    value: Arg::Quote(self.anchor(ResolveAnchor::Expr(assigned.value))),
+                    kind,
+                }
+                .into()
+            } else {
+                F007::NewVariableOfSomeTypeInAnEffect { name: shown, kind }.into()
             }
-            .into()
         } else if let Some(kind) = holder.filter(|_| self.enclosing.is_done_soon) {
             F007::NewVariableInAComponent {
                 name: shown,

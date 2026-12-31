@@ -92,6 +92,15 @@ messages! {
             ],
             quick_fix: 1 => "writes the type in front, where the value shows it",
         }
+        // The same for a value that doesn't show its type, like another variable. So the examples aren't about it.
+        NewVariableOfSomeTypeInAnEffect {
+            holes: [name, kind],
+            text: "There's no variable called `«name»` yet",
+            help: [
+                "To work it out from other values, make it right in the body of the «kind», with `derived` and its type in front, for example: `derived number double = count * 2`.",
+                "To use it only here, put its type in front, for example: `number double = count * 2`.",
+            ],
+        }
         VariableToChange {
             holes: [name, r#where, r#type, value],
             text: "There's no variable called `«name»` yet",
