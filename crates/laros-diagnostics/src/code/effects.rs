@@ -42,6 +42,11 @@ macro_rules! effect_codes {
                 severity: Error,
                 explain: "Where code runs depends on where it stands. What a page or a component shows runs in the visitor's browser, and on a server too, for the first HTML. A handler, an `effect` and a `mount` run only in the browser. The function in a `.server.lr` file runs only on a server, and that's where your keys are. A browser gets a variable of the config file only if it has `public` in front, and then anybody can read it. So let a server function use the key: `@public expose function number degrees() { … }`. The component calls that one, and gets only what the function gives back.",
             }
+            E008 {
+                meaning: "`time.zone()` where there may be no visitor whose zone it is, like in a `@schedule` function",
+                severity: Error,
+                explain: "`time.zone()` is the time zone of the visitor, as their browser tells it. So it's there in a component, and in a server function that your pages call. A `@schedule` function runs at night without anybody, and a public address answers other programs too, which send no zone. For one zone that's the same for everyone, write it down: `TimeZone(\"Asia/Kolkata\")`. For each person's own, save `time.zone()` with their data when they save something, or take the zone as a parameter: `TimeZone zone`.",
+            }
             E009 {
                 meaning: "a question to the visitor that no click has led to, like `prompt.show()` in an `effect`",
                 severity: Error,

@@ -273,6 +273,31 @@ messages! {
             help: ["A worker has no page and no server. Do this where you call the worker, and give it only what it has to work with."],
         }
     }
+    // The visitor's time zone, in a function that no browser may have called.
+    E008 {
+        Schedule {
+            holes: [function, does],
+            text: "`«function»` runs without a visitor, so it can't ask for a time zone, but it «does»",
+            help: [
+                "To use one zone for everyone, write it down, for example: `TimeZone(\"Asia/Kolkata\")`.",
+                "To use each person's own, save `time.zone()` with their data when they save something, and read that here.",
+            ],
+        }
+        PublicAddress {
+            holes: [function, does],
+            text: "Any program can call `«function»`, not only a browser, so it can't ask for a time zone, but it «does»",
+            help: ["Take the zone as a parameter, for example: `TimeZone zone`."],
+        }
+        // One without `requires` or `uses` of the value that says who is signed in.
+        RawRoute {
+            holes: [function, does],
+            text: "Any program can call `«function»`, not only a browser, so it can't ask for a time zone, but it «does»",
+            help: [
+                "To use one zone for everyone, write it down, for example: `TimeZone(\"Asia/Kolkata\")`.",
+                "If only people who are signed in may call it, say so with `requires`, for example: `requires Viewer`. Then the zone is there.",
+            ],
+        }
+    }
     // What a browser asks, or shows, only right after a click.
     E009 {
         // `prompt.show()`. For `push.subscribe()` it's `E003`, since that one takes time too.

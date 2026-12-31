@@ -4,8 +4,8 @@
 use std::collections::BTreeSet;
 
 use laros_base::{ItemKey, Name};
+use laros_diagnostics::Diagnostic;
 use laros_diagnostics::messages::E009;
-use laros_diagnostics::{Diagnostic, Link, Message};
 use laros_hir::{AttrPrefix, AttrValue, Body, ContextOp, Expr, InnerBodyId, comes_with_a_click};
 
 use crate::body_graph::{
@@ -13,7 +13,7 @@ use crate::body_graph::{
 };
 use crate::chain::{an_op, way_to};
 use crate::contexts::Context;
-use crate::facts::{CodeOf, Elem, Facts, Op, called_in, called_on, step};
+use crate::facts::{CodeOf, Elem, Facts, Op, called_in, called_on};
 use crate::summary::Solved;
 
 use super::App;
@@ -68,7 +68,7 @@ fn in_another_event(
     let event = format!("on:{event}");
     if does(does_here, ContextOp::Asks) {
         let message = E009::PromptInAnotherEvent { event };
-        return Some(refused(app, message, here, way_from(app, here)));
+        return Some(app.refused(message, here, way_from(app, here)));
     }
     if !does(does_here, ContextOp::StartRun) {
         return None;
@@ -79,7 +79,7 @@ fn in_another_event(
     let mut way = vec![here.clone()];
     way.extend(way_from(app, &id(&code.graph.bodies[run], asks)));
     let action = called_on(here, app.code_of)?;
-    Some(refused(app, E009::NotAClick { action, event }, here, way))
+    Some(app.refused(E009::NotAClick { action, event }, here, way))
 }
 
 /// The error at the node `at` if it asks something after another node has taken time.
@@ -90,18 +90,7 @@ fn too_late(app: &App<'_>, body: &BodyGraph, facts: &[Facts], at: u32) -> Option
     let before = id(body, waits_before(body, facts, at)?);
     let before = called_in(&before, app.code_of)?;
     let message = E009::AfterWaiting { before };
-    Some(refused(app, message, &id(body, at), Vec::new()))
-}
-
-fn refused(
-    app: &App<'_>,
-    message: impl Into<Message>,
-    at: &NodeId,
-    way: Vec<NodeId>,
-) -> Diagnostic {
-    let steps = way.iter().rev().filter(|_| way.len() > 1);
-    let steps: Vec<Link> = steps.map(|node| step(node, app.code_of)).collect();
-    Diagnostic::new(message, step(at, app.code_of).at).with_chain(steps)
+    Some(app.refused(message, &id(body, at), Vec::new()))
 }
 
 fn way_from(app: &App<'_>, at: &NodeId) -> Vec<NodeId> {

@@ -8,17 +8,18 @@ mod knowing;
 mod places;
 mod providers;
 mod writes;
+mod zones;
 
 use std::collections::BTreeSet;
 use std::fmt;
 
 use laros_base::ItemKey;
-use laros_diagnostics::Diagnostic;
+use laros_diagnostics::{Diagnostic, Link, Message};
 use laros_types::DeclDb;
 
-use crate::body_graph::BodyGraph;
+use crate::body_graph::{BodyGraph, NodeId};
 use crate::chain::Known;
-use crate::facts::{CodeOf, Facts, GraphError, context_errors};
+use crate::facts::{CodeOf, Facts, GraphError, context_errors, step};
 
 use fails::unhandled_failures;
 pub use fails::{nothing_to_pass_on, passes_a_failure_on, waits_for_its_calls};
@@ -58,6 +59,16 @@ impl fmt::Debug for App<'_> {
     }
 }
 
+impl App<'_> {
+    /// The error at the node `at`. `way` leads from there to the code that it's about, and each node on it has a line
+    /// under the error, unless it's `at` alone.
+    fn refused(&self, message: impl Into<Message>, at: &NodeId, way: Vec<NodeId>) -> Diagnostic {
+        let steps = way.iter().rev().filter(|_| way.len() > 1);
+        let steps: Vec<Link> = steps.map(|node| step(node, self.code_of)).collect();
+        Diagnostic::new(message, step(at, self.code_of).at).with_chain(steps)
+    }
+}
+
 /// What the declaration `item` breaks of these rules.
 #[must_use]
 pub fn broken_promises(
@@ -69,5 +80,6 @@ pub fn broken_promises(
     let app = App { db, code_of, known };
     let mut errors = clicks::asked_without_a_click(&app, item);
     errors.extend(writes::change_in_a_read(&app, item));
+    errors.extend(zones::zone_without_a_visitor(&app, item));
     errors
 }

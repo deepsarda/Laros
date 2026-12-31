@@ -43,7 +43,6 @@ A menu whose rows hold functions that change state
 A method that logs what a basket holds, called on a basket with a label
 A method that saves an address, called on an address with a label
 A new todo that's shown at once, but waits for a name
-A nightly mail with the time in the visitor's zone
 A number in a header that's simply gone when its read fails
 A page for everyone that shows a list for members
 A page of a member's area that doesn't say so itself
@@ -52,7 +51,6 @@ A provider that counts its calls with a limited function
 A provider that saves when a member was last here
 A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
-A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone

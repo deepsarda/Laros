@@ -350,6 +350,7 @@ E004  `dom` where there's no page, like in the first value of a `mut`, on a serv
 E005  optimistic change that reads state
 E006  change in a function that only reads: one marked `@reads`, or one that answers a `GET`
 E007  code that needs something which its place doesn't have, like a key of the app read in a component
+E008  `time.zone()` where there may be no visitor whose zone it is, like in a `@schedule` function
 E009  a question to the visitor that no click has led to, like `prompt.show()` in an `effect`
 
 # R — Failures: calls that can fail, `?` and `match`
