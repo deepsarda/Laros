@@ -33,7 +33,7 @@ pub use fits::{
 pub use infer::{
     BodyTypes, CasesLeft, CatchBlockInfo, Conversion, FieldStands, InferDb, InferenceResult,
     Instantiation, MemberRef, Narrowed, Narrowing, Place, PlaceRoot, PlainTrySite, ReadBody,
-    infer_body, takes_an_address,
+    infer_body, takes_an_address, takes_one_address,
 };
 /// What the text of a binding file holds, for the query that keeps it.
 pub use laros_oxc::{Broken, TsFile, read_typescript};

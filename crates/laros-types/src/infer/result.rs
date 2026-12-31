@@ -216,6 +216,9 @@ pub struct BodyTypes {
     pub instantiations: BTreeMap<ExprId, Instantiation>,
     /// The type arguments of each tag of a generic component.
     pub tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
+    /// Each attribute of a component whose text in quotes is a value of another type than `string`, by its place in the
+    /// tag, counted from `0`: the `Link` of `<Card to="/blog" />`, the `Duration` of `every="30s"`.
+    pub quoted_props: BTreeMap<(ElementId, u32), Ty>,
     /// Plain-value `call()?` sites handed to Phase 3's fact engine.
     pub plain_try_sites: Vec<PlainTrySite>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
@@ -246,6 +249,7 @@ impl BodyTypes {
             cases_left: _,
             instantiations,
             tag_type_args,
+            quoted_props,
             plain_try_sites,
             field_reads: _,
             settled: _,
@@ -261,6 +265,7 @@ impl BodyTypes {
             .chain(narrowed.map(|(_, narrowed)| &mut narrowed.ty))
             .chain(instantiations.values_mut().flat_map(|it| &mut it.type_args))
             .chain(tag_type_args.values_mut().flatten())
+            .chain(quoted_props.values_mut())
             .chain(plain_try_sites.iter_mut().map(|site| &mut site.value_ty))
             .for_each(&mut change);
     }

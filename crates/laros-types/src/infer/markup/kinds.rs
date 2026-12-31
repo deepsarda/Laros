@@ -97,6 +97,12 @@ pub fn takes_an_address(tag: &str, name: &str) -> bool {
     matches!(Kind::of(tag, name), Kind::Address(_))
 }
 
+/// [`takes_an_address`], and no more than one in a text, as `srcset` does.
+#[must_use]
+pub fn takes_one_address(tag: &str, name: &str) -> bool {
+    takes_an_address(tag, name) && Kind::of(tag, name) != Kind::Address(Address::Sources)
+}
+
 impl Kind {
     /// The kind of the attribute `name` on a `<tag>`. Letter case doesn't count, as in HTML.
     pub(super) fn of(tag: &str, name: &str) -> Self {

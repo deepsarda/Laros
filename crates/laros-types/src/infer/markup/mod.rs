@@ -27,11 +27,11 @@ use crate::ty::{Prim, Ty};
 use super::InferCtx;
 use super::call::TypeParams;
 use super::result::CatchBlockInfo;
-use super::text::{mistake_in_text, text_of, type_of_text};
+use super::text::{mistake_in_text, text_of, type_of_text, written_as_text};
 
 pub(super) use attribute::AddressOf;
 use attribute::{At, is_plain};
-pub use kinds::takes_an_address;
+pub use kinds::{takes_an_address, takes_one_address};
 use left_out::Props;
 
 /// The attributes of a component's tag that were read for its type parameters.
@@ -222,6 +222,10 @@ impl InferCtx<'_> {
                 self.check_value(value, expected, &read.values);
             }
         } else if let Some(found) = read.without_code.get(&at.index) {
+            if written_as_text(found).is_some() {
+                let place = (at.element, at.index as u32);
+                self.types.quoted_props.insert(place, found.clone());
+            }
             self.check_prop_without_code(at, expected, found);
         } else {
             self.read_attribute(attr);
