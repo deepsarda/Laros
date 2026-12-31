@@ -10,7 +10,7 @@ record Order { @uuid string id; string tea }
 @public @writes(resend)
 expose function void order(Order o) {
   «resend.emails.send»({ from: "app@tea.example", to: "cook@tea.example", subject: o.tea })
-!! E000.open  call: resend.emails.send, function: order, option: idempotencyKey
+!! P000.open  text: P001.with-an-id, function: order, call: resend.emails.send, option: idempotencyKey, id: o.id
     .orUnavailable("it takes any mail")?
 }
 --- with .laros/npm/resend.json
@@ -80,7 +80,7 @@ Resend resend = Resend(env.resendKey)
 @public @writes(resend)
 expose function void order(string tea) {
   «resend.emails.send»({ from: "app@tea.example", to: "cook@tea.example", subject: tea })
-!! E000.open  call: resend.emails.send, function: order, option: idempotencyKey
+!! P000.open  text: P001.no-id, function: order, call: resend.emails.send, option: idempotencyKey
     .orUnavailable("it takes any mail")?
 }
 --- with .laros/npm/resend.json
@@ -176,4 +176,210 @@ expose function string lastSubject(string id) {
 config {
   env { @masked string resendKey }
   destinations { resend: Destination { url: "https://api.resend.com", packages: ["resend"] } }
+}
+
+=== A payment that could be taken twice, with another option in the call
+Row: E56.
+--- wrong, lib/pay.server.lr
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+record PayOrder { @uuid string order; number amount }
+@public @writes(stripe)
+expose function void pay(PayOrder p) {
+  «stripe.paymentIntents.create»({ amount: p.amount, currency: "inr" }, { timeout: 5000 })
+!! P000.open  text: P001.with-an-id, function: pay, call: stripe.paymentIntents.create, option: idempotencyKey
+!!   id: p.order
+    .orUnavailable("it takes any payment")?
+}
+--- with .laros/npm/stripe.json
+{
+  "name": "stripe",
+  "exports": { ".": {
+    "default": { "type": { "named": { "name": "Stripe" } }, "value": { "named": { "name": "StripeClass" } } }
+  } },
+  "types": {
+    "StripeClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Stripe" } } }
+    ] },
+    "Stripe": { "fields": [
+      { "name": "paymentIntents", "type": { "named": { "name": "Payments" } } },
+      { "name": "refunds", "type": { "named": { "name": "Refunds" } } }
+    ] },
+    "Payments": { "functions": [
+      {
+        "name": "create",
+        "params": [
+          { "name": "payment", "type": { "named": { "name": "NewPayment" } } },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      },
+      {
+        "name": "retrieve",
+        "params": [
+          { "name": "id", "type": "string" },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      },
+      {
+        "name": "listLineItems",
+        "params": [
+          { "name": "id", "type": "string" },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      }
+    ] },
+    "Refunds": { "functions": [
+      {
+        "name": "create",
+        "params": [
+          { "name": "refund", "type": { "named": { "name": "NewRefund" } } },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      }
+    ] },
+    "NewPayment": { "fields": [{ "name": "amount", "type": "number" }, { "name": "currency", "type": "string" }] },
+    "NewRefund": { "fields": [{ "name": "payment_intent", "type": "string" }] },
+    "Payment": { "fields": [{ "name": "id", "type": "string" }, { "name": "amount", "type": "number" }] },
+    "RequestOptions": { "fields": [
+      { "name": "idempotencyKey", "type": "string", "optional": true },
+      { "name": "timeout", "type": "number", "optional": true }
+    ] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string stripeKey }
+  destinations { stripe: Destination { url: "https://api.stripe.com", packages: ["stripe"] } }
+}
+--- after the quick fix
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+record PayOrder { @uuid string order; number amount }
+@public @writes(stripe)
+expose function void pay(PayOrder p) {
+  stripe.paymentIntents.create({ amount: p.amount, currency: "inr" }, { timeout: 5000, idempotencyKey: p.order })
+    .orUnavailable("it takes any payment")?
+}
+--- lookalike
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+record Refund { @uuid string id; string payment }
+@public @writes(stripe)
+expose function void refund(Refund r) {
+  number items = (stripe.paymentIntents.listLineItems(r.payment).orUnavailable("it knows any payment")?).amount
+  string paid = (stripe.paymentIntents.retrieve(r.payment, { timeout: 5000 }).orUnavailable("it knows any payment")?).id
+  log.info("a refund", items: items)
+  stripe.refunds.create({ payment_intent: paid }, { idempotencyKey: r.id }).orUnavailable("it takes any refund")?
+}
+
+=== A payment without a key in a function that a save calls
+Row: E56.
+--- wrong, lib/pay.server.lr
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+record PayOrder { @uuid string order; number amount }
+@public
+expose function void pay(PayOrder p) {
+  db.orders.markPaid(p.order)?
+  charge(p.order, p.amount)?
+}
+@writes(stripe)
+function void charge(string order, number amount) {
+  log.info("a payment", order: order)
+  «stripe.paymentIntents.create»({ amount: amount, currency: "inr" }).orUnavailable("it takes any payment")?
+!! P000.open  text: P001.no-id, function: charge, call: stripe.paymentIntents.create, option: idempotencyKey
+}
+--- with db/orders.lr
+tag Orders
+@writes(Orders)
+function void markPaid(string order) { log.info("paid", order: order) }
+--- with .laros/npm/stripe.json
+{
+  "name": "stripe",
+  "exports": { ".": {
+    "default": { "type": { "named": { "name": "Stripe" } }, "value": { "named": { "name": "StripeClass" } } }
+  } },
+  "types": {
+    "StripeClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Stripe" } } }
+    ] },
+    "Stripe": { "fields": [
+      { "name": "paymentIntents", "type": { "named": { "name": "Payments" } } },
+      { "name": "refunds", "type": { "named": { "name": "Refunds" } } }
+    ] },
+    "Payments": { "functions": [
+      {
+        "name": "create",
+        "params": [
+          { "name": "payment", "type": { "named": { "name": "NewPayment" } } },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      },
+      {
+        "name": "retrieve",
+        "params": [
+          { "name": "id", "type": "string" },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      },
+      {
+        "name": "listLineItems",
+        "params": [
+          { "name": "id", "type": "string" },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      }
+    ] },
+    "Refunds": { "functions": [
+      {
+        "name": "create",
+        "params": [
+          { "name": "refund", "type": { "named": { "name": "NewRefund" } } },
+          { "name": "options", "type": { "named": { "name": "RequestOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Payment" } }] } }
+      }
+    ] },
+    "NewPayment": { "fields": [{ "name": "amount", "type": "number" }, { "name": "currency", "type": "string" }] },
+    "NewRefund": { "fields": [{ "name": "payment_intent", "type": "string" }] },
+    "Payment": { "fields": [{ "name": "id", "type": "string" }, { "name": "amount", "type": "number" }] },
+    "RequestOptions": { "fields": [
+      { "name": "idempotencyKey", "type": "string", "optional": true },
+      { "name": "timeout", "type": "number", "optional": true }
+    ] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string stripeKey }
+  destinations { stripe: Destination { url: "https://api.stripe.com", packages: ["stripe"] } }
+}
+--- corrected
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+record PayOrder { @uuid string order; number amount }
+@public
+expose function void pay(PayOrder p) {
+  db.orders.markPaid(p.order)?
+  charge(p.order, p.amount)?
+}
+@writes(stripe)
+function void charge(string order, number amount) {
+  stripe.paymentIntents.create({ amount: amount, currency: "inr" }, { idempotencyKey: order })
+    .orUnavailable("it takes any payment")?
+}
+--- lookalike
+import Stripe from "stripe"
+Stripe stripe = Stripe(env.stripeKey)
+@public @writes(stripe)
+expose function void give(number amount) {
+  stripe.paymentIntents.create({ amount: amount, currency: "inr" }, { idempotencyKey: Idempotency.key })
+    .orUnavailable("it takes any payment")?
 }

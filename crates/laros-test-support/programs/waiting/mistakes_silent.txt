@@ -46,6 +46,8 @@ A method that saves an address, called on an address with a label
 A new todo that's shown at once, but waits for a name
 A page for everyone that shows a list for members
 A page of a member's area that doesn't say so itself
+A payment that could be taken twice, with another option in the call
+A payment without a key in a function that a save calls
 A permission for messages that's asked for as a box is ticked
 A provider that counts its calls with a limited function
 A provider that saves when a member was last here
