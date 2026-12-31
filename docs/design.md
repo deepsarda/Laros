@@ -26117,7 +26117,7 @@ A **link** is one node depending on another. There are nine kinds, and each one 
 | **Uses** | a node → a node that reads its value | B is computed from A. It records the **fields** B reads | `p` → `<h1>@{p.name}</h1>`, field `name` |
 | **Argument** | a value → a read | A is passed to the read | `id` → `getProduct(id)` |
 | **Control** | a condition → what it decides | B runs only for some values of A | `match (product)` → its `notFound` |
-| **Inside** | a part → a part | B is placed inside A, **where it's inserted** | `<article>` → `<AddToCart>` |
+| **Inside** | a part → a part | B is placed inside A, **where it's inserted** | `match (product)` → `<AddToCart>` |
 | **Calls** | a node → a body | B's code runs for A: a call, a component use, a handler's call, a form or an action checking its input record, and an action's or a form's `onDone:` handler, which the runtime calls when a run succeeds. `prefetch(read)` is a Calls link marked **early** | a form → `SignupInput.passwordsMatch`; `setup` → its `onDone:` lambda |
 | **Raises** | a raise point → where the failure shows | A failure goes to the nearest written boundary that can take it, or stays in the smallest part around it. A gate's refusal goes to the route | the cart badge's `raise e` → the badge itself |
 | **Writes** | a body or step → a value or read | A changes or **steers** B: an assignment, a store setter, `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and the target of `.optimistic` | Add to cart's handler → `getMyCart` |
@@ -31518,7 +31518,7 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 | The name of a top-level constant | A `Call` node, whose callee is the constant | `Calls` to the constant's body: naming it brings what its value brings, as a call of a function without parameters does |
 | A component use | A `Call` node and a `Part` node | `Calls` to the component's root body; `Uses` from each prop's argument to the `Call`, and from `key=` to the `Part`: a prop belongs to the parts of the component that read it, never to the use as a whole; `Inside` from the part around it |
 | A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | None to the body where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node around the inner body whose value the body reads, a `Uses` link to the inner body's own node for it (`LinkEnd::Inner`), and one to the function value's node. The first has no fields, since the links that go out of the captured node have them; the second has them, one link for each path that's read. The first carries the value's facts to each place in there that uses it, and is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
-| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
+| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node. **Inserted markup isn't something dynamic of the element around it**: `<main>@{children}</main>` has nothing of its own to fill, so it's no part, and what's inserted stands in the part around | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
 | A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
 | An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
 | `dom`, or a `ref` read in code | A `Value` node of the kind `Dom` at each use, since `dom.window.innerWidth` holds no call. It seeds the op `Dom` and the exclusions of `dom` | As for any other value |
@@ -33205,14 +33205,14 @@ The badge's row is The graph's (The graph → **Inputs and keys**, under **Keys 
 `route_table` gives `/product/[id]`, page `ProductPage`, layouts `[ShopLayout]`. The walk:
 
 ```text
-instance 0   Body ShopLayout                                   owner ShopLayout   gates (none)
+instance 0   Body ShopLayout                                   owner ShopLayout   gates (none)   bindings: children = Next(3)
   part   Body ShopLayout                                      the layout's root
   inst 1 › Use Header#0 › Body Header                         Header: its own parts, not shown
   inst 2 › Use CartBadge#0 › Body CartBadge                   owner ShopLayout; the instance's root
     part   › … › Body CartBadge › Part match cart#0           match (cart): a hole (it has a Pending arm)
     part   ›   … › Arm Done#1 › Part a#0                      <a href="/cart" …>: in the second Done arm, Done(Cart c)
   part   › Children#0                                         where ShopLayout inserts children
-instance 3   › Children#0 › Body ProductPage                  owner page   bindings: ShopLayout.children = Next(3)
+instance 3   › Children#0 › Body ProductPage                  owner page
     part   › Part match product#0                             a hole
     part   ›   › Arm Done#0 › Part h1#0                       <h1>@{p.name}</h1>
     part   ›   › Arm Done#0 › Part p#0                        <p>@{stock.count} in stock</p>: stock's awaited region
