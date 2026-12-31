@@ -75,13 +75,10 @@ impl Context {
 }
 
 /// One row for each context, in the order of [`Context`].
-///
-/// Only the browser's objects rule a server out of `Foreign`, by the place they need. So its row allows them.
 #[rustfmt::skip]
 pub static CONTEXTS: [ContextRule; 9] = {
     use StartRule::{Reads, ReadsAndRuns, ReadsAndWrites, WorkerGets};
     const NONE: StartRule = StartRule::None;
-    const SERVER_OR_PAGE: PlaceSet = PlaceSet::SERVER.or(PlaceSet::PAGE);
     const fn row(state: bool, starts: StartRule, dom: bool, waits: bool, places: PlaceSet) -> ContextRule {
         ContextRule { state, starts, dom, waits, places }
     }
@@ -91,7 +88,7 @@ pub static CONTEXTS: [ContextRule; 9] = {
         row(false, Reads,          false, false, PlaceSet::ALL),    // Initializer
         row(true,  ReadsAndRuns,   true,  false, PlaceSet::PAGE),   // Handler
         row(false, NONE,           true,  false, PlaceSet::PAGE),   // Effect
-        row(false, NONE,           true,  false, SERVER_OR_PAGE),   // Foreign
+        row(false, NONE,           false, false, PlaceSet::ALL),    // Foreign
         row(false, ReadsAndWrites, false, true,  PlaceSet::SERVER), // Server
         row(false, ReadsAndWrites, false, true,  PlaceSet::NONE),   // Test
         row(false, ReadsAndWrites, true,  true,  PlaceSet::PAGE),   // Task
