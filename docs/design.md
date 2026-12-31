@@ -9320,11 +9320,30 @@ The entry of each form, with where it runs and what it replaces, is in API refer
    ```
 
    ```
-   error: the value of `rate` needs `rate` itself, so it has no value to start from (pricing.lr:1).
-          rate = base() * 2 (pricing.lr:1)
-          base() reads rate (pricing.lr:2)
-          Give one of them a value that doesn't go round: a literal, or a parameter of base.
+   error[F067]: The value of `rate` needs `rate` itself, so it can't be worked out (pricing.lr:1).
+              1 | number rate = base() * 2
+                |        ^^^^
+                  base()     in `rate` (pricing.lr:1)
+                    → rate   in `base` (pricing.lr:2)
+                If `base` needs a value from outside, give it a parameter. Otherwise write a value
+                there that doesn't need `rate`.
    ```
+
+   **A function that's only put into the value isn't run for it, so what it reads doesn't count.** That's a lambda, or a function that's named and not called, like each tab's `view` here:
+
+   ```
+   record Tab {
+     string name
+     () => Markup view
+   }
+
+   List<Tab> tabs = [Tab { name: "Home", view: homeTab }, Tab { name: "Cart", view: cartTab }]
+
+   function Markup homeTab() { return <p>One of @{tabs.length} tabs</p> }
+   function Markup cartTab() { return <p>Your cart</p> }
+   ```
+
+   A function that's handed to a call does count, as in `names.map(toLabel)`, since the call may run it at once.
 
 #### mut
 
@@ -27764,7 +27783,7 @@ In all four, the source map's `names` keeps your name, so a debugger shows `run`
 
 *Why one module per declaration, not per file.* The gate is per declaration: with a module per file, one broken function would hold back its whole file's code, or the module would have to mix new and old versions of its declarations. Per declaration, `laros dev` keeps a broken declaration's last modules and replaces every other one.
 
-**Modules can import each other**, those of one file and those of several: two functions that call each other, two components that show each other, or a top-level constant whose value calls a function that reads another constant. **For functions that's harmless**: an ES module's import is a live binding, and a function is only called after every module has loaded. **For top-level constants it would not be**: the order they're made in would become the bundler's import order, not written order, and a constant reached through a cycle would be read before it's set. So **a top-level constant is made on its first read, not when its module loads**: its module exports `const rate = $once(() => …)`, read as `rate()`, like a render cell (above, under **4. server form: the string builder**). That also keeps Runtime's rule that a module runs nothing when it loads (Runtime → **Tasks, lifetimes and modules**, rule 1). Then the order of modules changes nothing: each constant is made when the first code that needs it runs, after every module has loaded. **The top of an emitted module reads nothing that it imports from another module of the app, except a function**, like the decoder that a stub's descriptor holds. JavaScript has a function ready before any module runs when it's declared with `function`, so the emitters print every one that way, never as a `const`. A top-level constant is pure code (Language specification → **Declarations**, under **Constants**, rule 4), so making it later changes nothing it gives. **A constant whose own value reaches the constant itself**, through the functions it calls, has no value to give in any order, so it's a compile error at the constant, naming the chain (Language specification → **Declarations**, under **Constants**, rule 6), and it never reaches lowering: `$once` never meets a cell that's being made. The check is analysis, not lowering. Each top-level constant's **reach** is the constants read by its own value and by every function that value calls, followed to the end, over each item's `callees`, which list the constants that it names too (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**); a constant in its own reach is the error. So it's a ring of `call_groups` that holds a top-level constant: found where `call_groups` already finds every ring, once per ring, and reported at the ring's first constant in written order, with the chain of the shortest way round, each step a chain line (**Diagnostics**, under **Chains**). It reads every branch of each function, as the code is written, so it never depends on a value only a run would know.
+**Modules can import each other**, those of one file and those of several: two functions that call each other, two components that show each other, or a top-level constant whose value calls a function that reads another constant. **For functions that's harmless**: an ES module's import is a live binding, and a function is only called after every module has loaded. **For top-level constants it would not be**: the order they're made in would become the bundler's import order, not written order, and a constant reached through a cycle would be read before it's set. So **a top-level constant is made on its first read, not when its module loads**: its module exports `const rate = $once(() => …)`, read as `rate()`, like a render cell (above, under **4. server form: the string builder**). That also keeps Runtime's rule that a module runs nothing when it loads (Runtime → **Tasks, lifetimes and modules**, rule 1). Then the order of modules changes nothing: each constant is made when the first code that needs it runs, after every module has loaded. **The top of an emitted module reads nothing that it imports from another module of the app, except a function**, like the decoder that a stub's descriptor holds. JavaScript has a function ready before any module runs when it's declared with `function`, so the emitters print every one that way, never as a `const`. A top-level constant is pure code (Language specification → **Declarations**, under **Constants**, rule 4), so making it later changes nothing it gives. **A constant whose own value reaches the constant itself**, through the functions it calls, has no value to give in any order, so it's a compile error at the constant, naming the chain (Language specification → **Declarations**, under **Constants**, rule 6), and it never reaches lowering: `$once` never meets a cell that's being made. The check is analysis, not lowering. Each top-level constant's **reach** is the constants read by its own value and by every function that value calls, followed to the end, over each item's `callees`, which list the constants that it names too (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**); a constant in its own reach is the error. A function that a value only holds isn't called for it, so it's out of the reach until a call is on the way: that call may be given the value, and run what it holds. So the error is in a ring of `call_groups` that holds a top-level constant: looked for once per ring, by `constant_cycles`, and reported at the ring's first such constant in written order, with the chain of the shortest way round, each step a chain line (**Diagnostics**, under **Chains**). It reads every branch of each function, as the code is written, so it never depends on a value only a run would know.
 
 ### The four emitters
 
@@ -28429,7 +28448,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 28 | `binding_types`, `boundary_decoder` | binding file; pair | `binding_exports`, `package_exports`; the declared type's `type_decl` | The crossing types and the decoder's plan are the same | **Type checking** |
 | | **The fact engine** | | | | |
 | 29 | `body_graph`, `catch_graph` | item; item and block | `body`, `body_resolution`, `body_kinds`, `infer` | The typed form changed in nothing a node or a link holds: a literal that's no tag argument, a renamed local, markup text | **The fact engine** |
-| 30 | `callees`, `call_groups`, `group_of` | item; none; item | `body_graph`; every item's `callees` | No call came or went; no ring closed or opened | **The fact engine** |
+| 30 | `callees`, `call_groups`, `group_of` | item; none; item | The item's two bodies, their names and `infer`, and what declares the `impl`s and the records that it uses; every item's `callees`; `call_groups` | No call came or went; no ring closed or opened | **The fact engine** |
 | 31 | `body_facts`, `catch_facts` | item; item and block | `body_graph`; the `summary` of every callee; `package_places` for a package call's place | Every node's facts are the same | **The fact engine** |
 | 32 | `summary` | item | `body_facts`, `catch_facts` | The facts a caller reads are the same | **The fact engine** |
 | 33 | `call_index`, `callers_of` | none; item | Every item's `callees` | Read by hover, `laros inspect`, and `laros dev`'s hot reload, which walks `callers_of` up from a changed function after each save that changes a server module (**The tools built on the compiler**, under **Hot reload in `laros dev`**) | **The fact engine** |
@@ -31961,7 +31980,7 @@ function void archiveChildren(TodoList l) {
 
 #### Call groups
 
-**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, name as a top-level constant, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `call_groups()` finds the groups over the whole app with Tarjan's algorithm, and `group_of(item)` hands each item its group's id, so an item reads only its own group's answer. Adding a call changes one item's `callees`, `call_groups` runs again, and `group_of` comes out equal for every item whose group didn't change.
+**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, name as a top-level constant, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `call_groups()` finds the groups over the whole app with Tarjan's algorithm, and `group_of(item)` hands each item the name of its group, so an item reads only its own group's answer. **A group is named after its first item, by key**, and never by a number, which a call elsewhere in the app could change. Adding a call changes one item's `callees`, `call_groups` runs again, and `group_of` comes out equal for every item whose group didn't change.
 
 A group of one item that doesn't call itself isn't recursive, and nothing below applies to it.
 
@@ -32344,9 +32363,9 @@ GraphError { case: Context, refused_at: Todos/effect 0 n0 (clear()), from: Todos
 ```rust
 fn body_graph(item: ItemId) -> Arc<ItemGraph>;                           // every body of the item, nodes and links in written order
 fn catch_graph(item: ItemId, block: CatchBlockId) -> Arc<BodyGraph>;     // one @catch block's, from catch_infer
-fn callees(item: ItemId) -> Arc<[ItemId]>;                               // every item its facts read the summary of
+fn callees(item: ItemId) -> Arc<[ItemKey]>;                              // every item its facts read the summary of
 fn call_groups() -> Arc<CallGroups>;                                     // the strongly connected parts, over the whole app
-fn group_of(item: ItemId) -> GroupId;
+fn group_of(item: ItemId) -> Option<GroupId>;                            // none for an item that needs no rounds
 fn body_facts(item: ItemId) -> Arc<BodyFacts>;                           // solved in rounds where items call each other
 fn catch_facts(item: ItemId, block: CatchBlockId) -> Arc<BodyFacts>;     // solved in rounds where a component renders itself, or boundaries nest
 fn summary(item: ItemId) -> Arc<Summary>;                                // solved in rounds; a projection of body_facts, joined with each catch_facts
@@ -32370,8 +32389,8 @@ pub struct BodyFacts {
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
 | **A comment, or a blank line**, anywhere | `parse` and the source maps | `body`, so nothing here runs |
-| **A number changed inside `addTodo`** | `infer(addTodo)`, `body_graph(addTodo)` | `body_graph`: a literal makes no element unless it's a tag argument. Nothing further |
-| **`"Not saved. Try again"` reworded** in `TodoItem` | `infer(TodoItem)`, `body_graph(TodoItem)` | `body_graph`: static markup text makes no node |
+| **A number changed inside `addTodo`** | `infer(addTodo)`, `body_graph(addTodo)`, `callees(addTodo)` | `body_graph`: a literal makes no element unless it's a tag argument. `callees`: it calls nothing new. Nothing further |
+| **`"Not saved. Try again"` reworded** in `TodoItem` | `infer(TodoItem)`, `body_graph(TodoItem)`, `callees(TodoItem)` | `body_graph`: static markup text makes no node. `callees` |
 | **A handler added to an element** in a component | `body_graph`, `body_facts` of the component | `summary`: the handler's ops stay in its own body. What changes, whether the part ships, is read by the route steps from the body facts |
 | **A `db.` call added to a helper** | Its `body_graph`, `body_facts`, `summary`; `callees`, `call_groups`; each caller's `body_facts` and `summary`, up the calls | `group_of`, unless a ring closed; each caller whose summary already held those elements, which stops the climb |
 | **`time.zone()` added to a plain function in a shared file, which a `@schedule` function calls** | The function's facts and summary, which gain `ZoneRead`, since a shared file fixes no place; the schedule's, which resolves it to `Zone` | Nothing: the schedule's `graph_errors` now hold case 2, at its call of the function. A helper in the schedule's own server file would gain `Zone` directly, with the same error |

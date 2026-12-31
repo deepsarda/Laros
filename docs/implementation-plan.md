@@ -241,7 +241,6 @@ This was written before the work began, and it doesn't move.
 - An interface that a type implements twice (Types, under Where an impl block goes, rule 3).
 - Two functions of one name in an `impl`, in two `impl`s of one type, or in an `interface`.
 - A `url` field whose default isn't fixed, like `url mut string q = initial` with a prop `initial`.
-- A constant at the top of a file whose value needs itself, directly or through the functions it calls: `number rate = base() * 2`, where `base` reads `rate` (Constants, rule 6).
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
 - A union's new case with the name of a type of your own, like `union Account = Customer | Staff` beside `record Customer` (Types, under Members: type cases and new cases, rule 6).

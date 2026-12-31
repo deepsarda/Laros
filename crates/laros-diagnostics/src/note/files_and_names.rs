@@ -78,6 +78,11 @@ macro_rules! file_and_name_notes {
             /// A declaration of a kind that names nothing in the file's scope.
             TheDeclaration => "the declaration",
 
+            // A line of a chain.
+
+            /// The declaration `«0»` that the line's code stands in.
+            StandsIn => "in `«0»`",
+
             // What a declaration is.
 
             /// A function.

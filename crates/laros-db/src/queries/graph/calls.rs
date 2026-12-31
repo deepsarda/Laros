@@ -2,15 +2,17 @@
 
 use std::sync::Arc;
 
-use laros_base::ItemKey;
-use laros_diagnostics::BodyPart;
+use laros_base::{ItemKey, ItemKind};
+use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_graph::body_graph::TypedBody;
 use laros_graph::calls::{self, CallGroups, GroupId, Step};
 
 use crate::Db;
 use crate::inputs::ItemId;
 use crate::laros_file as laros;
-use crate::queries::hir::{body, body_resolution, signature_body, signature_resolution};
+use crate::queries::hir::{
+    body, body_resolution, laros_file_at, signature_body, signature_resolution,
+};
 use crate::queries::types::{DbDecl, infer, signature};
 
 /// The declarations of the app whose code runs, or may run, when that of `item` does ([`calls::steps`]).
@@ -67,4 +69,24 @@ pub fn call_groups(db: &dyn Db) -> Arc<CallGroups> {
 #[salsa::tracked(returns(clone))]
 pub fn group_of<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<GroupId> {
     call_groups(db).group_of(item.key(db))
+}
+
+/// The errors of the constants at the top of a file whose value needs itself, one for each ring of calls that has such
+/// a constant.
+#[salsa::tracked(returns(clone))]
+pub(crate) fn constant_cycles(db: &dyn Db) -> Arc<[Diagnostic]> {
+    let groups = call_groups(db);
+    let errors = groups.rings().filter_map(|ring| {
+        let mut constants: Vec<ItemKey> = ring.to_vec();
+        constants.retain(|item| item.kind == ItemKind::Constant);
+        constants.sort_by_cached_key(|item| (item.file.clone(), written_at(db, item)));
+        calls::needs_itself(&constants, |item| steps(db, ItemId::new(db, item.clone())))
+    });
+    errors.collect()
+}
+
+/// The place of `item` among the declarations of its file.
+fn written_at(db: &dyn Db, item: &ItemKey) -> Option<usize> {
+    let tree = laros::file_items(db, laros_file_at(db, &item.file)?);
+    tree.items.iter().position(|it| it.key == *item)
 }

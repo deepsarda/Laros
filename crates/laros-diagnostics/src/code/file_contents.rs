@@ -53,6 +53,11 @@ macro_rules! file_content_codes {
                 severity: Error,
                 explain: "A folder like `[...path]` takes everything that's left of an address: `docs/[...path]/page.lr` answers `/docs/setup`, `/docs/setup/install` and any longer one. So nothing is left for a folder inside it. A folder with a plain name goes beside it, and Laros tries that one first: `docs/edit/page.lr` answers `/docs/edit`, and `[...path]` all the others.",
             }
+            F067 {
+                meaning: "a constant at the top of a file whose value needs itself",
+                severity: Error,
+                explain: "A constant at the top of a file gets its value once, when something first reads it. If working out that value reads the constant again, there's nothing to read yet. That can go through several functions and files, so the error lists the way from the constant back to itself. The check reads all the code of those functions, also a branch that wouldn't run. A function that's only put into the value isn't run for it, so it may read the constant. One that's handed to a call may be run at once, so it can't.",
+            }
         }
     };
 }

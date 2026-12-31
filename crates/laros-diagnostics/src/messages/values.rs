@@ -42,6 +42,27 @@ messages! {
             help: ["Give it something else to start with."],
         }
     }
+    // A constant at the top of a file. The chain says how it gets back to itself.
+    F067 {
+        // `number rate = rate * 2`
+        Itself {
+            holes: [name],
+            text: "The value of `«name»` needs `«name»` itself, so it can't be worked out",
+            help: ["Write a value that doesn't use `«name»`."],
+        }
+        // `function` is the last one on the way: `function number base() { return rate / 2 }`.
+        InFunction {
+            holes: [name, function],
+            text: "The value of `«name»` needs `«name»` itself, so it can't be worked out",
+            help: ["If `«function»` needs a value from outside, give it a parameter. Otherwise write a value there that doesn't need `«name»`."],
+        }
+        // `other` is the last one on the way: `number gross = net * 1.2`.
+        InConstant {
+            holes: [name, other],
+            text: "The value of `«name»` needs `«name»` itself, so it can't be worked out",
+            help: ["Give `«name»` or `«other»` a value that doesn't need the other."],
+        }
+    }
     S017 {
         BelowAStatement {
             holes: [],

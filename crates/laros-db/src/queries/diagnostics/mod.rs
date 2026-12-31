@@ -30,6 +30,7 @@ use crate::laros_file::{LarosFile, laros_files};
 use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
+use super::graph::calls::constant_cycles;
 use super::graph::routes::route_table;
 use super::hir::{
     bodies_of, body, body_resolution, file_item_source_map, file_items, file_scope_errors,
@@ -159,14 +160,15 @@ fn written_wrong(db: &dyn Db, file: SourceFile, found: &[Diagnostic]) -> HashSet
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// So far, what an app has twice and may have only once, and two things that answer one address. It's also the place for
-/// `constant_cycles`, `layout_fit`, project-level config checks, and `bindings/*.ts` checks.
+/// So far, what an app has twice and may have only once, two things that answer one address, and constants that need
+/// themselves. It's also the place for `layout_fit`, project-level config checks, and `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
 pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
     let twice = once_per_app(db);
     let routes = route_table(db);
+    let constants = constant_cycles(db);
     let all = twice.repeated.iter().chain(&routes.diagnostics);
-    all.cloned().collect()
+    all.chain(constants.iter()).cloned().collect()
 }
 
 /// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.
