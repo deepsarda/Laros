@@ -27,6 +27,7 @@ mod export_order;
 mod fields_of_a_form;
 mod files_saved_without_a_change;
 mod first_letter_of_a_declaration;
+mod graphs_after_an_edit;
 mod impl_methods;
 mod inferred_types;
 mod isolation;
@@ -69,7 +70,10 @@ use std::fmt::Debug;
 use std::ops::Range;
 use std::sync::Arc;
 
-use laros_base::{FilePath, ItemKey, ItemName};
+use laros_base::{FilePath, ItemKey, ItemKind, ItemName};
+use laros_db::graph::body::body_graph;
+use laros_db::graph::facts::GraphScope;
+use laros_db::graph::routes::RouteId;
 use laros_db::{
     DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, TypeDefKeyId, file_items,
     file_scope, file_scope_errors,
@@ -166,6 +170,30 @@ impl Keys {
             if item.key.kind.is_type() {
                 let def = TypeDefKeyId::new(db, TypeDefId::Item(item.key.clone()));
                 self = self.type_def(def, &format!("type:{label}"));
+            }
+        }
+        self
+    }
+
+    /// Names the graph of every body in the file at `path`, for `graph_errors`: `graph:` and the declaration's name, and
+    /// `graph:Name 1` for the first body inside of it, like that of an `effect`. The route of a page there is
+    /// `route:Name`. A test names them before it starts recording, since this reads the graphs.
+    pub fn graphs(mut self, db: &LarosDb, path: &str) -> Self {
+        let file = db.laros_file(&fp(path)).expect("a Laros file");
+        for item in file_items(db, file).all_items() {
+            let id = ItemId::new(db, item.key.clone());
+            if item.key.kind == ItemKind::Page {
+                let label = format!("route:{}", name_of(&item.key));
+                self.name(&RouteId::new(db, id), &label);
+            }
+            let graph = body_graph(db, id);
+            for (nth, body) in graph.bodies.iter().enumerate() {
+                let name = name_of(&item.key);
+                let label = match nth {
+                    0 => format!("graph:{name}"),
+                    nth => format!("graph:{name} {nth}"),
+                };
+                self.name(&GraphScope::new(db, body.id.clone()), &label);
             }
         }
         self

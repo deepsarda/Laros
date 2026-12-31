@@ -4,8 +4,12 @@
 //! that misses no name, nobody asks (Compiler → 9. Incremental builds and the 50 ms target).
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
-use laros_db::{DbLocate, ItemId, LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
-use laros_diagnostics::{Arg, Change, Locate, NoteId, Place, messages::F007};
+use laros_db::graph::facts::GraphScope;
+use laros_db::{
+    DbLocate, ItemId, LarosDb, NameId, as_shown, diagnostics_in_project, front_end_diagnostics,
+};
+use laros_diagnostics::{Arg, Change, Diagnostic, Locate, NoteId, Place, messages::F007};
+use laros_graph::body_graph::{BodyId, BodyPlace};
 
 use crate::{
     Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, queries, shown,
@@ -40,7 +44,7 @@ const LOWERED: &[&str] = &[
     "signature_body",
 ];
 
-/// A project whose shown errors are read after each edit.
+/// A project where the errors of one file are read after each edit.
 struct Project(LarosDb);
 
 impl Project {
@@ -56,22 +60,24 @@ impl Project {
         self.0.set_file(fp(path), text);
     }
 
+    /// The errors of `path` itself, as people see them. Those of the whole app aren't among them: a ring of constants
+    /// is looked for in the calls of every file, so another file's edit has to run something for that.
+    fn errors(&self, path: &str) -> Vec<Diagnostic> {
+        let file = self.0.laros_file(&fp(path)).expect("a Laros file");
+        as_shown(&self.0, file, diagnostics_in_project(&self.0, file))
+    }
+
     /// The error at each line of `path` that has one, as its message and its fix.
     fn told(&self, path: &str) -> Vec<String> {
-        let file = self.0.laros_file(&fp(path)).expect("a Laros file");
-        let errors = shown(&self.0, &shown_diagnostics(&self.0, file));
+        let errors = shown(&self.0, &self.errors(path));
         errors.into_iter().map(said).collect()
     }
 
     /// What the edits of the errors of `path` insert, each with its place in the file.
     fn written(&self, path: &str) -> Vec<(u32, String)> {
-        let file = self.0.laros_file(&fp(path)).expect("a Laros file");
         let locate = DbLocate::new(&self.0);
         let mut written = Vec::new();
-        for edit in shown_diagnostics(&self.0, file)
-            .into_iter()
-            .filter_map(|error| error.edit)
-        {
+        for edit in self.errors(path).into_iter().filter_map(|error| error.edit) {
             for change in &edit.changes {
                 let Change::Text {
                     at,
@@ -98,15 +104,22 @@ impl Project {
         // Their keys are written here, since looking them up runs queries of its own.
         let mut keys = functions.into_iter().fold(
             Keys::files(&self.0, &there.collect::<Vec<_>>()),
-            |keys, (path, name)| {
-                let function = ItemKey {
+            |mut keys, (path, name)| {
+                let item = ItemKey {
                     file: fp(path),
                     kind: ItemKind::Function,
                     name: ItemName::Ident(Name::new(name)),
                     nth: 0,
                     container: None,
                 };
-                keys.item(ItemId::new(&self.0, function), &format!("{path} {name}"))
+                let label = format!("{path} {name}");
+                let place = BodyPlace::Root;
+                let graph = BodyId {
+                    item: item.clone(),
+                    place,
+                };
+                keys.name(&GraphScope::new(&self.0, graph), &format!("graph:{label}"));
+                keys.item(ItemId::new(&self.0, item), &label)
             },
         );
         for name in ["cart", "total"] {
@@ -312,7 +325,8 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 
 /// A component can't call what a server file only `export`s. The word is no part of what an import finds,
 /// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
-/// Only the types in `f` are, since a call of an exposed function can fail on its way to the server.
+/// Only the types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
+/// with them the graph of `f`.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -343,7 +357,8 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
             ALL_NAMES,
             OF_TOTAL,
             scope,
-            ("lib/second.lr f", &["infer"]),
+            ("lib/second.lr f", &["infer", "body_graph", "body_facts"]),
+            ("graph:lib/second.lr f", &["graph_errors"]),
         ],
     );
 }

@@ -277,10 +277,10 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
 }
 
 /// Adding or removing a file that isn't Laros changes the project's file list, so what reads
-/// the list runs again: each file's lookup, the files of `db/`, `routes/` and `static/`, the content files, and the
-/// `env` names and the routes, which look for a config file in another letter case, since this project has none. Each
-/// comes out the same, so no Laros file is parsed again, and nothing past them runs, the
-/// project's modules included.
+/// the list runs again: each file's lookup, the files of `db/`, `routes/` and `static/`, the content files, the rings
+/// of the calls in all Laros files, and the `env` names and the routes, which look for a config file in another letter
+/// case, since this project has none. Each comes out the same, so no Laros file is parsed again, and nothing past them
+/// runs, the project's modules included.
 #[test]
 fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     let mut db = LarosDb::with_event_logging();
@@ -300,7 +300,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     let files = ["db/todos.lr", "lib/a.server.lr", "routes/page.lr"];
     let keys = files
         .iter()
-        .fold(Keys::files(&db, &files), |keys, path| keys.items(&db, path))
+        .fold(Keys::files(&db, &files), |keys, path| {
+            keys.items(&db, path).graphs(&db, path)
+        })
         .path(&db, CONFIG)
         .folder(&db, "db")
         .folder(&db, "routes")
@@ -318,6 +320,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "file_scope_errors",
         "front_end_diagnostics",
         "file_diagnostics",
+        "graph_diagnostics_for",
     ];
     let item: &[&str] = &[
         "lowered_body_pair",
@@ -340,6 +343,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "match_report",
         "link_sites",
         "link_checks",
+        "body_graph",
+        "body_facts",
+        "callees",
     ];
     assert_eq!(
         executed_queries(&db, &keys),
@@ -348,14 +354,19 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("db/todos.lr", file),
             ("db/todos.lr", &["file_exports"]),
             ("Todo", item),
+            ("graph:Todo", &["graph_errors"]),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
+            ("graph:list", &["graph_errors"]),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
             ("touch", item),
+            ("graph:touch", &["graph_errors"]),
             ("routes/page.lr", REPARSE),
             ("routes/page.lr", file),
             ("Home", item),
+            ("graph:Home", &["graph_errors"]),
+            ("route:Home", &["route_entry", "layout_fit"]),
             ("db/", &["files_in"]),
             ("routes/", &["files_in"]),
             ("static/", &["files_in"]),
@@ -367,6 +378,8 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                     "content_files",
                     "env_names",
                     "project_and_route_diagnostics",
+                    "call_groups",
+                    "constant_cycles",
                     "once_per_app",
                     "route_table",
                 ],
@@ -394,6 +407,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                 (
                     "",
                     &[
+                        "call_groups",
                         "content_files",
                         "env_names",
                         "once_per_app",
