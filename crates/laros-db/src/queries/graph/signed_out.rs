@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use laros_base::ItemKey;
+use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::TypedBody;
 use laros_graph::signed_out::{self as graph, GuestRun, SignedOut, guest_run};
+use laros_hir::Item;
 
 use crate::Db;
 use crate::inputs::ItemId;
@@ -45,6 +47,16 @@ fn nothing_yet<'db>(
     _item: ItemId<'db>,
 ) -> Arc<SignedOut> {
     Arc::default()
+}
+
+/// The error of `item`, if it's `@public` and gives personal data to a visitor who isn't signed in.
+pub(super) fn given_to_everyone(db: &dyn Db, item: &Item) -> Option<Diagnostic> {
+    if !item.attrs.iter().any(|it| it.as_str() == "public") {
+        return None;
+    }
+    let view = signed_out(db, ItemId::new(db, item.key.clone()));
+    let given = view.gives_pii.as_ref()?;
+    Some(graph::given_to_everyone(&item.key, given))
 }
 
 /// Which code of the block of `item` can run then, and what it gives.

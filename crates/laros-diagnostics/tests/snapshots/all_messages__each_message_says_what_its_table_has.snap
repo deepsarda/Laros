@@ -2461,6 +2461,13 @@ T046.tag: There's already a tag called `«name»` in `«place»`, and an app has
     - If it isn't, give this one another name.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.
+L002.in-a-field: `«function»` is `@public`, so everyone can read `«path»`, which is personal data (a `«ty»`)
+    - Leave `«field»` out of what `«function»` gives back.
+    - If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
+    - If everyone may see it, say why: put `«field».reveal("members show it on their page")` in a field that's a `string`.
+L002.itself: `«function»` is `@public`, so everyone can read this, and it's personal data (a `«ty»`)
+    - If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
+    - If everyone may see it, say why, for example: `.reveal("the list is public")`.
 E001.effect: «who» can't change state, but this one «does»
     - To work a value out from others, use `derived`, for example: `derived number total = price * amount`.
     - To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.

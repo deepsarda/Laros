@@ -16,6 +16,7 @@ use crate::queries::hir::{body, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
+use super::signed_out::given_to_everyone;
 use super::summary::summary;
 
 /// What's checked by itself: one body of a declaration.
@@ -96,6 +97,7 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
             let errors = errors.iter();
             out.extend(errors.map(|it| told(&DbDecl { db }, &code_of, it, &way_of(db, it))));
         }
+        out.extend(given_to_everyone(db, item));
     }
     out.into()
 }
