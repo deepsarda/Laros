@@ -353,6 +353,12 @@ messages! {
                 "If it does, call it from a button, not from a link.",
             ],
         }
+        // `place` is the redirect's.
+        Old {
+            holes: [address, place, target],
+            text: "`«address»` is an old address, which `«place»` redirects",
+            help: ["Link to where it leads: `«target»`."],
+        }
         // `param` is the page's parameter, which is what the folder is called.
         WrongValue {
             holes: [address, ty, found, param],

@@ -12,20 +12,22 @@ use crate::routes::{Answer, AnswerKind, RouteKind, RouteTable, has_same_shape, w
 /// What Laros answers itself, without a file or a page of the app.
 const MADE_BY_LAROS: [&str; 4] = ["sitemap.xml", "robots.txt", "manifest.webmanifest", "sw.js"];
 
-/// The errors of `sites`, the links that `item` writes, in the app whose addresses are in `table`.
+/// The errors of `sites`, the links that `item` writes, in the app whose addresses are in `table`. `target_of` says
+/// where the config redirects an address to.
 #[must_use]
 pub fn link_errors(
     db: &dyn DeclDb,
     item: &ItemKey,
     sites: &[LinkSite],
     table: &RouteTable,
+    target_of: &dyn Fn(&[RouteSegment]) -> Option<String>,
 ) -> Vec<Diagnostic> {
     let error = |site: &LinkSite| {
         let body = BodyRef {
             item: item.clone(),
             part: site.part,
         };
-        let (mistake, value) = mistake(db, site, &table.answers)?;
+        let (mistake, value) = mistake(db, site, &table.answers, target_of)?;
         let node = value.map_or(site.origin, Origin::Expr).anchor();
         Some(Diagnostic::new(mistake, Anchor::Body { body, node }))
     };
@@ -37,6 +39,7 @@ fn mistake(
     db: &dyn DeclDb,
     site: &LinkSite,
     answers: &[Answer],
+    target_of: &dyn Fn(&[RouteSegment]) -> Option<String>,
 ) -> Option<(Message, Option<ExprId>)> {
     let path = &*site.path;
     if is_made_by_laros(path) {
@@ -51,6 +54,16 @@ fn mistake(
     let Some(first) = fitting().find(|it| shows_something(it)) else {
         return Some((leads_nowhere(path, answers), None));
     };
+    if first.kind == AnswerKind::Redirect {
+        let (address, place) = (written(&first.address), Arg::At(first.at.clone()));
+        let target = target_of(&first.address)?;
+        let error = F066::Old {
+            address,
+            place,
+            target,
+        };
+        return Some((error.into(), None));
+    }
     let mut of_address = fitting().filter(|it| has_same_shape(&it.address, &first.address));
     if site.place == LinkPlace::Other || of_address.any(|it| method(it) == Some("get")) {
         return misfit(db, path, first);
@@ -92,6 +105,7 @@ fn misfit(
             // That a value may be `null` or is personal data has an error of its own.
             LinkSegment::Value { ty, value } => (peel_pii(ty.behind_null()).0, Some(*value)),
             LinkSegment::Mixed(_) => (&Ty::STRING, None),
+            LinkSegment::OfOldAddress(_) => return None,
         };
         if fits_type(db, found, &param.ty, FitSite::Normal).is_ok() {
             return None;
@@ -151,6 +165,7 @@ fn part_fits(part: &LinkSegment, segment: &RouteSegment, kind: &AnswerKind) -> b
         // for every value.
         (_, RouteSegment::Plain(_)) if *kind != AnswerKind::File => false,
         (LinkSegment::Value { .. }, RouteSegment::Plain(_)) => true,
+        (LinkSegment::OfOldAddress(_), RouteSegment::Plain(_)) => false,
         (LinkSegment::Mixed(text), RouteSegment::Plain(name)) => {
             let (start, end) = LinkSegment::around_values(text);
             name.as_str().starts_with(start) && name.as_str().ends_with(end)
@@ -170,7 +185,7 @@ fn leads_nowhere(path: &[LinkSegment], answers: &[Answer]) -> Message {
     }
     let mut params = 0;
     let folders = path.iter().map(|part| match part {
-        LinkSegment::Text(name) => format!("{}/", name.as_str()),
+        LinkSegment::Text(_) | LinkSegment::OfOldAddress(_) => format!("{part}/"),
         LinkSegment::Value { .. } | LinkSegment::Mixed(_) => {
             params += 1;
             match params {

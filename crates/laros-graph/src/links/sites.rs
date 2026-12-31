@@ -7,7 +7,7 @@ use laros_diagnostics::BodyPart;
 use laros_hir::visit::{BodyVisitor, walk_body, walk_element, walk_expr};
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BinaryOp, Body, Element, ElementId, Expr, ExprId, Literal,
-    MatchArmBody, Resolution, StdId, StrPart,
+    MatchArmBody, Resolution, RouteSegment, StdId, StrPart,
 };
 use laros_types::{Ty, is_std, peel_pii, takes_an_address, takes_one_address};
 
@@ -45,6 +45,8 @@ pub enum LinkSegment {
     Text(Name),
     /// It's one value, `@{slug}`, of this type.
     Value { ty: Ty, value: ExprId },
+    /// `[slug]` in the target of a redirect: what the old address has there.
+    OfOldAddress(RouteSegment),
     /// It has a value and something beside it, so it's a text that nobody knows yet: `post-@{…}`.
     Mixed(Name),
 }
@@ -66,6 +68,7 @@ impl fmt::Display for LinkSegment {
         f.write_str(match self {
             Self::Text(text) | Self::Mixed(text) => text.as_str(),
             Self::Value { .. } => VALUE,
+            Self::OfOldAddress(folder) => return folder.fmt(f),
         })
     }
 }
@@ -214,7 +217,10 @@ fn choices(expr: &Expr) -> Vec<ExprId> {
 }
 
 /// The path that `parts` write, if it leads to a place in the app. `type_of` says the type of a value in it.
-fn path_of(parts: &[StrPart], type_of: impl Fn(ExprId) -> Ty) -> Option<Box<[LinkSegment]>> {
+pub(super) fn path_of(
+    parts: &[StrPart],
+    type_of: impl Fn(ExprId) -> Ty,
+) -> Option<Box<[LinkSegment]>> {
     let Some(StrPart::Text(start)) = parts.first() else {
         return None;
     };

@@ -7,7 +7,7 @@ use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_graph::body_graph::TypedBody;
 use laros_graph::links::{self, LinkSite};
 use laros_graph::routes::{Answer, RouteTable};
-use laros_hir::{FileKind, ProjectModules, classify_file_kind};
+use laros_hir::{FileKind, ProjectModules, RouteSegment, classify_file_kind};
 
 use crate::Db;
 use crate::inputs::{FolderPathId, ItemId};
@@ -72,6 +72,7 @@ pub fn link_sites<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[LinkSite]> {
     };
     let mut sites = links::link_sites(BodyPart::Signature, signature);
     sites.extend(links::link_sites(BodyPart::Block, block));
+    sites.extend(links::links_of_config(block.body));
     sites.into()
 }
 
@@ -83,5 +84,12 @@ pub fn link_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]>
     if sites.is_empty() {
         return Arc::default();
     }
-    links::link_errors(&DbDecl { db }, item.key(db), &sites, &route_table(db)).into()
+    let target_of = |address: &[RouteSegment]| {
+        let config = laros::file_items(db, config_file(db)?);
+        let mut items = config.items.iter();
+        let block = items.find(|it| it.kind() == ItemKind::Config)?;
+        links::target_of_redirect(&body(db, ItemId::new(db, block.key.clone())), address)
+    };
+    let decls = DbDecl { db };
+    links::link_errors(&decls, item.key(db), &sites, &route_table(db), &target_of).into()
 }
