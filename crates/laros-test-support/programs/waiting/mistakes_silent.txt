@@ -12,8 +12,6 @@ A click that calls a function of another file which waits
 A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
 A component that calls a plain function which loads
-A constant that needs itself through another file
-A constant whose function reads the constant
 A form on a page, in a form that a layout above it has around everything
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
@@ -30,7 +28,6 @@ A link with a typing mistake
 A link with a value that the page's folder doesn't take
 A list of filters, one of which counts how often it runs
 A list of links in a file of its own, one of them wrong
-A list whose own values are worked out with the list
 A menu that holds the name of a function which changes state
 A menu whose row holds a function that saves
 A menu whose rows hold functions that change state
@@ -56,7 +53,6 @@ The browser's language, read on a server
 The page's title, changed by a worker
 The width of the window, read in a function of the component
 The width of the window, read while the component is worked out
-Two constants that need each other
 Two handlers in a record, and a click that picks one
 `appended` alone on a line
 `navigate` to a page that isn't there

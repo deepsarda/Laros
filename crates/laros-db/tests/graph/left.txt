@@ -53,7 +53,6 @@ E7   a handler calls a write directly
 E8   a handler waits
 E9   `dom` in a component's body, on a server, in a worker
 E10  an initializer starts a run
-E11  a constant needs itself, also over files and functions
 E12  a call alone on a line does nothing
 E13  a plain value reads changing state through a function
 E14  code must run where it can't, also through helpers and methods
