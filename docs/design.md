@@ -12563,7 +12563,7 @@ What each context means for the browser's APIs, like which calls give a `Result`
 
 A function is a value, so it can travel: into a call, into a constant, into a record, out of another function. The table above says what code may do *where it sits*, and a function value sits nowhere until something calls it. Two rules cover every case.
 
-**1. A function handed straight to the code that calls it is checked there.** This is the usual case: a lambda written as an argument, a prop or an event handler. A function's name works the same way. So does a constant, declared in the same body, that's set directly to a lambda or to a function's name, though it can't be an action's task (**Expressions**, under **Calls**, rule 7).
+**1. A function handed straight to the code that calls it is checked there.** This is the usual case: a lambda written as an argument, a prop or an event handler. A function's name works the same way. So does a constant, declared in the same body, that's set directly to a lambda or to a function's name, though it can't be an action's task (**Expressions**, under **Calls**, rule 7). **A choice between functions hands over each of them**: in `on:click=@{if (open) hide else show}`, both `hide` and `show` are checked as handlers, and neither is kept. The same goes for a `match` and for `??`.
 
 - **Some built-ins fix the context** of the function they're given. `on:click` and the other event attributes make it a `handler`, and so do the timers and `onDone:`. A package's function makes it a handler too when the code that hands it over runs in `mount` or a handler, and `foreign` everywhere else, by rule 12 above. The API reference gives the context of each function a built-in takes, by the rules in this list.
 - **A function that only answers a question about a value is `pure`.** That's the test given to `.filter` or `.count`, the key given to `.sortedBy`, and every other test or sort order a collection's method takes. The `by:` of an action and an optimistic change are `pure` too. A change runs again later, so it can't read state either (API reference → **10.6 Showing a change before the server confirms**).
@@ -21217,7 +21217,7 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 
 | API | Does | Status |
 | --- | --- | --- |
-| **Codes** | Every diagnostic has a code: one capital letter for the area and three digits. **A code never changes its meaning and is never reused**, so a code in an old build log, or after `--acknowledge` in a script, always means the same thing. A code doesn't say how serious the problem is: `V003` is a warning, `V004` an error. **A new diagnostic takes the next free code of its area**; this document prints a code only where you type one (`--acknowledge`, a search of a log). A lint has a code too: `laros explain` takes the code, `@allow` the lint's name. `S` syntax · `T` types · `R` results, `?` and `match` · `A` access · `L` labels and sensitive data · `D` data · `P` the plan and page sizes · `H` markup and accessibility · `C` styles · `F` files, routes, imports · `N` npm and JavaScript · `G` configuration · `V` deploys and the manifest · `X` tests and tooling | v1 |
+| **Codes** | Every diagnostic has a code: one capital letter for the area and three digits. **A code never changes its meaning and is never reused**, so a code in an old build log, or after `--acknowledge` in a script, always means the same thing. A code doesn't say how serious the problem is: `V003` is a warning, `V004` an error. **A new diagnostic takes the next free code of its area**; this document prints a code only where you type one (`--acknowledge`, a search of a log). A lint has a code too: `laros explain` takes the code, `@allow` the lint's name. `S` syntax · `T` types · `R` results, `?` and `match` · `A` access · `E` effects: what code may do where it runs · `L` labels and sensitive data · `D` data · `P` the plan and page sizes · `H` markup and accessibility · `C` styles · `F` files, routes, imports · `N` npm and JavaScript · `G` configuration · `V` deploys and the manifest · `X` tests and tooling | v1 |
 | **One message shape** | `error[CODE]: what's wrong (path:line).`, then the source line with marks under the part that's wrong (`docs/errors.md`, **What an error looks like**), then the fix, indented: one line, or one for each thing the reader could have meant, each behind `- `. No line of the fix is wider than 100 columns, the indent included: a longer one goes on below. `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line and no source line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the source line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
 | **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`, then one line on how to read more, with the first diagnostic's code: `Read more: laros explain S159`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
 | **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 3, "endLine": 12, "endColumn": 24, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most. **`fix`** holds each of its lines whole, with a line break between two | v1 |
@@ -28443,7 +28443,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 40 | `route_keys` | route | `route_graph`, every placed `part_skeleton`, every read's `summary` and `signed_out`, `optimistic_under` of its layouts | The resolved keys are the same | **Keys and the route graph** |
 | 41 | `key_sources`, `covered_everywhere`, `read_gates` | route and part; item; function | `route_keys`, `route_graph` | Hover and `laros inspect` only; the match check; one lint | **Keys and the route graph** |
 | | **Links and markup across bodies** | | | | |
-| 42 | `link_sites` | item | `body` | No `Link` literal the item writes changed | **here** |
+| 42 | `link_sites` | item | `body`; `body_resolution`; `infer`, which says what text is a `Link` | No `Link` literal the item writes changed | **here** |
 | 43 | `link_checks` | item | `link_sites`; `route_table`; `files_in(static/)`; the `signature` of each page a link matches; `config_setting(redirects)` | Every link still matches what it matched | **here** |
 | 44 | `markup_shape` | item | `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`; `infer`, for what each `@{ }` inserts | No element, hole kind, use or branch came or went: reworded text, a class, a handler leave it equal | **The parse-back check** |
 | 45 | `parse_back`, `unfit_in`, `fit_checks`, `layout_fit` | item; item and element name; item; route | `markup_shape`, and `misfits`, what doesn't fit inside it; for `unfit_in` and `fit_checks`, also `unfit_in` of each body it uses, and `markup_shape` of each body it hands markup to; for `layout_fit`, `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | The same diagnostics; for `unfit_in`, the same answer, which is nothing for nearly every body in nearly every element, so an edit deep inside a component reaches only the bodies that hand it markup | **The parse-back check** |
@@ -31139,7 +31139,7 @@ An **anchor** names the spot by id; it becomes a file, line and column only when
 | `Project` | Nothing in a file: a missing `public` variable, the package manager | `laros build`, `laros check` |
 
 - **The graph's anchors are expressions.** Every node is made from an expression, an element or a statement of a body (The graph → **Nodes and bodies**), and that's its anchor. A part on a route anchors at the last step of its path.
-- **A graph error is anchored at the end where the fact is refused**: the sink, or the call, as case 3 has it (The graph → **Errors: one rule**), and where its fix line points. The other end is the chain's first line. So only the declaration that holds the refusing end has the error at the gate; `laros dev` still holds an open page's update while any error is there (The graph → **Lifecycles**, under **Hot reload**, rule 5).
+- **A graph error is anchored at the end where the fact is refused**: the sink, or the call, as case 3 has it (The graph → **Errors: one rule**), and where its fix line points. **One place differs**: where a call refuses what a lambda written as its argument does, the anchor is the code in that lambda that does it, or that calls what does (**The fact engine**, under **Function values, callbacks and calls through an interface**). The other end is the chain's first line. So only the declaration that holds the refusing end has the error at the gate; `laros dev` still holds an open page's update while any error is there (The graph → **Lifecycles**, under **Hot reload**, rule 5).
 - **Turning an anchor into a place** reads the **source maps**: `body_source_map` for a body's ids (**The front end**, under **Bodies**), and `file_item_source_map(file)` for a declaration's parts. Each gives a pointer into the current tree, and line-index turns its offset into a line and a column (below, under **Two counts of a column**).
 
 **How an anchor survives an edit.** Add a blank line above `sendReceipt`. `parse` and the source maps run again; the body, its typed form and its graph come out equal, so the Pii error is the same value and nothing that holds it runs again. Printing reads the new source map, so the message moves down a line with its code. An edit inside the body makes new diagnostics, with new ids. **The editor never gets a place in text that's gone**: the language server sends each list with the version of the text it checked, and an edit cancels work begun before it (**The language server**, under **How it's built**).
@@ -31369,7 +31369,7 @@ The rules it carries out are the graph's and the language's. What each fact answ
 summary(getMyCart)
   context   server: its own, from its file
   key       Identity(Viewer), and the cart data it reads after narrowing Viewer
-  runs on   not in a browser page or a worker: it's in a server file
+  runs on   not in a browser page or a worker: it's in a server file, and it calls the database
   does      reads Carts, and waits; can fail with Timeout, Unavailable, Bug
   needs     nothing: `uses` never turns anyone away
   knows     yes: its clause names Viewer, an identity value
@@ -31437,9 +31437,8 @@ pub struct NodeId { body: BodyId, index: u32 }          // index: the node's pla
 pub struct ItemGraph { bodies: FxHashMap<InnerBodyId, BodyGraph> }  // the root, and every inner body
 
 pub struct BodyGraph {
-    nodes: Vec<Node>,                 // in written order: the walk visits the body's arenas in order
+    nodes: Vec<Node>,                 // in written order, the parameters first: the walk visits the body's arenas in order
     links: Vec<Link>,                 // sorted by their cause's place in written order; those of one cause, as LinkKind lists them
-    params: Vec<u32>,                 // the value node of each parameter, in order
     result: Option<u32>,              // the node every `return` and a value block's last line feed
     regions: Vec<Region>,             // the body's regions, each with its context rule (below)
     own_context: Option<Context>,     // fixed by where the body is written, or None: taken from each call
@@ -31453,10 +31452,22 @@ pub enum NodeKind {
     Step(StepKind),       // an assignment, a log call, send, report, notFound, raise, a session or cookie change
     Sink(SinkKind),       // a response, a url or local field, an href, logs, a metric label, a package or service argument, a cookie…
 }
-pub enum Callee { Item(ItemId), Inner(InnerBodyId), Api(ApiId), Package(PkgExportId), Param(u32), Method(ConstraintIdx, Name), Unknown }
+pub enum Callee {
+    Item(ItemId),         // of the project: a function, a method of an impl, a component, a top-level constant
+    Inner(InnerBodyId),   // a function or a lambda of this item
+    Api(ApiId),           // a function that the standard library's files declare
+    BuiltIn(StdId),       // one of the standard library that no file of it declares
+    Imported(PkgExportId), // what a package or a binding file shares, by its name in the import
+    Package(PkgExportId), // a function on a value of a package
+    Param(u32),           // the function this body is given as that parameter
+    Method(ConstraintIdx, Name), // one that a `where` promises
+    Held,                 // one that a value holds, like a record's field
+    Unknown,
+}
 pub struct Link {
     kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin,
-    condition: bool,      // a Uses link from what only picks the value, like the condition of an if
+    is_awaited: bool,     // an `await` waits for the value
+    is_condition: bool,   // a Uses link from what only picks the value, like the condition of an if
 }
 pub enum LinkEnd {
     Node(u32),            // a node of this body
@@ -31474,8 +31485,8 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 
 | The body holds | The walk makes | And these links |
 | --- | --- | --- |
-| A parameter or prop | A `Value` node | None yet: the caller's arguments fill it, through the summary's `Param` slot |
-| A value declaration (`T x = v`, `mut`, `derived`, `url mut`, `local mut`, `source`) | A `Value` node of its kind | `Uses` from each node of `v`; an `await` inside `v` is a `Uses` link marked awaited |
+| A parameter or prop | A `Value` node, before every other node of the body | None yet: the caller's arguments fill it, through the summary's `Param` slot |
+| A value declaration (`T x = v`, `mut`, `derived`, `url mut`, `local mut`, `source`) | A `Value` node of its kind | `Uses` from each node of `v`; an `await` inside `v` is a `Uses` link marked `is_awaited` |
 | A call of an exposed function (a read or a write) | A `Call` node | `Argument` from each argument's node: a value passed to a read decides who starts it (The graph → **Links**, under **Five things about them**). `Calls`, as below the table |
 | A call of any other function, an API or a package export, a method included | A `Call` node | `Uses` from each argument's node, recording the fields read. `Calls`, as below the table |
 | The name of a top-level constant | A `Call` node, whose callee is the constant | `Calls` to the constant's body: naming it brings what its value brings, as a call of a function without parameters does |
@@ -31483,7 +31494,7 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 | A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | None to the body where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node outside the inner body whose value the body reads, a `Uses` link into the inner body (`LinkEnd::Body`), and one to the function value's node. The first is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
 | An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
 | A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
-| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `condition`: the `<p>` changes when `open` does |
+| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
 | An assignment | A `Step` node | `Uses` from the value; `Writes` to the node of the assigned place's declaration, mostly one of a body around this one (`LinkEnd::Outer`) |
 | `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value's node, for `.optimistic` to that of the read it changes: in a handler, both are the component's (`LinkEnd::Outer`). The read's call names its function, and an action's or a form's declaration the one it runs. It reads nothing, and it has no `Calls` link, not even `.run` and `.submit`: they start a run, and call nothing themselves (The graph → **Links**, under **Five things about them**) |
 | `raise`, `raise e`, `notFound` | A `Step` node | `Raises` to the part around it; `Control` from the arm's match |
@@ -31731,7 +31742,7 @@ An element is the node of an awaited read in the same body: the call under `deri
 pub enum Label { Pii, Masked(EnvName), TypeParam }
 ```
 
-**A `Pii` is in the type.** Type checking already gives a value built from a `Pii` a `Pii` type (**Type checking**, under **What else the walk checks**, its row **Labels**), so the engine seeds `Pii` on every node whose type holds one, at any depth: an `Order` whose `email` field is a `Pii<string>` holds the label as a whole. **A masked key** is seeded where a `@masked` variable is read, and travels along `Uses` inside the body, through every built-in that builds text from its parts (The graph → **Facts**, under **Labels**). **A value of a type parameter** holds `TypeParam`, since `T` could stand for a labeled type (The graph → **Facts**, under **Labels stop where the compiler can't follow**, rule 2). **No label follows a branch**: `Control` carries none, and neither does a `Uses` link marked `condition`. Labels never enter a summary: a `Pii` crosses calls in types, which the caller already has, and a masked key doesn't cross at all.
+**A `Pii` is in the type.** Type checking already gives a value built from a `Pii` a `Pii` type (**Type checking**, under **What else the walk checks**, its row **Labels**), so the engine seeds `Pii` on every node whose type holds one, at any depth: an `Order` whose `email` field is a `Pii<string>` holds the label as a whole. **A masked key** is seeded where a `@masked` variable is read, and travels along `Uses` inside the body, through every built-in that builds text from its parts (The graph → **Facts**, under **Labels**). **A value of a type parameter** holds `TypeParam`, since `T` could stand for a labeled type (The graph → **Facts**, under **Labels stop where the compiler can't follow**, rule 2). **No label follows a branch**: `Control` carries none, and neither does a `Uses` link marked `is_condition`. Labels never enter a summary: a `Pii` crosses calls in types, which the caller already has, and a masked key doesn't cross at all.
 
 ### Solving one item
 
@@ -31789,13 +31800,14 @@ pub struct MethodUse { constraint: ConstraintIdx, method: Name, calls: SmallVec<
 - **`summary(item)` is `body_facts(item)` joined with each `catch_facts(item, block)`**: a fallback's Key, Runs on, Does, Needs and Knows join the item's like any body's. Its `raises` joins only for a boundary that sits under no other boundary in the body: an inner fallback's raises go to the boundary around it, where `catch_report` lists them (above, under **The body graph, as data**). This join is the one place a fallback's facts reach the item, so `body_facts` stays free of them.
 - **`written` comes from `signature(item)`**, not from the body, so an edit inside the body never changes it, and an edit to an attribute changes nothing else.
 
-*For example*, `getProduct` (The graph → **The idea on one page**), whose body is `return Ok(db.products.byId(id).orError(NotFound)?)`:
+*For example*, `getProduct` (The graph → **The idea on one page**), whose body is `return Ok(db.products.byId(id).orError(NotFound)?)`. `byId` is `return productById(conn, id.value)?`, with `Database conn = connect(env.databaseUrl)` at the top of its file:
 
 ```text
 summary(getProduct)
   own_context  Server
   key          Data(Products, [Param(0)], fresh 10m)
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl),
+                                                    Package(connect), Package(productById)
   does.ops     Read(Products, [Param(0)]), Waits
   does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug        through the `?` on db.products.byId
   needs        none                                              (@public)
@@ -31817,7 +31829,7 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
 
 **The rule, step by step:**
 
-1. **Pick the summary.** An item's comes from `summary(item)`. An inner body of the same item comes from this pass. A standard-library API's is fixed data, from its row of the names table (**What the compiler reads from outside**, input 4). A package export's is made from the file `laros add` saved: the places its builds can load, and whether it reads the clock, randomness, the zone or the language (input 1; The graph → **Inputs and keys**, key rule 3). A call of a function the body was given becomes `Slot::Callback(i)`, and one through a constraint `Slot::Method`. **A callee of type `Unknown` gives nothing**: there's no summary, and nothing that only follows from it is reported.
+1. **Pick the summary.** An item's comes from `summary(item)`. An inner body of the same item comes from this pass. A standard-library API's is fixed data, from its row of the names table (**What the compiler reads from outside**, input 4). A package export's is made from the file `laros add` saved: the places its builds can load, and whether it reads the clock, randomness, the zone or the language (input 1; The graph → **Inputs and keys**, key rule 3). A call of a function the body was given becomes `Slot::Callback(i)`, and one through a constraint `Slot::Method`. A call of a function that a value holds brings what a kept one may do (step 3's row for it). **A callee of type `Unknown` gives nothing**: there's no summary, and nothing that only follows from it is reported.
 2. **Fill the terms.** Each `Param(i)` term of the summary is replaced by what argument `i` is, read off the call:
 
    | Argument `i` is | `Param(i)`, with its path `p`, becomes | Example |
@@ -31835,8 +31847,9 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
    | The argument is | Its facts |
    | --- | --- |
    | A lambda, or a constant of the body set to one | Its inner body's, from this pass |
-   | A function's name | That function's summary, its own `Param` terms set to `Any`: it's called with values only the callee knows |
+   | A function's name | What a call of it brings, by steps 4 and 5, its own `Param` terms set to `Any`: it's called with values only the callee knows. So `rows.map(readTicket)`, with `readTicket` in a server file, waits, as `rows.map((Row r) => readTicket(r)?)` does |
    | The caller's own function parameter `j` | `Slot::Callback(j)`: it's the caller's caller's to fill |
+   | A choice, an `if`, a `match` or a `??` | The facts of each function it may give, joined, each by its own row |
    | A function value read out of a record, a list, state or a call | `Outside` and no other op, and no raise: a function that was kept is pure, and pure code may log (Language specification → **Effects and contexts**, under **Functions as values**, rule 2). **Its key isn't lost**: what its body reads from around it reached the function value by its capture links (the walk table's lambda row), and the value it was read from holds those keys, so they reach this call by that value's `Uses` link, like any argument's key |
    | Of type `Unknown` | Nothing |
 
@@ -31872,12 +31885,12 @@ An obligation that fails is an error at this call, whose chain runs through the 
 ```text
 call   db.todos.forUser(Viewer.userId)?        in listTodos, region Fixed(Server)
 1  summary(forUser): own_context Server; key Data(Todos, [Param(0)]); ops Read(Todos, [Param(0)]), Waits;
-                     fails Timeout, Unavailable, Bug; runs_on excludes BrowserPage, BrowserWorker (DbCall)
+                     fails Timeout, Unavailable, Bug; runs_on excludes BrowserPage, BrowserWorker (DbCall, and each reason of its query)
 2  Param(0) := Viewer.userId                    → Provided(Viewer).[userId]
 3  no slots
 4  key   direct += Data(Todos, [Viewer.userId])   (the node also reads Viewer: Identity(Viewer), its own seed)
    ops   += Read(Todos, [Viewer.userId])          fails += Timeout, Unavailable, Bug   (the call carries a `?`)
-   runs_on += excludes BrowserPage, BrowserWorker (DbCall)
+   runs_on += excludes BrowserPage, BrowserWorker (the same reasons, beside listTodos's own ServerFile)
 5  forUser has its own context, so its Waits stays there: the call adds its own, in a Server region, which Server allows
 6  no demands
 ```
@@ -31904,8 +31917,10 @@ So `listTodos`'s summary says it reads the todos of the signed-in user, can fail
 summary(pick).params[1]   calls [Fixed(Pure)], under_question false, kept false
 the lambda's facts        ctx_ops: State   from `count += 1`
 obligation                State allowed in Pure? No: Pure writes no state
-error                     at the call of pick, refusing the lambda's State op; its start is `count += 1`
+error                     refused at the call of pick, from `count += 1`, and marked there
 ```
+
+**The error is marked in the function where that function is written as the argument**: here at `count += 1`, the line to change. Handed over by name, as in `pick(todos, countAndKeep)`, the function may be right for its other callers, so the error is marked at the call of `pick`.
 
 The message is the one printed there: "this lambda assigns `count`, but pick calls it inside a lambda given to `.filter`, which must be pure."
 
@@ -32228,7 +32243,7 @@ The product page of The graph → **The idea on one page**, with its layout, `Ca
 
 | Summary | Context | Key | Runs on | Does | Needs | Knows |
 | --- | --- | --- | --- | --- | --- | --- |
-| `getProduct(id)` | `Server` | `Data(Products, [Param(0)])`, held 10 minutes | Excludes the browser page and worker (`ServerFile`) | Reads `Products`, and waits; fails `Timeout`, `Unavailable`, `Bug` | None: `@public` | None |
+| `getProduct(id)` | `Server` | `Data(Products, [Param(0)])`, held 10 minutes | Excludes the browser page and worker (`ServerFile`, and each reason of the query it runs, as in its summary above) | Reads `Products`, and waits; fails `Timeout`, `Unavailable`, `Bug` | None: `@public` | None |
 | `getStock(id)` | `Server` | Its data, held 30 seconds | The same | Reads its data, and waits; fails the same | None | None |
 | `getReviews(id)` | `Server` | Its data, with no limit: never held | The same | The same | None | None |
 | `recentlyViewed()` | `Server` | `Identity(Viewer)`; its data, reached after narrowing `Viewer` | The same | The same | None: `uses` | `Identity(Viewer)`, `CookieVia(Viewer)`, `Session` |

@@ -33,7 +33,7 @@ Nine points. They were written before the work began, and they don't move. Nothi
 |---|---|---|
 | 1 | **The 38 printed answers come out of the compiler** as the design prints them. The list is below | One test, `printed_answers`. The tester writes the expected rows from the design, before the code |
 | 2 | **The 17 marked lines of the design that wait for the graph have their error**, and no line around them has one | `NOT_YET` in `crates/laros-db/tests/doc_examples/main.rs` goes from 18 to 1. The last one, under **Generic unions**, is the type checker's |
-| 3 | **Each of the 76 rows of [part 4](#4-every-error-and-warning) has two programs**: a wrong one with exactly that error on that line, and the correct Laros that looks most like it, with none | A test for each row, in `crates/laros-db/tests/wrong_programs` |
+| 3 | **Each of the 77 rows of [part 4](#4-every-error-and-warning) has two programs**: a wrong one with exactly that error on that line, and the correct Laros that looks most like it, with none | A test for each row, in `crates/laros-db/tests/wrong_programs` |
 | 4 | **Correct Laros has no error from the graph**: every example of the design without a mark, and the 16 sample apps | `crates/laros-db/tests/correct_programs/errors_left.txt` says 0. It starts at 2. Both are about `Owned<UserId>` in `apps/desk`, and go with S4 |
 | 5 | **An edit rebuilds what the design's three tables say, and the answer is right afterwards.** The tables stand in Facts, Keys and Plan, each under **Queries, and what an edit rebuilds**, with 9, 10 and 13 rows | 32 firewall tests. Each names the exact queries that ran again, **and compares the errors and plans with those of a fresh database**, as `random_projects/edits.rs` does for the earlier stages. What a row says about build tables is tested with code generation |
 | 6 | **The answer doesn't depend on who asks first.** Every sample app gives the same errors and plans when asked by file, by route and backwards, with 1 thread and with 8. Rings of calls end. A chain of 100,000 calls ends without a crash | One test over the sample apps, one over seven programs with rings, one generated chain |
@@ -43,7 +43,7 @@ Nine points. They were written before the work began, and they don't move. Nothi
 
 **What doesn't hold it open:** a better sentence for code that nobody writes, more speed than point 8, a second way to print something, and all of [part 5](#5-what-isnt-part-of-it).
 
-**The measure on the way** is one file, `crates/laros-db/tests/graph/left.txt`, with a line for each printed answer and each row of part 4 that isn't right yet. It starts at 38 + 76 = **114 lines**, all written on the first day. A line may only go. Points 2 and 4 have counters of their own already.
+**The measure on the way** is one file, `crates/laros-db/tests/graph/left.txt`, with a line for each printed answer and each row of part 4 that isn't right yet. It starts at 38 + 77 = **115 lines**. A line may only go. Points 2 and 4 have counters of their own already.
 
 ### The separate check
 
@@ -90,7 +90,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 ### S0. Data and the gate · ~600 lines
 - **Does:** where each library function runs, whether it waits, reads the clock or needs the browser, as data beside the library's names. The source is the column "Runs" in API, **The names table**. A test compares the two, and the mark `@leaves` with it: a library function that sends data away needs that mark, and nothing else notices when it's missing.
 - **Also:** the 9 contexts as one table (Facts, **The contexts table, and the context check**), the 13 inputs as one table (Plan, **The inputs, as data**), and the properties of the three hosts.
-- **Also:** `left.txt` with its 114 lines, and the fixed product page.
+- **Also:** `left.txt` with its 115 lines, and the fixed product page.
 - **Also:** the facts that the design lists and type checking doesn't keep yet: a body's own `obligations`, a `Crossing` as `Decode` or `Encode`, a tag's props and events in `members`. Each comes only with the first step that reads it.
 - **Queries:** none. These are constants, not inputs of salsa.
 - **Owns:** `laros-hir/src/std_lib/runs.rs`, `laros-graph/src/{contexts,inputs,places}.rs`.
@@ -107,14 +107,14 @@ It's written apart from the code that makes the plans, and shares no function wi
 - **Computes** Key, Runs on, Does, Needs and Knows of every node, for bodies that call no other body of the project, and tests each op against the context of its region.
 - **Queries:** `package_places(package)`, `body_facts(item)`, `catch_facts(item, block)`, `graph_errors(scope)`, `graph_diagnostics_for(file)`.
 - **Watch:** `Async.all`, `Async.settled` and `Link.here` have no signature that says what they read. The bodies of `@catch` count too, and so does `@clock`.
-- **Errors:** E1 to E10, in one body.
+- **Errors:** E1 to E10 and E57, in one body.
 - **Owns:** `laros-graph/src/facts/`. **First piece:** an `effect` that assigns a `mut` (E1), all the way to `laros check`. So `graph_errors` and its place in `shown_diagnostics` are there from the first day. The same piece puts `T046` into the errors of one file, where it's missing today.
 - **Beside it:** S7, the tester's programs for S3 and S4.
 
 ### S3. Summaries, calls and rings · ~1,500 lines
 - **Computes** each body as its caller sees it: the 6 steps of Facts, **The carry rule: a summary across a call**, callbacks (also those of a package, which may start a call), methods through an interface, markup that's passed on. Rings of calls in rounds. And **the chain** of an error, from the refused node back to where the op began.
 - **Queries:** `callees(item)`, `call_groups()`, `group_of(item)`, `summary(item)`, `error_chain(error)`. `summary` is the wall: a caller runs again only when it changes.
-- **Errors:** E1 to E10 through calls, E11 to E13.
+- **Errors:** E1 to E10 and E57 through calls, E11 to E13.
 - **Owns:** `laros-graph/src/{summary,calls,chain}/`. **First piece:** `summary(getMyCart)` (P1).
 - The chain comes here and not at the end. Otherwise every test of an error would have to be written twice.
 
@@ -239,7 +239,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 
 **"Marked"** names the example that has the error in the design, by its heading in `crates/laros-db/tests/doc_examples/marked_lines.txt`. **"Tried"** says how many wrong programs, out of 412 that the finished type checker was asked about, it rightly left to this row: 20 in all. They're among the likeliest mistakes, so their messages deserve the most care.
 
-A code goes by its area (API, 20.3, "Codes"): `A` for access, `L` for labels, `P` for the plan, `F` for routes, `R` for `?` and `match`, `G` for the configuration. Never by "the graph".
+A code goes by its area (API, 20.3, "Codes"): `A` for access, `E` for effects (what code may do where it runs), `L` for labels, `P` for the plan, `F` for routes, `R` for `?` and `match`, `G` for the configuration. Never by "the graph".
 
 | # | Error | Rule | Marked, tried | Step |
 |---|---|---|---|---|
@@ -247,12 +247,13 @@ A code goes by its area (API, 20.3, "Codes"): `A` for access, `L` for labels, `P
 | E2 | Markup starts a call or a read, like `match (getReviews(id))` | Case 4. Contexts, 8 | *Contexts 2*, tried 1 | S2 |
 | E3 | A lambda for `filter` and the like changes state | Case 4 | Tried 1 | S2 |
 | E4 | An argument of `log` does something | Contexts | *Logging* | S2 |
-| E5 | A function that's kept, or picked as a value, isn't pure | Contexts | *Functions as values*, *Functions as values 2* | S2, S3 |
+| E5 | A function that's kept isn't pure | Contexts | *Functions as values*, *Functions as values 2* | S2, S3 |
 | E6 | An `.optimistic` change reads state | API, 10.6 | *`run.optimistic(value, change)` and `form.optimistic(value, change)`* | S2 |
 | E7 | A handler calls a write directly: `on:click=@{() => addTodo(input)}` | Reads and writes, 1 | Tried 1 | S2 |
 | E8 | A handler waits: `sleep`, `upload.text()`, a promise | Calls, 7 to 9 | Tried 1 | S2, S3 |
 | E9 | `dom` in a component's body, on a server, in a worker | Case 4 | | S2 |
 | E10 | An initializer starts a run | Case 4 | | S2 |
+| E57 | A `db/` function reads what it has to take as a parameter: the visitor's time zone, or a provided value through a helper. One marked `@reads` reads the clock or a random value, also through a helper | What a module shares, 6 | | S2 |
 | E11 | A constant needs itself, also over files and functions | Constants, 6 | *Constants* | S3 |
 | E12 | A call alone on a line does nothing | Statements, 3 | *A value nothing uses*, tried 4 | S3 |
 | E13 | A plain value reads changing state through a function | Constants, 2 | | S3 |
@@ -311,7 +312,7 @@ The warnings are those of Graph, **The warnings**, with the same numbers. The li
 | N4 to N9 | `missingAuthorizationCheck`, `claimIntoSession`, `missingOwner`, `callKeyedByTurn`, `keyInSource`, `groupReferenceInText`. The last two need no graph: a first task for anybody | S4 |
 | N10, N11, N12 | `gateWiderThanRead`, `piiByTypeFallback`, `noUpdateNotice` | S10, S12, S14 |
 
-**The count:** 56 errors, 8 warnings and 12 lints are 76 rows.
+**The count:** 57 errors, 8 warnings and 12 lints are 77 rows.
 
 **Programs that a row has to have**, because the rule is easy to get half right:
 

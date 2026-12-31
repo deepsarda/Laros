@@ -13,7 +13,7 @@ use crate::answers::outcome;
 
 /// What the list may name, by letter, and how many there are: `P1` to `P38`, and so on.
 const PRINTED: (char, usize) = ('P', 38);
-const ROWS: [(char, usize); 3] = [('E', 56), ('W', 8), ('N', 12)];
+const ROWS: [(char, usize); 3] = [('E', 57), ('W', 8), ('N', 12)];
 
 /// Whether each is right. If it isn't, what's wrong.
 type Outcomes = BTreeMap<String, Result<(), String>>;

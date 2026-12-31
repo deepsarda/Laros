@@ -47,7 +47,7 @@ E1   an `effect` or a task changes state, also through a function
 E2   markup starts a call or a read
 E3   a lambda for `filter` and the like changes state
 E4   an argument of `log` does something
-E5   a function that's kept, or picked as a value, isn't pure
+E5   a function that's kept isn't pure
 E6   an `.optimistic` change reads state
 E7   a handler calls a write directly
 E8   a handler waits
@@ -95,6 +95,7 @@ E53  `@shared` or `@client` can't hold
 E54  the host or the build can't do it
 E55  a metric's labels have more combinations than `budgets { labelCombinations }` allows
 E56  a package's write in a service call without its idempotency key
+E57  a `db/` function reads what it has to take as a parameter
 
 W1   a read for each row
 W2   an `await` for each row
