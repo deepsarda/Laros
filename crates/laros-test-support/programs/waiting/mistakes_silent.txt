@@ -13,10 +13,12 @@ A badge in a layout that waits for its number
 A boundary around a component that handles its own error
 A boundary that waits for an error of what's outside of it
 A button that adds a message to a store that nobody renders
+A button that saves straight into the database
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
 A comment's author made owned while a reader waits for the answer
+A component that reads the database
 A day in the visitor's time zone, worked out in `db/`
 A field read from the database's answer, with `?.` and no `?` behind it
 A function of `db/` that asks who's signed in
@@ -64,6 +66,9 @@ A plain value from a function that calls another one, which reads a store
 A provider that asks another function who's signed in
 A provider that counts its calls with a limited function
 A provider that needs an admin, whose provider needs it back in another file
+A provider that saves when a member was last here
+A provider that sets a cookie of another file
+A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
 A rate from another service, kept in the app's own database
@@ -77,7 +82,9 @@ A test that provides the user and not who's signed in
 A title with the opening time in the visitor's zone
 A webhook whose helper writes a time in the visitor's zone
 An answer in pieces that signs the visitor out through a helper
+An email about an order that could go out twice
 An email that's awaited, and whose id the browser remembers
+An email whose input has nothing to tell two sends apart
 An export for admins that makes the id in its address owned
 An id that the browser sends as one that's owned
 An invoice for admins, read by everybody who's signed in

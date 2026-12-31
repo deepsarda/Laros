@@ -1,0 +1,179 @@
+A save that's sent again runs its function again from the first line. So a call that changes something at another
+service takes a key: with the same one, the service does it once.
+
+=== An email about an order that could go out twice
+Row: E56.
+--- wrong, lib/orders.server.lr
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+record Order { @uuid string id; string tea }
+@public @writes(resend)
+expose function void order(Order o) {
+  «resend.emails.send»({ from: "app@tea.example", to: "cook@tea.example", subject: o.tea })
+!! E000.open  call: resend.emails.send, function: order, option: idempotencyKey
+    .orUnavailable("it takes any mail")?
+}
+--- with .laros/npm/resend.json
+{
+  "name": "resend",
+  "exports": { ".": {
+    "Resend": { "type": { "named": { "name": "Resend" } }, "value": { "named": { "name": "ResendClass" } } }
+  } },
+  "types": {
+    "ResendClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Resend" } } }
+    ] },
+    "Resend": { "fields": [{ "name": "emails", "type": { "named": { "name": "Emails" } } }] },
+    "Emails": { "functions": [
+      {
+        "name": "send",
+        "params": [
+          { "name": "mail", "type": { "named": { "name": "NewMail" } } },
+          { "name": "options", "type": { "named": { "name": "SendOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": ["string"] } }
+      },
+      {
+        "name": "get",
+        "params": [{ "name": "id", "type": "string" }],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Mail" } }] } }
+      }
+    ] },
+    "NewMail": { "fields": [
+      { "name": "from", "type": "string" }, { "name": "to", "type": "string" }, { "name": "subject", "type": "string" }
+    ] },
+    "SendOptions": { "fields": [{ "name": "idempotencyKey", "type": "string", "optional": true }] },
+    "Mail": { "fields": [{ "name": "subject", "type": "string" }] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string resendKey }
+  destinations { resend: Destination { url: "https://api.resend.com", packages: ["resend"] } }
+}
+--- after the quick fix
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+record Order { @uuid string id; string tea }
+@public @writes(resend)
+expose function void order(Order o) {
+  resend.emails.send({ from: "app@tea.example", to: "cook@tea.example", subject: o.tea }, { idempotencyKey: o.id })
+    .orUnavailable("it takes any mail")?
+}
+--- lookalike
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+record Order { @uuid string id; string tea }
+@public @writes(resend)
+expose function void order(Order o) {
+  resend.emails.send(
+    { from: "app@tea.example", to: "cook@tea.example", subject: o.tea },
+    { idempotencyKey: "order-@{o.id}" }
+  ).orUnavailable("it takes any mail")?
+}
+
+=== An email whose input has nothing to tell two sends apart
+Row: E56.
+--- wrong, lib/orders.server.lr
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+@public @writes(resend)
+expose function void order(string tea) {
+  «resend.emails.send»({ from: "app@tea.example", to: "cook@tea.example", subject: tea })
+!! E000.open  call: resend.emails.send, function: order, option: idempotencyKey
+    .orUnavailable("it takes any mail")?
+}
+--- with .laros/npm/resend.json
+{
+  "name": "resend",
+  "exports": { ".": {
+    "Resend": { "type": { "named": { "name": "Resend" } }, "value": { "named": { "name": "ResendClass" } } }
+  } },
+  "types": {
+    "ResendClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Resend" } } }
+    ] },
+    "Resend": { "fields": [{ "name": "emails", "type": { "named": { "name": "Emails" } } }] },
+    "Emails": { "functions": [
+      {
+        "name": "send",
+        "params": [
+          { "name": "mail", "type": { "named": { "name": "NewMail" } } },
+          { "name": "options", "type": { "named": { "name": "SendOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": ["string"] } }
+      },
+      {
+        "name": "get",
+        "params": [{ "name": "id", "type": "string" }],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Mail" } }] } }
+      }
+    ] },
+    "NewMail": { "fields": [
+      { "name": "from", "type": "string" }, { "name": "to", "type": "string" }, { "name": "subject", "type": "string" }
+    ] },
+    "SendOptions": { "fields": [{ "name": "idempotencyKey", "type": "string", "optional": true }] },
+    "Mail": { "fields": [{ "name": "subject", "type": "string" }] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string resendKey }
+  destinations { resend: Destination { url: "https://api.resend.com", packages: ["resend"] } }
+}
+--- corrected
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+record Order { @uuid string id; string tea }
+@public @writes(resend)
+expose function void order(Order o) {
+  resend.emails.send(
+    { from: "app@tea.example", to: "cook@tea.example", subject: o.tea },
+    { idempotencyKey: o.id }
+  ).orUnavailable("it takes any mail")?
+}
+--- lookalike
+import { Resend } from "resend"
+Resend resend = Resend(env.resendKey)
+@public @reads(resend)
+expose function string lastSubject(string id) {
+  return (resend.emails.get(id).orUnavailable("it knows any mail")?).subject
+}
+--- with .laros/npm/resend.json
+{
+  "name": "resend",
+  "exports": { ".": {
+    "Resend": { "type": { "named": { "name": "Resend" } }, "value": { "named": { "name": "ResendClass" } } }
+  } },
+  "types": {
+    "ResendClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Resend" } } }
+    ] },
+    "Resend": { "fields": [{ "name": "emails", "type": { "named": { "name": "Emails" } } }] },
+    "Emails": { "functions": [
+      {
+        "name": "send",
+        "params": [
+          { "name": "mail", "type": { "named": { "name": "NewMail" } } },
+          { "name": "options", "type": { "named": { "name": "SendOptions" } }, "optional": true }
+        ],
+        "returns": { "named": { "name": "Promise", "args": ["string"] } }
+      },
+      {
+        "name": "get",
+        "params": [{ "name": "id", "type": "string" }],
+        "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Mail" } }] } }
+      }
+    ] },
+    "NewMail": { "fields": [
+      { "name": "from", "type": "string" }, { "name": "to", "type": "string" }, { "name": "subject", "type": "string" }
+    ] },
+    "SendOptions": { "fields": [{ "name": "idempotencyKey", "type": "string", "optional": true }] },
+    "Mail": { "fields": [{ "name": "subject", "type": "string" }] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string resendKey }
+  destinations { resend: Destination { url: "https://api.resend.com", packages: ["resend"] } }
+}

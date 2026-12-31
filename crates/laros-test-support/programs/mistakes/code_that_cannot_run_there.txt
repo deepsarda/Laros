@@ -49,6 +49,103 @@ config {
   destinations { weather: Destination { url: "https://api.weather.example" } }
 }
 
+=== A component that reads the database
+From: Next.js, where a component can run on the server.
+Row: E14.
+--- wrong, ui/todo-count.component.lr
+component TodoCount() {
+  number n = «db.todos.count()»
+!! E000.open
+!!   who: TodoCount
+!!   does: calls `db.todos.count`
+  <p>@{n} todos</p>
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { countTodos } from "~/lib/todos.server"
+component TodoCount() {
+  derived number n = await countTodos()
+  <p>@{n} todos</p>
+}
+--- with lib/todos.server.lr
+@public
+expose function number countTodos() { return db.todos.count()? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+--- lookalike, lib/todos.server.lr
+@public
+expose function string summary() {
+  number n = db.todos.count()?
+  return "@{n} todos"
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+
+=== A button that saves straight into the database
+Row: E14.
+--- wrong, ui/add-todo.component.lr
+component AddTodo() {
+  mut string title = ""
+  <input field=@{title} aria-label="Todo" />
+  <button on:click=@{() => «db.todos.add(title)»}>Add it</button>
+!! E000.open
+!!   who: AddTodo
+!!   does: calls `db.todos.add`
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+component AddTodo() {
+  mut string title = ""
+  Action<string, void> add = action(addTodo)
+  <input field=@{title} aria-label="Todo" />
+  <button on:click=@{() => add.run(title)}>Add it</button>
+  match (add.status) {
+    null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => add.retry()}>Try again</button>
+    Failed => raise
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+--- lookalike, routes/hooks/todos/route.server.lr
+@public @post
+function Response post(Request req) {
+  db.todos.add("Buy tea")?
+  return Response(204)
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function number count() { return 2 }
+@writes(Todos)
+function void add(string title) { }
+
 === A key of the app read in a component
 From: Vite.
 Row: E14.

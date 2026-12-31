@@ -1,0 +1,154 @@
+A provider says who is looking. Its answer is used again, so it changes nothing: it saves nothing, and it starts or
+clears no session. The one thing that it may set is one cookie, which stands in its own file.
+
+=== A provider that saves when a member was last here
+From: Express, where a middleware does it.
+Row: E50.
+--- wrong, lib/member.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name }
+@provides
+function Member member() requires Viewer {
+  «db.visits.touch(Viewer.userId)»?
+!! E000.open  provider: member, callee: db.visits.touch
+  return Member { name: db.visits.name(Viewer.userId)? }
+}
+--- with db/visits.lr
+import { UserId } from "~/lib/identity.server"
+tag Visits
+@reads(Visits)
+function string name(UserId user) { return "Asha @{user}" }
+@writes(Visits)
+function void touch(UserId user) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+record Member { string name }
+@provides
+function Member member() requires Viewer {
+  return Member { name: db.visits.name(Viewer.userId)? }
+}
+expose function void wasHere() requires Viewer { db.visits.touch(Viewer.userId)? }
+--- lookalike, lib/group.server.lr
+union Group = NewPrices | OldPrices
+cookie Group group
+@provides
+function Group experimentGroup() {
+  Group? known = group.value
+  if (known != null) { return known }
+  Group picked = if (random.chance(50pct)) NewPrices else OldPrices
+  group.set(picked)
+  return picked
+}
+--- lookalike, lib/orders.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function void order(string tea) requires Viewer {
+  db.visits.order(tea)?
+  after response { db.visits.touch(Viewer.userId)? }
+}
+--- with db/visits.lr
+import { UserId } from "~/lib/identity.server"
+tag Visits
+@writes(Visits)
+function void order(string tea) { }
+@writes(Visits)
+function void touch(UserId user) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A provider that signs out a member who's blocked
+Row: E50.
+--- wrong, lib/member.server.lr
+import { Viewer, UserId } from "~/lib/identity.server"
+record Member { UserId userId }
+@provides
+function Result<Member, Denial> member() requires Viewer {
+  if (db.people.isBlocked(Viewer.userId)?) {
+    «session.clear()»
+!! E000.open  provider: member, callee: session.clear
+    return Err(Forbidden)
+  }
+  return Ok(Member { userId: Viewer.userId })
+}
+--- with db/people.lr
+import { UserId } from "~/lib/identity.server"
+tag People
+@reads(People)
+function boolean isBlocked(UserId user) { return user.value == "ravi" }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer, UserId } from "~/lib/identity.server"
+record Member { UserId userId }
+@provides
+function Result<Member, Denial> member() requires Viewer {
+  if (db.people.isBlocked(Viewer.userId)?) { return Err(Forbidden) }
+  return Ok(Member { userId: Viewer.userId })
+}
+--- lookalike, lib/account.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function void leave() requires Viewer {
+  db.people.remove(Viewer.userId)?
+  session.clear()
+}
+--- with db/people.lr
+import { UserId } from "~/lib/identity.server"
+tag People
+@writes(People)
+function void remove(UserId user) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A provider that sets a cookie of another file
+Row: E50.
+--- wrong, lib/shopper.server.lr
+import { currency } from "~/lib/currency.server"
+record Shopper { string currency }
+@provides
+function Shopper shopper() {
+  string shown = currency.value ?? "INR"
+  «currency.set(shown)»
+!! E000.open  provider: shopper, cookie: currency
+  return Shopper { currency: shown }
+}
+--- with lib/currency.server.lr
+export cookie string currency
+--- corrected
+record Shopper { string currency }
+cookie string currency
+@provides
+function Shopper shopper() {
+  string shown = currency.value ?? "INR"
+  currency.set(shown)
+  return Shopper { currency: shown }
+}
+--- lookalike
+import { currency } from "~/lib/currency.server"
+record Shopper { string currency }
+@provides
+function Shopper shopper() { return Shopper { currency: currency.value ?? "INR" } }
+--- with lib/currency.server.lr
+export cookie string currency
+@public
+expose function void chooseCurrency(string code) { currency.set(code) }
