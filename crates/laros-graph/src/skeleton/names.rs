@@ -1,7 +1,9 @@
 //! What the steps of a part are called, by the code that they come from.
 
 use laros_base::Name;
-use laros_hir::{BinaryOp, Body, Expr, ExprId, MatchArm, Pat, PatId, Stmt, TypeRef};
+use laros_hir::{
+    Attr, AttrPrefix, BinaryOp, Body, Expr, ExprId, MatchArm, Pat, PatId, Stmt, TypeRef,
+};
 
 use crate::body_graph::{Branch, Origin, PartKind};
 
@@ -15,6 +17,7 @@ impl Step {
             kind,
             name: name.collect(),
             nth: 0,
+            is_keyed: kind == StepKind::For,
         }
     }
 }
@@ -23,7 +26,8 @@ impl Step {
 pub(super) fn of_part(body: &Body, kind: PartKind, origin: Origin) -> Step {
     let word = match kind {
         PartKind::Insertion => return Step::new(StepKind::Insert, shown(body, origin)),
-        PartKind::Element | PartKind::Use | PartKind::Boundary => tag(body, origin),
+        PartKind::Use => return Step::new(StepKind::Use, [tag(body, origin)]),
+        PartKind::Element | PartKind::Boundary => tag(body, origin),
         PartKind::If => Name::new("if"),
         PartKind::For => Name::new("for"),
         PartKind::Match => Name::new("match"),
@@ -93,6 +97,17 @@ fn path(body: &Body, value: ExprId) -> Option<Vec<Name>> {
     };
     let names = path.segments.iter().cloned();
     Some(names.chain(fields.into_iter().rev()).collect())
+}
+
+/// Whether the tag at `origin` has a `key=`.
+pub(super) fn is_keyed(body: &Body, origin: Origin) -> bool {
+    let is_key = |it: &Attr| it.prefix == AttrPrefix::Plain && it.name.as_str() == "key";
+    matches!(origin, Origin::Element(element) if body.elements[element].attrs.iter().any(is_key))
+}
+
+/// The step into what a `<Boundary>` has between its tags.
+pub(super) fn of_content() -> Step {
+    Step::new(StepKind::Boundary, [Name::new("content")])
 }
 
 /// The step into a branch of the part `around`.

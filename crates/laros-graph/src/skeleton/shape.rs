@@ -4,16 +4,17 @@ use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
 use laros_hir::Body;
-use laros_types::{ItemSignature, ItemSignatureKind, Ty, TypeDefId, is_std_named};
+use laros_types::{ItemSignature, ItemSignatureKind, Ty, TypeDefId};
 
 use crate::body_graph::{
-    BodyGraph, Branch, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, PartKind, ValueNode,
+    BodyGraph, Branch, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, PartKind,
 };
 
 use super::model::{
-    Bound, BoundKind, Insert, Inserted, ShapePart, SkeletonKind, SkeletonShape, Step, StepKind,
+    Bound, BoundKind, Insert, Inserted, ShapePart, ShapeUse, SkeletonKind, SkeletonShape, Step,
+    StepKind,
 };
-use super::names;
+use super::{names, uses};
 
 /// The skeleton of `item`. `None` for one that shows nothing. `body` is its block, and `graph` the graph of that.
 #[must_use]
@@ -29,6 +30,7 @@ pub fn shape_of(
     let mut shape = SkeletonShape {
         parts: Vec::new(),
         bound: params.map(bound).collect(),
+        uses: Vec::new(),
         inserts: Vec::new(),
         gate: gate_of(signature),
     };
@@ -69,42 +71,69 @@ fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &Bod
     shape.parts.push(ShapePart {
         kind: SkeletonKind::Root,
         parent: None,
+        fills: None,
         steps: vec![Step::new(StepKind::Body, name)],
     });
     let stands = Stands::of(graph);
     // The place among the parts of each node that is one.
     let mut placed: BTreeMap<u32, u32> = BTreeMap::new();
-    let mut numbers: BTreeMap<(u32, Vec<Step>), u32> = BTreeMap::new();
+    let mut numbers: BTreeMap<(u32, Option<Name>, Vec<Step>), u32> = BTreeMap::new();
     for (index, node) in (0..).zip(&graph.nodes) {
-        let NodeKind::Part(kind) = node.kind else {
+        let NodeKind::Part(mut kind) = node.kind else {
             continue;
         };
         let part = u32::try_from(shape.parts.len()).expect("fewer than 2^32 parts");
-        let outer = stands.inside.get(&index).copied();
-        let branch = outer.and_then(|outer| {
-            let branch = *stands.branch.get(&(outer, index))?;
-            let origin = graph.nodes[outer as usize].origin;
-            Some(names::of_branch(body, origin, branch))
-        });
         let mut own = names::of_part(body, kind, node.origin);
-        if kind == PartKind::Insertion {
-            let value = stands.value_in(index, graph);
+        if let Some(callee) = uses::shown_at(index, stands.made_from(index), graph) {
+            let mut passed = Vec::new();
+            if kind == PartKind::Use {
+                let props = stands.made_from(uses::call_of(index));
+                passed = uses::passed_on(body, node.origin, props, graph);
+                own.is_keyed = names::is_keyed(body, node.origin);
+            } else {
+                // `@{card("Disk", used)}`: a function shows its body as a component does.
+                kind = PartKind::Use;
+                own = Step::new(StepKind::Use, uses::function_name(&callee, &shape.bound));
+            }
+            shape.uses.push(ShapeUse {
+                part,
+                callee,
+                passed,
+            });
+        } else if kind == PartKind::Insertion {
+            let value = inserted(stands.made_from(index), graph);
             shape.inserts.push(Insert { part, value });
             if item.kind == ItemKind::Layout && is_children(value, &shape.bound) {
                 own = Step::new(StepKind::Children, None);
             }
         }
+        let around = stands.inside.get(&index).copied();
+        let between = around.and_then(|(outer, _)| {
+            let outer_node = &graph.nodes[outer as usize];
+            if outer_node.kind == NodeKind::Part(PartKind::Boundary) {
+                return Some(names::of_content());
+            }
+            let branch = *stands.branch.get(&(outer, index))?;
+            Some(names::of_branch(body, outer_node.origin, branch))
+        });
         // What stands around a part comes in front of it.
-        let parent = outer.map_or(0, |outer| placed[&outer]);
-        let beside = branch.iter().chain([&own]).cloned().collect();
-        let number = numbers.entry((parent, beside)).or_default();
+        let parent = around.map_or(0, |(outer, _)| placed[&outer]);
+        let fills = around.and_then(|(_, fills)| fills.cloned());
+        // Two of one name are counted together, whether they have a key or not.
+        let counted = Step {
+            is_keyed: false,
+            ..own.clone()
+        };
+        let beside = between.clone().into_iter().chain([counted]).collect();
+        let number = numbers.entry((parent, fills.clone(), beside)).or_default();
         own.nth = *number;
         *number += 1;
         placed.insert(index, part);
         shape.parts.push(ShapePart {
             kind: SkeletonKind::Part(kind),
             parent: Some(parent),
-            steps: branch.into_iter().chain([own]).collect(),
+            fills,
+            steps: between.into_iter().chain([own]).collect(),
         });
     }
 }
@@ -112,8 +141,8 @@ fn add_parts(shape: &mut SkeletonShape, item: &ItemKey, body: &Body, graph: &Bod
 /// Where each node of a body stands, and what it's made from.
 #[derive(Default)]
 struct Stands<'a> {
-    /// The part around a part.
-    inside: BTreeMap<u32, u32>,
+    /// The part around a part, and the prop of it that the part fills, if that's a component.
+    inside: BTreeMap<u32, (u32, Option<&'a Name>)>,
     /// The branch of the first in which the second is.
     branch: BTreeMap<(u32, u32), Branch>,
     uses: BTreeMap<u32, Vec<&'a Link>>,
@@ -129,7 +158,7 @@ impl<'a> Stands<'a> {
             if let LinkKind::Control(branch) = link.kind {
                 stands.branch.insert((link.from, to), branch);
             } else if link.kind == LinkKind::Inside {
-                stands.inside.insert(to, link.from);
+                stands.inside.insert(to, (link.from, link.fields.first()));
             } else if link.kind == LinkKind::Uses {
                 stands.uses.entry(to).or_default().push(link);
             }
@@ -137,20 +166,20 @@ impl<'a> Stands<'a> {
         stands
     }
 
-    /// The value that the insertion `at` shows. The nodes of what a body takes are its first, in their order.
-    fn value_in(&self, at: u32, graph: &BodyGraph) -> Inserted {
-        let is_taken = |link: &Link| {
-            let node = &graph.nodes[link.from as usize];
-            // What's read out of a record or a list links with that too.
-            let is_markup = |ty: &Ty| is_std_named(ty.behind_null(), "Markup");
-            node.kind == NodeKind::Value(ValueNode::Param)
-                && node.ty.as_ref().is_some_and(is_markup)
-        };
-        match self.uses.get(&at).map(Vec::as_slice) {
-            Some([link]) if is_taken(link) => Inserted::Bound(link.from),
-            _ => Inserted::Opaque,
-        }
+    /// The links with what the node `at` is made from.
+    fn made_from(&self, at: u32) -> &[&'a Link] {
+        self.uses.get(&at).map_or(&[], Vec::as_slice)
     }
+}
+
+/// The value that an insertion shows, which is made from `reads`.
+fn inserted(reads: &[&Link], graph: &BodyGraph) -> Inserted {
+    let value = if let [link] = reads {
+        uses::taken(link, graph)
+    } else {
+        None
+    };
+    value.map_or(Inserted::Opaque, Inserted::Bound)
 }
 
 fn is_children(value: Inserted, bound: &[Bound]) -> bool {

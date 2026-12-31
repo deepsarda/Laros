@@ -4,9 +4,11 @@ mod model;
 mod names;
 mod print;
 mod shape;
+mod uses;
 
 pub use model::{
-    Bound, BoundKind, Insert, Inserted, ShapePart, SkeletonKind, SkeletonShape, Step, StepKind,
+    Bound, BoundKind, Insert, Inserted, Passed, ShapePart, ShapeUse, SkeletonKind, SkeletonShape,
+    Step, StepKind, UseCallee,
 };
 pub use print::print_shape;
 pub use shape::shape_of;

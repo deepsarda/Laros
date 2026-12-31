@@ -10,12 +10,14 @@ use super::model::{Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind
 impl fmt::Display for Step {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (word, is_numbered) = match self.kind {
+            StepKind::Use => ("Use", true),
             StepKind::Insert => ("Insert", true),
             StepKind::Children => ("Children", true),
             StepKind::Body => ("Body", false),
             StepKind::For => ("For", false),
             StepKind::If => ("If", false),
             StepKind::Arm => ("Arm", true),
+            StepKind::Boundary => ("Boundary", false),
             StepKind::Part => ("Part", true),
         };
         f.write_str(word)?;
@@ -28,12 +30,15 @@ impl fmt::Display for Step {
         if is_numbered {
             write!(f, "#{}", self.nth)?;
         }
+        if self.is_keyed {
+            f.write_str(" keyed")?;
+        }
         Ok(())
     }
 }
 
-/// Writes out `shape`: what it takes and what it requires, then a line for each part, with the part that it's in and the
-/// steps from there.
+/// Writes out `shape`: what it takes and what it requires, then a line for each part, with the part that it's in, the prop
+/// of a component that it fills, and the steps from there.
 #[must_use]
 pub fn print_shape(shape: &SkeletonShape) -> String {
     let mut out = String::new();
@@ -59,15 +64,26 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         let parent = part
             .parent
             .map_or_else(String::new, |it| format!("in {it}"));
+        let fills = part.fills.iter().map(|prop| format!("{prop}: "));
+        let fills: String = fills.collect();
         let steps: Vec<String> = part.steps.iter().map(Step::to_string).collect();
         let steps = steps.join(" › ");
         let is_opaque = |it: &Insert| it.part as usize == at && it.value == Inserted::Opaque;
+        let passed = shape.uses.iter().filter(|it| it.part as usize == at);
+        let passed = passed.flat_map(|it| &it.passed).map(|it| {
+            let value = &shape.bound[it.value as usize].name;
+            format!("  {}={value}", it.prop)
+        });
+        let passed: String = passed.collect();
         let opaque = if shape.inserts.iter().any(is_opaque) {
             "  (made when it runs)"
         } else {
             ""
         };
-        let _ = writeln!(out, "{at:>3}  {kind:<9} {parent:<6}  {steps}{opaque}");
+        let _ = writeln!(
+            out,
+            "{at:>3}  {kind:<9} {parent:<6}  {fills}{steps}{passed}{opaque}"
+        );
     }
     out
 }
