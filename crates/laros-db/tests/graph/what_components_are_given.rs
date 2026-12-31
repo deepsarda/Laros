@@ -83,3 +83,37 @@ component It(string text) {
         &["key 0 Body It none", "key 1 Use Markdown#0 Bound(0 text)"],
     );
 }
+/// "A prop that's passed on is a `Cut` of the prop above it", and by its name it's that prop: "The caller's parameter `j`" is
+/// `Param(j)` (13. The fact engine → The carry rule: a summary across a call, step 2).
+#[test]
+fn a_function_that_a_component_only_passes_on_is_its_own_prop() {
+    check(
+        "\
+component It(string id, void sent()) { <Form on:sent=@{sent} /> }
+component Form(void sent()) { <button on:click=@{sent}>Send</button> }
+",
+        &[
+            "key 0 Body It none",
+            "key 1 Use Form#0 none",
+            "gives 1.0 Bound(1 sent) as Param(1) (to a handler: Cut(1 sent))",
+        ],
+    );
+}
+
+/// "Leave out every value the browser makes … a live value (a read's `Async`, …)".
+#[test]
+fn a_button_does_not_depend_on_a_live_value_whose_status_its_handler_reads() {
+    check(
+        "\
+component It() {
+  Async<List<string>> teas = listTeas()
+  <button on:click=@{() => log.info(\"Teas\", here: teas is Done)}>Say it</button>
+}
+",
+        &[
+            "read 0 listTeas Data(Teas, [])",
+            "key 0 Body It none",
+            "key 1 Part button#0 none +Handler",
+        ],
+    );
+}
