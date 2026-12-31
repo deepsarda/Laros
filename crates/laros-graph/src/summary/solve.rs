@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use laros_base::ItemKey;
+use laros_base::{ItemKey, Name};
 use laros_types::DeclDb;
 
 use crate::body_graph::{
@@ -21,6 +21,8 @@ use super::carry::{carried, only};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Solved {
     pub bodies: Vec<SolvedBody>,
+    /// Where the body of each function of a store stands in here.
+    pub functions: Vec<(Name, usize)>,
     /// What's written in front of the item.
     pub written: Written,
 }
@@ -34,12 +36,25 @@ pub struct SolvedBody {
 }
 
 impl Solved {
-    /// The item as its callers see it: its own block. What else stands in there is called from inside, or runs later.
+    /// The item as its callers see it: its own block, and the functions of a store. What else stands in there is called
+    /// from inside, or runs later.
     #[must_use]
     pub fn summary(&self) -> Summary {
-        let block = self.bodies.first();
-        let mut summary = block.map(|block| block.whole.clone()).unwrap_or_default();
-        // Its own variables are no input of anybody else.
+        let functions = self.functions.iter();
+        let functions =
+            functions.map(|(name, place)| (name.clone(), self.seen_from_outside(*place)));
+        let mut summary = Summary {
+            functions: functions.collect(),
+            ..self.seen_from_outside(0)
+        };
+        self.written.put_on(&mut summary.facts);
+        summary
+    }
+
+    /// The body at `place` without the item's own variables, which are no input of anybody else.
+    fn seen_from_outside(&self, place: usize) -> Summary {
+        let body = self.bodies.get(place);
+        let mut summary = body.map(|body| body.whole.clone()).unwrap_or_default();
         let key = &mut summary.facts.key.direct;
         *key = only(key, |input| {
             !matches!(
@@ -49,7 +64,6 @@ impl Solved {
                     | Input::Browser(BrowserInput::Value(StateRef::Local(_)))
             )
         });
-        self.written.put_on(&mut summary.facts);
         summary
     }
 }
@@ -98,8 +112,11 @@ pub fn solve(
     }
     let bodies = solving.nodes.into_iter().zip(solving.wholes);
     let bodies = bodies.map(|(nodes, whole)| SolvedBody { nodes, whole });
+    let functions = graph.functions.iter();
+    let functions = functions.filter_map(|(name, _)| Some((name.clone(), graph.function(name)?)));
     Solved {
         bodies: bodies.collect(),
+        functions: functions.collect(),
         written: seeds.written,
     }
 }
@@ -146,11 +163,16 @@ impl Solving<'_> {
                 let place = *self.places.get(&BodyPlace::Function(function))?;
                 Some(carried(&self.wholes[place], false, region))
             }
+            Callee::OfStore(store, name) => {
+                let summary = (self.summary_of)(node, store);
+                let mut functions = summary.functions.iter();
+                let (_, function) = functions.find(|(it, _)| it == name)?;
+                Some(carried(function, false, region))
+            }
             Callee::Api(_)
             | Callee::BuiltIn(_)
             | Callee::Imported(_)
             | Callee::Package(_)
-            | Callee::OfStore(..)
             | Callee::Param(_)
             | Callee::Method { .. }
             | Callee::Held
@@ -177,5 +199,6 @@ fn whole(body: &BodyGraph, nodes: &[Facts]) -> Summary {
     Summary {
         own_context: body.own_context,
         facts,
+        functions: Vec::new(),
     }
 }

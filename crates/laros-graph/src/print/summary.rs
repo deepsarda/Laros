@@ -13,10 +13,23 @@ use crate::summary::Summary;
 
 use super::{context, name_of};
 
-/// Writes out what the callers of the declaration `item` know of it. A fact that holds nothing is `none`.
+/// Writes out what the callers of the declaration `item` know of it, and of each function of a store. A fact that holds
+/// nothing is `none`.
 #[must_use]
 pub fn print_summary(item: &ItemKey, summary: &Summary) -> String {
-    let Summary { own_context, facts } = summary;
+    let mut out = facts_of(&name_of(item), summary);
+    for (name, function) in &summary.functions {
+        out += &facts_of(&format!("{}.{name}", name_of(item)), function);
+    }
+    out
+}
+
+fn facts_of(name: &str, summary: &Summary) -> String {
+    let Summary {
+        own_context,
+        facts,
+        functions: _,
+    } = summary;
     let does = &facts.does;
     let rows = [
         (
@@ -37,7 +50,7 @@ pub fn print_summary(item: &ItemKey, summary: &Summary) -> String {
         ("needs", texts(&facts.needs, need)),
         ("knows", texts(&facts.knows, knowing)),
     ];
-    let mut out = format!("summary({})\n", name_of(item));
+    let mut out = format!("summary({name})\n");
     for (fact, texts) in rows {
         let texts: Vec<String> = texts;
         let texts = if texts.is_empty() {

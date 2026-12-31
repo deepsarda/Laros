@@ -13,7 +13,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind};
-use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, Item, LocalId, ValueKind};
+use laros_hir::{
+    Body, BodyResolution, ExprId, FileKind, InnerBodyId, Item, LocalId, Stmt, ValueKind,
+};
 use laros_types::{BodyTypes, DeclDb, ItemSignatureKind, Ty};
 
 use crate::contexts::Context;
@@ -65,7 +67,18 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         };
         walk.body(of.body.root, gives);
     });
-    walk.finish()
+    let mut graph = walk.finish();
+    if item.kind == ItemKind::Store {
+        let stmts = of.body.blocks[of.body.root].stmts.iter();
+        let functions = stmts.filter_map(|&stmt| {
+            let Stmt::Function(function) = of.body.stmts[stmt] else {
+                return None;
+            };
+            Some((of.body.inner[function].name.clone()?, function))
+        });
+        graph.functions = functions.collect();
+    }
+    graph
 }
 
 /// The context that the code of `item` runs in, if its place fixes one: what it is, or else its `file`.

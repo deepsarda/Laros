@@ -12,6 +12,19 @@ use crate::contexts::Context;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemGraph {
     pub bodies: Vec<BodyGraph>,
+    /// The functions that other declarations call by their name, in written order: those of a store.
+    pub functions: Vec<(Name, InnerBodyId)>,
+}
+
+impl ItemGraph {
+    /// Where the function `name` of a store stands among [`Self::bodies`].
+    #[must_use]
+    pub fn function(&self, name: &Name) -> Option<usize> {
+        let mut functions = self.functions.iter();
+        let &(_, function) = functions.find(|(it, _)| it == name)?;
+        let mut bodies = self.bodies.iter();
+        bodies.position(|body| body.id.place == BodyPlace::Function(function))
+    }
 }
 
 /// A body of the project.

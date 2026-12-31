@@ -378,6 +378,7 @@ impl Walk<'_> {
         );
         ItemGraph {
             bodies: bodies.collect(),
+            functions: Vec::new(),
         }
     }
 

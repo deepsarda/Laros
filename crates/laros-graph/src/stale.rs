@@ -2,15 +2,17 @@
 //! specification → Declarations → Constants, rule 2). What it reads by itself, `infer` tells of.
 
 use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
-use laros_base::{ItemKey, ItemKind};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::T032;
 use laros_diagnostics::{Arg, Diagnostic, Link, Message};
 use laros_hir::{Body, InnerBodyId, LocalId, LocalOrigin, Stmt, ValueKind};
 use laros_types::{Ty, is_std_named, print_ty};
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, NodeId, NodeKind, Origin, ValueNode,
+    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, LinkEnd, Named, Node, NodeId, NodeKind,
+    Origin, ValueNode,
 };
 use crate::chain::first_way;
 use crate::facts::{CodeOf, step};
@@ -21,8 +23,8 @@ pub fn gone_stale(item: &ItemKey, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Vec<D
     if !item.kind.has_component_body() {
         return Vec::new();
     }
-    let CodeOf { body, graph } = code_of(item);
-    let reads = Reads::of(&body, &graph);
+    let CodeOf { body, .. } = code_of(item);
+    let reads = Reads::of(item, code_of);
     let stmts = body.blocks[body.root].stmts.iter();
     let errors = stmts.filter_map(|&stmt| {
         let Stmt::Value {
@@ -56,45 +58,71 @@ pub fn gone_stale(item: &ItemKey, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Vec<D
     errors.collect()
 }
 
-/// What the bodies of a component read.
-struct Reads<'a> {
-    graph: &'a ItemGraph,
+/// What the bodies of a component read, and those of the stores whose functions it calls.
+struct Reads {
+    /// The component's own first.
+    graphs: Vec<Arc<ItemGraph>>,
     /// The nodes of what can change while the component is there, and those that stand for them in the functions inside.
     changing: HashSet<NodeId>,
 }
 
-impl<'a> Reads<'a> {
-    fn of(body: &Body, graph: &'a ItemGraph) -> Self {
-        let mut changing = HashSet::new();
+impl Reads {
+    fn of(item: &ItemKey, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Self {
+        let mut reads = Self {
+            graphs: Vec::new(),
+            changing: HashSet::new(),
+        };
+        let mut items = vec![item.clone()];
+        while let Some(item) = items.get(reads.graphs.len()) {
+            let CodeOf { body, graph } = code_of(item);
+            reads.add(&body, &graph, code_of);
+            for node in graph.bodies.iter().flat_map(|body| &body.nodes) {
+                if let NodeKind::Call(Callee::OfStore(store, _)) = &node.kind
+                    && !items.contains(store)
+                {
+                    items.push(store.clone());
+                }
+            }
+            reads.graphs.push(graph);
+        }
+        reads
+    }
+
+    /// Adds what can change in `graph`, whose code is `body`.
+    fn add(&mut self, body: &Body, graph: &ItemGraph, code_of: &dyn Fn(&ItemKey) -> CodeOf) {
         // Each body stands behind the one around it, which hands it what it reads from there.
         for graph in &graph.bodies {
             let node = |index| NodeId {
                 body: graph.id.clone(),
                 index,
             };
-            if graph.id.place == BodyPlace::Root {
-                let nodes = (0..).zip(&graph.nodes);
-                let own = nodes.filter(|(_, node)| {
-                    matches!(node.origin, Origin::Local(it) if can_change(&graph.id.item, body, it))
-                });
-                changing.extend(own.map(|(index, _)| node(index)));
-            }
+            let changes = |node: &Node| match (&node.kind, node.origin) {
+                (NodeKind::Value(ValueNode::Named(Named::StoreField(store, name))), _) => {
+                    can_change_in_store(&code_of(store).body, name)
+                }
+                (_, Origin::Local(local)) if graph.id.place == BodyPlace::Root => {
+                    can_change(&graph.id.item, body, local)
+                }
+                _ => false,
+            };
+            let nodes = (0..).zip(&graph.nodes);
+            let changing = nodes.filter(|(_, it)| changes(it));
+            self.changing.extend(changing.map(|(index, _)| node(index)));
             for link in &graph.links {
                 if let LinkEnd::Inner(there) = &link.to
-                    && changing.contains(&node(link.from))
+                    && self.changing.contains(&node(link.from))
                 {
-                    changing.insert(there.clone());
+                    self.changing.insert(there.clone());
                 }
             }
         }
-        Self { graph, changing }
     }
 
     /// The way to something that can change from a call of one of the component's functions, which the first value of the
     /// plain value `local` makes, and the type of that value. `None` for an action or a form: each of its runs gets what
     /// it needs then.
-    fn way_from(&self, local: LocalId) -> Option<(Vec<NodeId>, &'a Ty)> {
-        let block = self.graph.bodies.first()?;
+    fn way_from(&self, local: LocalId) -> Option<(Vec<NodeId>, &Ty)> {
+        let block = self.graphs.first()?.bodies.first()?;
         let mut nodes = (0..).zip(&block.nodes);
         let (value, node) = nodes.find(|(_, node)| node.origin == Origin::Local(local))?;
         let ty = node.ty.as_ref()?;
@@ -145,7 +173,7 @@ impl<'a> Reads<'a> {
 
     /// Whether the body of `node` uses its value itself, and not only a lambda in there, which may run later.
     fn is_read(&self, node: &NodeId) -> bool {
-        let Some(body) = self.body(node.body.place) else {
+        let Some(body) = self.body(&node.body) else {
             return false;
         };
         let mut links = body.links.iter().filter(|link| link.from == node.index);
@@ -158,7 +186,7 @@ impl<'a> Reads<'a> {
     /// What the functions read and call that run when `node` does: the one that it calls, and those that it gives to a
     /// function of the library which has run them by the time it gives its value, as `filter` has.
     fn behind(&self, node: &NodeId) -> Vec<NodeId> {
-        let Some(body) = self.body(node.body.place) else {
+        let Some(body) = self.body(&node.body) else {
             return Vec::new();
         };
         let call = &body.nodes[node.index as usize];
@@ -171,12 +199,12 @@ impl<'a> Reads<'a> {
         } else if is_of_library && call.ty.as_ref().is_some_and(is_plain_data) {
             let to_it = LinkEnd::Node(node.index);
             let given = body.links.iter().filter(|link| link.to == to_it);
-            given.filter_map(|link| function(body, link.from)).collect()
+            let functions = given.filter_map(|link| function(body, link.from));
+            functions.map(|it| beside(node, it)).collect()
         } else {
             Vec::new()
         };
-        let bodies = functions.into_iter();
-        let bodies = bodies.filter_map(|it| self.body(BodyPlace::Function(it)));
+        let bodies = functions.iter().filter_map(|it| self.body(it));
         let nodes = bodies.flat_map(|body| {
             let nodes = (0..body.nodes.len() as u32).map(|index| NodeId {
                 body: body.id.clone(),
@@ -187,18 +215,34 @@ impl<'a> Reads<'a> {
         nodes.collect()
     }
 
-    /// The function of the component that `node` calls.
-    fn callee(&self, node: &NodeId) -> Option<InnerBodyId> {
-        let body = self.body(node.body.place)?;
-        if let NodeKind::Call(Callee::Inner(function)) = body.nodes[node.index as usize].kind {
-            Some(function)
-        } else {
-            None
+    /// The function of the component or of a store that `node` calls.
+    fn callee(&self, node: &NodeId) -> Option<BodyId> {
+        let body = self.body(&node.body)?;
+        let NodeKind::Call(callee) = &body.nodes[node.index as usize].kind else {
+            return None;
+        };
+        if let &Callee::Inner(function) = callee {
+            return Some(beside(node, function));
         }
+        let Callee::OfStore(store, name) = callee else {
+            return None;
+        };
+        let mut graphs = self.graphs.iter();
+        let graph = graphs.find(|graph| graph.bodies[0].id.item == *store)?;
+        Some(graph.bodies[graph.function(name)?].id.clone())
     }
 
-    fn body(&self, place: BodyPlace) -> Option<&'a BodyGraph> {
-        self.graph.bodies.iter().find(|body| body.id.place == place)
+    fn body(&self, id: &BodyId) -> Option<&BodyGraph> {
+        let mut bodies = self.graphs.iter().flat_map(|graph| &graph.bodies);
+        bodies.find(|body| body.id == *id)
+    }
+}
+
+/// The body of `function` in the declaration of `node`.
+fn beside(node: &NodeId, function: InnerBodyId) -> BodyId {
+    BodyId {
+        item: node.body.item.clone(),
+        place: BodyPlace::Function(function),
     }
 }
 
@@ -222,4 +266,13 @@ fn can_change(item: &ItemKey, body: &Body, local: LocalId) -> bool {
     let is_prop = item.kind == ItemKind::Component && body.params.contains(&local);
     let origin = &body.locals[local].origin;
     is_prop || matches!(origin, LocalOrigin::Value(kind) if *kind != ValueKind::Const)
+}
+
+/// Whether the value `name` of a store, whose block is `body`, can change: every one that isn't a plain value.
+fn can_change_in_store(body: &Body, name: &Name) -> bool {
+    let mut stmts = body.blocks[body.root].stmts.iter();
+    stmts.any(|&stmt| {
+        matches!(body.stmts[stmt], Stmt::Value { kind, local, .. }
+            if kind != ValueKind::Const && body.locals[local].name == *name)
+    })
 }

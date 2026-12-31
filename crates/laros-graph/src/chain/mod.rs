@@ -102,6 +102,10 @@ fn inside(
             item: node.body.item.clone(),
             place: BodyPlace::Function(function),
         },
+        NodeKind::Call(Callee::OfStore(store, name)) => {
+            let graph = known(store).graph;
+            graph.bodies[graph.function(name)?].id.clone()
+        }
         NodeKind::Call(_)
         | NodeKind::Value(_)
         | NodeKind::Part(_)

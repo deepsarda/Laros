@@ -6,6 +6,8 @@ mod solve;
 
 pub use solve::{Solved, SolvedBody, solve};
 
+use laros_base::Name;
+
 use crate::contexts::Context;
 use crate::facts::Facts;
 
@@ -17,4 +19,6 @@ pub struct Summary {
     pub own_context: Option<Context>,
     /// What all of its nodes read, do and need together.
     pub facts: Facts,
+    /// The functions of a store, which other declarations call by their name.
+    pub functions: Vec<(Name, Summary)>,
 }
