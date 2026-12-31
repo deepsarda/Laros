@@ -5,7 +5,7 @@ use laros_diagnostics::{Arg, NoteId};
 use laros_hir::visit::{BodyVisitor, walk_expr};
 use laros_hir::{Body, CallArg, Expr, ExprId, KeptAs, StdId, Stmt, ValueKind};
 
-use crate::body_graph::{BodyPlace, Callee, Node, NodeId, Origin};
+use crate::body_graph::{BodyPlace, Callee, LinkEnd, LinkKind, Node, NodeId, Origin};
 use crate::contexts::Context;
 
 use super::CodeOf;
@@ -23,6 +23,12 @@ pub(super) enum Around {
 impl Around {
     /// What stands around `node` of the declaration with the code `code`, and runs in `context`.
     pub(super) fn of(code: &CodeOf, node: &NodeId, context: Context) -> Self {
+        // `names.forEach(…)` runs its function as a part of the code around it. A question keeps its own words.
+        if context != Context::Pure
+            && let Some(call) = run_by(code, node)
+        {
+            return Self::of(code, &call, context);
+        }
         let item = &node.body.item;
         match node.body.place {
             BodyPlace::Root if item.kind == ItemKind::Constant => Self::Code(NoteId::TopConstant),
@@ -135,6 +141,19 @@ impl<'a> Given<'a> {
             Arg::Note(NoteId::FunctionFor, [self.name.clone().into()].into())
         }
     }
+}
+
+/// The call of a function of the library that runs the body of `node` right away.
+fn run_by(code: &CodeOf, node: &NodeId) -> Option<NodeId> {
+    code.graph.bodies.iter().find_map(|around| {
+        let mut calls = around.links.iter().filter(|it| it.kind == LinkKind::Calls);
+        let call = calls.find(|it| matches!(&it.to, LinkEnd::Body(body) if *body == node.body))?;
+        let callee = around.nodes[call.from as usize].kind.callee();
+        matches!(callee, Some(Callee::Api(_))).then(|| NodeId {
+            body: around.id.clone(),
+            index: call.from,
+        })
+    })
 }
 
 /// What `node` calls, and with which arguments, if it's written as a call.

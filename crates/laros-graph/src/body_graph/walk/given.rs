@@ -6,8 +6,9 @@ use laros_hir::{AttrPrefix, AttrValue, CallArg, Element, Expr, ExprId, Literal, 
 use laros_types::{ItemSignatureKind, Ty, TypeDefId};
 
 use super::super::model::{Callee, Given};
+use super::handed::Taken;
 use super::reads::is_a_field;
-use super::{Context, Walk, number};
+use super::{Walk, number};
 use crate::facts::{ConstValue, Term, TermRoot};
 
 /// What a call gives, and where each argument goes.
@@ -22,17 +23,17 @@ pub(super) struct Passed {
 impl Walk<'_> {
     /// What a call of `called` gives each parameter in the order of its declaration, and then the value before the dot, if
     /// that's the `self` of a method. Where nothing in the project declares it, it's each argument as it's written, whose
-    /// functions run in one of the `contexts`.
+    /// functions are `taken` so.
     pub(super) fn passed_to(
         &self,
         called: &Callee,
         receiver: Option<ExprId>,
         args: &[CallArg],
-        contexts: &[Option<Context>],
+        taken: &[Option<Taken>],
     ) -> Passed {
         let Some(params) = self.params_of(called) else {
-            let given = args.iter().zip(contexts).map(|(arg, context)| Given {
-                context: *context,
+            let given = args.iter().zip(taken).map(|(arg, taken)| Given {
+                context: taken.and_then(|it| it.context),
                 ..self.given_by(arg.value)
             });
             return Passed {

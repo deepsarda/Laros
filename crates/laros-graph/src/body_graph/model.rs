@@ -81,6 +81,8 @@ pub struct NodeId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BodyGraph {
     pub id: BodyId,
+    /// The body of the same declaration that its code stands in. The block of the declaration has none.
+    pub around: Option<BodyPlace>,
     /// In written order, but a `head` counts as the last line of its block, since it may name what's declared below it. A
     /// node's place in here is its number.
     pub nodes: Vec<Node>,

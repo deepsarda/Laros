@@ -39,15 +39,15 @@ impl Doing {
                 Some((NodeId { body, index }, op))
             })
         })?;
-        let way = way_to(app.db, app.known, &refused, &an_op(is_it));
-        let way: Vec<Link> = way
+        let nodes = way_to(app.db, app.known, &refused, &an_op(is_it));
+        let way: Vec<Link> = nodes
             .iter()
             .rev()
             .map(|node| step(node, app.code_of))
             .collect();
         let (from, at) = (way.first()?.at.clone(), way.last()?.at.clone());
         let does = said(op, from);
-        let does = match called_in(&refused, app.code_of) {
+        let does = match called_in(nodes.first()?, app.code_of) {
             Some(called) => Arg::Note(NoteId::CallsWhich, [called, does].into()),
             None => does,
         };

@@ -187,13 +187,17 @@ impl<'a> Place<'a> {
         (origin.anchor(), of(NoteId::Calls, called))
     }
 
-    /// The code of the node, with the function that it stands in. A lambda goes by the declaration around it.
+    /// The code of the node, with the function that it stands in. A lambda and a block go by the function around them.
     fn step(&self) -> Link {
-        let own = if let BodyPlace::Function(id) = self.id.body.place {
+        let bodies = &self.code.graph.bodies;
+        let around = |place: &BodyPlace| bodies.iter().find(|it| it.id.place == *place)?.around;
+        let mut places = std::iter::successors(Some(self.id.body.place), around);
+        let own = places.find_map(|place| {
+            let BodyPlace::Function(id) = place else {
+                return None;
+            };
             self.code.body.inner[id].name.clone()
-        } else {
-            None
-        };
+        });
         let name = own.or_else(|| self.id.body.item.name.ident().cloned());
         Link {
             at: self.anchor(self.node().origin.anchor()),

@@ -151,11 +151,13 @@ impl Walk<'_> {
         walk: impl FnOnce(&mut Self),
     ) {
         let outer = self.here;
-        let around = place != BodyPlace::Root;
+        let around = self.bodies.get(outer).filter(|_| place != BodyPlace::Root);
+        let around = around.map(|body| body.graph.id.place);
         self.here = self.bodies.len();
         self.bodies.push(Making {
             graph: BodyGraph {
                 id: self.id(place),
+                around,
                 nodes: Vec::new(),
                 links: Vec::new(),
                 regions: Vec::new(),
@@ -163,7 +165,7 @@ impl Walk<'_> {
                 result: None,
             },
             links: Vec::new(),
-            around: around.then_some(outer),
+            around: around.map(|_| outer),
             value,
             captured: BTreeMap::new(),
             gives: Gives::Nothing,
@@ -342,12 +344,35 @@ impl Walk<'_> {
         Some(node)
     }
 
+    /// Sets the region of each function that was handed over, now that it's known who took it. The body around one
+    /// stands in front of it.
+    fn place_the_handed(&mut self) {
+        for at in 0..self.bodies.len() {
+            let place = self.bodies[at].graph.id.place;
+            // The action may stand behind the function that's its task.
+            let context = if let BodyPlace::Function(function) = place {
+                self.fixed.get(&function)
+            } else {
+                None
+            };
+            let region = match (context, self.run_at_once.get(&place)) {
+                (Some(&context), _) => Region::Fixed(context),
+                (None, Some(&(around, region))) => {
+                    self.bodies[around].graph.regions[region as usize]
+                }
+                (None, None) => continue,
+            };
+            self.bodies[at].graph.regions[0] = region;
+        }
+    }
+
     pub(super) fn finish(mut self) -> ItemGraph {
+        self.place_the_handed();
         let mut held = BTreeSet::new();
         for capture in std::mem::take(&mut self.captures) {
             self.hold(&capture, &mut held);
         }
-        let (declared, fixed) = (self.declared, self.fixed);
+        let declared = self.declared;
         let bodies = self.bodies.into_iter().enumerate();
         let bodies = bodies.map(
             |(
@@ -364,12 +389,6 @@ impl Walk<'_> {
                     (body == at).then_some(Link { from, ..draft.link })
                 });
                 graph.links = links.collect();
-                // The action may stand behind the function that's its task.
-                if let BodyPlace::Function(function) = graph.id.place
-                    && let Some(&context) = fixed.get(&function)
-                {
-                    graph.regions[0] = Region::Fixed(context);
-                }
                 graph
             },
         );

@@ -11,6 +11,7 @@ use super::super::model::{
     BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind,
 };
 use super::bodies::{Making, Source, is_markup};
+use super::handed::When;
 use super::reads::{Read, inserted};
 use super::{Around, Cause, Context, Region, Walk, number};
 
@@ -302,9 +303,10 @@ impl Walk<'_> {
             &AttrValue::Value(value) => {
                 if attr.prefix == AttrPrefix::On {
                     let place = BodyPlace::Event(at.0, at.1);
-                    self.read_handed(value, place, Context::Handler, &mut reads);
+                    self.read_handed(value, place, When::In(Context::Handler), &mut reads);
                 } else if let Some(context) = shows {
-                    self.read_handed(value, BodyPlace::Handed(value), context, &mut reads);
+                    let place = BodyPlace::Handed(value);
+                    self.read_handed(value, place, When::In(context), &mut reads);
                 } else if attr.name.as_str() == "ref"
                     && let Some(&Resolution::Local(named)) =
                         self.of.names.expr_resolutions.get(value)

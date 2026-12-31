@@ -11,7 +11,7 @@ mod handed;
 mod markup;
 mod reads;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind};
@@ -51,6 +51,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         functions: functions_of(of),
         on_failure: on_failure_in(of),
         fixed: BTreeMap::new(),
+        run_at_once: HashMap::new(),
         declared: ArenaMap::new(),
         locals: ArenaMap::new(),
         homes: ArenaMap::new(),
@@ -131,6 +132,8 @@ struct Walk<'a> {
     on_failure: ArenaMap<ExprId, OnFailure>,
     /// The context of each function that's handed to something that fixes it.
     fixed: BTreeMap<InnerBodyId, Context>,
+    /// Each body that a call runs right away, with the body and the region of that call: it runs there too.
+    run_at_once: HashMap<BodyPlace, (usize, u32)>,
     /// The body and the node of each function that's declared in a block.
     declared: ArenaMap<LocalId, (usize, u32)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.

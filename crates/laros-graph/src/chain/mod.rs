@@ -9,7 +9,8 @@ use laros_base::ItemKey;
 use laros_types::DeclDb;
 
 use crate::body_graph::{
-    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Node, NodeId, NodeKind, Region,
+    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId,
+    NodeKind, Region,
 };
 use crate::facts::{Elem, Facts, Op, is_of_db, runs_elsewhere};
 use crate::summary::Solved;
@@ -26,6 +27,9 @@ pub type HandsOn<'a> = &'a dyn Fn(&BodyGraph, &Node, &Facts) -> bool;
 
 /// The nodes from `refused` to the first one in written order that does it by itself. Each but the last is a call of the
 /// function that the next one stands in, and each behind `refused` `hands_on` what the error is about.
+///
+/// Where a function of the library runs a lambda right away, its call is left out, so the way may begin in the lambda:
+/// with `save(r)` for `rows.map((Row r) => save(r)?)`.
 #[must_use]
 pub fn way_to(
     db: &dyn DeclDb,
@@ -34,7 +38,17 @@ pub fn way_to(
     hands_on: HandsOn<'_>,
 ) -> Vec<NodeId> {
     let way = first_way(refused, |node| inside(db, known, node, hands_on));
-    way.unwrap_or_else(|| vec![refused.clone()])
+    let mut way = way.unwrap_or_else(|| vec![refused.clone()]);
+    let last = way.pop();
+    way.retain(|node| {
+        let graph = known(&node.body.item).graph;
+        let mut bodies = graph.bodies.iter();
+        let body = bodies.find(|body| body.id == node.body);
+        let node = body.map(|body| &body.nodes[node.index as usize].kind);
+        !matches!(node, Some(NodeKind::Call(Callee::Api(_))))
+    });
+    way.extend(last);
+    way
 }
 
 /// For [`way_to`]: an op that `is_it` says yes to, from code whose type is known.
@@ -94,34 +108,42 @@ fn inside(
         NodeKind::Call(Callee::Item(item))
             if !runs_elsewhere(db, item, of.graph.context_of(body, call)) && !is_of_db(item) =>
         {
-            BodyId {
+            vec![BodyId {
                 item: item.clone(),
                 place: BodyPlace::Root,
-            }
+            }]
         }
-        &NodeKind::Call(Callee::Inner(function)) => BodyId {
-            item: node.body.item.clone(),
-            place: BodyPlace::Function(function),
-        },
         NodeKind::Call(Callee::OfStore(store, name)) => {
             let graph = known(store).graph;
-            graph.bodies[graph.function(name)?].id.clone()
+            vec![graph.bodies[graph.function(name)?].id.clone()]
         }
+        // A function of the block, or those that a function of the library gets and runs right away.
         NodeKind::Call(_)
         | NodeKind::Value(_)
         | NodeKind::Part(_)
         | NodeKind::Step(_)
-        | NodeKind::Sink(_) => return None,
+        | NodeKind::Sink(_) => {
+            let runs = |link: &&Link| link.kind == LinkKind::Calls && link.from == node.index;
+            let bodies = body.links.iter().filter(runs).filter_map(|link| {
+                let LinkEnd::Body(called) = &link.to else {
+                    return None;
+                };
+                (called.place != BodyPlace::Root).then(|| called.clone())
+            });
+            bodies.collect()
+        }
     };
-    let of = known(&called.item);
-    let mut bodies = of.graph.bodies.iter().zip(&of.facts.bodies);
-    let (body, facts) = bodies.find(|(body, _)| body.id == called)?;
-    let does = (0..).zip(&body.nodes).zip(&facts.nodes);
-    let does = does.filter(|((_, node), facts)| hands_on(body, node, facts));
-    let does = does.map(|((index, _), _)| NodeId {
-        body: called.clone(),
-        index,
-    });
-    let does: Vec<NodeId> = does.collect();
+    let mut does = Vec::new();
+    for called in called {
+        let of = known(&called.item);
+        let mut bodies = of.graph.bodies.iter().zip(&of.facts.bodies);
+        let (body, facts) = bodies.find(|(body, _)| body.id == called)?;
+        let nodes = (0..).zip(&body.nodes).zip(&facts.nodes);
+        let nodes = nodes.filter(|((_, node), facts)| hands_on(body, node, facts));
+        does.extend(nodes.map(|((index, _), _)| NodeId {
+            body: called.clone(),
+            index,
+        }));
+    }
     (!does.is_empty()).then(|| does.into_iter())
 }

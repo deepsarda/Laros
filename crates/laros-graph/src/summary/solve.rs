@@ -155,14 +155,16 @@ struct Solving {
 }
 
 impl Solving {
-    /// Brings in what the functions of the item do that `body` calls, and says whether its own callers get more by it.
+    /// Brings in what the functions of the item do that `body` calls, or gives to a function of the library which runs
+    /// them right away. Says whether its own callers get more by it.
     fn body(&mut self, at: usize, body: &BodyGraph) -> bool {
-        for (index, node) in body.nodes.iter().enumerate() {
-            if let NodeKind::Call(Callee::Inner(function)) = node.kind
-                && let Some(&place) = self.places.get(&BodyPlace::Function(function))
+        for link in body.links.iter().filter(|it| it.kind == LinkKind::Calls) {
+            if let LinkEnd::Body(called) = &link.to
+                && called.place != BodyPlace::Root
+                && let Some(&place) = self.places.get(&called.place)
             {
                 let brought = carried(&self.wholes[place], false);
-                self.nodes[at][index].join(&brought);
+                self.nodes[at][link.from as usize].join(&brought);
             }
         }
         let whole = whole(body, &self.nodes[at]);
