@@ -62,13 +62,9 @@ impl InferCtx<'_> {
 
         // A function on a type's or a module's name: `List.range(0, 5)`, `number.parse(text)`.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
-            if std_id.name() == "http" {
-                // There it's never right, so the function needs no mark for it.
-                if self.is_http_in_browser(base) {
-                    self.read_args(args);
-                    return Ty::Unknown;
-                }
-                self.check_marked(expr_id, &format!("http.{name}"));
+            if std_id.name() == "http" && self.is_http_in_browser(base) {
+                self.read_args(args);
+                return Ty::Unknown;
             }
             let undeclared = self
                 .call_together(expr_id, std_id, name, args, expected)

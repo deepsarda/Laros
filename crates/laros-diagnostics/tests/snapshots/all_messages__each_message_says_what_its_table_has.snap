@@ -2328,6 +2328,10 @@ T035.both-marks: `«function»` has both `@reads` and `@writes`
     - Keep `@writes(…)` if it changes anything, and `@reads(…)` if it only fetches data.
 T035.calls-a-service: `«function»` calls `«call»`, but has neither `@reads` nor `@writes`
     - Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something.
+T035.repeats-a-mark: `«function»` has `@«mark»`, but it calls no service itself
+    - Take the mark out: `«function»` «does» what `«called»` «does».
+T035.needs-no-mark: `«function»` has `@«mark»`, but it calls no service itself
+    - Take the mark out.
 T036.task-of-an-action: `«function»` is what the action `«action»` runs, so nothing else can call it or name it
     - Run the action instead: `«action».run(…)`.
 T036.task-elsewhere: `«function»` is what an action or a form runs, so nothing else can call it or name it

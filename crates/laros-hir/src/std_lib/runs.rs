@@ -148,6 +148,14 @@ impl Runs {
         }
     }
 
+    /// Whether a call of it reaches another service, as one of `http.get` or `push.send` does. The function around it
+    /// says with `@reads` or `@writes` which of the two that is.
+    #[must_use]
+    pub fn calls_a_service(self) -> bool {
+        let goes_out = matches!(self.op, Some(ContextOp::StartRead | ContextOp::CallWrite));
+        goes_out && self.places == PlaceSet::SERVER
+    }
+
     /// Those of the function `key`, however it's called or passed on. `None` for what isn't a function of the
     /// library: one of the project or a package, an attribute, a constant like `math.pi`, and `compare` of `Comparable`, where the
     /// type of the value has the function that runs.

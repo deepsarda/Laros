@@ -161,6 +161,7 @@ pub fn infer_body(
 
     ctx.check_written_keys();
     ctx.check_named_functions();
+    ctx.check_marks();
 
     let (block, catch_blocks, of_block) = ctx.into_result();
     diagnostics.extend(of_block);

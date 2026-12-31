@@ -332,6 +332,7 @@ T046  second one of what an app may have only once: a `session`, an `@identity`,
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside
+L002  personal data in what a `@public` function gives back, like the `email` of a post's author
 
 # E — Effects: what code may do where it runs
 E001  state changed where that isn't allowed, like in an `effect`, in markup or in an action's function

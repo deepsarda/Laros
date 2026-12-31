@@ -61,11 +61,13 @@ impl InferCtx<'_> {
     /// Records, at the name of the declaration, that code gets to the end of its body without the `expected` value.
     pub(in crate::infer) fn emit_item_missing_return(&mut self, expected: &Ty) {
         let expected = Arg::Ty(self.print_ty(expected));
-        let name = Anchor::Item {
-            item: self.item.clone(),
-            part: ItemPart::Name,
-        };
-        let error = Diagnostic::new(T017::MissingReturn { expected }, name);
+        self.emit_item(ItemPart::Name, T017::MissingReturn { expected });
+    }
+
+    /// Records an error at a `part` of the declaration outside of its bodies.
+    pub(in crate::infer) fn emit_item(&mut self, part: ItemPart, msg: impl Into<Message>) {
+        let item = self.item.clone();
+        let error = Diagnostic::new(msg, Anchor::Item { item, part });
         self.diagnostics.push(error);
     }
 

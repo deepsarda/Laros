@@ -26,7 +26,7 @@ mod type_args;
 mod type_decl;
 mod written;
 
-pub(crate) use attributes::is_mark;
+pub(crate) use attributes::marks_of;
 pub use checks::compute_decl_checks;
 pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};

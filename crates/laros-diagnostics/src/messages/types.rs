@@ -299,6 +299,17 @@ messages! {
             text: "`«function»` calls `«call»`, but has neither `@reads` nor `@writes`",
             help: ["Write `@reads(…)` if its calls only fetch data, or `@writes(…)` if one of them changes something."],
         }
+        // `does` is the mark of what's called, without its `@`.
+        RepeatsAMark {
+            holes: [function, mark, called, does],
+            text: "`«function»` has `@«mark»`, but it calls no service itself",
+            help: ["Take the mark out: `«function»` «does» what `«called»` «does»."],
+        }
+        NeedsNoMark {
+            holes: [function, mark],
+            text: "`«function»` has `@«mark»`, but it calls no service itself",
+            help: ["Take the mark out."],
+        }
     }
     T036 {
         TaskOfAnAction {
