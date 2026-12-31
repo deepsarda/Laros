@@ -6,6 +6,7 @@
 
 mod cases_named_like_javascript;
 mod every_row;
+mod where_each_function_runs;
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -18,6 +19,8 @@ pub(crate) struct Row<'a> {
     /// The name as written, with its `<…>` for an element.
     pub(crate) name: &'a str,
     pub(crate) kind: &'a str,
+    runs: &'a str,
+    in_a_worker: &'a str,
     pub(crate) status: &'a str,
     defined_in: &'a str,
 }
@@ -66,7 +69,7 @@ pub(crate) fn names_table(spec: &str) -> (Vec<Row<'_>>, &str) {
                 .expect("a table row")
                 .split(" | ")
                 .collect();
-            let [name, kind, _runs, _worker, _pulls, status, defined_in] = cells[..] else {
+            let [name, kind, runs, in_a_worker, _pulls, status, defined_in] = cells[..] else {
                 panic!("a names-table row has seven cells: {line}");
             };
             Row {
@@ -75,6 +78,8 @@ pub(crate) fn names_table(spec: &str) -> (Vec<Row<'_>>, &str) {
                     .and_then(|n| n.strip_suffix('`'))
                     .unwrap_or_else(|| panic!("a row's name is in backticks: {line}")),
                 kind,
+                runs,
+                in_a_worker,
                 status: status.trim(),
                 defined_in,
             }
