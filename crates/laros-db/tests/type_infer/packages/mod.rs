@@ -23,6 +23,7 @@ mod dom;
 mod fields_typed_as_this;
 mod into_a_package_and_back;
 mod lambdas_given_to_a_package;
+mod lists_and_maps_where_a_package_takes_anything;
 mod names_inside_a_packages_type;
 mod names_that_are_only_a_type;
 mod objects_built_with_braces;

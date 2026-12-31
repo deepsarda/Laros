@@ -73,10 +73,10 @@ fn a_package_takes_no_value_whose_type_mentions_a_type_parameter() {
             leaves("T", "draw"),
             "function Result<void, JsError> draw<T>(Chart chart, Named<T> it) { return chart.send(it.name) }",
         ),
-        // One error, for the whole list.
+        // At the item, and not at the whole list.
         (
-            "function Result<void, JsError> draw<T>(Chart chart, T value) { return chart.send(«[value]») }",
-            leaves("List<T>", "draw"),
+            "function Result<void, JsError> draw<T>(Chart chart, T value) { return chart.send([«value»]) }",
+            leaves("T", "draw"),
             "function Result<void, JsError> draw(Chart chart, string value) { return chart.send([value]) }",
         ),
         // What a constraint promises says nothing about a label.

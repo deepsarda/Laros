@@ -115,9 +115,9 @@ fn a_list_of_them_a_whole_import_and_an_alias_work_too() {
         ),
         // As for a generic record of yours, a list whose type nothing says has one item type.
         (
-            "function Result<void, JsError> work() { return keep(«[Job { name: \"a\", data: 1 }, Job { name: \"b\", data: \"c\" }]») }",
+            "function number work() { return «[Job { name: \"a\", data: 1 }, Job { name: \"b\", data: \"c\" }]».length }",
             T010::ListJoinMismatch { first: "Job<number>", second: "Job<string>" }.into(),
-            "function Result<void, JsError> work() { return keep([Job { name: \"a\", data: 1 }, Job { name: \"b\", data: 2 }]) }",
+            "function number work() { return [Job { name: \"a\", data: 1 }, Job { name: \"b\", data: 2 }].length }",
         ),
     ]);
 }

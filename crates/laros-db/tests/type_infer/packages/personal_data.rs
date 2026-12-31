@@ -77,6 +77,25 @@ fn a_database_takes_personal_data_as_it_is() {
                 "store.run(\"insert\", who.name, who.email)?: Store.Done",
             ],
         ),
+        // Inside of a list or a map too, and in a record in there.
+        (
+            "function void load(Person who) { store.run(\"insert\", [who.email, null], { \"who\": who, \"at\": 1 })? }",
+            &[
+                "store: Store",
+                "\"insert\": string",
+                "who: Person",
+                "who.email: Pii<string>",
+                "null: JsValue",
+                "[who.email, null]: List<JsValue>",
+                "\"who\": string",
+                "who: Person",
+                "\"at\": string",
+                "1: number",
+                "{ \"who\": who, \"at\": 1 }: Map<string, JsValue>",
+                "store.run(\"insert\", [who.email, null], { \"who\": who, \"at\": 1 }): Result<Store.Done, JsError>",
+                "store.run(\"insert\", [who.email, null], { \"who\": who, \"at\": 1 })?: Store.Done",
+            ],
+        ),
         // For a parameter that's a `string` too.
         (
             "function void load(Person who) { store.rename(who.name, who.email)? }",
@@ -120,9 +139,16 @@ fn a_package_takes_no_password() {
         password(),
         "function Result<void, JsError> draw(Chart chart, string secret) { return chart.send(secret) }",
     )]);
-    STORED.assert_mistakes(vec![(
-        "function void load(Password secret) { store.run(\"insert\", «secret»)? }",
-        password(),
-        "function void load(Password secret) { store.run(\"insert\", crypto.hashPassword(secret))? }",
-    )]);
+    STORED.assert_mistakes(vec![
+        (
+            "function void load(Password secret) { store.run(\"insert\", «secret»)? }",
+            password(),
+            "function void load(Password secret) { store.run(\"insert\", crypto.hashPassword(secret))? }",
+        ),
+        (
+            "function void load(Password secret) { store.run(\"insert\", [1, «secret»])? }",
+            password(),
+            "function void load(Password secret) { store.run(\"insert\", [1, crypto.hashPassword(secret)])? }",
+        ),
+    ]);
 }
