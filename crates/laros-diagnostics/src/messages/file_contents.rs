@@ -196,4 +196,13 @@ messages! {
             ],
         }
     }
+    // One like `@get`. What answers at the address is the file's folder.
+    F068 {
+        holes: [attribute, function],
+        text: "`«attribute»` only works in a file called `route.server.lr`",
+        help: [
+            "To answer at an address of its own, move `«function»` to such a file. Its folder becomes the address: `routes/api/todos/route.server.lr` answers at `/api/todos`.",
+            "If only your own pages call it, take out `«attribute»`.",
+        ],
+    }
 }

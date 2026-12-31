@@ -5,12 +5,13 @@
 use std::sync::LazyLock;
 
 use laros_base::{FilePath, Name, TextRange};
-use laros_diagnostics::messages::{S206, T015};
+use laros_diagnostics::messages::{F068, S206, T015};
 use laros_diagnostics::{Anchor, Arg, Diagnostic, Edit, Message, nearest_name};
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken};
 
 use crate::body::{Body, CallArg, Expr, TypeRef, TypeRefId};
+use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::Signature;
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution};
@@ -311,6 +312,19 @@ fn check_attribute(
             S206::Misplaced { name, places, here }.into(),
             token.text_range(),
         ));
+    }
+    if METHODS.contains(&name)
+        && classify_file_kind(file).kind != FileKind::RouteServer
+        && let Some(function) = written.syntax().parent().and_then(ast::FunctionDecl::cast)
+    {
+        let function = function.name_def()?;
+        let function = function.syntax().text().to_string();
+        let attribute = format!("@{name}");
+        let message = F068 {
+            attribute,
+            function,
+        };
+        return Some(error(message.into(), written.syntax().text_range()));
     }
     if let Some(error) = check_arguments(written, attribute, token.text_range(), anchor) {
         return Some(error);

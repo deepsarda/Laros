@@ -63,6 +63,11 @@ macro_rules! file_content_codes {
                 severity: Error,
                 explain: "A constant at the top of a file gets its value once, when something first reads it. If working out that value reads the constant again, there's nothing to read yet. That can go through several functions and files, so the error lists the way from the constant back to itself. The check reads all the code of those functions, also a branch that wouldn't run. A function that's only put into the value isn't run for it, so it may read the constant. One that's handed to a call may be run at once, so it can't.",
             }
+            F068 {
+                meaning: "an attribute like `@get` outside of a `route.server.lr`",
+                severity: Error,
+                explain: "`@get`, `@post`, `@put`, `@patch` and `@delete` give a function an address of its own, for a program that isn't one of your pages, like a phone app. The address comes from the folder that the function's file is in, as it does for a page. So such a function goes in a file called `route.server.lr`, in a folder under `routes/`: with `@get`, the one in `routes/api/todos/route.server.lr` answers a `GET` of `/api/todos`. Your own pages don't need any of that. They call an exposed function by its name, whichever `.server.lr` file it's in.",
+            }
         }
     };
 }

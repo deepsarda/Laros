@@ -42104,7 +42104,7 @@ Another site can make a visitor's browser send a `GET` that carries the session'
 3. **A `@get` function that learns who the caller is from a cookie can't write**: a compile error, with its message, in API reference → **5.1 Declaring an endpoint**, under **`@get`, `@post`, `@put`, `@patch`, `@delete`**:
 
 ```
-<!-- Cart: a provided value whose provider, cart(), reads the cookie cartId; db/carts.lr and cart(): Guide → The database -->
+<!-- routes/api/cart/remove/route.server.lr, an excerpt: Cart is a provided value whose provider, cart(), reads the cookie cartId; db/carts.lr and cart(): Guide → The database -->
 @public @get
 expose function void removeFromCart(ProductId product) uses Cart?, Viewer? {   <!-- error: it writes, and answers GET -->
   if (Viewer != null) {

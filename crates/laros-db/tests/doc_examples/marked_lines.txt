@@ -565,4 +565,6 @@ function Viewer? currentViewer(Session data) { return Viewer { userId: data.user
 cookie CartId cartId
 @provides
 function Cart? cart() { return null }
+--- routes/api/cart/remove/route.server.lr
+import { ProductId, Cart, Viewer } from "~/lib/a.server"
 «example»

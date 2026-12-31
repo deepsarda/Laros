@@ -264,6 +264,7 @@ F064  an address that something else answers already
 F065  a route's file in a folder inside one like `[...path]`
 F066  a link that leads nowhere in the app
 F067  a constant at the top of a file whose value needs itself
+F068  an attribute like `@get` outside of a `route.server.lr`
 
 # G — Configuration
 G001  a name in the config that's no setting of its block
