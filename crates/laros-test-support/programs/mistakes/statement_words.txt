@@ -274,7 +274,7 @@ function void show() {
   log.info("seen", value: load())
 }
 --- corrected, lib/a.test.lr
-record Person { string name }
+import { Person } from "~/lib/people.server"
 
 function number load() { return 1 }
 
@@ -283,6 +283,10 @@ test "shows what's loaded" {
   provide Person { name: "Asha" }
   assert load() == 2
 }
+--- with lib/people.server.lr
+record Person { string name }
+@provides
+function Person person(Request req) { return Person { name: req.header("x-name") ?? "you" } }
 --- lookalike
 function void mock(number count) { log.info("seen", count: count) }
 function void show(number provide) {

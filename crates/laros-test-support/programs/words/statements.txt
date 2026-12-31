@@ -195,11 +195,15 @@ function number f(number mock) { return mock + 1 }
 --- wrong, in a function
 «provide» todo
 --- corrected, lib/a.test.lr
-record Person { string name }
+import { Person } from "~/lib/people.server"
 test "shows the name" {
   provide Person { name: "Asha" }
   assert 1 + 1 == 2
 }
+--- with lib/people.server.lr
+record Person { string name }
+@provides
+function Person person(Request req) { return Person { name: req.header("x-name") ?? "you" } }
 --- lookalike, lib/a.lr
 function number f(number provide) { return provide + 1 }
 
