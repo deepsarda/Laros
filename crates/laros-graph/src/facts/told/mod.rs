@@ -38,8 +38,13 @@ pub fn told(
     way: &[NodeId],
 ) -> Diagnostic {
     let steps = way.iter().rev().filter(|_| way.len() > 1);
-    let steps: Vec<Link> = steps.map(|node| Place::of(node, code_of).step()).collect();
+    let steps: Vec<Link> = steps.map(|node| step(node, code_of)).collect();
     with_its_ends(db, code_of, error).with_chain(steps)
+}
+
+/// The line for `node` in the way of an error.
+pub(crate) fn step(node: &NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Link {
+    Place::of(node, code_of).step()
 }
 
 /// The error without the way between its two ends.

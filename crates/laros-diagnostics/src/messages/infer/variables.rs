@@ -72,6 +72,11 @@ messages! {
             text: "`«name»` reads `«read»`, which can change, so it would go stale",
             help: ["Declare it with `derived`: `derived «line» = …`."],
         }
+        GoesStaleByACall {
+            holes: [name, called, read, line],
+            text: "`«name»` calls `«called»`, which reads `«read»`. That can change, so `«name»` would go stale",
+            help: ["Declare it with `derived`: `derived «line» = …`."],
+        }
         UrlDefault {
             holes: [name, read],
             text: "The first value of `«name»` can't come from `«read»`, which can change",

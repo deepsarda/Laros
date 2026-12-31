@@ -7,6 +7,7 @@ use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
 use laros_graph::chain::{Known, an_op, way_to};
 use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
+use laros_graph::stale::gone_stale;
 use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
@@ -99,6 +100,7 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
             out.extend(errors.map(|it| told(&DbDecl { db }, &code_of, it, &way_of(db, it))));
         }
         out.extend(given_to_everyone(db, item));
+        out.extend(gone_stale(&item.key, &code_of));
     }
     out.into()
 }

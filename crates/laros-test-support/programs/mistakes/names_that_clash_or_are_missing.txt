@@ -266,13 +266,13 @@ component Card() {
   function number sum() { return doubled() }
   number total = «sum»()
 !! F010  name: total, function: sum, later: rate
-  mut number rate = 2
+  number rate = 2
   function number doubled() { return rate * 2 }
   <p>@{total}</p>
 }
 --- corrected
 component Card() {
-  mut number rate = 2
+  number rate = 2
   function number sum() { return doubled() }
   number total = sum()
   function number doubled() { return rate * 2 }
@@ -281,7 +281,7 @@ component Card() {
 --- lookalike
 component Card() {
   function number sum() { return doubled() }
-  mut number rate = 2
+  number rate = 2
   function number doubled() { return rate * 2 }
   <p>@{sum()}</p>
 }

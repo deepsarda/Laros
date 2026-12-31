@@ -2263,6 +2263,8 @@ T031.takes-request: `«function»` can't take a `Request`, because the page that
     - To answer other programs, like a webhook, make it a raw route: write `@get` or `@post` in place of `expose`, and return a `Response`.
 T032.goes-stale: `«name»` reads `«read»`, which can change, so it would go stale
     - Declare it with `derived`: `derived «line» = …`.
+T032.goes-stale-by-a-call: `«name»` calls `«called»`, which reads `«read»`. That can change, so `«name»` would go stale
+    - Declare it with `derived`: `derived «line» = …`.
 T032.url-default: The first value of `«name»` can't come from `«read»`, which can change
     - Write a fixed value, for example: `url mut string q = ""`.
     - Or leave it out, and put a `?` behind the type, for example: `url mut string? q`.

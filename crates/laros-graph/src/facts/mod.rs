@@ -22,6 +22,7 @@ pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, 
 pub(crate) use seeds::runs_elsewhere;
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
+pub(crate) use told::step;
 pub use told::{CodeOf, told};
 pub use travel::{Travels, travel};
 
