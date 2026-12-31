@@ -98,6 +98,9 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `Price<string>` has no error for your own `record Price<C> { Money<C> amount }`: only an argument written in `Money<…>` is checked.
 - An error prints a currency in `< >` as `Price<Usd>`, though code writes `Price<Currency.Usd>`. And `Price<USD>` offers nothing, though `Price<Usd>` offers `Currency.Usd`.
 - `metric string visits` has no error at the type, only where `visits.add()` is called.
+- In `shop?.next(match (user) { null => { return 0 }; User u => u.age }).add(user.age)`, `user` has an error, though the second argument only runs where the first one did.
+- `Markup header = <h1>@if (post == null) { notFound }</h1>` says that `post` has a value behind it, though the tag runs only where it's inserted.
+- A `return` inside the default of a parameter has no error.
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.
 - `dom.URL` is refused, since Laros has a `Url` of its own. So there's no way to `URL.createObjectURL(…)`, and the design says nothing about it.
 - In a binding file, a tuple with any number of items (`[string, ...number[]]`), an enum, a namespace, an `A & B` of anything but object types, `export * from "…"` and an alias like `Maybe<T> = T | null` that another file exports aren't read. What uses them isn't checked and has no error.

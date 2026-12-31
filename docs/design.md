@@ -9448,7 +9448,7 @@ component Editor() {
 2. **A `ref` whose element is under an `if` or a `match` arm is nullable**, like `box` above: the `?` is there exactly when the element can be missing. A `ref` inside a `for` row is a compile error that says to make the row a component. See **The body**, below.
 3. A `mount` value lives from the first render until the component is removed, when its `cleanup` runs. Effects and handlers can read it. Markup and `derived` values **can't**, because the server never mounts. One exception: a `mount` whose initializer returns a promise is an `Async`, which markup may `match`. **A `mount` always declares a named, typed value**, and there's no `mount { … }`: code that runs once in the browser and keeps nothing is an `effect` that reads no state.
 4. An `effect` can read state but **can't write** it, which rules out update loops. It runs again when what it reads changes, **a nullable `ref` included**: its element appearing or going counts.
-5. **An `effect` may end with `cleanup { … }`**, which runs before each rerun of its effect, and when the component is removed. The cleanup sees the constants declared at the top level of its effect's block, and **what it reads of those constants, and of state, is what the run it cleans up read**:
+5. **An `effect` may end with `cleanup { … }`**, which runs before each rerun of its effect, and when the component is removed. The cleanup sees the constants declared at the top level of its effect's block, and **what it reads of those constants, and of state, is what the run it cleans up read**. A run that left early, with a `return`, has no cleanup:
 
    ```
    effect {

@@ -304,6 +304,7 @@ This was written before the work began, and it doesn't move. How each point is c
 - 6 pure per-declaration passes: `core` → `parts` (static HTML + holes + DOM walk) → `sequence` (server schedule) → `server_form` → `browser_form` → `modules`.
 - 4 emitters: Server JS (`laros-oxc`), Browser JS (`laros-oxc`), unified HTML emitter (shared by server string-builder & browser templates), CSS emitter.
 - Type codecs (JSON encode/decode + validation), front doors, browser stubs, bundle input/entry calculation.
+- **A constant of render code whose value may leave** runs where it stands, and not on first use: `string name = match (user) { null => { notFound }; User u => u.name }`. The type checker counts on that for the code behind it.
 - **Inline forms of the standard library**: where JavaScript has a built-in function with exactly the same meaning, write that and no call of ours, like `Math.sqrt(x)` for `math.sqrt(x)`. The design gives an inline form only to a value's own property or an operator, like a list's `length`, so its rule gets wider first. Each such row needs a test that both give the same answers. `random` has none: its values come from the cryptographic generator, and in a test from a seed.
 - **Milestone**: Deterministic byte-for-byte codegen snapshots for the Guide's Todo app & Product page.
 
