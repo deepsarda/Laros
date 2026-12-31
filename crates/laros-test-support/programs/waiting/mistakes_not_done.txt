@@ -2,11 +2,18 @@ The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets sh
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
 A `.map` that numbers its rows with a `mut` of the component
+A `?` behind a helper that can't fail
+A `?` behind a server function of the app that only works something out
+A `@get` that takes something out of the cart
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A `match` on a function of the component that loads
+A `raise` in an `effect` that looks at a save
+A boundary around a component that handles its own error
+A boundary that waits for an error of what's outside of it
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
+A chat's answer that remembers its topic in a cookie
 A click that calls a function of another file which waits
 A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
@@ -15,20 +22,27 @@ A comment's author made owned while a reader waits for the answer
 A component that calls a plain function which loads
 A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
+A field read from the database's answer, with `?.` and no `?` behind it
 A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A helper that calls a function for people who are signed in
+A helper that reads a key of the app, called in a component
+A helper that reads from the database, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
+A key for a call that only asks for something
 A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back
+A key of the app read in a component
 A lambda that changes state, for a function that calls it inside `.filter`
 A layout that hands its page on as an attribute, to a component's branch
 A layout whose component never shows the page
 A layout whose component shows the page twice
 A layout whose page stands in a component's branch
 A limit deep in the server's code that the status doesn't name
+A link that signs out whoever follows it
+A list in `db/` that also counts who asked
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
 A list of members as JSON for everyone
@@ -40,6 +54,9 @@ A method that logs what a basket holds, called on a basket with a label
 A method that saves an address, called on an address with a label
 A nightly job that calls a function for people who are signed in
 A nightly job that calls a function with a limit for each address
+A nightly mail with the time in the visitor's zone
+A permission for messages that's asked for after the settings have loaded
+A permission for messages that's asked for as a box is ticked
 A plain value from a function that calls another one, which reads a store
 A plain value from a function that reads a prop
 A plain value from a function that reads the state
@@ -48,7 +65,10 @@ A profile for everyone that only marks which one is the visitor's own
 A provider that asks another function who's signed in
 A provider that counts its calls with a limited function
 A provider that needs an admin, whose provider needs it back in another file
+A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
+A rate from another service, kept in the app's own database
+A read from the database without its `?`
 A row's text from a function that counts the rows
 A save that starts in a function which the component's first value needs
 A sign-up that gives the new member back
@@ -59,9 +79,12 @@ A test for `.filter` that calls a function which changes state
 A test for `.filter` that counts beside it
 A test that provides the user and not who's signed in
 A timer that saves
+A webhook whose helper writes a time in the visitor's zone
 An `effect` that calls a function which empties the input
 An action's function that calls another one which changes state
 An action's function that empties the input after it saved
+An answer in pieces that signs the visitor out through a helper
+An app that asks to be installed as soon as it can
 An export for admins that makes the id in its address owned
 An id that the browser sends as one that's owned
 An invoice for admins, read by everybody who's signed in
@@ -77,6 +100,7 @@ The width of the window, read in a function of the component
 The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
 Two providers that need each other
+`@get` on a function outside of the routes
 `@reads` copied onto a function that calls the one with the mark
 `appended` alone on a line
 `with` alone on a line, to change a field

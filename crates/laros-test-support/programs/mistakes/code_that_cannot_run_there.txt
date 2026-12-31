@@ -1,0 +1,385 @@
+Some calls need a place of their own: the server, a click, or a request that a visitor's browser sent. The error stands
+at the call, also when a helper makes it. A `@get` and the tag of a service have one too.
+
+=== Another service called in a component
+From: React.
+Row: E14.
+--- wrong, ui/weather.component.lr
+component Weather() {
+  number degrees = «http».get<number>("https://api.weather.example/pune").orBug("a fixed address")
+!! T018.http-in-browser
+  <p>@{degrees}°</p>
+}
+--- with app.config.lr
+config {
+  env { @masked string weatherKey }
+  destinations {
+    weather: Destination { url: "https://api.weather.example", credentials: Bearer(env.weatherKey) }
+  }
+}
+--- corrected
+import { degrees } from "~/lib/weather.server"
+component Weather() {
+  derived number now = await degrees()
+  <p>@{now}°</p>
+}
+--- with lib/weather.server.lr
+@public @reads(weather)
+expose function number degrees() {
+  return http.get<number>("https://api.weather.example/pune").orBug("a fixed address")?
+}
+--- with app.config.lr
+config {
+  env { @masked string weatherKey }
+  destinations {
+    weather: Destination { url: "https://api.weather.example", credentials: Bearer(env.weatherKey) }
+  }
+}
+--- lookalike
+component Weather() {
+  derived Async<number, HttpError> now = http.browser.get<number>("https://api.weather.example/pune")
+  match (now) {
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody knows the weather.</p>
+    Done(degrees) => <p>@{degrees}°</p>
+  }
+}
+--- with app.config.lr
+config {
+  destinations { weather: Destination { url: "https://api.weather.example" } }
+}
+
+=== A key of the app read in a component
+From: Vite.
+Row: E14.
+--- wrong, ui/map.component.lr
+component CityMap() {
+  <img src="https://tiles.example/pune.png?key=@{«env.mapKey»}" alt="A map of Pune" />
+!! P000.open  who: CityMap, call: env.mapKey, place: the browser
+}
+--- with app.config.lr
+config {
+  env {
+    @masked string mapKey
+    public string mapId
+  }
+}
+--- corrected
+component CityMap() {
+  <img src="https://tiles.example/pune.png?key=@{env.mapId}" alt="A map of Pune" />
+}
+--- lookalike, lib/map.server.lr
+record Tile { string image }
+@public @reads()
+expose function string firstTile() {
+  Tile tile = http.get<Tile>("https://tiles.example/pune", query: { "key": env.mapKey }).orBug("a fixed address")?
+  return tile.image
+}
+--- with app.config.lr
+config {
+  env { @masked string mapKey }
+}
+
+=== A helper that reads a key of the app, called in a component
+Row: E14.
+--- wrong, ui/footer.component.lr
+import { version } from "~/lib/version"
+component Footer() {
+  <p>Version @{«version()»}</p>
+!! P000.open  who: Footer, call: env.release, place: the browser, helper: version
+}
+--- with lib/version.lr
+function string version() { return env.release.take(7) }
+--- with app.config.lr
+config {
+  env { string release }
+}
+--- corrected
+import { version } from "~/lib/version"
+component Footer() {
+  <p>Version @{version()}</p>
+}
+--- with lib/version.lr
+function string version() { return env.release.take(7) }
+--- with app.config.lr
+config {
+  env { public string release }
+}
+--- lookalike, lib/about.server.lr
+import { version } from "~/lib/version"
+@public
+expose function string about() { return "Version @{version()}" }
+--- with lib/version.lr
+function string version() { return env.release.take(7) }
+--- with app.config.lr
+config {
+  env { string release }
+}
+
+=== Another service called in a worker
+Row: E14.
+--- wrong, lib/count.worker.lr
+export function number countWords(string address) {
+  string text = «http».get<string>("https://texts.example/@{address}").orBug("one of our own texts")?
+!! T018.http-in-browser
+  return text.split(" ").length
+}
+--- with app.config.lr
+config {
+  destinations { texts: Destination { url: "https://texts.example" } }
+}
+--- corrected
+export function number countWords(string text) {
+  return text.split(" ").length
+}
+--- lookalike
+export function number countWords(string address) {
+  string text = http.browser.get<string>("https://texts.example/@{address}").orBug("one of our own texts")?
+  return text.split(" ").length
+}
+
+=== A nightly mail with the time in the visitor's zone
+Row: E30.
+--- wrong, jobs/digest.server.lr
+@schedule("0 2 * * *")
+function void nightlyDigest() {
+  PlainDate today = time.now().in(«time.zone()»).date
+!! P000.open  function: nightlyDigest, place: a schedule
+  log.info("the day's mail", day: today)
+}
+--- corrected
+@schedule("0 2 * * *", zone: "Asia/Kolkata")
+function void nightlyDigest() {
+  PlainDate today = time.now().in(TimeZone("Asia/Kolkata")).date
+  log.info("the day's mail", day: today)
+}
+--- lookalike, lib/today.server.lr
+@public
+expose function PlainDate today() { return time.now().in(time.zone()).date }
+
+=== A public address that gives times in the visitor's zone
+Row: E30.
+--- wrong, routes/api/slots/route.server.lr
+@public @get
+expose function List<string> slots(PlainDate day) {
+  ZonedDateTime first = day.at(PlainTime("09:00")).in(«time.zone()»)
+!! P000.open  function: slots, place: a public address
+  return [format.time(first)]
+}
+--- corrected
+@public @get
+expose function List<string> slots(PlainDate day, TimeZone zone) {
+  ZonedDateTime first = day.at(PlainTime("09:00")).in(zone)
+  return [format.time(first)]
+}
+--- lookalike, routes/api/today/route.server.lr
+import { Viewer } from "~/lib/identity.server"
+@get
+function Response today(Request req) requires Viewer {
+  return Response(200, body: format.time(time.now().in(time.zone())))
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A webhook whose helper writes a time in the visitor's zone
+Row: E30.
+--- wrong, routes/hooks/paid/route.server.lr
+import { formatWhen } from "~/lib/times"
+@public @post
+function Response paid(Request req) {
+  log.info("paid", at: «formatWhen(time.now())»)
+!! P000.open  function: paid, place: a raw route, helper: formatWhen
+  return Response(204)
+}
+--- with lib/times.lr
+function string formatWhen(Instant at) { return format.time(at.in(time.zone())) }
+--- corrected
+import { formatWhen } from "~/lib/times"
+@public @post
+function Response paid(Request req) {
+  log.info("paid", at: formatWhen(time.now(), TimeZone("Asia/Kolkata")))
+  return Response(204)
+}
+--- with lib/times.lr
+function string formatWhen(Instant at, TimeZone zone) { return format.time(at.in(zone)) }
+--- lookalike, ui/paid.component.lr
+import { formatWhen } from "~/lib/times"
+component Paid(Instant at) { <p>Paid at @{formatWhen(at)}</p> }
+--- with lib/times.lr
+function string formatWhen(Instant at) { return format.time(at.in(time.zone())) }
+
+=== A permission for messages that's asked for after the settings have loaded
+Row: E31.
+--- wrong, ui/notices.component.lr
+import { loadSettings } from "~/lib/settings.server"
+component Notices() {
+  function Result<PushSubscription, PushRefusal> ask() {
+    string sound = loadSettings()?
+    log.info("asks", sound: sound)
+    return «push.subscribe()»
+!! P000.open  before: loadSettings
+  }
+  Action<void, PushSubscription, PushRefusal> turnOn = action(ask)
+  <button on:click=@{() => turnOn.run()}>Tell me about news</button>
+}
+--- with lib/settings.server.lr
+import { Viewer } from "~/lib/identity.server"
+@public
+expose function string loadSettings() { return "bell" }
+@pushDevice
+expose function void saveDevice(PushSubscription device) requires Viewer {
+  log.info("a device", of: Viewer.userId, at: device.endpoint)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with app.config.lr
+config {
+  push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }
+  env {
+    public string pushPublicKey
+    @masked string pushPrivateKey
+  }
+}
+--- corrected
+import { loadSettings } from "~/lib/settings.server"
+component Notices() {
+  function Result<PushSubscription, PushRefusal> ask() {
+    PushSubscription device = push.subscribe()?
+    string sound = loadSettings()?
+    log.info("asked", sound: sound)
+    return Ok(device)
+  }
+  Action<void, PushSubscription, PushRefusal> turnOn = action(ask)
+  <button on:click=@{() => turnOn.run()}>Tell me about news</button>
+}
+--- lookalike
+import { loadSettings } from "~/lib/settings.server"
+component Notices() {
+  derived string sound = await loadSettings()
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  <button on:click=@{() => turnOn.run()}>Tell me about news with a @{sound}</button>
+}
+
+=== A permission for messages that's asked for as a box is ticked
+From: React.
+Row: E31.
+--- wrong, ui/notices.component.lr
+component Notices() {
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  <label><input type="checkbox" on:change=@{() => «turnOn.run()»} /> Tell me about news</label>
+!! P000.open  action: turnOn, event: on:change
+}
+--- with lib/devices.server.lr
+import { Viewer } from "~/lib/identity.server"
+@pushDevice
+expose function void saveDevice(PushSubscription device) requires Viewer {
+  log.info("a device", of: Viewer.userId, at: device.endpoint)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with app.config.lr
+config {
+  push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }
+  env {
+    public string pushPublicKey
+    @masked string pushPrivateKey
+  }
+}
+--- corrected
+component Notices() {
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  <button on:click=@{() => turnOn.run()}>Tell me about news</button>
+}
+--- lookalike
+component Notices() {
+  mut boolean weekly = false
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  <label><input type="checkbox" field=@{weekly} /> Once a week</label>
+  <button on:click=@{() => turnOn.run()}>Tell me about news</button>
+}
+
+=== An app that asks to be installed as soon as it can
+Row: E31.
+--- wrong, ui/install.component.lr
+component Install() {
+  source InstallState install = sources.install()
+  effect {
+    match (install) {
+      Ready(InstallPrompt p) => «p.show()»
+!! P000.open  call: p.show
+      Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+    }
+  }
+  <p>Our app works without a connection.</p>
+}
+--- corrected
+component Install() {
+  source InstallState install = sources.install()
+  <p>Our app works without a connection.</p>
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => p.show()}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+--- lookalike
+component Install() {
+  source InstallState install = sources.install()
+  effect { log.info("installing", ready: install is Ready) }
+  <p>Our app works without a connection.</p>
+}
+
+=== `@get` on a function outside of the routes
+From: Python.
+Row: E35.
+--- wrong, lib/todos.server.lr
+@public «@get»
+!! F000.open  attribute: @get, function: listTodos, file: route.server.lr
+expose function List<string> listTodos() { return ["Buy tea"] }
+--- corrected, routes/api/todos/route.server.lr
+@public @get
+expose function List<string> listTodos() { return ["Buy tea"] }
+--- lookalike
+@public
+expose function List<string> listTodos() { return ["Buy tea"] }
+
+=== A tag with the name of a service
+Row: E35.
+--- wrong, db/orders.lr
+tag «stripe»
+!! S106.uppercase  kind: a tag, right: Stripe
+@reads(stripe)
+function List<string> paid() { return ["Tea"] }
+--- with app.config.lr
+config {
+  env { @masked string stripeKey }
+  destinations {
+    stripe: Destination { url: "https://api.stripe.example", credentials: Bearer(env.stripeKey) }
+  }
+}
+--- after the quick fix
+tag Stripe
+@reads(stripe)
+function List<string> paid() { return ["Tea"] }
+--- corrected
+tag Payments
+@reads(Payments)
+function List<string> paid() { return ["Tea"] }
+--- lookalike
+tag Stripe
+@reads(Stripe)
+function List<string> paid() { return ["Tea"] }

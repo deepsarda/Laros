@@ -1,0 +1,304 @@
+A `?` passes a failure on. A call needs one if it can fail, also where only the database or another service can, and one
+that can't fail takes none.
+
+=== A read from the database without its `?`
+Row: E15.
+--- wrong, lib/products.server.lr
+import { Product } from "~/lib/products"
+@public
+expose function string nameOf(string id) {
+  Product? found = «db.products.byId(id)»
+!! R000.open  call: db.products.byId
+  return found?.name ?? "Gone"
+}
+--- with lib/products.lr
+record Product { string id; string name; number price }
+--- with db/products.lr
+import { Product } from "~/lib/products"
+tag Products
+@reads(Products)
+function Product? byId(string id) { return null }
+--- corrected
+import { Product } from "~/lib/products"
+@public
+expose function string nameOf(string id) {
+  Product? found = db.products.byId(id)?
+  return found?.name ?? "Gone"
+}
+--- lookalike, ui/name.component.lr
+import { Product } from "~/lib/products"
+import { product } from "~/lib/products.server"
+component Name(string id) {
+  derived Async<Product?> found = product(id)
+  <b>@{match (found) { Pending => "…"; Failed => raise; Done(p) => p?.name ?? "Gone" }}</b>
+}
+--- with lib/products.server.lr
+import { Product } from "~/lib/products"
+@public
+expose function Product? product(string id) { return db.products.byId(id)? }
+--- with lib/products.lr
+record Product { string id; string name; number price }
+--- with db/products.lr
+import { Product } from "~/lib/products"
+tag Products
+@reads(Products)
+function Product? byId(string id) { return null }
+--- lookalike
+import { Product } from "~/lib/products"
+@public
+expose function string nameOf(string id) {
+  return match (db.products.byId(id)) {
+    null => "Gone"
+    Product p => p.name
+    Failed => "Try again later"
+  }
+}
+
+=== A field read from the database's answer, with `?.` and no `?` behind it
+Row: E15.
+--- wrong, lib/products.server.lr
+@public
+expose function string priceOf(string id) {
+  number? price = «db.products.byId(id)»?.price
+!! R000.open  call: db.products.byId, chain: yes
+  return if (price == null) "Sold out" else "@{price}"
+}
+--- with lib/products.lr
+record Product { string id; string name; number price }
+--- with db/products.lr
+import { Product } from "~/lib/products"
+tag Products
+@reads(Products)
+function Product? byId(string id) { return null }
+--- corrected
+@public
+expose function string priceOf(string id) {
+  number? price = db.products.byId(id)?.price?
+  return if (price == null) "Sold out" else "@{price}"
+}
+--- lookalike
+import { Product } from "~/lib/products"
+@public
+expose function string priceOf(string id) {
+  Product? found = db.products.byId(id)?
+  number? price = found?.price
+  return if (price == null) "Sold out" else "@{price}"
+}
+
+=== A helper that reads from the database, called without a `?`
+Row: E15.
+--- wrong, lib/cart.server.lr
+function number inCart(string cart) { return db.lines.of(cart).length? }
+@public
+expose function string badge(string cart) {
+  number count = «inCart(cart)»
+!! R000.open  call: inCart, through: db.lines.of
+  return if (count > 9) "9+" else "@{count}"
+}
+--- with db/lines.lr
+tag Lines
+@reads(Lines)
+function List<string> of(string cart) { return [cart] }
+--- corrected
+function number inCart(string cart) { return db.lines.of(cart).length? }
+@public
+expose function string badge(string cart) {
+  number count = inCart(cart)?
+  return if (count > 9) "9+" else "@{count}"
+}
+--- lookalike
+function number inCart(List<string> lines) { return lines.length }
+@public
+expose function string badge(string cart) {
+  number count = inCart(db.lines.of(cart)?)
+  return if (count > 9) "9+" else "@{count}"
+}
+
+=== A `?` behind a helper that can't fail
+Row: E16.
+--- wrong, lib/prices.server.lr
+import { withTax } from "~/lib/tax"
+@public
+expose function string total(number price) {
+  number all = «withTax(price)?»
+!! R000.open  call: withTax
+  return "@{all}"
+}
+--- with lib/tax.lr
+function number withTax(number price) { return price * 1.19 }
+--- after the quick fix
+import { withTax } from "~/lib/tax"
+@public
+expose function string total(number price) {
+  number all = withTax(price)
+  return "@{all}"
+}
+--- lookalike
+import { withTax } from "~/lib/tax"
+union PriceError = TooHigh
+function Result<number, PriceError> checked(number price) {
+  return if (price > 1000) Err(TooHigh) else Ok(withTax(price))
+}
+@public
+expose function Result<string, PriceError> total(number price) { return Ok("@{checked(price)?}") }
+
+=== A `?` behind a server function of the app that only works something out
+Row: E16.
+--- wrong, lib/greetings.server.lr
+@public
+expose function string greeting(string name) { return "Hello, @{name}" }
+@public
+expose function string welcome(string name) {
+  return "@{«greeting(name)?»} and welcome"
+!! R000.open  call: greeting
+}
+--- after the quick fix
+@public
+expose function string greeting(string name) { return "Hello, @{name}" }
+@public
+expose function string welcome(string name) {
+  return "@{greeting(name)} and welcome"
+}
+--- lookalike
+@public
+expose function string greeting(string name) { return "Hello, @{db.titles.of(name)?} @{name}" }
+@public
+expose function string welcome(string name) {
+  return "@{greeting(name)?} and welcome"
+}
+--- with db/titles.lr
+tag Titles
+@reads(Titles)
+function string of(string name) { return if (name == "Asha") "Dr." else "" }
+
+=== A boundary that waits for an error of what's outside of it
+Row: E17.
+--- wrong, routes/orders/[id]/page.lr
+import { Order, OrderError, Comment, CommentError, order, comments } from "~/lib/orders.server"
+page OrderPage(string id) {
+  derived Order found = await order(id)
+  derived List<Comment> all = await comments(id)
+  <h1>@{found.title}</h1>
+  <Boundary>
+    <p>@{all.length} comments</p>
+    @catch (err, ctx) {
+      match (err) {
+        «App(Expired(at))» => <p>This order expired at @{format.date(at)}.</p>
+!! R000.open  case: Expired, raises: CommentError
+        _ => <button on:click=@{() => ctx.retry()}>Try again</button>
+      }
+    }
+  </Boundary>
+}
+--- with lib/orders.server.lr
+record Order { string title }
+record Comment { string text }
+union OrderError = Expired(PlainDate at)
+union CommentError = Closed
+@public
+expose function Result<Order, OrderError> order(string id) {
+  return if (id == "1") Ok(Order { title: "Tea" }) else Err(Expired(PlainDate("2026-12-24")))
+}
+@public
+expose function Result<List<Comment>, CommentError> comments(string id) {
+  return if (id == "1") Ok([]) else Err(Closed)
+}
+--- corrected
+import { Order, OrderError, Comment, CommentError, order, comments } from "~/lib/orders.server"
+page OrderPage(string id) {
+  derived Order found = await order(id)
+  derived List<Comment> all = await comments(id)
+  <Boundary>
+    <h1>@{found.title}</h1>
+    <p>@{all.length} comments</p>
+    @catch (err, ctx) {
+      match (err) {
+        App(Expired(at)) => <p>This order expired at @{format.date(at)}.</p>
+        _ => <button on:click=@{() => ctx.retry()}>Try again</button>
+      }
+    }
+  </Boundary>
+}
+--- lookalike
+import { Order, OrderError, Comment, CommentError, order, comments } from "~/lib/orders.server"
+page OrderPage(string id) {
+  derived Order found = await order(id)
+  derived List<Comment> all = await comments(id)
+  <h1>@{found.title}</h1>
+  <Boundary>
+    <p>@{all.length} comments</p>
+    @catch (err, ctx) {
+      match (err) {
+        App(Closed) => <p>Nobody can comment here any more.</p>
+        _ => <button on:click=@{() => ctx.retry()}>Try again</button>
+      }
+    }
+  </Boundary>
+}
+
+=== A boundary around a component that handles its own error
+Row: E17.
+--- wrong, routes/page.lr
+import { Weather } from "~/ui/weather.component"
+page Home() {
+  <Boundary>
+    <Weather city="Pune" />
+    @catch (err, ctx) {
+      match (err) {
+        «App(NotFound)» => <p>No such city.</p>
+!! R000.open  case: NotFound, raises: nothing
+        _ => <button on:click=@{() => ctx.retry()}>Try again</button>
+      }
+    }
+  </Boundary>
+}
+--- with ui/weather.component.lr
+import { degrees } from "~/lib/weather.server"
+component Weather(string city) {
+  derived Async<number, NotFound> now = degrees(city)
+  match (now) {
+    Pending => <p>Loading…</p>
+    Failed(App(NotFound)) => <p>No such city.</p>
+    Failed(_) => <p>Try again later.</p>
+    Done(d) => <p>@{d}°</p>
+  }
+}
+--- with lib/weather.server.lr
+@public
+expose function Result<number, NotFound> degrees(string city) {
+  return if (city == "Pune") Ok(31) else Err(NotFound)
+}
+--- corrected
+import { Weather } from "~/ui/weather.component"
+page Home() {
+  <Boundary>
+    <Weather city="Pune" />
+    @catch (err, ctx) {
+      <button on:click=@{() => ctx.retry()}>Try again</button>
+    }
+  </Boundary>
+}
+--- lookalike
+import { Weather } from "~/ui/weather.component"
+page Home() {
+  <Boundary>
+    <Weather city="Pune" />
+    @catch (err, ctx) {
+      match (err) {
+        App(NotFound) => <p>No such city.</p>
+        _ => <button on:click=@{() => ctx.retry()}>Try again</button>
+      }
+    }
+  </Boundary>
+}
+--- with ui/weather.component.lr
+import { degrees } from "~/lib/weather.server"
+component Weather(string city) {
+  derived number now = await degrees(city)
+  <p>@{now}°</p>
+}
+--- with lib/weather.server.lr
+@public
+expose function Result<number, NotFound> degrees(string city) {
+  return if (city == "Pune") Ok(31) else Err(NotFound)
+}
