@@ -1,14 +1,15 @@
-//! Who calls whom in the app.
+//! Who calls whom in the app, and which declarations have to be worked out together.
 
 use std::sync::Arc;
 
 use laros_base::ItemKey;
 use laros_diagnostics::BodyPart;
 use laros_graph::body_graph::TypedBody;
-use laros_graph::calls::{self, Step};
+use laros_graph::calls::{self, CallGroups, GroupId, Step};
 
 use crate::Db;
 use crate::inputs::ItemId;
+use crate::laros_file as laros;
 use crate::queries::hir::{body, body_resolution, signature_body, signature_resolution};
 use crate::queries::types::{DbDecl, infer, signature};
 
@@ -40,4 +41,30 @@ fn steps<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Vec<Step> {
         types: &types.signature,
     };
     calls::steps(&decls, &[(BodyPart::Signature, of_signature), block])
+}
+
+/// The rings of the calls in the app.
+///
+/// Firewall: a call that comes or goes runs it again, and it comes out equal unless a ring opens or closes.
+#[salsa::tracked(returns(clone))]
+pub fn call_groups(db: &dyn Db) -> Arc<CallGroups> {
+    let items = laros::laros_files(db).flat_map(|file| {
+        let tree = laros::file_items(db, file);
+        let keys: Vec<ItemKey> = tree.all_items().map(|item| item.key.clone()).collect();
+        keys
+    });
+    let calls = items.map(|key| {
+        let calls = callees(db, ItemId::new(db, key.clone()));
+        (key, calls)
+    });
+    let go_on = || db.unwind_if_revision_cancelled();
+    Arc::new(CallGroups::new(&calls.collect(), go_on))
+}
+
+/// The ring of calls that `item` is in. `None` for one whose facts need no rounds.
+///
+/// Firewall: it comes out equal for every declaration whose ring stays as it was.
+#[salsa::tracked(returns(clone))]
+pub fn group_of<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<GroupId> {
+    call_groups(db).group_of(item.key(db))
 }
