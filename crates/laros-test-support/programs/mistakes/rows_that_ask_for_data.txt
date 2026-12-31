@@ -1,0 +1,287 @@
+What a list shows comes with the list: one read brings it for all rows. A row that reads for itself asks once for each
+row, and one that awaits holds up the whole list. Where a new row is shown at once, it can't wait at all.
+
+=== A new todo that's shown at once, but waits for a name
+Row: E46.
+--- wrong, ui/todo-item.component.lr
+import { Todo, nameOf } from "~/lib/todos.server"
+component TodoItem(Todo todo) {
+  derived string who = «await nameOf(todo.assignee)»
+!! P000.open  component: TodoItem, read: nameOf, list: todos
+  <li>@{todo.title} (@{who})</li>
+}
+--- with routes/page.lr
+import { Todo, NewTodo, listTodos, addTodo } from "~/lib/todos.server"
+import { TodoItem } from "~/ui/todo-item.component"
+page Home() {
+  derived Async<List<Todo>> todos = listTodos()
+  Action<NewTodo, void> add = action(addTodo)
+  <button on:click=@{() => {
+    NewTodo input = NewTodo { id: random.uuid(), title: "Buy tea" }
+    add.run(input).optimistic(todos, Optimistic.create(Todo { id: input.id, title: input.title, assignee: "asha" }))
+  }}>Buy tea</button>
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => {
+      for (Todo todo of all; key todo.id) { <TodoItem todo=@{todo} /> }
+    }
+  }
+}
+--- with lib/todos.server.lr
+record Todo { string id; string title; string assignee }
+record NewTodo { @uuid string id; string title }
+@public
+expose function List<Todo> listTodos() { return db.todos.all()? }
+@public
+expose function void addTodo(NewTodo input) { db.todos.add(input.id, input.title)? }
+@public
+expose function string nameOf(string person) { return if (person == "asha") "Asha" else "Ravi" }
+--- with db/todos.lr
+import { Todo } from "~/lib/todos.server"
+tag Todos
+@reads(Todos)
+function List<Todo> all() { return [] }
+@writes(Todos)
+function void add(string id, string title) { }
+--- corrected
+import { Todo } from "~/lib/todos.server"
+component TodoItem(Todo todo) {
+  <li>@{todo.title} (@{todo.who})</li>
+}
+--- with routes/page.lr
+import { Todo, NewTodo, listTodos, addTodo } from "~/lib/todos.server"
+import { TodoItem } from "~/ui/todo-item.component"
+page Home() {
+  derived Async<List<Todo>> todos = listTodos()
+  Action<NewTodo, void> add = action(addTodo)
+  <button on:click=@{() => {
+    NewTodo input = NewTodo { id: random.uuid(), title: "Buy tea" }
+    add.run(input).optimistic(todos, Optimistic.create(Todo { id: input.id, title: input.title, who: "Asha" }))
+  }}>Buy tea</button>
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => {
+      for (Todo todo of all; key todo.id) { <TodoItem todo=@{todo} /> }
+    }
+  }
+}
+--- with lib/todos.server.lr
+record Todo { string id; string title; string who }
+record NewTodo { @uuid string id; string title }
+@public
+expose function List<Todo> listTodos() { return db.todos.all()? }
+@public
+expose function void addTodo(NewTodo input) { db.todos.add(input.id, input.title)? }
+--- with db/todos.lr
+import { Todo } from "~/lib/todos.server"
+tag Todos
+@reads(Todos)
+function List<Todo> all() { return [] }
+@writes(Todos)
+function void add(string id, string title) { }
+--- lookalike, routes/page.lr
+import { listTodos, addTodo, whoseList } from "~/lib/todos.server"
+page Home() {
+  derived string owner = await whoseList()
+  derived Async<List<string>> todos = listTodos()
+  Action<string, void> add = action(addTodo)
+  <h1>The list of @{owner}</h1>
+  <button on:click=@{() => add.run("Buy tea").optimistic(todos, Optimistic.create("Buy tea"))}>Buy tea</button>
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => {
+      for (string todo of all; key todo) { <p>@{todo}</p> }
+    }
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function string whoseList() { return "Asha" }
+@public
+expose function List<string> listTodos() { return db.todos.all()? }
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return [] }
+@writes(Todos)
+function void add(string title) { }
+
+=== A list of posts that asks for the likes of each one
+From: React.
+Row: W1.
+--- wrong, ui/post-row.component.lr
+import { Post, likesOf } from "~/lib/posts.server"
+component PostRow(Post post) {
+  derived Async<number> likes = «likesOf(post.id)»
+!! P000.open  component: PostRow, read: likesOf, list: posts
+  <p>@{post.title}: @{match (likes) { Pending => "…"; Failed => "?"; Done(n) => n }}</p>
+}
+--- with routes/page.lr
+import { Post, listPosts } from "~/lib/posts.server"
+import { PostRow } from "~/ui/post-row.component"
+page Home() {
+  derived List<Post> posts = await listPosts()
+  for (Post post of posts; key post.id) { <PostRow post=@{post} /> }
+}
+--- with lib/posts.server.lr
+record Post { string id; string title }
+@public
+expose function List<Post> listPosts() { return [Post { id: "1", title: "Tea" }] }
+@public
+expose function number likesOf(string post) { return post.length }
+--- corrected
+import { Post } from "~/lib/posts.server"
+component PostRow(Post post) {
+  <p>@{post.title}: @{post.likes}</p>
+}
+--- with routes/page.lr
+import { Post, listPosts } from "~/lib/posts.server"
+import { PostRow } from "~/ui/post-row.component"
+page Home() {
+  derived List<Post> posts = await listPosts()
+  for (Post post of posts; key post.id) { <PostRow post=@{post} /> }
+}
+--- with lib/posts.server.lr
+record Post { string id; string title; number likes }
+@public
+expose function List<Post> listPosts() { return [Post { id: "1", title: "Tea", likes: 2 }] }
+--- lookalike, routes/page.lr
+import { PostList } from "~/ui/post-list.component"
+page Home() {
+  mut List<number> pages = [1]
+  for (number shown of pages; key shown) { <PostList shown=@{shown} /> }
+  <button on:click=@{() => pages = pages.appended(pages.length + 1)}>More</button>
+}
+--- with ui/post-list.component.lr
+import { postsOn } from "~/lib/posts.server"
+component PostList(number shown) {
+  derived Async<List<string>> posts = postsOn(shown)
+  match (posts) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.join(", ")}</p>
+  }
+}
+--- with lib/posts.server.lr
+@public
+expose function List<string> postsOn(number shown) { return ["Post @{shown}"] }
+
+=== A like button in a list, which waits for its number
+Row: W2.
+--- wrong, ui/like-button.component.lr
+import { likesOf } from "~/lib/posts.server"
+component LikeButton(string post) {
+  derived number likes = «await likesOf(post)»
+!! P000.open  component: LikeButton, read: likesOf, list: posts
+  <button>@{likes} like this</button>
+}
+--- with routes/page.lr
+import { Post, listPosts } from "~/lib/posts.server"
+import { LikeButton } from "~/ui/like-button.component"
+page Home() {
+  derived List<Post> posts = await listPosts()
+  for (Post post of posts; key post.id) {
+    <h2>@{post.title}</h2>
+    <LikeButton post=@{post.id} />
+  }
+}
+--- with lib/posts.server.lr
+record Post { string id; string title }
+@public
+expose function List<Post> listPosts() { return [Post { id: "1", title: "Tea" }] }
+@public
+expose function number likesOf(string post) { return post.length }
+--- corrected
+component LikeButton(number likes) {
+  <button>@{likes} like this</button>
+}
+--- with routes/page.lr
+import { Post, listPosts } from "~/lib/posts.server"
+import { LikeButton } from "~/ui/like-button.component"
+page Home() {
+  derived List<Post> posts = await listPosts()
+  for (Post post of posts; key post.id) {
+    <h2>@{post.title}</h2>
+    <LikeButton likes=@{post.likes} />
+  }
+}
+--- with lib/posts.server.lr
+record Post { string id; string title; number likes }
+@public
+expose function List<Post> listPosts() { return [Post { id: "1", title: "Tea", likes: 2 }] }
+--- lookalike
+import { likesOf } from "~/lib/posts.server"
+component LikeButton(string post) {
+  derived number likes = await likesOf(post)
+  <button>@{likes} like this</button>
+}
+--- with routes/posts/[id]/page.lr
+import { LikeButton } from "~/ui/like-button.component"
+page Post(string id) {
+  <h1>Post @{id}</h1>
+  <LikeButton post=@{id} />
+}
+--- with lib/posts.server.lr
+@public
+expose function number likesOf(string post) { return post.length }
+
+=== Prices that each wait for the same rate
+Row: W2.
+--- wrong, ui/price.component.lr
+import { euroRate } from "~/lib/teas.server"
+component Price(number euros) {
+  derived number rate = «await euroRate()»
+!! P000.open  component: Price, read: euroRate, list: teas
+  <b>₹@{euros * rate}</b>
+}
+--- with routes/page.lr
+import { Tea, listTeas } from "~/lib/teas.server"
+import { Price } from "~/ui/price.component"
+page Home() {
+  derived List<Tea> teas = await listTeas()
+  for (Tea tea of teas; key tea.name) { <p>@{tea.name} <Price euros=@{tea.euros} /></p> }
+}
+--- with lib/teas.server.lr
+record Tea { string name; number euros }
+@public
+expose function List<Tea> listTeas() { return [Tea { name: "Assam", euros: 4 }] }
+@public
+expose function number euroRate() { return 100 }
+--- corrected
+component Price(number euros, number rate) {
+  <b>₹@{euros * rate}</b>
+}
+--- with routes/page.lr
+import { Tea, listTeas, euroRate } from "~/lib/teas.server"
+import { Price } from "~/ui/price.component"
+page Home() {
+  derived List<Tea> teas = await listTeas()
+  derived number rate = await euroRate()
+  for (Tea tea of teas; key tea.name) { <p>@{tea.name} <Price euros=@{tea.euros} rate=@{rate} /></p> }
+}
+--- with lib/teas.server.lr
+record Tea { string name; number euros }
+@public
+expose function List<Tea> listTeas() { return [Tea { name: "Assam", euros: 4 }] }
+@public
+expose function number euroRate() { return 100 }
+--- lookalike, routes/page.lr
+import { TeaList } from "~/ui/tea-list.component"
+page Home() {
+  <h1>Our teas</h1>
+  <TeaList />
+}
+--- with ui/tea-list.component.lr
+import { euroRate } from "~/lib/teas.server"
+component TeaList() {
+  derived number rate = await euroRate()
+  for (number euros of [4, 5]; key euros) { <p>₹@{euros * rate}</p> }
+}
+--- with lib/teas.server.lr
+@public
+expose function number euroRate() { return 100 }

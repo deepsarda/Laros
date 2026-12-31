@@ -1,0 +1,243 @@
+A page requires everybody whom its content needs: what it reads itself, what its components read, and what the layouts
+around it require. The error stands at the page's name. What a layout reads itself has it at the read, once for all
+pages.
+
+=== A page for everyone that shows a list for members
+Row: E47.
+--- wrong, routes/todos/page.lr
+import { TodoList } from "~/ui/todo-list.component"
+page «Todos»() {
+!! A000.open  page: Todos, through: TodoList, function: listTodos, needs: Viewer
+  <h1>Your todos</h1>
+  <TodoList />
+}
+--- with ui/todo-list.component.lr
+import { listTodos } from "~/lib/todos.server"
+component TodoList() {
+  derived List<string> todos = await listTodos()
+  <ul>
+    @for (string todo of todos; key todo) { <li>@{todo}</li> }
+  </ul>
+}
+--- with lib/todos.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> listTodos() requires Viewer { return ["Tea for @{Viewer.userId}"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- after the quick fix
+import { Viewer } from "~/lib/identity.server"
+import { TodoList } from "~/ui/todo-list.component"
+page Todos() requires Viewer {
+  <h1>Your todos</h1>
+  <TodoList />
+}
+--- lookalike, routes/page.lr
+import { Viewer } from "~/lib/identity.server"
+import { me } from "~/lib/me.server"
+import { Hello } from "~/ui/hello.component"
+page Home() {
+  derived Viewer? visitor = await me()
+  <Hello visitor=@{visitor} />
+}
+--- with ui/hello.component.lr
+import { Viewer } from "~/lib/identity.server"
+component Hello(Viewer? visitor) {
+  <p>@{if (visitor == null) "Hello" else "Hello, @{visitor.userId}"}</p>
+}
+--- with lib/me.server.lr
+import { Viewer } from "~/lib/identity.server"
+@public
+expose function Viewer? me() uses Viewer? { return Viewer }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike, routes/page.lr
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(Denied(Unauthenticated)) => <p>Sign in to have a list.</p>
+    Failed(GaveUp) => <button on:click=@{() => add.retry()}>Try again</button>
+    Failed => raise
+  }
+}
+--- with lib/todos.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function void addTodo(string title) requires Viewer { log.info("added", of: Viewer.userId, title: title) }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A page of a member's area that doesn't say so itself
+From: Next.js, where the layout checks who's signed in.
+Row: E47.
+--- wrong, routes/(app)/settings/page.lr
+page «Settings»() {
+!! A000.open  page: Settings, layout: AppLayout, needs: Viewer
+  <h1>Settings</h1>
+}
+--- with routes/(app)/layout.lr
+import { Viewer } from "~/lib/identity.server"
+layout AppLayout(Markup children) requires Viewer {
+  <main>@{children}</main>
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- after the quick fix
+import { Viewer } from "~/lib/identity.server"
+page Settings() requires Viewer {
+  <h1>Settings</h1>
+}
+--- lookalike
+import { Admin } from "~/lib/staff.server"
+page Settings() requires Admin {
+  <h1>Settings</h1>
+}
+--- with routes/(app)/layout.lr
+import { Viewer } from "~/lib/identity.server"
+layout AppLayout(Markup children) requires Viewer {
+  <main>@{children}</main>
+}
+--- with lib/staff.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Admin { string name }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  return if (Viewer.userId.value == "asha") Ok(Admin { name: "Asha" }) else Err(Forbidden)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike, routes/(shop)/page.lr
+page Shop() {
+  <h1>Our teas</h1>
+}
+--- with routes/(app)/settings/page.lr
+import { Viewer } from "~/lib/identity.server"
+page Settings() requires Viewer {
+  <h1>Settings</h1>
+}
+--- with routes/(app)/layout.lr
+import { Viewer } from "~/lib/identity.server"
+layout AppLayout(Markup children) requires Viewer {
+  <main>@{children}</main>
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A layout around every page that shows a member's cart
+Row: E47.
+--- wrong, routes/layout.lr
+import { inCart } from "~/lib/cart.server"
+layout ShopLayout(Markup children) {
+  derived Async<number> count = «inCart()»
+!! A000.open  function: inCart, needs: Viewer, layout: ShopLayout, route: /, more: 1
+  <header>In your cart: @{match (count) { Pending => "…"; Failed => "?"; Done(n) => n }}</header>
+  <main>@{children}</main>
+}
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- with routes/about/page.lr
+page About() { <h1>About us</h1> }
+--- with lib/cart.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function number inCart() requires Viewer { return db.carts.count(Viewer.userId)? }
+--- with db/carts.lr
+import { UserId } from "~/lib/identity.server"
+tag Carts
+@reads(Carts)
+function number count(UserId owner) { return if (owner.value == "asha") 2 else 0 }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { inCart } from "~/lib/cart.server"
+layout ShopLayout(Markup children) {
+  derived Async<number> count = inCart()
+  <header>In your cart: @{match (count) { Pending => "…"; Failed => "?"; Done(n) => n }}</header>
+  <main>@{children}</main>
+}
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- with routes/about/page.lr
+page About() { <h1>About us</h1> }
+--- with lib/cart.server.lr
+import { Viewer } from "~/lib/identity.server"
+@public
+expose function number inCart() uses Viewer? {
+  return if (Viewer == null) 0 else db.carts.count(Viewer.userId)?
+}
+--- with db/carts.lr
+import { UserId } from "~/lib/identity.server"
+tag Carts
+@reads(Carts)
+function number count(UserId owner) { return if (owner.value == "asha") 2 else 0 }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike, routes/(account)/layout.lr
+import { Viewer } from "~/lib/identity.server"
+import { inCart } from "~/lib/cart.server"
+layout AccountLayout(Markup children) requires Viewer {
+  derived Async<number> count = inCart()
+  <header>In your cart: @{match (count) { Pending => "…"; Failed => "?"; Done(n) => n }}</header>
+  <main>@{children}</main>
+}
+--- with routes/(account)/orders/page.lr
+import { Viewer } from "~/lib/identity.server"
+page Orders() requires Viewer { <h1>Your orders</h1> }
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- with lib/cart.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function number inCart() requires Viewer { return db.carts.count(Viewer.userId)? }
+--- with db/carts.lr
+import { UserId } from "~/lib/identity.server"
+tag Carts
+@reads(Carts)
+function number count(UserId owner) { return if (owner.value == "asha") 2 else 0 }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }

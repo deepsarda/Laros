@@ -1,6 +1,7 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
 
+A 404 for a post that the visitor hid on this device
 A `.map` that numbers its rows with a `mut` of the component
 A `?` behind a helper that can't fail
 A `?` behind a server function of the app that only works something out
@@ -8,8 +9,10 @@ A `@get` that takes something out of the cart
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A `raise` in an `effect` that looks at a save
+A badge in a layout that waits for its number
 A boundary around a component that handles its own error
 A boundary that waits for an error of what's outside of it
+A button that adds a message to a store that nobody renders
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
@@ -20,6 +23,7 @@ A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
 A function that passes on an id without saying whose it is
+A header beside the element of the store that it reads
 A helper that calls a function for people who are signed in
 A helper that reads a key of the app, called in a component
 A helper that reads from the database, called without a `?`
@@ -29,24 +33,31 @@ A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back
 A key of the app read in a component
 A lambda that changes state, for a function that calls it inside `.filter`
+A layout around every page that shows a member's cart
 A layout that hands its page on as an attribute, to a component's branch
+A layout that waits for the number in its header
 A layout whose component never shows the page
 A layout whose component shows the page twice
 A layout whose page stands in a component's branch
+A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
 A link that signs out whoever follows it
 A list in `db/` that also counts who asked
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
+A list of posts that asks for the likes of each one
 A local field that keeps a member's email
 A menu that holds the name of a function which changes state
 A menu whose row holds a function that saves
 A menu whose rows hold functions that change state
 A method that logs what a basket holds, called on a basket with a label
 A method that saves an address, called on an address with a label
+A new todo that's shown at once, but waits for a name
 A nightly job that calls a function for people who are signed in
 A nightly job that calls a function with a limit for each address
 A nightly mail with the time in the visitor's zone
+A page for everyone that shows a list for members
+A page of a member's area that doesn't say so itself
 A permission for messages that's asked for after the settings have loaded
 A permission for messages that's asked for as a box is ticked
 A plain value from a function that calls another one, which reads a store
@@ -57,18 +68,25 @@ A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
 A rate from another service, kept in the app's own database
 A read from the database without its `?`
+A redirect for whoever hasn't seen the introduction, which the browser remembers
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
+A test of a button without the store around it
 A test that provides the user and not who's signed in
+A title with the opening time in the visitor's zone
 A webhook whose helper writes a time in the visitor's zone
 An answer in pieces that signs the visitor out through a helper
+An email that's awaited, and whose id the browser remembers
 An export for admins that makes the id in its address owned
 An id that the browser sends as one that's owned
 An invoice for admins, read by everybody who's signed in
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
+Free times that are awaited, in the visitor's zone
 Posts that are out by now, by the clock of `db/`
+Prices that each wait for the same rate
+Rates that the browser asks for itself, and that are awaited
 The address of the page, read in its text
 The browser's language, read on a server
 The owner that a row of the database names
@@ -77,6 +95,8 @@ The provider of who's signed in, which calls a function that reads the visitor's
 The width of the window, read in a function of the component
 The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
+Two lists on one page that both call their choice `shown`
+Two parts of a page that keep their order in the address
 Two providers that need each other
 `@get` on a function outside of the routes
 `appended` alone on a line

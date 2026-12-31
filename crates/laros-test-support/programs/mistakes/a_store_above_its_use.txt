@@ -1,0 +1,202 @@
+A store exists only below its element. Who reads it says `uses`, and on every route the element has to be further up.
+The error stands at the first read of the store.
+
+=== A button that adds a message to a store that nobody renders
+From: React, with a forgotten provider.
+Row: E48.
+--- wrong, ui/save-button.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component SaveButton() uses Toasts {
+  <button on:click=@{() => «Toasts.add("Saved")»}>Save</button>
+!! E000.open  page: Home, through: SaveButton, store: Toasts
+}
+--- with ui/toasts.store.lr
+store Toasts {
+  mut List<string> all = []
+  function void add(string text) { all = all.appended(text) }
+}
+--- with routes/page.lr
+import { SaveButton } from "~/ui/save-button.component"
+page Home() { <SaveButton /> }
+--- corrected, routes/layout.lr
+import { ToastList } from "~/ui/toast-list.component"
+import { Toasts } from "~/ui/toasts.store"
+layout Root(Markup children) {
+  <Toasts>
+    <main>@{children}</main>
+    <ToastList />
+  </Toasts>
+}
+--- with ui/toast-list.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component ToastList() uses Toasts {
+  <ul role="status">
+    @for (string text of Toasts.all; key text) { <li>@{text}</li> }
+  </ul>
+}
+--- with ui/save-button.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component SaveButton() uses Toasts {
+  <button on:click=@{() => Toasts.add("Saved")}>Save</button>
+}
+--- with ui/toasts.store.lr
+store Toasts {
+  mut List<string> all = []
+  function void add(string text) { all = all.appended(text) }
+}
+--- with routes/page.lr
+import { SaveButton } from "~/ui/save-button.component"
+page Home() { <SaveButton /> }
+--- lookalike, routes/(shop)/cart/page.lr
+import { SaveButton } from "~/ui/save-button.component"
+page Cart() { <SaveButton /> }
+--- with routes/(shop)/cart/layout.lr
+layout CartLayout(Markup children) {
+  <section>@{children}</section>
+}
+--- with routes/(shop)/layout.lr
+layout ShopLayout(Markup children) {
+  <main>@{children}</main>
+}
+--- with routes/layout.lr
+import { Toasts } from "~/ui/toasts.store"
+layout Root(Markup children) {
+  <Toasts>@{children}</Toasts>
+}
+--- with ui/save-button.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component SaveButton() uses Toasts {
+  <button on:click=@{() => Toasts.add("Saved")}>Save</button>
+}
+--- with ui/toasts.store.lr
+store Toasts {
+  mut List<string> all = []
+  function void add(string text) { all = all.appended(text) }
+}
+
+=== A header beside the element of the store that it reads
+Row: E48.
+--- wrong, ui/theme-name.component.lr
+import { Theme } from "~/ui/theme.store"
+component ThemeName() uses Theme {
+  <small>In the @{«Theme.mode»} colours</small>
+!! E000.open  page: Root, through: Header and ThemeName, store: Theme
+}
+--- with ui/theme.store.lr
+store Theme {
+  mut string mode = "light"
+  function void toggle() { mode = if (mode == "light") "dark" else "light" }
+}
+--- with ui/header.component.lr
+import { ThemeName } from "~/ui/theme-name.component"
+component Header() { <header><ThemeName /></header> }
+--- with routes/layout.lr
+import { Header } from "~/ui/header.component"
+import { Theme } from "~/ui/theme.store"
+layout Root(Markup children) {
+  <Header />
+  <Theme>
+    <main>@{children}</main>
+  </Theme>
+}
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- corrected, routes/layout.lr
+import { Header } from "~/ui/header.component"
+import { Theme } from "~/ui/theme.store"
+layout Root(Markup children) {
+  <Theme>
+    <Header />
+    <main>@{children}</main>
+  </Theme>
+}
+--- with ui/theme-name.component.lr
+import { Theme } from "~/ui/theme.store"
+component ThemeName() uses Theme {
+  <small>In the @{Theme.mode} colours</small>
+}
+--- with ui/theme.store.lr
+store Theme {
+  mut string mode = "light"
+  function void toggle() { mode = if (mode == "light") "dark" else "light" }
+}
+--- with ui/header.component.lr
+import { ThemeName } from "~/ui/theme-name.component"
+component Header() { <header><ThemeName /></header> }
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- lookalike, routes/page.lr
+import { Card } from "~/ui/card.component"
+import { ThemeName } from "~/ui/theme-name.component"
+page Home() {
+  <Card><ThemeName /></Card>
+}
+--- with ui/card.component.lr
+import { Theme } from "~/ui/theme.store"
+component Card(Markup children) {
+  <Theme mode="dark"><section>@{children}</section></Theme>
+}
+--- with ui/theme-name.component.lr
+import { Theme } from "~/ui/theme.store"
+component ThemeName() uses Theme {
+  <small>In the @{Theme.mode} colours</small>
+}
+--- with ui/theme.store.lr
+store Theme {
+  mut string mode = "light"
+  function void toggle() { mode = if (mode == "light") "dark" else "light" }
+}
+
+=== A test of a button without the store around it
+Row: E48.
+--- wrong, ui/save-button.test.lr
+import { SaveButton } from "~/ui/save-button.component"
+test "saves" {
+  Screen s = «render(<SaveButton />)»
+!! E000.open  through: SaveButton, store: Toasts
+  s.getByRole("button", name: "Save").click()
+  assert s.getByRole("button").count() == 1
+}
+--- with ui/save-button.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component SaveButton() uses Toasts {
+  <button on:click=@{() => Toasts.add("Saved")}>Save</button>
+}
+--- with ui/toasts.store.lr
+store Toasts {
+  mut List<string> all = []
+  function void add(string text) { all = all.appended(text) }
+}
+--- corrected
+import { SaveButton } from "~/ui/save-button.component"
+import { Toasts } from "~/ui/toasts.store"
+test "saves" {
+  Screen s = render(<Toasts><SaveButton /></Toasts>)
+  s.getByRole("button", name: "Save").click()
+  assert s.getByRole("button").count() == 1
+}
+--- lookalike, routes/page.test.lr
+import { Home } from "./page"
+test "saves" {
+  Screen s = render(<Home />)
+  s.getByRole("button", name: "Save").click()
+  assert s.getByRole("button").count() == 1
+}
+--- with routes/page.lr
+import { SaveButton } from "~/ui/save-button.component"
+page Home() { <SaveButton /> }
+--- with routes/layout.lr
+import { Toasts } from "~/ui/toasts.store"
+layout Root(Markup children) {
+  <Toasts>@{children}</Toasts>
+}
+--- with ui/save-button.component.lr
+import { Toasts } from "~/ui/toasts.store"
+component SaveButton() uses Toasts {
+  <button on:click=@{() => Toasts.add("Saved")}>Save</button>
+}
+--- with ui/toasts.store.lr
+store Toasts {
+  mut List<string> all = []
+  function void add(string text) { all = all.appended(text) }
+}

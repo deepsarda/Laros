@@ -1,0 +1,151 @@
+What the parts of one route share: the address, whose fields they all read by name, and the layout, which every page
+below it waits for.
+
+=== Two parts of a page that keep their order in the address
+Row: E49.
+--- wrong, ui/sidebar.component.lr
+component Sidebar() {
+  url mut string «sort» = "price"
+!! F000.open  name: sort, route: /, first: ProductList, second: Sidebar
+  <button on:click=@{() => sort = "name"}>By name (now: @{sort})</button>
+}
+--- with ui/product-list.component.lr
+component ProductList() {
+  url mut string sort = "new"
+  <p>Sorted by @{sort}</p>
+}
+--- with routes/page.lr
+import { ProductList } from "~/ui/product-list.component"
+import { Sidebar } from "~/ui/sidebar.component"
+page Home() {
+  <ProductList />
+  <Sidebar />
+}
+--- corrected
+component Sidebar() {
+  url mut string sort = "new"
+  <button on:click=@{() => sort = "name"}>By name (now: @{sort})</button>
+}
+--- lookalike, routes/page.lr
+import { ProductList } from "~/ui/product-list.component"
+page Home() { <ProductList /> }
+--- with ui/product-list.component.lr
+component ProductList() {
+  url mut string sort = "new"
+  <p>Sorted by @{sort}</p>
+}
+--- with routes/orders/page.lr
+page Orders() {
+  url mut string sort = "price"
+  <p>Sorted by @{sort}</p>
+}
+
+=== Two lists on one page that both call their choice `shown`
+Row: E49.
+--- wrong, ui/comments.component.lr
+component Comments() {
+  url mut string «shown» = "all"
+!! F000.open  name: shown, route: /, first: Home, second: Comments
+  <button on:click=@{() => shown = "mine"}>Only mine (now: @{shown})</button>
+}
+--- with routes/page.lr
+import { Comments } from "~/ui/comments.component"
+page Home() {
+  url mut number shown = 1
+  <button on:click=@{() => shown += 1}>Page @{shown}</button>
+  <Comments />
+}
+--- corrected
+component Comments() {
+  url mut string whose = "all"
+  <button on:click=@{() => whose = "mine"}>Only mine (now: @{whose})</button>
+}
+--- lookalike
+component Comments() {
+  mut string shown = "all"
+  <button on:click=@{() => shown = "mine"}>Only mine (now: @{shown})</button>
+}
+
+=== A layout that waits for the number in its header
+From: Next.js.
+Row: W4.
+--- wrong, routes/layout.lr
+import { teasInStock } from "~/lib/teas.server"
+layout Root(Markup children) {
+  derived number count = «await teasInStock()»
+!! P000.open  layout: Root, read: teasInStock
+  <header>@{count} teas</header>
+  <main>@{children}</main>
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- corrected
+import { teasInStock } from "~/lib/teas.server"
+layout Root(Markup children) {
+  derived Async<number> count = teasInStock()
+  <header>@{match (count) { Pending => "…"; Failed => "?"; Done(n) => n }} teas</header>
+  <main>@{children}</main>
+}
+--- lookalike
+layout Root(Markup children) {
+  <header>Our shop</header>
+  <main>@{children}</main>
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+--- with routes/page.lr
+import { teasInStock } from "~/lib/teas.server"
+page Home() {
+  derived number count = await teasInStock()
+  <h1>Our @{count} teas</h1>
+}
+
+=== A badge in a layout that waits for its number
+Row: W4.
+--- wrong, ui/stock-badge.component.lr
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived number count = «await teasInStock()»
+!! P000.open  layout: Root, read: teasInStock, component: StockBadge
+  <span>@{count}</span>
+}
+--- with routes/layout.lr
+import { StockBadge } from "~/ui/stock-badge.component"
+layout Root(Markup children) {
+  <header>Teas: <StockBadge /></header>
+  <main>@{children}</main>
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+--- with routes/page.lr
+page Home() { <h1>Our teas</h1> }
+--- corrected
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived Async<number> count = teasInStock()
+  match (count) {
+    Pending | Failed => <span>…</span>
+    Done(n) => <span>@{n}</span>
+  }
+}
+--- lookalike
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived number count = await teasInStock()
+  <span>@{count}</span>
+}
+--- with routes/layout.lr
+layout Root(Markup children) {
+  <main>@{children}</main>
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+--- with routes/page.lr
+import { StockBadge } from "~/ui/stock-badge.component"
+page Home() { <h1>Our teas: <StockBadge /></h1> }

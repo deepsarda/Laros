@@ -1,0 +1,220 @@
+A server sends a page's status, its `head` and a redirect before anything else, and it finishes what is awaited. So none
+of these may go by something that only the browser knows.
+
+=== A redirect for whoever hasn't seen the introduction, which the browser remembers
+From: React.
+Row: E44.
+--- wrong, routes/page.lr
+page Home() {
+  local mut boolean seenIntro = false
+  if (!seenIntro) { «redirect("/welcome")» }
+!! P000.open  what: redirect, value: seenIntro, kind: a `local` field
+  <h1>Your teas</h1>
+}
+--- with routes/welcome/page.lr
+page Welcome() { <h1>Welcome!</h1> }
+--- corrected
+page Home() {
+  local mut boolean seenIntro = false
+  if (seenIntro) {
+    <h1>Your teas</h1>
+  } else {
+    <h1>Welcome!</h1>
+    <button on:click=@{() => seenIntro = true}>Show me the teas</button>
+  }
+}
+--- lookalike
+page Home() {
+  url mut boolean isNew = false
+  if (isNew) { redirect("/welcome") }
+  <h1>Your teas</h1>
+}
+--- with routes/welcome/page.lr
+page Welcome() { <h1>Welcome!</h1> }
+
+=== A 404 for a post that the visitor hid on this device
+Row: E44.
+--- wrong, routes/posts/[id]/page.lr
+page Post(string id) {
+  local mut List<string> hidden = []
+  if (hidden.has(id)) { «notFound» }
+!! P000.open  what: notFound, value: hidden, kind: a `local` field
+  <h1>Post @{id}</h1>
+  <button on:click=@{() => hidden = hidden.appended(id)}>Hide it</button>
+}
+--- corrected
+page Post(string id) {
+  local mut List<string> hidden = []
+  if (hidden.has(id)) {
+    <p>You've hidden this post.</p>
+  } else {
+    <h1>Post @{id}</h1>
+    <button on:click=@{() => hidden = hidden.appended(id)}>Hide it</button>
+  }
+}
+--- lookalike
+import { postTitle } from "~/lib/posts.server"
+page Post(string id) {
+  derived Async<string, NotFound> title = postTitle(id)
+  match (title) {
+    Pending => <p>One moment</p>
+    Failed(App(NotFound)) => notFound
+    Failed => raise
+    Done(text) => <h1>@{text}</h1>
+  }
+}
+--- with lib/posts.server.lr
+@public
+expose function Result<string, NotFound> postTitle(string id) {
+  return if (id == "1") Ok("Tea") else Err(NotFound)
+}
+
+=== A title with the opening time in the visitor's zone
+Row: E44.
+--- wrong, routes/shop/page.lr
+import { opensAt } from "~/lib/shop.server"
+page Shop() {
+  head { title: "Open from @{format.time(opens.in(time.zone()))}" }
+!! P000.open  what: head, call: time.zone
+  derived Instant opens = await opensAt()
+  <h1>Our shop</h1>
+}
+--- with lib/shop.server.lr
+@public
+expose function Instant opensAt() { return time.now() }
+--- corrected
+import { opensAt } from "~/lib/shop.server"
+page Shop() {
+  head { title: "Our shop" }
+  derived Instant opens = await opensAt()
+  <h1>Open from @{format.time(opens.in(time.zone()))}</h1>
+}
+--- lookalike
+import { opensAt } from "~/lib/shop.server"
+page Shop() {
+  head { title: "Open from @{format.time(opens.in(TimeZone("Asia/Kolkata")))}" }
+  derived Instant opens = await opensAt()
+  <h1>Our shop</h1>
+}
+
+=== An email that's awaited, and whose id the browser remembers
+Row: E45.
+--- wrong, ui/email-preview.component.lr
+import { getEmail } from "~/lib/emails.server"
+component EmailPreview(string id) {
+  derived string subject = «await getEmail(id)»
+!! P000.open  component: EmailPreview, read: getEmail, name: id, route: /inbox, from: lastOpened, kind: a `local` field
+  <h2>@{subject}</h2>
+}
+--- with routes/inbox/page.lr
+import { EmailPreview } from "~/ui/email-preview.component"
+page Inbox() {
+  local mut string? lastOpened = null
+  <button on:click=@{() => lastOpened = "1"}>Open the first one</button>
+  if (lastOpened != null) { <EmailPreview id=@{lastOpened} /> }
+}
+--- with lib/emails.server.lr
+@public
+expose function string getEmail(string id) { return "Email @{id}" }
+--- corrected
+import { getEmail } from "~/lib/emails.server"
+component EmailPreview(string id) {
+  derived Async<string> subject = getEmail(id)
+  match (subject) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(text) => <h2>@{text}</h2>
+  }
+}
+--- lookalike
+import { getEmail } from "~/lib/emails.server"
+component EmailPreview(string id) {
+  derived string subject = await getEmail(id)
+  <h2>@{subject}</h2>
+}
+--- with routes/mail/[id]/page.lr
+import { EmailPreview } from "~/ui/email-preview.component"
+page Mail(string id) {
+  mut string shown = id
+  <EmailPreview id=@{shown} />
+  <button on:click=@{() => shown = "2"}>The next one</button>
+}
+--- with lib/emails.server.lr
+@public
+expose function string getEmail(string id) { return "Email @{id}" }
+
+=== Free times that are awaited, in the visitor's zone
+Row: E45.
+--- wrong, routes/booking/page.lr
+import { slotsFor } from "~/lib/slots.server"
+page Booking() {
+  derived List<string> slots = «await slotsFor("tea")»
+!! P000.open  component: Booking, read: slotsFor, call: time.zone
+  <p>@{slots.join(", ")}</p>
+}
+--- with lib/slots.server.lr
+@public
+expose function List<string> slotsFor(string course) {
+  Instant first = time.now()
+  return ["@{course}: @{format.time(first.in(time.zone()))}"]
+}
+--- corrected
+import { slotsFor } from "~/lib/slots.server"
+page Booking() {
+  derived Async<List<string>> slots = slotsFor("tea")
+  match (slots) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.join(", ")}</p>
+  }
+}
+--- lookalike
+import { nextSlot } from "~/lib/slots.server"
+page Booking() {
+  derived Instant next = await nextSlot("tea")
+  <p>@{format.time(next.in(time.zone()))}</p>
+}
+--- with lib/slots.server.lr
+@public
+expose function Instant nextSlot(string course) {
+  log.info("asked", course: course)
+  return time.now()
+}
+
+=== Rates that the browser asks for itself, and that are awaited
+From: React.
+Row: E45.
+--- wrong, ui/rates.component.lr
+component Rates() {
+  derived number euro = «await http.browser.get<number>("https://api.rates.example/eur")»
+!! P000.open  component: Rates, call: http.browser.get
+  <p>One euro is ₹@{euro}</p>
+}
+--- with app.config.lr
+config {
+  destinations { rates: Destination { url: "https://api.rates.example" } }
+}
+--- corrected
+component Rates() {
+  derived Async<number, HttpError> euro = http.browser.get<number>("https://api.rates.example/eur")
+  match (euro) {
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody knows today's rate.</p>
+    Done(rate) => <p>One euro is ₹@{rate}</p>
+  }
+}
+--- lookalike
+import { euroRate } from "~/lib/rates.server"
+component Rates() {
+  derived number euro = await euroRate()
+  <p>One euro is ₹@{euro}</p>
+}
+--- with lib/rates.server.lr
+@public @reads(rates)
+expose function number euroRate() {
+  return http.get<number>("https://api.rates.example/eur").orBug("a fixed address")?
+}
+--- with app.config.lr
+config {
+  destinations { rates: Destination { url: "https://api.rates.example" } }
+}
