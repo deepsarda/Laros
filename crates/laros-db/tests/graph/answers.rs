@@ -26,10 +26,10 @@ use laros_db::LarosDb;
 use laros_test_support::files_below;
 
 use crate::apps::{app, errors_of};
-use crate::printers::{graph, graph_with_errors, summaries, what_it_does};
+use crate::printers::{graph, graph_with_errors, keys, summaries, what_it_does};
 
 /// Prints what a block asks about, of the project.
-type Print = fn(&LarosDb, &str) -> String;
+type Print = fn(&LarosDb, &Block) -> String;
 
 /// An answer of `docs/graph-plan.md`: its name there, its file, the one block of it that it's in (or all of them), and
 /// what prints it, once the compiler can.
@@ -55,7 +55,7 @@ const ANSWERS: [Answer; 18] = [
     ("P5", "a_callback_that_filter_calls", None, None),
     ("P6", "functions_that_call_each_other", None, None),
     ("P7", SUMMARIES, None, Some(summaries)),
-    ("P8", "keys_of_the_product_page", None, None),
+    ("P8", "keys_of_the_product_page", None, Some(keys)),
     (
         "P9",
         "what_the_bodies_of_the_product_page_do",
@@ -80,12 +80,12 @@ const ANSWERS: [Answer; 18] = [
 
 /// One block of a file of `answers/`.
 #[derive(Debug, Default, PartialEq)]
-struct Block {
+pub(crate) struct Block {
     app: String,
-    asked: String,
+    pub(crate) asked: String,
     instead: Vec<(String, String)>,
     errors: Vec<String>,
-    answer: String,
+    pub(crate) answer: String,
 }
 
 fn folder() -> PathBuf {
@@ -134,7 +134,7 @@ pub(crate) fn outcome(name: &str) -> Option<Result<(), String>> {
     blocks.retain(|block| only.is_none_or(|only| only == block.asked));
     assert!(!blocks.is_empty(), "{file}: there's no {only:?}");
     let wrong = blocks.iter().find_map(|block| {
-        let printed = print(&app(&block.app, &block.instead), &block.asked);
+        let printed = print(&app(&block.app, &block.instead), block);
         let is_right = with_single_spaces(&printed) == with_single_spaces(&block.answer);
         let Block { asked, answer, .. } = block;
         (!is_right).then(|| format!("{asked}, wanted:\n{answer}\nprinted:\n{printed}"))

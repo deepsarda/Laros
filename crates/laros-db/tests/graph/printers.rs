@@ -1,5 +1,6 @@
 //! What prints the answers of `answers.rs`, each for what a block asks about.
 
+use std::fmt::Write;
 use std::sync::Arc;
 
 use laros_base::ItemKind;
@@ -8,8 +9,11 @@ use laros_db::graph::facts::{GraphScope, body_facts, graph_errors};
 use laros_db::graph::summary::summary;
 use laros_db::{Db, ItemId, LarosDb, file_items};
 use laros_graph::body_graph::NodeId;
-use laros_graph::facts::{GraphCase, GraphError};
+use laros_graph::facts::{Facts, GraphCase, GraphError};
 use laros_graph::print::print_summary;
+use laros_graph::summary::Summary;
+
+use crate::answers::Block;
 
 /// The declaration `name` of the project.
 fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
@@ -27,18 +31,19 @@ fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
 }
 
 /// The graph of a declaration.
-pub(crate) fn graph(db: &LarosDb, name: &str) -> String {
-    printed_graph(db, item(db, name))
+pub(crate) fn graph(db: &LarosDb, of: &Block) -> String {
+    printed_graph(db, item(db, &of.asked))
 }
 
 /// What the callers of a declaration know of it.
-pub(crate) fn summaries(db: &LarosDb, name: &str) -> String {
-    let item = item(db, name);
+pub(crate) fn summaries(db: &LarosDb, of: &Block) -> String {
+    let item = item(db, &of.asked);
     print_summary(item.key(db), &summary(db, item))
 }
 
 /// What a declaration does, or one body inside it, like `AddToCart/lambda 1`.
-pub(crate) fn what_it_does(db: &LarosDb, asked: &str) -> String {
+pub(crate) fn what_it_does(db: &LarosDb, of: &Block) -> String {
+    let asked = of.asked.as_str();
     let item = item(db, asked.split('/').next().expect("a name"));
     let facts = if asked.contains('/') {
         let bodies = printed_bodies(db, item);
@@ -59,7 +64,8 @@ pub(crate) fn what_it_does(db: &LarosDb, asked: &str) -> String {
 }
 
 /// The graphs of the bodies in `asked`, like `Todos/clear`, and then what's wrong in their declaration.
-pub(crate) fn graph_with_errors(db: &LarosDb, asked: &str) -> String {
+pub(crate) fn graph_with_errors(db: &LarosDb, of: &Block) -> String {
+    let asked = of.asked.as_str();
     let name = asked.split(['/', ',']).next().expect("a name");
     let item = item(db, name);
     let bodies = printed_bodies(db, item);
@@ -110,6 +116,39 @@ fn printed_error(db: &LarosDb, error: &GraphError) -> String {
     format!("GraphError {{ case: {case}, refused_at: {refused_at}, from: {from}, fact: {fact} }}")
 }
 
+/// What each value and part depends on that has a line in the answer, named by its code: `product  direct Url(id)`.
+pub(crate) fn keys(db: &LarosDb, of: &Block) -> String {
+    let item = item(db, &of.asked);
+    let (_, graph) = &printed_bodies(db, item)[0];
+    let facts = &body_facts(db, item).bodies[0].nodes;
+    let lines = of.answer.lines().map(|line| {
+        let name = line.split("  ").next().expect("a name");
+        let mut nodes = (0..facts.len()).filter(|at| code_of(graph, *at) == Some(name));
+        let node = nodes.next().map(|at| &facts[at].key);
+        let node = node.unwrap_or_else(|| panic!("no node `{name}` in\n{graph}"));
+        let half = |set| {
+            let mut facts = Facts::default();
+            facts.key.direct = set;
+            let whole = Summary {
+                own_context: None,
+                facts,
+                functions: Vec::new(),
+            };
+            let text = print_summary(item.key(db), &whole);
+            let row = text
+                .lines()
+                .find_map(|line| line.trim().strip_prefix("key "));
+            row.expect("the row of the key").trim().to_owned()
+        };
+        let mut out = format!("{name}  direct {}", half(node.direct.clone()));
+        if !node.via_arg.is_empty() {
+            write!(out, "; via_arg {}", half(node.via_arg.clone())).expect("a text takes it");
+        }
+        out
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
 /// `Todos/clear n0 (title = "")`, as the graph of its declaration prints it.
 fn printed_node(db: &LarosDb, node: &NodeId) -> String {
     let item = ItemId::new(db, node.body.item.clone());
@@ -118,16 +157,16 @@ fn printed_node(db: &LarosDb, node: &NodeId) -> String {
     let (_, (name, text)) = { bodies }
         .find(|(body, _)| body.id == node.body)
         .expect("a body of the graph");
-    let number = format!("n{}", node.index);
-    let mut lines = text
-        .lines()
-        .map(|line| line.trim().split("  ").filter(|it| !it.is_empty()));
-    let code = lines.find_map(|mut words| {
+    let code = code_of(&text, node.index as usize).expect("a line of the node");
+    format!("{name} n{} ({code})", node.index)
+}
+
+/// The code of the node `at` in the graph of one body.
+fn code_of(graph: &str, at: usize) -> Option<&str> {
+    let number = format!("n{at}");
+    graph.lines().find_map(|line| {
+        let mut words = line.split("  ").map(str::trim).filter(|it| !it.is_empty());
         let is_it = words.next() == Some(number.as_str());
         is_it.then(|| words.nth(1)).flatten()
-    });
-    format!(
-        "{name} {number} ({})",
-        code.expect("a line of the node").trim()
-    )
+    })
 }
