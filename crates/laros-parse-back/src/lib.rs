@@ -22,6 +22,7 @@ mod compare;
 mod errors;
 mod fits;
 pub mod html;
+mod layouts;
 mod misfits;
 mod names;
 mod places;
@@ -33,6 +34,7 @@ pub use build::{Inserted, markup_shape};
 pub use compare::MisfitKind;
 pub use errors::WrittenMarkup;
 pub use fits::{Bodies, FitMisfit, Unfit, fit_checks, unfit_in};
+pub use layouts::layout_fit;
 pub use misfits::{MAX_MISFITS, Misfit, misfits};
 pub use names::NameClass;
 pub use shape::{

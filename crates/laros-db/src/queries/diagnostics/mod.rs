@@ -4,8 +4,8 @@
 //!   [`front_end_diagnostics`], then of each declaration its [`decl_checks`], the types in its bodies
 //!   ([`infer`]), its `match`es ([`match_report`]), and its markup ([`parse_back`] and [`fit_checks`]).
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
-//!   (what an app has twice and may have only once, two things for one address, links that lead nowhere, constant cycles, layout fit, project-level config checks, and
-//!   `bindings/*.ts`).
+//!   (what an app has twice and may have only once, two things for one address, links that lead nowhere, pages that
+//!   don't fit into their layouts, constant cycles, project-level config checks, and `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
 //!   and `Anchor::Project`), applies `@allow(lint, "reason")` suppression, `one_per_line`, and
 //!   rename quick fixes, then places and sorts the result.
@@ -31,7 +31,7 @@ use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
 use super::graph::calls::constant_cycles;
-use super::graph::routes::{link_checks, route_table};
+use super::graph::routes::{RouteId, layout_fit, link_checks, route_table};
 use super::hir::{
     bodies_of, body, body_resolution, file_item_source_map, file_items, file_scope_errors,
     signature_body,
@@ -164,9 +164,9 @@ pub(super) fn written_wrong(
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// So far, what an app has twice and may have only once, two things that answer one address, constants that need
-/// themselves, and links that lead nowhere. It's also the place for `layout_fit`, project-level config checks, and
-/// `bindings/*.ts` checks.
+/// So far, what an app has twice and may have only once, two things that answer one address, links that lead nowhere,
+/// pages that don't fit into their layouts, and constants that need themselves. It's also the place for project-level
+/// config checks, and `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
 pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
     let twice = once_per_app(db);
@@ -175,6 +175,15 @@ pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
     let mut all: Vec<Diagnostic> = twice.repeated.to_vec();
     all.extend(routes.diagnostics.iter().cloned());
     all.extend(constants.iter().cloned());
+    for route in &routes.routes {
+        let page = ItemId::new(db, route.page.clone());
+        for error in &*layout_fit(db, RouteId::new(db, page)) {
+            // What doesn't fit of a layout is found on each route that has it.
+            if !all.contains(error) {
+                all.push(error.clone());
+            }
+        }
+    }
     for file in laros_files(db) {
         let tree = file_items(db, file.source());
         for item in tree.all_items() {

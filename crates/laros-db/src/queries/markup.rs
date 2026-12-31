@@ -2,7 +2,7 @@
 //! build the markup that each declaration writes? Backed by the Salsa-free core in `laros-parse-back`.
 //!
 //! They run beside type checking, and read of it what each `@{ }` inserts. None reads a route:
-//! `layout_fit`, which looks at a page in its layouts, comes with the route graph.
+//! [`layout_fit`](super::graph::routes::layout_fit), which looks at a page in its layouts, stands with the routes.
 
 use std::sync::Arc;
 
@@ -46,8 +46,8 @@ impl<T> OfBodies<T> {
 }
 
 /// What the check asks of other bodies, from the queries.
-struct DbBodies<'db> {
-    db: &'db dyn Db,
+pub(super) struct DbBodies<'db> {
+    pub(super) db: &'db dyn Db,
 }
 
 impl DbBodies<'_> {
@@ -169,7 +169,7 @@ pub fn fit_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> 
 
 /// The error for each of `misfits`. What the markup was written as is only read if there's one, so an edit that
 /// moves it doesn't run the check of correct markup again.
-fn errors_in<T>(
+pub(super) fn errors_in<T>(
     db: &dyn Db,
     item: ItemId<'_>,
     part: BodyPart,

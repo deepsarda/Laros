@@ -1,7 +1,7 @@
 //! What the errors say of a misfit, by what stands in what. What the parser does with it only fills in the
 //! sentence.
 
-use laros_base::{ItemKey, Name};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{H003, H004, H005, H006};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyRef, Change, Diagnostic, Edit, Message, NoteId, Place,
@@ -231,6 +231,12 @@ impl WrittenMarkup<'_> {
 
     /// What stands at `node`, in the middle of a sentence.
     fn it(&self, node: ShapeId) -> Arg {
+        // A layout shows a page as a value, but nobody would call it that.
+        if let ShapeKind::Use { item, .. } = &self.shape.nodes[node].kind
+            && matches!(item.kind, ItemKind::Page | ItemKind::Layout)
+        {
+            return NoteId::Quoted.with([declared(item)]);
+        }
         match self.origins.get(node) {
             Some(Origin::Element(_)) => NoteId::TheElement.with([self.name_of(node)]),
             Some(Origin::Text { .. }) => NoteId::TheText.into(),

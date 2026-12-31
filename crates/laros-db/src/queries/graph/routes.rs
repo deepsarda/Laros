@@ -6,8 +6,9 @@ use laros_base::{FilePath, ItemKind};
 use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_graph::body_graph::TypedBody;
 use laros_graph::links::{self, LinkSite};
-use laros_graph::routes::{Answer, RouteTable};
+use laros_graph::routes::{Answer, Route, RouteTable};
 use laros_hir::{FileKind, ProjectModules, RouteSegment, classify_file_kind};
+use laros_parse_back::WrittenMarkup;
 
 use crate::Db;
 use crate::inputs::{FolderPathId, ItemId};
@@ -16,6 +17,7 @@ use crate::queries::files::files_in;
 use crate::queries::hir::{
     body, body_resolution, laros_file_at, signature_body, signature_resolution,
 };
+use crate::queries::markup::{DbBodies, errors_in};
 use crate::queries::project::config_file;
 use crate::queries::types::{DbDecl, infer};
 
@@ -54,6 +56,44 @@ pub fn route_table(db: &dyn Db) -> Arc<RouteTable> {
         others.extend(redirects.map(|(address, at)| Answer::of_redirect(address, at)));
     }
     Arc::new(RouteTable::new(&declared, others, &unwritten))
+}
+
+/// A route, by its page.
+#[salsa::interned(debug)]
+pub struct RouteId<'db> {
+    pub page: ItemId<'db>,
+}
+
+/// One route of [`route_table`]. It comes out equal when another one is new or moves.
+#[salsa::tracked(returns(clone))]
+pub fn route_entry<'db>(db: &'db dyn Db, route: RouteId<'db>) -> Option<Arc<Route>> {
+    let page = route.page(db).key(db);
+    let table = route_table(db);
+    let entry = table.routes.iter().find(|it| it.page == *page)?;
+    Some(Arc::new(entry.clone()))
+}
+
+/// The errors of a page, and of each layout around it, that doesn't fit where the layout above shows its `children`.
+/// Each stands in the layout that wrote the elements around it.
+#[salsa::tracked(returns(clone))]
+pub fn layout_fit<'db>(db: &'db dyn Db, route: RouteId<'db>) -> Arc<[Diagnostic]> {
+    let Some(route) = route_entry(db, route) else {
+        return Arc::default();
+    };
+    let bodies: Vec<_> = route.layouts.iter().chain([&route.page]).cloned().collect();
+    let mut errors = Vec::new();
+    for (n, layout) in route.layouts.iter().enumerate() {
+        let misfits = laros_parse_back::layout_fit(&bodies[n..], &DbBodies { db });
+        let layout = ItemId::new(db, layout.clone());
+        errors.extend(errors_in(
+            db,
+            layout,
+            BodyPart::Block,
+            &misfits,
+            |markup, (shape, it)| WrittenMarkup { shape, ..*markup }.error_between(it),
+        ));
+    }
+    errors.into()
 }
 
 /// The links that `item` writes to places in the app, those of its signature first.
