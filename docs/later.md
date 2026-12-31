@@ -137,6 +137,8 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
 - The graph (phase 3): `@clock` in the doc comment of a binding file isn't read yet. Only the graph uses it.
 - Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
+- A page at `/sitemap.xml` or `/robots.txt` has no error yet, though Laros makes both.
+- A quick fix for a link to an address that `redirects` sends elsewhere, or that's misspelled. The text of an attribute in quotes needs a place of its own first.
 
 ## Code
 
