@@ -1,12 +1,13 @@
 //! The errors about code that needs something which its place doesn't have.
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::E007;
 use laros_diagnostics::{Diagnostic, Message};
 use laros_types::DeclDb;
 
-use crate::body_graph::{Named, NodeKind, ValueNode};
+use crate::body_graph::{Callee, Named, NodeKind, ValueNode};
 use crate::facts::RunsOnSeed;
+use crate::facts::written::Marks;
 
 use super::Place;
 
@@ -36,9 +37,13 @@ pub(super) fn told(
                 E007::Env { who, does, name }.into()
             }
         }
-        RunsOnSeed::ServerFile
-        | RunsOnSeed::DbCall
-        | RunsOnSeed::NodeImport
+        RunsOnSeed::DbCall if from.saves_data(db) => E007::DatabaseSave { who, does }.into(),
+        RunsOnSeed::DbCall => E007::Database { who, does }.into(),
+        RunsOnSeed::ServerFile if from.calls_a_function_of_a_file() => {
+            E007::ServerFunction { who, does }.into()
+        }
+        RunsOnSeed::ServerFile => E007::ServerValue { who, does }.into(),
+        RunsOnSeed::NodeImport
         | RunsOnSeed::Http
         | RunsOnSeed::ClientFile
         | RunsOnSeed::WorkerFile
@@ -52,6 +57,18 @@ pub(super) fn told(
 }
 
 impl Place<'_> {
+    /// Whether it calls one that stands by itself, and isn't a constant or a method.
+    fn calls_a_function_of_a_file(&self) -> bool {
+        matches!(&self.node().kind, NodeKind::Call(Callee::Item(item))
+            if item.kind == ItemKind::Function && item.container.is_none())
+    }
+
+    /// Whether it calls a function of the project with a `@writes`.
+    fn saves_data(&self, db: &dyn DeclDb) -> bool {
+        matches!(&self.node().kind, NodeKind::Call(Callee::Item(item))
+            if !Marks::on(db, item).writes.is_empty())
+    }
+
     fn reads_a_masked_variable(&self, db: &dyn DeclDb) -> bool {
         let NodeKind::Value(ValueNode::Named(Named::Env { config, name })) = &self.node().kind
         else {

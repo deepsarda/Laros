@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::ItemKey;
-use laros_hir::{ContextOp, Place, Runs};
+use laros_hir::{ContextOp, Place, Runs, classify_file_kind};
 use laros_types::{DeclDb, ItemSignatureKind, Ty, decl};
 
 use crate::body_graph::{
@@ -15,7 +15,7 @@ use crate::contexts::Context;
 
 use super::effects::{Effects, cookies_of};
 use super::fails::fails_by_itself;
-use super::{Elem, ElemSet, Exclusion, Facts, Op, RunsOnSeed, Written};
+use super::{Elem, ElemSet, Exclusion, Facts, Op, RunsOnSeed, Written, is_of_db};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,13 +115,23 @@ fn seeds(
     facts
 }
 
-/// What ties a node of the kind `kind` to a server, if anything does.
-fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnSeed> {
-    let NodeKind::Value(ValueNode::Named(Named::Env { config, name })) = kind else {
-        return None;
-    };
-    let is_public = db.item(config)?.signature.variable(name)?.is_public;
-    (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()))
+/// What ties a node of the kind `kind` to a server by itself, if anything does.
+pub(crate) fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnSeed> {
+    if let NodeKind::Value(ValueNode::Named(Named::Env { config, name })) = kind {
+        let is_public = db.item(config)?.signature.variable(name)?.is_public;
+        (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()))
+    } else if let NodeKind::Call(Callee::Item(item)) = kind {
+        // A call of an exposed function only asks a server for its answer.
+        let file = classify_file_kind(&item.file).kind;
+        let because = if is_of_db(item) {
+            RunsOnSeed::DbCall
+        } else {
+            RunsOnSeed::ServerFile
+        };
+        (file.is_server_file() && !is_exposed(db, item)).then_some(because)
+    } else {
+        None
+    }
 }
 
 /// The nodes of `body` that change state: a variable of the component itself, or a field of a form there.

@@ -12,7 +12,7 @@ use crate::body_graph::{
     BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId,
     NodeKind, Region,
 };
-use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, runs_elsewhere};
+use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, needs_a_server, runs_elsewhere};
 use crate::summary::Solved;
 
 /// What the search reads of a declaration.
@@ -65,10 +65,29 @@ pub fn an_op(is_it: impl Fn(&Op) -> bool) -> impl Fn(&BodyGraph, &Node, &Facts) 
     }
 }
 
-/// For [`way_to`]: something that isn't there in a place, for the reason `why`.
-pub fn needs(why: &Exclusion) -> impl Fn(&BodyGraph, &Node, &Facts) -> bool {
-    let why = Elem::Own(why.clone());
-    move |_, _, facts| facts.runs_on.via_unknown(&why) == Some(false)
+/// The same as [`way_to`] for what can't run where `why` says. It ends at the first call whose function is tied to
+/// another place itself: what that one calls in turn doesn't matter any more.
+#[must_use]
+pub fn way_to_need(
+    db: &dyn DeclDb,
+    known: &dyn Fn(&ItemKey) -> Known,
+    refused: &NodeId,
+    why: &Exclusion,
+) -> Vec<NodeId> {
+    let excluded = Elem::Own(why.clone());
+    let hands_on = |_: &BodyGraph, _: &Node, facts: &Facts| {
+        facts.runs_on.via_unknown(&excluded) == Some(false)
+    };
+    let way = first_way(refused, |node| {
+        let of = known(&node.body.item);
+        let body = of.graph.bodies.iter().find(|body| body.id == node.body)?;
+        let kind = &body.nodes[node.index as usize].kind;
+        if needs_a_server(db, kind).as_ref() == Some(&why.because) {
+            return None;
+        }
+        inside(db, known, node, &hands_on)
+    });
+    way.unwrap_or_else(|| vec![refused.clone()])
 }
 
 /// The first way in written order from `start` to a node where the search ends. `next` gives the nodes that a node leads

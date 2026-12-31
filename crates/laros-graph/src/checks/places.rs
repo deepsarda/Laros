@@ -3,14 +3,14 @@
 
 use laros_base::ItemKey;
 use laros_hir::{FileKind, PlaceSet, classify_file_kind};
+use laros_types::DeclDb;
 
 use crate::body_graph::{BodyGraph, Callee, NodeId, NodeKind, Region, context_of_a_file};
-use crate::facts::{Elem, Facts, GraphCase, GraphError};
+use crate::facts::{Elem, Facts, GraphCase, GraphError, needs_a_server};
 
 /// The nodes of `body`, whose facts are `facts`, that need something which one of the body's places doesn't have. A
 /// node has one error at most.
-#[must_use]
-pub fn place_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
+pub(super) fn place_errors(db: &dyn DeclDb, body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
     let mut errors = Vec::new();
     for ((index, node), facts) in (0..).zip(&body.nodes).zip(facts) {
         let places = places_of(&body.id.item, body.regions[node.region as usize]);
@@ -22,20 +22,22 @@ pub fn place_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
         } else {
             PlaceSet::NONE
         };
-        let refused = facts.runs_on.iter().find_map(|(elem, via_unknown)| {
+        let refused = facts.runs_on.iter().filter_map(|(elem, via_unknown)| {
             let Elem::Own(why) = elem else {
                 return None;
             };
             let is_refused = !via_unknown && places.has(why.place) && !told.has(why.place);
-            is_refused.then(|| why.clone())
+            is_refused.then_some(why)
         });
-        if let Some(why) = refused {
+        // What the call itself needs comes before what the function behind it does.
+        let own = needs_a_server(db, &node.kind);
+        if let Some(why) = refused.min_by_key(|why| own.as_ref() != Some(&why.because)) {
             let refused_at = NodeId {
                 body: body.id.clone(),
                 index,
             };
             errors.push(GraphError {
-                case: GraphCase::WrongPlace(why),
+                case: GraphCase::WrongPlace(why.clone()),
                 from: refused_at.clone(),
                 refused_at,
             });

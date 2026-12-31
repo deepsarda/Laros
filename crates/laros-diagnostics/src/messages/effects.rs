@@ -186,5 +186,33 @@ messages! {
                 "Some keys are made for the browser, like the one of a map. For such a key, write `public` in front of `«name»` in `app.config.lr`, in place of `@masked`.",
             ],
         }
+        Database {
+            holes: [who, does],
+            text: "`«who»` can't use the database, but it «does»",
+            help: ["Only a server has the database. Read it in a server function, and call that function here, for example: `derived Async<List<Todo>> todos = listTodos()`."],
+        }
+        // One that saves something, mostly in a handler.
+        DatabaseSave {
+            holes: [who, does],
+            text: "`«who»` can't use the database, but it «does»",
+            help: ["Only a server has the database. Save it in a server function, and run that one as an action here, for example: `Action<void, void> adding = action(() => addTodo(title))`."],
+        }
+        ServerFunction {
+            holes: [who, does],
+            text: "`«who»` can't run code that stays on the server, but it «does»",
+            help: [
+                "To ask the server for the answer, write `expose` in front of that function in place of `export`, and say who may call it, for example: `@public expose function number countTodos() { … }`.",
+                "If it needs nothing that only a server has, move it to a file without `.server` in its name. Then it runs anywhere.",
+            ],
+        }
+        // A constant, or a method of a type. Neither can be exposed.
+        ServerValue {
+            holes: [who, does],
+            text: "`«who»` can't use what stays on the server, but it «does»",
+            help: [
+                "Use it in a function that the browser may call, and call that one here, for example: `@public expose function number countTodos() { … }`.",
+                "If it needs nothing that only a server has, move it to a file without `.server` in its name. Then it runs anywhere.",
+            ],
+        }
     }
 }

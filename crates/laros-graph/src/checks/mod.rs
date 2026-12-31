@@ -8,21 +8,43 @@ mod places;
 mod providers;
 mod writes;
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_types::DeclDb;
 
+use crate::body_graph::BodyGraph;
 use crate::chain::Known;
-use crate::facts::CodeOf;
+use crate::facts::{CodeOf, Facts, GraphError, context_errors};
 
-pub use fails::{passes_a_failure_on, unhandled_failures, waits_for_its_calls};
+use fails::unhandled_failures;
+pub use fails::{passes_a_failure_on, waits_for_its_calls};
 pub use knowing::{clauses_behind_identity, known_through_calls};
-pub use places::place_errors;
 pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
-/// What the checks read of the app.
+/// The errors about the nodes of `body`, whose facts are `facts`. `waits` says whether each call in there is waited for.
+#[must_use]
+pub fn errors_of(
+    db: &dyn DeclDb,
+    body: &BodyGraph,
+    facts: &[Facts],
+    waits: bool,
+) -> Vec<GraphError> {
+    let mut errors = places::place_errors(db, body, facts);
+    // Where code can't run at all, it doesn't matter what else is wrong with it there.
+    let told: BTreeSet<u32> = errors.iter().map(|error| error.refused_at.index).collect();
+    let mut others = context_errors(body, facts);
+    if waits {
+        others.extend(unhandled_failures(body, facts));
+    }
+    let others = others.into_iter();
+    errors.extend(others.filter(|error| !told.contains(&error.refused_at.index)));
+    errors
+}
+
+/// What the checks of a whole declaration read of the app.
 pub struct App<'a> {
     pub db: &'a dyn DeclDb,
     pub code_of: &'a dyn Fn(&ItemKey) -> CodeOf,

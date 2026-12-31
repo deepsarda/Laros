@@ -5,11 +5,9 @@ use std::sync::Arc;
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
-use laros_graph::chain::{HandsOn, Known, an_op, needs, way_to};
-use laros_graph::checks::{
-    passes_a_failure_on, place_errors, unhandled_failures, waits_for_its_calls,
-};
-use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
+use laros_graph::chain::{Known, an_op, way_to, way_to_need};
+use laros_graph::checks::{errors_of, passes_a_failure_on, waits_for_its_calls};
+use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, facts_of, told};
 use laros_graph::summary::{Solved, Summary, solve};
 
 use crate::Db;
@@ -63,14 +61,8 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
     let bodies = graph.bodies.iter().zip(&facts.bodies);
     let here = bodies.filter(|(body, _)| body.id == *id);
     let waits = waits_for_its_calls(id.place, &body_kinds(db, item));
-    let errors = here.flat_map(|(body, facts)| {
-        let mut errors = context_errors(body, &facts.nodes);
-        errors.extend(place_errors(body, &facts.nodes));
-        if waits {
-            errors.extend(unhandled_failures(body, &facts.nodes));
-        }
-        errors
-    });
+    let errors =
+        here.flat_map(|(body, facts)| errors_of(&DbDecl { db }, body, &facts.nodes, waits));
     let errors = errors.map(|error| {
         let from = way_of(db, &error).pop().unwrap_or(error.from);
         GraphError { from, ..error }
@@ -80,13 +72,15 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
 
 /// The way from what `error` refuses to the code that does it, through each function between them.
 fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
-    let known_of = |item: &ItemKey| known(db, item);
-    let way =
-        |hands_on: HandsOn<'_>| way_to(&DbDecl { db }, &known_of, &error.refused_at, hands_on);
+    let known = |item: &ItemKey| known(db, item);
+    let (decls, refused) = (DbDecl { db }, &error.refused_at);
     match &error.case {
-        &GraphCase::Context { op, .. } => way(&an_op(|it| *it == Op::InContext(op))),
-        GraphCase::WrongPlace(why) => way(&needs(why)),
-        GraphCase::Unhandled => way(&passes_a_failure_on),
+        &GraphCase::Context { op, .. } => {
+            let refuses = an_op(|it| *it == Op::InContext(op));
+            way_to(&decls, &known, refused, &refuses)
+        }
+        GraphCase::WrongPlace(why) => way_to_need(&decls, &known, refused, why),
+        GraphCase::Unhandled => way_to(&decls, &known, refused, &passes_a_failure_on),
     }
 }
 

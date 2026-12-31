@@ -23,8 +23,7 @@ pub fn waits_for_its_calls(place: BodyPlace, kinds: &BodyKinds) -> bool {
 }
 
 /// The calls of `body` that the platform can fail, and that have neither a `?` nor a `match`. `facts` are its nodes'.
-#[must_use]
-pub fn unhandled_failures(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
+pub(super) fn unhandled_failures(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
     let nodes = (0..).zip(&body.nodes).zip(facts);
     let failing = nodes.filter(|((_, node), facts)| {
         // An `Async` or a `Stream` holds its failure, so it isn't lost.
