@@ -1,5 +1,7 @@
 //! The graph as text, for `laros inspect` and the tests.
 
+mod summary;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -11,6 +13,8 @@ use crate::body_graph::{
     PartKind, Region, SinkKind, StepKind, ValueNode,
 };
 use crate::contexts::Context;
+
+pub use summary::print_summary;
 
 /// Writes out the graph of the declaration `item`: a line for each node, with what its links say about it behind the
 /// `←`, then one for each link, with the code that made it. `code` gives the code of a node or a link, on one line.
