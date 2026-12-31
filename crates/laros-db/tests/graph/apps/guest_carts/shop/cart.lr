@@ -1,0 +1,4 @@
+newtype CartId(string)
+
+record CartLine { string product; number quantity }
+record Cart { CartId id; List<CartLine> items }

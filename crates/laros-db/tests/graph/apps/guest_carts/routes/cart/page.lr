@@ -1,0 +1,13 @@
+import { myCart } from "~/shop/cart.server"
+import { Cart } from "~/shop/cart"
+
+page CartPage() {
+  Async<Cart?> cart = myCart()
+  <h1>Your cart</h1>
+  match (cart) {
+    Pending      => <p>Loading your cart…</p>
+    Failed(e)    => raise e
+    Done(null)   => <p>Nothing in it yet.</p>
+    Done(Cart c) => <p>@{c.items.length} in it</p>
+  }
+}

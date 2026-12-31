@@ -46,7 +46,7 @@ pub(crate) fn errors_of(db: &LarosDb) -> Vec<String> {
 
 #[test]
 fn no_app_has_an_error() {
-    for name in ["product_page", "todos", "lists"] {
+    for name in ["product_page", "todos", "lists", "guest_carts", "blog"] {
         let errors = errors_of(&app(name, &[]));
         assert!(errors.is_empty(), "{name}:\n{}", errors.join("\n"));
     }

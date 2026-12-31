@@ -1,0 +1,104 @@
+What a function reads when nobody is signed in: Compiler → 14. Keys and the route graph → The signed-out view → Worked:
+two that pass, one that fails.
+
+- `fixes` says whether the function takes a value that knows who is signed in and that may be missing.
+- `data_free` says that it reads no data then. The copy for everybody without a session holds an answer only if its key
+  holds nothing but the build and the address, so `myCart` stays out of it, though it's `data_free`.
+- `returns_pii` is the first `return` that can still run and that can hold a `Pii`, with its type.
+
+=== product_page: viewsFor, recentlyViewed
+The check may sit in a helper. The arm `Viewer u` can't run, and it's the one with the `db.` call.
+--- routes/product/[id]/product.server.lr
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart } from "~/shop/cart"
+import { Viewer } from "~/identity.server"
+
+@public @fresh(10m)
+expose function Result<Product, ProductError> getProduct(ProductId id) {
+  return Ok(db.products.byId(id).orError(NotFound)?)
+}
+
+@public @fresh(30s)
+expose function Stock getStock(ProductId id) { return db.stock.of(id)? }
+
+@public
+expose function List<Review> getReviews(ProductId id) { return db.reviews.of(id)? }
+
+@public
+expose function List<Product>? recentlyViewed() uses Viewer? {
+  return viewsFor(Viewer)
+}
+
+function List<Product>? viewsFor(Viewer? v) {
+  return match (v) {
+    null     => null
+    Viewer u => db.views.recentFor(u.userId)?
+  }
+}
+
+@public
+expose function Cart? getMyCart() uses Viewer? {
+  return match (Viewer) {
+    null     => null
+    Viewer v => db.carts.ofOwner(v.userId)?
+  }
+}
+--- answer
+signed_out(viewsFor)
+  fixes        true
+  key          none
+  data_free    true
+  returns_pii  none
+signed_out(recentlyViewed)
+  fixes        true
+  key          none
+  data_free    true
+  returns_pii  none
+
+=== guest_carts: myCart
+A guest may have a cart too: `cart()` runs for them, so `Cart` isn't taken for `null`.
+--- answer
+signed_out(myCart)
+  fixes        true
+  key          Provided(Cart)
+  data_free    true
+  returns_pii  none
+
+=== guest_carts: keptCart
+This one asks the database itself, and the arm `null` can run.
+--- answer
+signed_out(keptCart)
+  fixes        true
+  key          Provided(GuestCart), Data(GuestCarts, [GuestCart.id])
+  data_free    false
+  returns_pii  none
+
+=== blog: getPost
+Everybody may call it, and a post holds the email of its author.
+--- routes/blog/[slug]/post.server.lr
+import { Post } from "~/db/posts"
+
+@public
+expose function Post getPost(string slug) {
+  return db.posts.postBySlug(slug)?
+}
+--- answer
+signed_out(getPost)
+  fixes        false
+  key          Data(Posts, [Param(0)])
+  data_free    false
+  returns_pii  Post, at n2 (return db.posts.postBySlug(slug)?)
+GraphError { case: PublicPii, refused_at: getPost n2 (return db.posts.postBySlug(slug)?), from: getPost n2 (return db.posts.postBySlug(slug)?), fact: Labels }
+chain  getPost          @public, requires nothing
+         → Post.author  User
+         → User.email   Pii<string>
+
+=== blog: getTitle
+Only the title leaves the function, so there's no error.
+--- answer
+signed_out(getTitle)
+  fixes        false
+  key          Data(Posts, [Param(0)])
+  data_free    false
+  returns_pii  none
+no error of the graph

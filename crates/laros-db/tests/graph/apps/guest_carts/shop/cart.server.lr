@@ -1,0 +1,15 @@
+import { Cart, CartId } from "./cart"
+import { Viewer } from "~/identity.server"
+
+cookie CartId cartId
+
+@provides
+function Cart? cart() uses Viewer? {
+  if (Viewer != null) { return db.carts.forUser(Viewer.userId)? }
+  CartId? guest = cartId.value
+  if (guest is CartId) { return db.carts.forGuest(guest)? }
+  return null
+}
+
+@public
+expose function Cart? myCart() uses Cart? { return Cart }

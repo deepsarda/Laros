@@ -1,0 +1,11 @@
+import { connect, Database, postWith } from "~/bindings/db.ts"
+
+record User { string id; string name; Pii<string> email }
+record Post { string slug; string title; User author }
+
+tag Posts(string slug)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Posts(slug: slug))
+function Post postBySlug(string slug) { return postWith(conn, slug)? }

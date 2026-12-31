@@ -1,0 +1,7 @@
+import { Post } from "~/db/posts"
+
+@public
+expose function string getTitle(string slug) {
+  Post post = db.posts.postBySlug(slug)?
+  return post.title
+}

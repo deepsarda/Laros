@@ -1,0 +1,14 @@
+import { Cart, CartId } from "~/shop/cart"
+import { UserId } from "~/identity.server"
+import { connect, Database, guestsCart, ownersCart } from "~/bindings/db.ts"
+
+tag Carts(@owner UserId owner)
+tag GuestCarts(CartId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Carts(owner: owner))
+function Cart? forUser(UserId owner) { return ownersCart(conn, owner.value)? }
+
+@reads(GuestCarts(id: id))
+function Cart? forGuest(CartId id) { return guestsCart(conn, id.value)? }

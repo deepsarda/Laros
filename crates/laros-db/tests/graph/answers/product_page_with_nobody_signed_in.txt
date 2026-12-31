@@ -1,0 +1,45 @@
+What the five functions that the product page reads from are with nobody signed in: Compiler → 14. Keys and the route
+graph → Worked example: the graph's example page → Its keys.
+
+- Only `recentlyViewed` and `getMyCart` ask who is signed in. They answer `null` without reading anything.
+- The other three read what they always do. None of the five can hand out a `Pii`.
+
+=== product_page: getProduct
+--- answer
+signed_out(getProduct)
+  fixes        false
+  key          Data(Products, [Param(0)], fresh 10m)
+  data_free    false
+  returns_pii  none
+
+=== product_page: getStock
+--- answer
+signed_out(getStock)
+  fixes        false
+  key          Data(Stocks, [Param(0)], fresh 30s)
+  data_free    false
+  returns_pii  none
+
+=== product_page: getReviews
+--- answer
+signed_out(getReviews)
+  fixes        false
+  key          Data(Reviews, [Param(0)])
+  data_free    false
+  returns_pii  none
+
+=== product_page: recentlyViewed
+--- answer
+signed_out(recentlyViewed)
+  fixes        true
+  key          none
+  data_free    true
+  returns_pii  none
+
+=== product_page: getMyCart
+--- answer
+signed_out(getMyCart)
+  fixes        true
+  key          none
+  data_free    true
+  returns_pii  none

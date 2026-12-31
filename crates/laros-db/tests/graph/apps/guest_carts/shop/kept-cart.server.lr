@@ -1,0 +1,24 @@
+import { Cart, CartId } from "./cart"
+import { Viewer } from "~/identity.server"
+
+<!-- A guest has one from the first visit on, so its id is always there. -->
+record GuestCart { CartId id }
+
+cookie CartId keptCartId
+
+@provides
+function GuestCart guestCart() {
+  CartId? known = keptCartId.value
+  if (known is CartId) { return GuestCart { id: known } }
+  CartId made = CartId(random.uuid())
+  keptCartId.set(made)
+  return GuestCart { id: made }
+}
+
+@public
+expose function Cart? keptCart() uses Viewer?, GuestCart {
+  return match (Viewer) {
+    null     => db.carts.forGuest(GuestCart.id)?
+    Viewer v => db.carts.forUser(v.userId)?
+  }
+}
