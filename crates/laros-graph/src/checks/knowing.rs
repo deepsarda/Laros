@@ -14,7 +14,7 @@ use super::App;
 use super::providers::{NeedOfACall, at_call, calls, name_of};
 
 /// The errors of the calls by which the `@provides` function `item` learns who is signed in, and none of its clauses says
-/// so. One that's in `needs` has its error already, unless it calls another provider: then this error is the right one, and
+/// so. One that's in `needs`, whose tests are left out already, has its error, unless it calls another provider: then this error is the right one, and
 /// the call is taken out of `needs`.
 #[must_use]
 pub fn known_through_calls(

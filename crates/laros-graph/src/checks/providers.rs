@@ -19,12 +19,13 @@ use crate::summary::hands_on_needs;
 use super::App;
 use super::doing::for_sure;
 
-/// A call in server code of a function that turns away whoever has no `value`, or that calls such a one.
+/// A call in server code of a function that turns away whoever has none of the `values`, or that calls such ones.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NeedOfACall {
     pub(super) node: NodeId,
     call: ExprId,
-    value: TypeDefId,
+    /// Those that nothing makes sure of. The first one is what an error names.
+    values: Vec<TypeDefId>,
 }
 
 /// The calls in the function `item` that need something which its own `requires` doesn't make sure of.
@@ -37,15 +38,25 @@ pub fn needs_of_calls(app: &App<'_>, item: &Item) -> Vec<NeedOfACall> {
     let there = come_with(app.db, signature.requires_and_uses().0, Clauses::Requires);
     let known = (app.known)(&item.key);
     let needs = calls(&known).filter_map(|call| {
-        let value = for_sure(&call.facts.needs).find_map(|need| {
+        let values = for_sure(&call.facts.needs).filter_map(|need| {
             if let Need::Provider(value) = need {
-                (!there.contains(value)).then_some(value)
+                (!there.contains(value)).then(|| value.clone())
             } else {
                 None
             }
-        })?;
-        Some(NeedOfACall {
-            value: value.clone(),
+        });
+        let mut values: Vec<TypeDefId> = values.collect();
+        if values.len() > 1 {
+            // Those of the called function itself come first, as its clause has them.
+            let callee = app.db.signature(call.callee);
+            let requires = callee.requires_and_uses().0;
+            values.sort_by_key(|value| {
+                let mut named = requires.iter().map(def_of);
+                named.position(|it| it == Some(value)).unwrap_or(usize::MAX)
+            });
+        }
+        (!values.is_empty()).then_some(NeedOfACall {
+            values,
             call: call.expr,
             node: call.node,
         })
@@ -53,14 +64,13 @@ pub fn needs_of_calls(app: &App<'_>, item: &Item) -> Vec<NeedOfACall> {
     needs.collect()
 }
 
-/// The errors of those `needs` of `item`, whose block is `of`, that no test around the call covers either.
-#[must_use]
-pub fn uncovered(
+/// Takes out of the `needs` of `item`, whose block is `of`, each value that a test around the call makes sure of.
+pub fn leave_out_tested(
     app: &App<'_>,
     item: &Item,
     of: TypedBody<'_>,
-    needs: &[NeedOfACall],
-) -> Vec<Diagnostic> {
+    needs: &mut Vec<NeedOfACall>,
+) {
     let signature = app.db.signature(&item.key);
     let (_, uses) = signature.requires_and_uses();
     let may_be_missing = uses.iter().filter(|ty| matches!(ty, Ty::Nullable(_)));
@@ -73,22 +83,31 @@ pub fn uncovered(
             ))
         })
         .collect();
-    let is_tested = |need: &&NeedOfACall| {
-        let mut tests = tests.iter();
-        tests.any(|(there, run)| {
-            there.contains(&need.value) && !run.can_run(Origin::Expr(need.call))
-        })
-    };
-    let open = needs.iter().filter(|need| !is_tested(need));
-    let errors = open.map(|need| {
-        let needed = Elem::Own(Need::Provider(need.value.clone()));
+    for need in &mut *needs {
+        for (there, run) in &tests {
+            if !run.can_run(Origin::Expr(need.call)) {
+                need.values.retain(|value| !there.contains(value));
+            }
+        }
+    }
+    needs.retain(|need| !need.values.is_empty());
+}
+
+/// The errors of the `needs` of `item` that are left: one for each call.
+#[must_use]
+pub fn uncovered(app: &App<'_>, item: &Item, needs: &[NeedOfACall]) -> Vec<Diagnostic> {
+    let signature = app.db.signature(&item.key);
+    let (_, uses) = signature.requires_and_uses();
+    let errors = needs.iter().filter_map(|need| {
+        let value = need.values.first()?;
+        let needed = Elem::Own(Need::Provider(value.clone()));
         let hands_on = |body: &BodyGraph, node: &Node, facts: &Facts| {
             let is_needed = facts.needs.via_unknown(&needed) == Some(false);
             is_needed && hands_on_needs(body.regions[node.region as usize])
         };
         let (callee, way) = end_of(app, &need.node, &hands_on);
-        let error = message(app.db, item, uses, callee, need.value.name());
-        at_call(&item.key, need.call, error).with_chain(way)
+        let error = message(app.db, item, uses, callee, value.name());
+        Some(at_call(&item.key, need.call, error).with_chain(way))
     });
     errors.collect()
 }

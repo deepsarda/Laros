@@ -5,8 +5,8 @@ use std::sync::Arc;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::TypedBody;
 use laros_graph::checks::{
-    App, clauses_behind_identity, known_through_calls, limits_without_an_address, needs_of_calls,
-    uncovered,
+    App, clauses_behind_identity, known_through_calls, leave_out_tested, limits_without_an_address,
+    needs_of_calls, uncovered,
 };
 use laros_graph::facts;
 use laros_types::DeclDb;
@@ -37,7 +37,6 @@ pub fn uncovered_calls<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnost
     let mut errors = clauses_behind_identity(&app, &declared);
     errors.extend(limits_without_an_address(&app, &declared));
     let mut needs = needs_of_calls(&app, &declared);
-    errors.extend(known_through_calls(&app, &declared, &mut needs));
     if !needs.is_empty() {
         let (block, names, types) = (body(db, item), body_resolution(db, item), infer(db, item));
         let of = TypedBody {
@@ -45,8 +44,10 @@ pub fn uncovered_calls<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnost
             names: &names,
             types: &types.block,
         };
-        errors.extend(uncovered(&app, &declared, of, &needs));
+        leave_out_tested(&app, &declared, of, &mut needs);
     }
+    errors.extend(known_through_calls(&app, &declared, &mut needs));
+    errors.extend(uncovered(&app, &declared, &needs));
     errors.into()
 }
 
