@@ -6,7 +6,7 @@ fact engine → The carry rule: a summary across a call.
 summary(forUser)
   own_context  Server
   key          Data(Todos, [Param(0)])
-  runs_on      excludes BrowserPage, BrowserWorker: DbCall
+  runs_on      excludes BrowserPage, BrowserWorker: DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
   does.ops     Read(Todos, [Param(0)]), Waits
   does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
   needs        none
@@ -19,7 +19,7 @@ summary(forUser)
 summary(listTodos)
   own_context  Server
   key          Identity(Viewer), Data(Todos, [Viewer.userId])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
   does.ops     Read(Todos, [Viewer.userId]), Waits
   does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
   needs        Provider(Viewer)
