@@ -1,0 +1,49 @@
+The product page's six reads, on its route: Compiler → 14. Keys and the route graph → Worked example: the graph's example
+page → Its keys.
+
+- What stands first is what the function reads. `via_arg` is what its arguments were worked out from.
+- `[id]` is the `id` in the address. In a function on its own it's `Param(0)`.
+- `ref` is the function with its arguments. The badge and Add to cart have the same one, so that's one read.
+- No page and no layout here asks for somebody signed in, so no key holds an `Admission`.
+
+=== product_page: getProduct(id) in ProductPage, on /product/[id]
+--- answer
+read     getProduct(id) in ProductPage, on /product/[id]
+ref      getProduct([id])
+key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
+         signed out:  Data(Products, [id], fresh 10m); via_arg Url(id)
+
+=== product_page: getStock(id) in ProductPage, on /product/[id]
+--- answer
+read     getStock(id) in ProductPage, on /product/[id]
+ref      getStock([id])
+key      signed in:   Data(Stocks, [id], fresh 30s); via_arg Url(id)
+         signed out:  Data(Stocks, [id], fresh 30s); via_arg Url(id)
+
+=== product_page: recentlyViewed() in ProductPage, on /product/[id]
+--- answer
+read     recentlyViewed() in ProductPage, on /product/[id]
+ref      recentlyViewed([])
+key      signed in:   Identity(Viewer), Data(Views, [Viewer.userId])
+         signed out:  Presence
+
+=== product_page: getReviews(id) in ProductPage, on /product/[id]
+--- answer
+read     getReviews(id) in ProductPage, on /product/[id]
+ref      getReviews([id])
+key      signed in:   Data(Reviews, [id]); via_arg Url(id)
+         signed out:  Data(Reviews, [id]); via_arg Url(id)
+
+=== product_page: getMyCart() in CartBadge, on /product/[id]
+--- answer
+read     getMyCart() in CartBadge, on /product/[id]
+ref      getMyCart([])
+key      signed in:   Identity(Viewer), Data(Carts, [Viewer.userId])
+         signed out:  Presence
+
+=== product_page: getMyCart() in AddToCart, on /product/[id]
+--- answer
+read     getMyCart() in AddToCart, on /product/[id]
+ref      getMyCart([])
+key      signed in:   Identity(Viewer), Data(Carts, [Viewer.userId])
+         signed out:  Presence

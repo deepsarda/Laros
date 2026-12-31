@@ -1,0 +1,69 @@
+The key of each part of the product page that shows something, on its route: Compiler → 14. Keys and the route graph →
+Worked example: the graph's example page → Its keys. Every key holds the build too, which isn't printed.
+
+- A layout's part has the targets of every route below it, and a page's part those of its own route. Both hold `getMyCart`,
+  and only the badge shows that read.
+- The button shows nothing. Its handler reads `product.id`, which a server worked out, so it has the product's key. What it
+  does to the cart adds nothing.
+- The product's 10 minutes aren't in the key of the `<p>`, nor the stock's 30 seconds in that of the `<h1>`.
+
+=== product_page: the targets of .optimistic, on /product/[id]
+--- answer
+optimistic_targets(/product/[id])  getMyCart
+optimistic_under(ShopLayout)       getMyCart
+
+=== product_page: match (cart) in CartBadge, on /product/[id]
+--- answer
+part     match (cart) in CartBadge, on /product/[id]
+path     Body ShopLayout › Use CartBadge#0 › Body CartBadge › Part match cart#0
+key      signed in:   Identity(Viewer), Data(Carts, [Viewer.userId]), OptimisticState(getMyCart)
+         signed out:  Presence, OptimisticState(getMyCart)
+
+=== product_page: <a> in CartBadge, on /product/[id]
+--- answer
+part     <a> in CartBadge, on /product/[id]
+path     Body ShopLayout › Use CartBadge#0 › Body CartBadge › Part match cart#0 › Arm Done#1 › Part a#0
+key      signed in:   Identity(Viewer), Data(Carts, [Viewer.userId]), OptimisticState(getMyCart)
+         signed out:  Presence, OptimisticState(getMyCart)
+
+=== product_page: match (product) in ProductPage, on /product/[id]
+--- answer
+part     match (product) in ProductPage, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0
+key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
+         signed out:  Data(Products, [id], fresh 10m); via_arg Url(id)
+
+=== product_page: <h1> in ProductPage, on /product/[id]
+--- answer
+part     <h1> in ProductPage, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Part h1#0
+key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
+         signed out:  Data(Products, [id], fresh 10m); via_arg Url(id)
+
+=== product_page: <p> in ProductPage, on /product/[id]
+--- answer
+part     <p> in ProductPage, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Part p#0
+key      signed in:   Data(Stocks, [id], fresh 30s); via_arg Url(id)
+         signed out:  Data(Stocks, [id], fresh 30s); via_arg Url(id)
+
+=== product_page: <button> in AddToCart, on /product/[id]
+--- answer
+part     <button> in AddToCart, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart › Part button#0
+key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
+         signed out:  Data(Products, [id], fresh 10m); via_arg Url(id)
+
+=== product_page: match (recent) in ProductPage, on /product/[id]
+--- answer
+part     match (recent) in ProductPage, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0
+key      signed in:   Identity(Viewer), Data(Views, [Viewer.userId])
+         signed out:  Presence
+
+=== product_page: match (reviews) in ProductPage, on /product/[id]
+--- answer
+part     match (reviews) in ProductPage, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0
+key      signed in:   Data(Reviews, [id]); via_arg Url(id)
+         signed out:  Data(Reviews, [id]); via_arg Url(id)
