@@ -38,6 +38,10 @@ config {
 config {
   offline { enabled: true, fallback: "/offline" }
 }
+--- with routes/offline/page.lr
+page Offline() {
+  <h1>You're offline</h1>
+}
 
 === The wrong kind of value
 From: all.

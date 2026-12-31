@@ -4,9 +4,9 @@
 //! firewall tests.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{F059, F066};
+use laros_diagnostics::messages::{F059, F066, T011};
 
-use crate::routes::{assert_errors, says};
+use crate::routes::{Told, assert_errors, says};
 
 const HOME: &str = "routes/page.lr";
 
@@ -152,4 +152,133 @@ fn a_link_to_a_page_whose_file_is_still_empty_has_no_error() {
     let files = [APP[0], (HOME, &*home), (empty, "")];
     let (what, example) = ("page", "page Home() { <h1>Hello</h1> }");
     assert_errors(&files, &[says(empty, "", F059 { what, example })]);
+}
+
+/// An app with a page for each type that an address can have, and the invoice `one` in the page at `/`.
+fn with_values(markup: &str) -> Vec<(&'static str, String)> {
+    let home = format!(
+        "\
+import {{ Invoice, ProductId }} from \"~/lib/ids\"
+page Home() {{
+  Invoice one = Invoice {{ id: 1, customer: \"Asha\", product: ProductId(\"tea\"), note: null }}
+  {markup}
+}}
+"
+    );
+    let ids = "\
+newtype ProductId(string)
+record Invoice { number id; string customer; ProductId product; string? note }
+";
+    let product =
+        "import { ProductId } from \"~/lib/ids\"\npage Product(ProductId id) { <h1>@{id}</h1> }";
+    let pages = [
+        ("lib/ids.lr", ids),
+        (
+            "routes/invoices/[id]/page.lr",
+            "page OneInvoice(number id) { <h1>@{id}</h1> }",
+        ),
+        ("routes/products/[id]/page.lr", product),
+        (
+            "routes/blog/[slug]/page.lr",
+            "page Post(string slug) { <h1>@{slug}</h1> }",
+        ),
+        (
+            "routes/docs/[...path]/page.lr",
+            "page Docs(List<string> path) { <h1>@{path.length}</h1> }",
+        ),
+        (
+            "routes/files/[id]/page.lr",
+            "page File() { <h1>A file</h1> }",
+        ),
+        (
+            "routes/days/[day]/page.lr",
+            "page Day(PlainDate day) { <h1>A day</h1> }",
+        ),
+    ];
+    let pages = pages.map(|(path, text)| (path, text.to_owned()));
+    pages.into_iter().chain([(HOME, home)]).collect()
+}
+
+#[track_caller]
+fn assert_values(markup: &str, expected: &[Told]) {
+    let files = with_values(markup);
+    let files: Vec<_> = files.iter().map(|(path, text)| (*path, &**text)).collect();
+    println!("{markup}");
+    assert_errors(&files, expected);
+}
+
+/// "Each segment must fit the folder it matches", and "a bracketed folder that the page takes no value from fits any
+/// text".
+#[test]
+fn a_value_in_a_link_has_the_type_that_the_page_takes_there() {
+    for address in [
+        "/invoices/@{one.id}",
+        "/invoices/@{one.id + 1}?of=@{one.customer}#@{one.customer}",
+        "/invoices/12",
+        "/products/@{one.product}",
+        "/products/tea",
+        "/blog/@{one.customer}",
+        "/blog/@{one.note ?? \\\"none\\\"}",
+        "/docs/@{one.id}/@{one.customer}",
+        "/files/@{one.id}",
+        "/files/@{one.customer}",
+        "/days/@{PlainDate(\\\"2026-10-03\\\")}",
+        "/days/2026-10-03",
+    ] {
+        let address = address.replace("\\\"", "\"");
+        assert_values(&format!("<a href=\"{address}\">Go on</a>"), &[]);
+    }
+}
+
+#[test]
+fn a_value_of_another_type_than_the_page_takes_is_wrong_where_it_stands() {
+    let rows = [
+        ("/invoices", "one.customer", "id", "number", "string"),
+        ("/invoices", "one.product", "id", "number", "ProductId"),
+        ("/products", "one.customer", "id", "ProductId", "string"),
+        ("/blog", "one.id", "slug", "string", "number"),
+        ("/days", "one.customer", "day", "PlainDate", "string"),
+    ];
+    for (folder, value, param, ty, found) in rows {
+        let address = format!("{folder}/[{param}]");
+        let message = F066::WrongValue {
+            address,
+            ty,
+            found,
+            param,
+        };
+        let markup = format!("<a href=\"{folder}/@{{{value}}}\">Go on</a>");
+        assert_values(&markup, &[says(HOME, value, message)]);
+    }
+}
+
+/// "`\"/blog/post-@{id}\"` is text, so it fits a `string` parameter and not a `number` one."
+#[test]
+fn a_text_in_a_link_fits_a_page_that_takes_a_text_and_none_that_takes_a_number() {
+    assert_values("<a href=\"/blog/post-@{one.id}\">Go on</a>", &[]);
+    let address = "/invoices/[id]";
+    let (ty, found, param) = ("number", "string", "id");
+    let mixed = F066::WrongValue {
+        address,
+        ty,
+        found,
+        param,
+    };
+    let markup = "<a href=\"/invoices/no-@{one.id}\">Go on</a>";
+    assert_values(markup, &[says(HOME, "href", mixed)]);
+    let text = "abc";
+    let written = F066::WrongText { address, ty, text };
+    let markup = "<a href=\"/invoices/abc\">Go on</a>";
+    assert_values(markup, &[says(HOME, "href", written)]);
+}
+
+/// A value that has a mistake of its own gets no second one.
+#[test]
+fn a_value_in_a_link_that_is_wrong_by_itself_is_one_error() {
+    let markup = "<a href=\"/invoices/@{one.note}\">Go on</a>";
+    let null = T011::MaybeNullInText {
+        shown: "one.note",
+        ty: "string?",
+    };
+    assert_values(markup, &[says(HOME, "one.note", null)]);
 }

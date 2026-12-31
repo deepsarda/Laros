@@ -131,6 +131,33 @@ page Customer(string name) {
   <h1>@{name}</h1>
 }
 
+=== A link with the text in an id, to a page that takes the id
+Row: E40.
+--- wrong, ui/tea-link.component.lr
+import { Tea } from "~/lib/teas"
+component TeaLink(Tea tea) {
+  <a href="/teas/@{«tea.id.value»}">@{tea.name}</a>
+!! F066.wrong-value  address: /teas/[id], param: id, ty: TeaId, found: string
+}
+--- with lib/teas.lr
+newtype TeaId(string)
+record Tea { TeaId id; string name }
+--- with routes/teas/[id]/page.lr
+import { TeaId } from "~/lib/teas"
+page TeaPage(TeaId id) {
+  <h1>Tea @{id}</h1>
+}
+--- corrected
+import { Tea } from "~/lib/teas"
+component TeaLink(Tea tea) {
+  <a href="/teas/@{tea.id}">@{tea.name}</a>
+}
+--- lookalike
+import { Tea } from "~/lib/teas"
+component TeaLink(Tea tea) {
+  <a href="/teas/oolong?like=@{tea.id.value}">Oolong, like @{tea.name}</a>
+}
+
 === A link to an address that only takes a `@post`
 Row: E40.
 --- wrong, routes/account/page.lr
@@ -296,6 +323,26 @@ config {
 --- lookalike
 config {
   redirects { "/signin": "/login" }
+}
+
+=== A redirect whose new address is misspelled
+Row: E40.
+--- wrong, app.config.lr
+config {
+  redirects { "/old-blog/[slug]": «"/blgo/[slug]"» }
+!! F066.near  address: /blgo/[slug], near: /blog/[slug]
+}
+--- with routes/blog/[slug]/page.lr
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}
+--- corrected
+config {
+  redirects { "/old-blog/[slug]": "/blog/[slug]" }
+}
+--- lookalike
+config {
+  redirects { "/blgo/[slug]": "/blog/[slug]" }
 }
 
 === A link to an address that a redirect leads away from

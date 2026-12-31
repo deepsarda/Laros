@@ -1306,6 +1306,11 @@ F066.file: Your app has nothing at `«address»`
 F066.other-method: `«address»` only answers a `«method»`, and a link sends a `GET`
     - If the function changes nothing, write `@get` in front of it instead.
     - If it does, call it from a button, not from a link.
+F066.old: `«address»` is an old address, which `«place»` redirects
+    - Link to where it leads: `«target»`.
+F066.wrong-value: The page at `«address»` takes a `«ty»` there, and this is a `«found»`
+    - Put in what the page calls `«param»`.
+F066.wrong-text: The page at `«address»` takes a `«ty»` there, and `«text»` isn't one
 F067.itself: The value of `«name»` needs `«name»` itself, so it can't be worked out
     - Write a value that doesn't use `«name»`.
 F067.in-function: The value of `«name»` needs `«name»` itself, so it can't be worked out

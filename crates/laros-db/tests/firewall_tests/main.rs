@@ -31,6 +31,7 @@ mod impl_methods;
 mod inferred_types;
 mod isolation;
 mod laros_source_only;
+mod layouts_after_an_edit;
 mod lines_and_quotes;
 mod links_after_an_edit;
 mod links_of_an_error;

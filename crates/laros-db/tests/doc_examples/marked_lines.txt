@@ -509,8 +509,7 @@ page Prices() { <h1>Our prices</h1> }
 !! H003.paragraph  around: the `<p>` that `Note` puts it in, it: the `<ul>`, paragraph: the `<p>` in `Note`, what: This `<ul>`
 
 === A page inside its layouts: `layout_fit`
-?? none
-   graph: a page's `<div>` in its layout's `<tbody>`
+!! H003.table  around: the `<table>` that `ReportLayout` puts it in, it: `OrdersPage`, what: The `<div>` that `OrdersPage` starts with
 
 === Worked example: a row component, used where it fits and where it doesn't
 !! H004.table-part  what: The `<tr>` that `PlanRow` starts with

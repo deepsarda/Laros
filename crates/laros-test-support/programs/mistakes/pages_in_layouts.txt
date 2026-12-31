@@ -213,7 +213,7 @@ Row: E42.
 layout Root(Markup children) {
   <header>Leaf and Stem</header>
   <p class="content">@{«children»}</p>
-!! H003.paragraph-around-a-use  component: Home, paragraph: the `<p>`
+!! H003.paragraph-around-a-use  component: Home, paragraph: the `<p>` in `Root`
 !!   what: The `<h1>` that `Home` starts with
 !!   around: the `<p>` that `Root` puts it in
 }

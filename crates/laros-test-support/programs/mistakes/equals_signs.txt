@@ -131,6 +131,10 @@ config {
 !! S173.setting
   }
 }
+--- with routes/login/page.lr
+page Login() {
+  <h1>Sign in</h1>
+}
 --- after the quick fix
 config {
   auth { login: "/login" }
