@@ -1,0 +1,13 @@
+import { UserId } from "~/docs"
+import postgres from "postgres"
+
+record Account { UserId id; string passwordHash }
+
+tag Accounts
+
+postgres.Sql sql = postgres(env.databaseUrl, { max: 5 })
+
+@reads(Accounts) @allow(missingOwner, "a sign-in finds the person by email, before anyone is signed in")
+function Account? byEmail(Pii<string> email) {
+  return sql.unsafe<Account>("select id, \"passwordHash\" from people where email = lower($1)", [email]).first?
+}

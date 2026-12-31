@@ -1,0 +1,11 @@
+import { PersonId } from "~/chat"
+import { connect, Database, personByEmail } from "~/bindings/db.ts"
+
+record Account { PersonId id; string name; string passwordHash }
+
+tag Accounts
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Accounts) @allow(missingOwner, "a sign-in finds the person by email, before anyone is signed in")
+function Account? byEmail(Pii<string> email) { return personByEmail(conn, email)? }
