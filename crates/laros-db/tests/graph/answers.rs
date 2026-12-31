@@ -42,7 +42,7 @@ type Answer = (
 
 const SUMMARIES: &str = "summaries_of_the_product_page";
 
-const ANSWERS: [Answer; 18] = [
+const ANSWERS: [Answer; 19] = [
     ("P1", SUMMARIES, Some("getMyCart"), Some(summaries)),
     ("P2", "body_graph_of_the_cart_badge", None, Some(graph)),
     ("P3", SUMMARIES, Some("getProduct"), Some(summaries)),
@@ -76,6 +76,7 @@ const ANSWERS: [Answer; 18] = [
     ("P16", "route_graph_of_the_product_page", None, None),
     ("P17", "a_record_built_from_two_reads", None, None),
     ("P18", "an_await_that_waits_for_the_browser", None, None),
+    ("P25", "schedule_of_a_server_function", None, None),
 ];
 
 /// One block of a file of `answers/`.

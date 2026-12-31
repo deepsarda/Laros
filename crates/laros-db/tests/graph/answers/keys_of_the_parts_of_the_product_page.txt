@@ -43,7 +43,7 @@ key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
 === product_page: <p> in ProductPage, on /product/[id]
 --- answer
 part     <p> in ProductPage, on /product/[id]
-path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Part p#0
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Await stock › Part p#0
 key      signed in:   Data(Stocks, [id], fresh 30s); via_arg Url(id)
          signed out:  Data(Stocks, [id], fresh 30s); via_arg Url(id)
 

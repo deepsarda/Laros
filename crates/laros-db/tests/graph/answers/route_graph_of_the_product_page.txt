@@ -7,8 +7,8 @@ Worked example: the graph's example page → Its route graph, with ids and await
   each row of the loop, by its key.
 - `Done#1` is the second arm written for `Done`, behind `Done(null)`.
 - The arms `Pending` are fixed, and `notFound` is no part.
-- An awaited region is the part that waits for a value of `await`. Only the `<p>` shows `stock`, so the page around it
-  doesn't wait.
+- An awaited region is a part of its own around what waits for a value of `await`. Only the `<p>` shows `stock`, so the page
+  around it doesn't wait.
 - What the design leaves out as "not shown" is here too: the parts of `RecentList` and of `ReviewList`. `Header` has
   nothing but its root.
 
@@ -20,9 +20,9 @@ instances
   1  Header       at 1     owner ShopLayout  gates none  bindings: none
   2  CartBadge    at 3     owner ShopLayout  gates none  bindings: none
   3  ProductPage  at 7     owner page        gates none  bindings: none
-  4  AddToCart    at 12    owner page        gates none  bindings: product = Arg(3, Use AddToCart#0, p)
-  5  RecentList   at 16    owner page        gates none  bindings: products = Arg(3, Use RecentList#0, list)
-  6  ReviewList   at 21    owner page        gates none  bindings: reviews = Arg(3, Use ReviewList#0, list)
+  4  AddToCart    at 13    owner page        gates none  bindings: product = Arg(3, Use AddToCart#0, p)
+  5  RecentList   at 17    owner page        gates none  bindings: products = Arg(3, Use RecentList#0, list)
+  6  ReviewList   at 22    owner page        gates none  bindings: reviews = Arg(3, Use ReviewList#0, list)
 parts
   0   root       instance 0  in none  Body ShopLayout
   1   use        instance 0  in 0     Body ShopLayout › Use Header#0
@@ -35,19 +35,20 @@ parts
   8   root       instance 3  in 7     Body ShopLayout › Children#0 › Body ProductPage
   9   match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0
   10  element    instance 3  in 9     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Part h1#0
-  11  element    instance 3  in 9     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Part p#0
-  12  use        instance 3  in 9     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0
-  13  root       instance 4  in 12    Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart
-  14  element    instance 4  in 13    Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart › Part button#0
-  15  match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0
-  16  use        instance 3  in 15    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0
-  17  root       instance 5  in 16    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList
-  18  for        instance 5  in 17    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0
-  19  element    instance 5  in 18    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0 › For p keyed › Part li#0
-  20  match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0
-  21  use        instance 3  in 20    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0
-  22  root       instance 6  in 21    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList
-  23  for        instance 6  in 22    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0
-  24  element    instance 6  in 23    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0 › For r keyed › Part p#0
+  11  await      instance 3  in 9     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Await stock
+  12  element    instance 3  in 11    Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Await stock › Part p#0
+  13  use        instance 3  in 9     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0
+  14  root       instance 4  in 13    Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart
+  15  element    instance 4  in 14    Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart › Part button#0
+  16  match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0
+  17  use        instance 3  in 16    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0
+  18  root       instance 5  in 17    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList
+  19  for        instance 5  in 18    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0
+  20  element    instance 5  in 19    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0 › For p keyed › Part li#0
+  21  match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0
+  22  use        instance 3  in 21    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0
+  23  root       instance 6  in 22    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList
+  24  for        instance 6  in 23    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0
+  25  element    instance 6  in 24    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0 › For r keyed › Part p#0
 awaited regions
   stock  11
