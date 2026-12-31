@@ -46,9 +46,10 @@ pub struct RouteTable {
 
 impl RouteTable {
     /// The table of the pages and layouts in `declared`: the one of each file under `routes/`, sorted by path. `others`
-    /// is what else answers an address, those of one kind in the order in which they're found.
+    /// is what else answers an address, those of one kind in the order in which they're found. `unwritten` are the files
+    /// of a page that have none.
     #[must_use]
-    pub fn new(declared: &[ItemKey], others: Vec<Answer>) -> Self {
+    pub fn new(declared: &[ItemKey], others: Vec<Answer>, unwritten: &[FilePath]) -> Self {
         let of_kind = |kind| declared.iter().filter(move |it| it.kind == kind);
         let folder = |it: &ItemKey| it.file.parent().unwrap_or_default().to_owned();
         let layouts = of_kind(ItemKind::Layout)
@@ -68,11 +69,14 @@ impl RouteTable {
         routes.sort_by(|a, b| by_shape(&a.address, &b.address).then(a.kind.cmp(&b.kind)));
         let mut answers = others;
         answers.extend(routes.iter().map(Answer::of_page));
-        answers.sort_by(|a, b| {
-            by_shape(&a.address, &b.address).then(a.kind.rank().cmp(&b.kind.rank()))
-        });
+        answers::sort(&mut answers);
+        let diagnostics = answers::errors(&answers).into();
+        // That such a file has no page is its one mistake (`F059`): a link to it is right, and nothing else has its
+        // address twice.
+        answers.extend(unwritten.iter().filter_map(Answer::of_unwritten_page));
+        answers::sort(&mut answers);
         Self {
-            diagnostics: answers::errors(&answers).into(),
+            diagnostics,
             routes: routes.into(),
             answers: answers.into(),
         }
@@ -80,7 +84,7 @@ impl RouteTable {
 }
 
 /// What the page in `file` is for, or `None` if the file isn't one of a route's pages.
-fn kind_of(file: &FilePath) -> Option<RouteKind> {
+pub(crate) fn kind_of(file: &FilePath) -> Option<RouteKind> {
     match classify_file_kind(file).kind {
         FileKind::Page => Some(RouteKind::Page),
         FileKind::NotFound => Some(RouteKind::NotFound),
@@ -117,7 +121,7 @@ fn by_shape(a: &[RouteSegment], b: &[RouteSegment]) -> Ordering {
 }
 
 /// Whether every request that fits `a` fits `b` too, and the other way round.
-fn has_same_shape(a: &[RouteSegment], b: &[RouteSegment]) -> bool {
+pub(crate) fn has_same_shape(a: &[RouteSegment], b: &[RouteSegment]) -> bool {
     by_shape(a, b) == Ordering::Equal
 }
 
@@ -130,8 +134,8 @@ fn shape(segment: &RouteSegment) -> (u8, &str) {
     }
 }
 
-/// `address` as it's shown to people: `/blog/[slug]`.
-fn written(address: &[RouteSegment]) -> String {
-    let parts: Vec<String> = address.iter().map(ToString::to_string).collect();
+/// The address with these `parts` as it's shown to people: `/blog/[slug]`.
+pub(crate) fn written(parts: &[impl ToString]) -> String {
+    let parts: Vec<String> = parts.iter().map(ToString::to_string).collect();
     format!("/{}", parts.join("/"))
 }

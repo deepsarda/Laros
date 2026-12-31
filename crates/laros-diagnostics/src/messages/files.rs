@@ -328,6 +328,32 @@ messages! {
             "If only one part of the address is open, call the folder `[«name»]`, without the dots.",
         ],
     }
+    F066 {
+        Near {
+            holes: [address, near],
+            text: "Your app has nothing at `«address»`",
+            help: ["Did you mean `«near»`?"],
+        }
+        // `file` is the path that the page would have.
+        Page {
+            holes: [address, file],
+            text: "Your app has nothing at `«address»`",
+            help: ["If the page isn't there yet, make it, for example: `«file»`."],
+        }
+        File {
+            holes: [address, file],
+            text: "Your app has nothing at `«address»`",
+            help: ["Put the file there: `«file»`."],
+        }
+        OtherMethod {
+            holes: [address, method],
+            text: "`«address»` only answers a `«method»`, and a link sends a `GET`",
+            help: [
+                "If the function changes nothing, write `@get` in front of it instead.",
+                "If it does, call it from a button, not from a link.",
+            ],
+        }
+    }
     F029 {
         Database {
             holes: [name, right],

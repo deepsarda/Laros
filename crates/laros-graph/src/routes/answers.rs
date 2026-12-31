@@ -5,7 +5,7 @@ use laros_base::{FilePath, ItemKey, Name};
 use laros_diagnostics::{Anchor, Arg, Diagnostic, ItemPart, Message, NoteId, messages::F064};
 use laros_hir::{Item, METHODS, RouteSegment};
 
-use super::{Route, RouteKind, has_same_shape, written};
+use super::{Route, RouteKind, by_shape, has_same_shape, kind_of, written};
 
 /// Something that answers an address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,6 +55,15 @@ impl Answer {
         }
     }
 
+    /// The page that belongs in `file`, which has none.
+    pub(super) fn of_unwritten_page(file: &FilePath) -> Option<Self> {
+        Some(Self {
+            address: RouteSegment::of_file(file).into(),
+            kind: AnswerKind::Page(kind_of(file)?),
+            at: Anchor::File(file.clone()),
+        })
+    }
+
     /// The function `item` of a `route.server.lr`, once for each method that it answers.
     pub fn of_function(item: &Item) -> impl Iterator<Item = Self> {
         let methods = item.attrs.iter();
@@ -93,6 +102,12 @@ fn name_of(item: &ItemKey) -> Anchor {
         item: item.clone(),
         part: ItemPart::Name,
     }
+}
+
+/// Sorts `answers` in the order in which they're tried for an address. Two of one kind keep theirs.
+pub(super) fn sort(answers: &mut [Answer]) {
+    answers
+        .sort_by(|a, b| by_shape(&a.address, &b.address).then(a.kind.rank().cmp(&b.kind.rank())));
 }
 
 /// The error at each of `answers`, which are sorted, that has an address which Laros needs or another one has already.

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKind};
-use laros_diagnostics::BodyPart;
+use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_graph::body_graph::TypedBody;
 use laros_graph::links::{self, LinkSite};
 use laros_graph::routes::{Answer, RouteTable};
@@ -28,7 +28,7 @@ pub fn route_table(db: &dyn Db) -> Arc<RouteTable> {
         let folder = FilePath::new(folder).expect("a normalized path");
         files_in(db, FolderPathId::new(db, folder))
     };
-    let mut declared = Vec::new();
+    let (mut declared, mut unwritten) = (Vec::new(), Vec::new());
     let mut others: Vec<Answer> = files("static").iter().map(Answer::of_static_file).collect();
     for path in files("routes").iter() {
         let kind = classify_file_kind(path).kind;
@@ -43,14 +43,17 @@ pub fn route_table(db: &dyn Db) -> Arc<RouteTable> {
         // A second one in the file has an error (`F058`).
         let mut items = tree.items.iter();
         let first = items.find(|it| matches!(it.kind(), ItemKind::Page | ItemKind::Layout));
-        declared.extend(first.map(|it| it.key.clone()));
+        match first {
+            Some(item) => declared.push(item.key.clone()),
+            None => unwritten.push(path.clone()),
+        }
     }
     if let Some(file) = config_file(db) {
         let config = laros::file_items(db, file);
         let redirects = ProjectModules::redirects(&config).into_iter();
         others.extend(redirects.map(|(address, at)| Answer::of_redirect(address, at)));
     }
-    Arc::new(RouteTable::new(&declared, others))
+    Arc::new(RouteTable::new(&declared, others, &unwritten))
 }
 
 /// The links that `item` writes to places in the app, those of its signature first.
@@ -70,4 +73,15 @@ pub fn link_sites<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[LinkSite]> {
     let mut sites = links::link_sites(BodyPart::Signature, signature);
     sites.extend(links::link_sites(BodyPart::Block, block));
     sites.into()
+}
+
+/// The errors of the links that `item` writes. It reads the routes only for a declaration with a link, so a new page
+/// types no body again.
+#[salsa::tracked(returns(clone))]
+pub fn link_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> {
+    let sites = link_sites(db, item);
+    if sites.is_empty() {
+        return Arc::default();
+    }
+    links::link_errors(item.key(db), &sites, &route_table(db)).into()
 }

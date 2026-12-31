@@ -25,6 +25,15 @@ impl RouteSegment {
         folders.filter(|it| !is_group(it)).map(Self::new).collect()
     }
 
+    /// [`of_file`](Self::of_file) with the names of the groups in it, as somebody writes it who takes them for a part of
+    /// the address: `/app/todos` for `routes/(app)/todos/page.lr`.
+    #[must_use]
+    pub fn of_file_with_groups(file: &FilePath) -> Vec<Self> {
+        let folders = file.parent().unwrap_or_default().split('/').skip(1);
+        let names = folders.map(|it| it.trim_matches(['(', ')']));
+        names.map(Self::new).collect()
+    }
+
     /// The parts of `address`, which is written like `/old-blog/[slug]`.
     #[must_use]
     pub fn of_address(address: &str) -> Vec<Self> {

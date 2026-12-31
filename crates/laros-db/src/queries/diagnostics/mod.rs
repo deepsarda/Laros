@@ -4,7 +4,7 @@
 //!   [`front_end_diagnostics`], then of each declaration its [`decl_checks`], the types in its bodies
 //!   ([`infer`]), its `match`es ([`match_report`]), and its markup ([`parse_back`] and [`fit_checks`]).
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
-//!   (what an app has twice and may have only once, two things for one address, constant cycles, layout fit, project-level config checks, and
+//!   (what an app has twice and may have only once, two things for one address, links that lead nowhere, constant cycles, layout fit, project-level config checks, and
 //!   `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
 //!   and `Anchor::Project`), applies `@allow(lint, "reason")` suppression, `one_per_line`, and
@@ -31,7 +31,7 @@ use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
 use super::graph::calls::constant_cycles;
-use super::graph::routes::route_table;
+use super::graph::routes::{link_checks, route_table};
 use super::hir::{
     bodies_of, body, body_resolution, file_item_source_map, file_items, file_scope_errors,
     signature_body,
@@ -164,15 +164,25 @@ pub(super) fn written_wrong(
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// So far, what an app has twice and may have only once, two things that answer one address, and constants that need
-/// themselves. It's also the place for `layout_fit`, project-level config checks, and `bindings/*.ts` checks.
+/// So far, what an app has twice and may have only once, two things that answer one address, constants that need
+/// themselves, and links that lead nowhere. It's also the place for `layout_fit`, project-level config checks, and
+/// `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
 pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
     let twice = once_per_app(db);
     let routes = route_table(db);
     let constants = constant_cycles(db);
-    let all = twice.repeated.iter().chain(&routes.diagnostics);
-    all.chain(constants.iter()).cloned().collect()
+    let mut all: Vec<Diagnostic> = twice.repeated.to_vec();
+    all.extend(routes.diagnostics.iter().cloned());
+    all.extend(constants.iter().cloned());
+    for file in laros_files(db) {
+        let tree = file_items(db, file.source());
+        for item in tree.all_items() {
+            let item = ItemId::new(db, item.key.clone());
+            all.extend(link_checks(db, item).iter().cloned());
+        }
+    }
+    all.into()
 }
 
 /// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.

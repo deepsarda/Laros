@@ -52,6 +52,15 @@ pub enum LinkSegment {
 /// What stands for a value where a link is shown.
 const VALUE: &str = "@{…}";
 
+impl LinkSegment {
+    /// What stands in front of the first value and behind the last one in the text of a [`Self::Mixed`].
+    pub(super) fn around_values(text: &Name) -> (&str, &str) {
+        let start = text.as_str().split(VALUE).next().unwrap_or_default();
+        let end = text.as_str().rsplit(VALUE).next().unwrap_or_default();
+        (start, end)
+    }
+}
+
 impl fmt::Display for LinkSegment {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
