@@ -266,7 +266,7 @@ A code goes by its area (API, 20.3, "Codes"): `A` for access, `E` for effects (w
 | E19 | A `Password` in state, or as a component's `T` | API, 4.2 | Tried 2 | S4 |
 | E20 | A `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag, a push or a package. A `Pii` may go into a `local` field only when every read it came from is `@device` | Case 5 | | S4 |
 | E21 | A method of an own `impl` on a labeled value, like `Pii<Basket>`, logs, saves or sends | Labels, 1 | | S4 |
-| E22 | `@reads` that writes. `Idempotency.key` outside of a write | Facts, **Does** | | S4 |
+| E22 | `@reads` that writes. An `after response` in a read, also one that only logs. `Idempotency.key` outside of a write | Facts, **Does** | | S4 |
 | E23 | A `@get` function writes | Case 4 | *What a GET may do* | S4 |
 | E24 | A provider that knows who's signed in through a call. An `@identity` function that calls one naming a provided value | Graph, **Knows** | *Rules* | S4 |
 | E25 | Providers need each other in a circle | requires, 6 | | S4 |
