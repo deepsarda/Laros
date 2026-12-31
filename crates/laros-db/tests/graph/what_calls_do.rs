@@ -169,9 +169,10 @@ function void count() { orders.add(Labels { large: true }) }
     check(&db, file, &functions);
 }
 
-/// "`asOwner(\"reason\")` seeds the op `AsOwner`, except inside an `after response` block, where it's always allowed."
+/// "What an `after response` block does is in its function's `ops`, and never in its `in_request`": a save in there makes
+/// the function a write, for a caller too, and the check of an `asOwner` reads `in_request`.
 #[test]
-fn as_owner_is_known_where_it_stands_and_not_in_an_after_response_block() {
+fn what_an_after_response_block_does_is_known_but_is_not_done_in_the_functions_own_request() {
     let file = "lib/replies.server.lr";
     let text = "\
 import { UserId } from \"~/identity.server\"
@@ -180,12 +181,23 @@ function void tellToo(UserId author) { tell(author)? }
 function void tellLater(UserId author) {
   after response { tell(author)? }
 }
+function void tellLaterToo(UserId author) { tellLater(author) }
+function void addAndTellLater(UserId author) {
+  db.notes.add(\"b\")?
+  after response { tell(author)? }
+}
 ";
     let db = checked(&[CONFIG, IDENTITY, NOTES, (file, text)]);
     let tells = "Write(Notes, []), AsOwner";
     check(&db, file, &[("tell", tells), ("tellToo", tells)]);
-    let later = does(&db, file, "tellLater");
-    assert!(!later.concat().contains("AsOwner"), "{later:?}");
+    let later = [
+        ("tellLater", tells, "none"),
+        ("tellLaterToo", tells, "none"),
+        ("addAndTellLater", tells, "Write(Notes, [])"),
+    ];
+    for (name, ops, in_request) in later {
+        assert_eq!(does(&db, file, name), [ops, in_request, "none"], "{name}");
+    }
 }
 
 /// "The callee's `ops`, less the six of step 4, into `ops` only, never `in_request`" (The carry rule: a summary across a
