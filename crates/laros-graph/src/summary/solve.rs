@@ -127,6 +127,7 @@ impl Solving<'_> {
             | Callee::BuiltIn(_)
             | Callee::Imported(_)
             | Callee::Package(_)
+            | Callee::OfStore(..)
             | Callee::Param(_)
             | Callee::Method { .. }
             | Callee::Held

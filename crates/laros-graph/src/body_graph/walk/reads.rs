@@ -1,13 +1,14 @@
 //! What a value is made from: the nodes that its code reads, and the nodes that it makes itself.
 
-use laros_base::{ItemKind, Name};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::{
-    BinaryOp, Expr, ExprId, LocalOrigin, MapKey, Pat, PatId, Resolution, StrPart, UnaryOp,
+    BinaryOp, Expr, ExprId, LocalId, LocalOrigin, MapKey, Pat, PatId, ProjectMember, Resolution,
+    StdId, StrPart, UnaryOp,
 };
-use laros_types::{MemberRef, TypeDefId};
+use laros_types::{MemberRef, Ty, TypeDefId};
 
 use super::super::model::{
-    BodyPlace, Branch, Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind, ValueNode,
+    BodyPlace, Branch, Callee, LinkEnd, LinkKind, Named, NodeKind, Origin, StepKind, ValueNode,
 };
 use super::bodies::Source;
 use super::{Cause, Context, Walk};
@@ -75,24 +76,29 @@ impl Walk<'_> {
     fn read_code(&mut self, expr: ExprId, reads: &mut Vec<Read>) {
         let of = self.of;
         let cause = self.enter(Origin::Expr(expr));
-        let ty = || of.types.expr_ty.get(expr).cloned();
+        if let Some(outside) = self.outside(expr) {
+            let ty = of.types.expr_ty.get(expr).cloned();
+            let node = if let NodeKind::Call(constant) = outside {
+                self.call_node(constant, cause, ty)
+            } else {
+                self.node(outside, cause, ty)
+            };
+            reads.push(self.read_of(node, cause));
+            return;
+        }
         match &of.body.exprs[expr] {
-            Expr::Path(_) => match of.names.expr_resolutions.get(expr) {
-                Some(&Resolution::Local(local)) => {
-                    let known = if of.body.locals[local].origin == LocalOrigin::Function {
-                        vec![Read::whole(Source::Function(local), cause)]
-                    } else {
-                        self.locals.get(local).cloned().unwrap_or_default()
-                    };
-                    reads.extend(known.iter().map(|read| self.read_name(read, cause)));
+            Expr::Path(_) => {
+                if let Some(&Resolution::Local(local)) = of.names.expr_resolutions.get(expr) {
+                    let from = reads.len();
+                    self.read_local(local, cause, reads);
+                    if of.body.locals[local].origin == LocalOrigin::Ref {
+                        let ty = of.types.expr_ty.get(expr).cloned();
+                        let node = self.node(NodeKind::Value(ValueNode::Dom), cause, ty);
+                        self.uses(&reads.split_off(from), node);
+                        reads.push(self.read_of(node, cause));
+                    }
                 }
-                // What a constant of a file brings, it brings as a function without parameters does.
-                Some(Resolution::Item(item)) if item.kind == ItemKind::Constant => {
-                    let node = self.call_node(Callee::Item(item.clone()), cause, ty());
-                    reads.push(self.read_of(node, cause));
-                }
-                _ => {}
-            },
+            }
             Expr::Field { base, name, .. } => {
                 let from = reads.len();
                 self.read(*base, reads);
@@ -191,6 +197,60 @@ impl Walk<'_> {
             Expr::SelfValue => {}
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
+    }
+
+    /// Reads the value of a name of the block.
+    pub(super) fn read_local(&mut self, local: LocalId, cause: Cause, reads: &mut Vec<Read>) {
+        let known = if self.of.body.locals[local].origin == LocalOrigin::Function {
+            vec![Read::whole(Source::Function(local), cause)]
+        } else {
+            self.locals.get(local).cloned().unwrap_or_default()
+        };
+        reads.extend(known.iter().map(|read| self.read_name(read, cause)));
+    }
+
+    /// The node of `expr`, if it reads a value that isn't the declaration's own by its name: `Viewer`, `Theme.mode`,
+    /// `env.apiKey`, a constant. The name of a type or a module that only stands in front of a function has no type.
+    fn outside(&self, expr: ExprId) -> Option<NodeKind> {
+        let of = self.of;
+        let ty = of.types.expr_ty.get(expr)?;
+        let of_item = |item: &ItemKey| {
+            if item.kind == ItemKind::Constant {
+                return Some(NodeKind::Call(Callee::Item(item.clone())));
+            }
+            let is_a_value = !matches!(ty, Ty::Fn(_) | Ty::Unknown);
+            is_a_value.then(|| NodeKind::Value(ValueNode::Named(Named::Item(item.clone()))))
+        };
+        let named = match of.names.member_resolutions.get(expr) {
+            Some(ProjectMember::EnvVar { name, .. }) => Named::Env(name.clone()),
+            Some(ProjectMember::Collection(item) | ProjectMember::Shared(item)) => {
+                return of_item(item);
+            }
+            Some(
+                ProjectMember::DbFile(_) | ProjectMember::DbFunction(_) | ProjectMember::Unknown,
+            ) => return None,
+            None => match (of.types.members.get(&expr), &of.body.exprs[expr]) {
+                (Some(MemberRef::Field { owner, .. }), Expr::Field { name, .. }) => {
+                    let store = owner.key().filter(|it| it.kind == ItemKind::Store)?;
+                    Named::StoreField(store.clone(), name.clone())
+                }
+                _ => match of.names.expr_resolutions.get(expr)? {
+                    Resolution::Item(item) => return of_item(item),
+                    &Resolution::Std(StdId::DOM) => return Some(NodeKind::Value(ValueNode::Dom)),
+                    &Resolution::Std(value) if !ty.is_unknown() => Named::Std(value),
+                    Resolution::External(binding) => Named::Imported(binding.clone()),
+                    Resolution::Local(_)
+                    | Resolution::TypeParam(_)
+                    | Resolution::SelfType
+                    | Resolution::Std(_)
+                    | Resolution::Currency(_)
+                    | Resolution::CaseWaiting
+                    | Resolution::FieldWaiting
+                    | Resolution::Unknown => return None,
+                },
+            },
+        };
+        Some(NodeKind::Value(ValueNode::Named(named)))
     }
 
     /// Walks the `parts` of a value that's something else than each of them, like a sum or a list.

@@ -127,6 +127,7 @@ fn op_of_a_call(
         | Callee::Inner(_)
         | Callee::Imported(_)
         | Callee::Package(_)
+        | Callee::OfStore(..)
         | Callee::Method { .. }
         | Callee::Held
         | Callee::Unknown => None,

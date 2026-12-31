@@ -75,6 +75,7 @@ impl Walk<'_> {
             | Callee::BuiltIn(_)
             | Callee::Imported(_)
             | Callee::Package(_)
+            | Callee::OfStore(..)
             | Callee::Param(_)
             | Callee::Method { .. }
             | Callee::Held
@@ -130,7 +131,11 @@ impl Walk<'_> {
                 | MemberRef::FieldOfEveryCase { .. }
                 | MemberRef::FormField { .. }
                 | MemberRef::NewtypeValue { .. } => Some(Callee::Held),
-                MemberRef::StoreFunction { .. } | MemberRef::Unknown => Some(Callee::Unknown),
+                MemberRef::StoreFunction { owner, name } => Some(match owner.key() {
+                    Some(store) => Callee::OfStore(store.clone(), name.clone()),
+                    None => Callee::Unknown,
+                }),
+                MemberRef::Unknown => Some(Callee::Unknown),
             };
         }
         match of.names.expr_resolutions.get(callee) {

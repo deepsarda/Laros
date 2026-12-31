@@ -9,8 +9,8 @@ use laros_base::{Container, ItemKey, ItemName, Name};
 use laros_hir::{FileBinding, InnerBodyId};
 
 use crate::body_graph::{
-    BodyGraph, BodyId, BodyPlace, Branch, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind,
-    Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
+    BodyGraph, BodyId, BodyPlace, Branch, Callee, ItemGraph, Link, LinkEnd, LinkKind, Named,
+    NodeKind, Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -238,6 +238,17 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
     match kind {
         NodeKind::Value(value) => {
             let value = match value {
+                ValueNode::Named(value) => {
+                    let named = match value {
+                        Named::Item(item) => name_of(item),
+                        Named::StoreField(store, name) => format!("{}.{name}", name_of(store)),
+                        Named::Env(name) => format!("env.{name}"),
+                        Named::Std(value) => value.name().to_owned(),
+                        Named::Imported(binding) => import_name(binding).to_owned(),
+                    };
+                    return format!("Value(named {named})");
+                }
+                ValueNode::Dom => "dom",
                 ValueNode::Param => "param",
                 ValueNode::Live => "live",
                 ValueNode::Const => "const",
@@ -286,6 +297,7 @@ fn callee_name(callee: &Callee, names: &Names<'_>, body: &BodyGraph) -> String {
         Callee::Param(node) if node.body == body.id => format!("Param {}", node.index),
         Callee::Param(node) => format!("Param {} of {}", node.index, names.body(&node.body)),
         Callee::Method { method, .. } => format!("Method {}", name_of(method)),
+        Callee::OfStore(store, name) => format!("Store {}.{name}", name_of(store)),
         Callee::Held => "Held".to_owned(),
         Callee::Unknown => "Unknown".to_owned(),
     }

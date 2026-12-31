@@ -32,6 +32,7 @@ pub(super) fn shown_at(at: u32, reads: &[&Link], graph: &BodyGraph) -> Option<Us
         | Callee::Inner(_)
         | Callee::Param(_)
         | Callee::Method { .. }
+        | Callee::OfStore(..)
         | Callee::Held
         | Callee::Unknown => is_tag.then_some(UseCallee::Unknown),
     }

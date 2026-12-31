@@ -258,6 +258,13 @@ impl Walk<'_> {
                     self.read_handed(value, place, Context::Handler, &mut reads);
                 } else if let Some(context) = shows {
                     self.read_handed(value, BodyPlace::Handed(value), context, &mut reads);
+                } else if attr.name.as_str() == "ref"
+                    && let Some(&Resolution::Local(named)) =
+                        self.of.names.expr_resolutions.get(value)
+                {
+                    // It gives the element its name, and uses nothing of the page.
+                    let cause = self.enter(Origin::Expr(value));
+                    self.read_local(named, cause, &mut reads);
                 } else {
                     self.read(value, &mut reads);
                 }

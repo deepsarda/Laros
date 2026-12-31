@@ -121,7 +121,7 @@ pub enum NodeKind {
     Sink(SinkKind),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueNode {
     /// A parameter or a prop. The parameters are a body's first nodes, in their order.
     Param,
@@ -138,10 +138,30 @@ pub enum ValueNode {
     Mount,
     /// A value of the body around this one that the code in here reads. It has one node, made where it's first read.
     Captured,
+    /// A value that isn't the declaration's own, like `Viewer`. Each place that reads it has a node.
+    Named(Named),
+    /// A use of `dom` or of a `ref`'s name, but not the `ref=` that names the element.
+    Dom,
     /// A lambda or a function that's declared in the block, as a value: the body is what runs when it's called.
     Function(InnerBodyId),
     /// What the body gives: each `return`, and the last line of a block that gives a value.
     Result,
+}
+
+/// What a name from outside of the declaration stands for. A constant is a [`Callee`] instead, and a function has no value
+/// that says more than its name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Named {
+    /// A provided value, a cookie, a collection and the like, by its declaration.
+    Item(ItemKey),
+    /// A value in a store, like `Theme.mode`.
+    StoreField(ItemKey, Name),
+    /// A variable of the server, like `env.apiKey`.
+    Env(Name),
+    /// A value that the library provides, like `Location`, and the `session`.
+    Std(StdId),
+    /// What a package or a binding file shares, or a file like `logo.png`.
+    Imported(FileBinding),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +179,8 @@ pub enum Callee {
     Package(ItemKey),
     /// A lambda or a function that's declared in the same body, or in one around it.
     Inner(InnerBodyId),
+    /// The function of a store, by its name. Its body is one of those in the store's graph.
+    OfStore(ItemKey, Name),
     /// The function that a body is given as a parameter, by the parameter's node: that of this body or of one around it.
     Param(NodeId),
     /// The function `method` of an interface, which the body's `where` promises: its `constraint`, counted from `0`,
