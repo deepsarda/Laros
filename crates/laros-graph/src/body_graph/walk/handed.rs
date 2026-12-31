@@ -3,7 +3,9 @@
 //! name (Language specification → Effects and contexts → Functions as values, rule 1).
 
 use laros_base::ItemKey;
-use laros_hir::{BlockId, Body, CallArg, Expr, ExprId, KeptAs, LibraryFile, Resolution};
+use laros_hir::{
+    BlockId, Body, CallArg, Expr, ExprId, KeptAs, LibraryFile, LibraryFunction, Resolution,
+};
 use laros_types::{ItemSignatureKind, Ty, is_question};
 
 use super::super::model::{BodyPlace, Callee, LinkEnd, LinkKind, OnFailure, Origin, Region};
@@ -140,33 +142,28 @@ impl Walk<'_> {
         read.collect()
     }
 
-    /// How `called` calls the functions in each of the arguments `args`, if the library declares it and the argument is for
-    /// one. `on_a_value` says that its first parameter is the value before the dot.
+    /// How `called` calls the functions in each of the arguments `args`, if it's a function of the library and the argument
+    /// is for one. `on_a_value` says that its first parameter is the value before the dot.
     pub(super) fn taken_by(
         &self,
         called: &Callee,
         on_a_value: bool,
         args: &[CallArg],
     ) -> Vec<Option<Taken>> {
-        let taken = if let Callee::Api(called) = called {
-            self.taken_by_api(called, on_a_value, args)
-        } else {
-            None
+        let Callee::Api(called) = called else {
+            return vec![None; args.len()];
         };
-        taken.unwrap_or_else(|| vec![None; args.len()])
-    }
-
-    fn taken_by_api(
-        &self,
-        called: &ItemKey,
-        on_a_value: bool,
-        args: &[CallArg],
-    ) -> Option<Vec<Option<Taken>>> {
-        let mut functions = LibraryFile::at(&called.file)?.functions().iter();
-        let on_a_value = functions.find(|it| it.key == *called)?.on_a_value && on_a_value;
+        let Some(function) = declared(called) else {
+            let runs = Taken {
+                context: None,
+                at_once: true,
+            };
+            return vec![Some(runs); args.len()];
+        };
+        let on_a_value = function.on_a_value && on_a_value;
         let signature = self.db.signature(called);
         let ItemSignatureKind::Function(signature) = &signature.kind else {
-            return None;
+            return vec![None; args.len()];
         };
         let mut by_place = signature.params.iter().skip(usize::from(on_a_value));
         let taken = args.iter().map(|arg| {
@@ -188,8 +185,15 @@ impl Walk<'_> {
                 at_once: kept.is_none(),
             })
         });
-        Some(taken.collect())
+        taken.collect()
     }
+}
+
+/// What the library's files say of the function `called`. `None` for `Async.all` and `Async.settled`, which no file can
+/// declare. They run what they're given right away, and a `?` in there leaves the function that calls them.
+fn declared(called: &ItemKey) -> Option<&'static LibraryFunction> {
+    let mut functions = LibraryFile::at(&called.file)?.functions().iter();
+    functions.find(|it| it.key == *called)
 }
 
 /// Whether `value` only names something, like `props.onPick`. A function that a call gives was kept, so it's `pure`

@@ -29,7 +29,7 @@ pub type HandsOn<'a> = &'a dyn Fn(&BodyGraph, &Node, &Facts) -> bool;
 /// function that the next one stands in, and each behind `refused` `hands_on` what the error is about.
 ///
 /// Where a function of the library runs a lambda right away, its call is left out, so the way may begin in the lambda:
-/// with `save(r)` for `rows.map((Row r) => save(r)?)`.
+/// with `save(r)` for `rows.map((Row r) => save(r)?)?`.
 #[must_use]
 pub fn way_to(
     db: &dyn DeclDb,
