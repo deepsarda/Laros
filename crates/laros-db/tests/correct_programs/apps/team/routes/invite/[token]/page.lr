@@ -9,6 +9,7 @@ page Invite(string token) {
   match (accept.status) {
     Done(false)                    => <p>This invitation has run out.</p>
     Failed(Denied(Limited(again))) => <p>Too many tries. Try again in @{format.duration(again)}.</p>
+    Failed(GaveUp)                 => <p>That didn't go through. <button on:click=@{() => accept.retry()}>Try again</button></p>
     Failed(e)                      => raise e
     null | Pending | Done(true)    => nothing
   }

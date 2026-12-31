@@ -28,6 +28,7 @@ component Preview(Upload file) {
     Done(n)                          => <p>@{n} people are in.</p>
     Failed(App(TooMany(rows)))       => <p>@{rows} is more than one import takes.</p>
     Failed(App(BadRow(line, why)))   => <p>Line @{line}: @{why}</p>
+    Failed(GaveUp)                   => <p>The import didn't go through. <button on:click=@{() => send.retry()}>Try again</button></p>
     Failed(e)                        => raise e
   }
 }

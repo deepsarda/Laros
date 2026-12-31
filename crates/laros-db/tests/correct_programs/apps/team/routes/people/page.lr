@@ -39,6 +39,7 @@ page People() requires Viewer uses Density {
   match (change.status) {
     Failed(App(LastAdmin))    => <p role="alert">Somebody has to stay an admin.</p>
     Failed(App(NoSuchPerson)) => <p role="alert">That person has left.</p>
+    Failed(GaveUp)            => <p role="alert">The role hasn't changed. <button on:click=@{() => change.retry()}>Try again</button></p>
     Failed(e)                 => raise e
     null | Pending | Done     => nothing
   }

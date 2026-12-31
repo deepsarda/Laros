@@ -9,6 +9,7 @@ page Welcome() {
   match (starting.status) {
     null | Pending | Done         => nothing
     Failed(Denied(Limited(wait))) => <p role="alert">Try again in @{format.duration(wait)}.</p>
+    Failed(GaveUp)                => <p role="alert">That didn't go through. <button on:click=@{() => starting.retry()}>Try again</button></p>
     Failed(e)                     => raise e
   }
 }
