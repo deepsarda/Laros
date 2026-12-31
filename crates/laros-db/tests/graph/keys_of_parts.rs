@@ -306,3 +306,34 @@ fn the_add_to_cart_button_depends_on_its_product_and_not_on_the_cart_that_it_cha
     ];
     assert_eq!(of_parts.collect::<Vec<_>>(), wanted);
 }
+/// "Markup that's inserted: `@{children}`, `@{row(item)}`" gets a part with "`Uses` from the value" (13. The fact engine →
+/// The body graph, as data). Here that's a call, with "the callee's own key, terms filled", and "each argument's key …, used
+/// or not" (Key, "How each link moves a key"). The parts inside are the function's own, and so are their keys.
+#[test]
+fn what_shows_the_markup_of_a_function_depends_on_the_call_and_the_parts_inside_on_what_they_show()
+{
+    check(
+        "\
+component It(string tea, string word, string other) {
+  derived number stock = await stockOf(tea)
+  function Markup foot(string text) { return <div><i>@{text}</i><b>@{stock}</b></div> }
+  function Markup fixed(string text) { return <hr /> }
+  <section>@{foot(word)}</section>
+  <section>@{fixed(word)}</section>
+  <p>@{other}</p>
+}
+",
+        &[
+            "read 0 stockOf Data(Stocks, []); via_arg Bound(0 tea)",
+            "key 0 Body It none",
+            "key 1 Await stock (a read) Read(0 stockOf); via_arg Bound(0 tea)",
+            "key 2 Use foot#0 Read(0 stockOf), Bound(1 word); via_arg Bound(0 tea)",
+            "key 3 Use fixed#0 Bound(1 word)",
+            "key 4 Part p#0 Bound(2 other)",
+            "key 5 Body foot none",
+            "key 6 Part i#0 Bound(3 text)",
+            "key 7 Part b#0 Read(0 stockOf); via_arg Bound(0 tea)",
+            "key 8 Body fixed none",
+        ],
+    );
+}
