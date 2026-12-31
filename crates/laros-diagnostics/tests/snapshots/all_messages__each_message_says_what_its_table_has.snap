@@ -2441,3 +2441,52 @@ T046.tag: There's already a tag called `«name»` in `«place»`, and an app has
     - If it isn't, give this one another name.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.
+E001.effect: «who» can't change state, but this one «does»
+    - To work a value out from others, use `derived`, for example: `derived number total = price * amount`.
+    - To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.
+    - Otherwise change it where it happens, for example: `on:click=@{() => count += 1}`.
+E001.task: «who» can't change state, but this one «does»
+    - It's still running when the click is long over. Change it once it's done, for example: `action(addTodo, onDone: () => title = "")`.
+E001.by-itself: «who» can't change state, but this one «does»
+    - Laros runs it whenever it has to, and not when somebody does something. Change state in a handler, for example: `on:click=@{() => count += 1}`.
+E001.question: «who» can't change state, but this one «does»
+    - It only answers a question, and may run any number of times. Take that line out of it. To count, use `count`, for example: `todos.count((Todo t) => !t.done)`.
+E001.log: A field of a `log` line can't change state, but this one «does»
+    - The finished app may leave a `log` line out, with everything in it. Do it on a line above, and log the value.
+E001.kept: A function that's kept can't change state, but this one «does»
+    - Nothing says where a function in a list, in a record or behind a `return` will be called. Write it straight where it's used, for example: `on:click=@{() => size += 10}`.
+E002.markup: A piece of markup can't start a call, but this one «does»
+    - Markup runs again whenever something in it changes, and the call would start again with it. Put it above the markup, for example: `derived Async<List<Review>> reviews = getReviews(id)`.
+    - If it needs something from an `if` or a `for` around it, make that part a component, and call it there.
+E002.value: «who» can't start a call, but this one «does»
+    - Load it in a value of its own, for example: `derived Async<List<Todo>> todos = listTodos()`.
+E002.run: «who» can't run an action or send a form, but this one «does»
+    - Start it when somebody does something, for example: `on:click=@{() => save.run(input)}`.
+    - If it only loads something, call the function itself, without an action.
+E002.write: «who» can't change data by itself, but this one «does»
+    - Put it in an action, which knows when it's saved and what went wrong, for example: `Action<string, void> add = action(addTodo)`. Then write `add.run(title)` here.
+E002.log: A field of a `log` line can't start a call, but this one «does»
+    - Put what you need in a constant above, and log that, for example: `log.debug("loaded", count: todos.length)`.
+E002.kept: A function that's kept can't start a call, but this one «does»
+    - Nothing says where a function in a list, in a record or behind a `return` will be called. Write it straight where it's used, for example: `on:click=@{() => save.run(input)}`.
+E002.question: «who» can't start a call, but this one «does»
+    - It only answers a question, and may run any number of times. Load what it needs before, and use that in it.
+E003.waits: «who» can't wait, but this one «does»
+    - To do something later, use a timer, for example: `after(3s) { shown = false }`.
+    - To wait for something, put it in an action, for example: `Action<Upload, string, JsError> read = action((Upload file) => file.text())`.
+E003.for-a-server: «who» can't wait, but this one calls `«name»`, which calls the server function `«server»`
+    - Call `«server»` here, where it gives you an `Async`, and give what's in it to `«name»`.
+E003.of-an-action: `«name»` is what the action `«action»` runs, so nothing else can call it
+    - Run the action: `«action».run()`.
+E004.shown: «who» can't use the page, but this one «does»
+    - A server runs this too, and has no page. To show something that only the browser knows, use a source, for example: `source number width = sources.windowSize().width`.
+    - To do something with the page, use an `effect` or a handler.
+E004.server: A function on a server can't use the page, but this one «does»
+    - There's no page on a server. Read it in the browser, and send it along.
+E004.worker: A worker can't use the page, but this one «does»
+    - Only the browser's window has a page. Give the value back, and change the page where the worker is called.
+E005.reads: `«name»` may have changed when this runs again, so an optimistic change can't read it
+    - Take it from what you sent, for example: `added.text`.
+    - Or copy it into a constant above, and read that.
+E005.through: An optimistic change can't read state, but this one «does»
+    - It runs again later, and state may have changed by then. Give the function what you sent, for example: `shown(added.text)`.

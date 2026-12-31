@@ -331,3 +331,10 @@ T046  second one of what an app may have only once: a `session`, an `@identity`,
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside
+
+# E — Effects: what code may do where it runs
+E001  state changed where that isn't allowed, like in an `effect`, in markup or in an action's function
+E002  call started where that isn't allowed, like in markup, or a write that a handler calls without an action
+E003  call that takes time where nothing can wait for it, like `sleep` in a handler
+E004  `dom` where there's no page, like in the first value of a `mut`, on a server or in a worker
+E005  optimistic change that reads state

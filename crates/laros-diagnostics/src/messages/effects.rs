@@ -1,0 +1,139 @@
+//! Effects: what code may do where it runs. `«who»` is the piece of code, and `«does»` what it does there, each from
+//! the notes. So another place or another thing to do is a note, and no new sentence.
+
+messages! {
+    E001 {
+        Effect {
+            holes: [who, does],
+            text: "«who» can't change state, but this one «does»",
+            help: [
+                "To work a value out from others, use `derived`, for example: `derived number total = price * amount`.",
+                "To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.",
+                "Otherwise change it where it happens, for example: `on:click=@{() => count += 1}`.",
+            ],
+        }
+        Task {
+            holes: [who, does],
+            text: "«who» can't change state, but this one «does»",
+            help: ["It's still running when the click is long over. Change it once it's done, for example: `action(addTodo, onDone: () => title = \"\")`."],
+        }
+        ByItself {
+            holes: [who, does],
+            text: "«who» can't change state, but this one «does»",
+            help: ["Laros runs it whenever it has to, and not when somebody does something. Change state in a handler, for example: `on:click=@{() => count += 1}`."],
+        }
+        Question {
+            holes: [who, does],
+            text: "«who» can't change state, but this one «does»",
+            help: ["It only answers a question, and may run any number of times. Take that line out of it. To count, use `count`, for example: `todos.count((Todo t) => !t.done)`."],
+        }
+        Log {
+            holes: [does],
+            text: "A field of a `log` line can't change state, but this one «does»",
+            help: ["The finished app may leave a `log` line out, with everything in it. Do it on a line above, and log the value."],
+        }
+        Kept {
+            holes: [does],
+            text: "A function that's kept can't change state, but this one «does»",
+            help: ["Nothing says where a function in a list, in a record or behind a `return` will be called. Write it straight where it's used, for example: `on:click=@{() => size += 10}`."],
+        }
+    }
+    E002 {
+        Markup {
+            holes: [does],
+            text: "A piece of markup can't start a call, but this one «does»",
+            help: [
+                "Markup runs again whenever something in it changes, and the call would start again with it. Put it above the markup, for example: `derived Async<List<Review>> reviews = getReviews(id)`.",
+                "If it needs something from an `if` or a `for` around it, make that part a component, and call it there.",
+            ],
+        }
+        Value {
+            holes: [who, does],
+            text: "«who» can't start a call, but this one «does»",
+            help: ["Load it in a value of its own, for example: `derived Async<List<Todo>> todos = listTodos()`."],
+        }
+        Run {
+            holes: [who, does],
+            text: "«who» can't run an action or send a form, but this one «does»",
+            help: [
+                "Start it when somebody does something, for example: `on:click=@{() => save.run(input)}`.",
+                "If it only loads something, call the function itself, without an action.",
+            ],
+        }
+        Write {
+            holes: [who, does],
+            text: "«who» can't change data by itself, but this one «does»",
+            help: ["Put it in an action, which knows when it's saved and what went wrong, for example: `Action<string, void> add = action(addTodo)`. Then write `add.run(title)` here."],
+        }
+        Log {
+            holes: [does],
+            text: "A field of a `log` line can't start a call, but this one «does»",
+            help: ["Put what you need in a constant above, and log that, for example: `log.debug(\"loaded\", count: todos.length)`."],
+        }
+        Kept {
+            holes: [does],
+            text: "A function that's kept can't start a call, but this one «does»",
+            help: ["Nothing says where a function in a list, in a record or behind a `return` will be called. Write it straight where it's used, for example: `on:click=@{() => save.run(input)}`."],
+        }
+        Question {
+            holes: [who, does],
+            text: "«who» can't start a call, but this one «does»",
+            help: ["It only answers a question, and may run any number of times. Load what it needs before, and use that in it."],
+        }
+    }
+    E003 {
+        Waits {
+            holes: [who, does],
+            text: "«who» can't wait, but this one «does»",
+            help: [
+                "To do something later, use a timer, for example: `after(3s) { shown = false }`.",
+                "To wait for something, put it in an action, for example: `Action<Upload, string, JsError> read = action((Upload file) => file.text())`.",
+            ],
+        }
+        ForAServer {
+            holes: [who, name, server],
+            text: "«who» can't wait, but this one calls `«name»`, which calls the server function `«server»`",
+            help: ["Call `«server»` here, where it gives you an `Async`, and give what's in it to `«name»`."],
+        }
+        OfAnAction {
+            holes: [name, action],
+            text: "`«name»` is what the action `«action»` runs, so nothing else can call it",
+            help: ["Run the action: `«action».run()`."],
+        }
+    }
+    E004 {
+        Shown {
+            holes: [who, does],
+            text: "«who» can't use the page, but this one «does»",
+            help: [
+                "A server runs this too, and has no page. To show something that only the browser knows, use a source, for example: `source number width = sources.windowSize().width`.",
+                "To do something with the page, use an `effect` or a handler.",
+            ],
+        }
+        Server {
+            holes: [does],
+            text: "A function on a server can't use the page, but this one «does»",
+            help: ["There's no page on a server. Read it in the browser, and send it along."],
+        }
+        Worker {
+            holes: [does],
+            text: "A worker can't use the page, but this one «does»",
+            help: ["Only the browser's window has a page. Give the value back, and change the page where the worker is called."],
+        }
+    }
+    E005 {
+        Reads {
+            holes: [name],
+            text: "`«name»` may have changed when this runs again, so an optimistic change can't read it",
+            help: [
+                "Take it from what you sent, for example: `added.text`.",
+                "Or copy it into a constant above, and read that.",
+            ],
+        }
+        Through {
+            holes: [does],
+            text: "An optimistic change can't read state, but this one «does»",
+            help: ["It runs again later, and state may have changed by then. Give the function what you sent, for example: `shown(added.text)`."],
+        }
+    }
+}

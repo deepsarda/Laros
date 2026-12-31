@@ -22,6 +22,8 @@ enum Rank {
     /// Which types meet in it. That may only follow from a name. One that starts at an unknown name doesn't: the types
     /// say nothing about what's unknown, so they know more there, like that `Slow` in `Slow x` is a case.
     Types,
+    /// What code may do where it runs. Only right code runs, so each of the others counts more.
+    Effects,
 }
 
 impl Rank {
@@ -31,6 +33,8 @@ impl Rank {
             Self::Writing
         } else if error.code().is_of_types() {
             Self::Types
+        } else if error.code().is_of_effects() {
+            Self::Effects
         } else {
             Self::Meaning
         }
@@ -41,7 +45,7 @@ impl Rank {
 /// gives the text that one is about, and `lines` are the file's.
 ///
 /// - **A line has one**, of those that start there. How the code is written comes before what it means,
-///   and that before its types. Then it's the one that starts first, with something missing before what
+///   that before its types, and what code may do where it runs comes last. Then it's the one that starts first, with something missing before what
 ///   follows it, then the longest. Of two about the same text it's the one from the words, then the one
 ///   found first. One that [yields](Diagnostic::yields) gives way to the row of a name behind it:
 ///   `new Date()` is about the `Date`.

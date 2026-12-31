@@ -135,3 +135,33 @@ TheElementIn: the `<«0»>` in `«1»`
 EndsTheOuterOne: ends that one too early
 LeavesOutItsTag: leaves out its tag
 HidesIt: doesn't show it
+AnEffect: An `effect`
+AMount: A `mount`
+ACleanup: A `cleanup`
+FunctionOfAnAction: The function of an action
+FunctionOfAForm: The function of a form
+Handler: A handler
+Timer: A timer
+Markup: A piece of markup
+ADerived: A `derived`
+ASource: A `source`
+FirstValue: The first value of `«0»`
+DefaultValue: The default of `«0»`
+TopConstant: A constant at the top of a file
+FunctionFor: The function for `«0»`
+GroupOfAnAction: The `by:` of an action
+OptimisticChange: An optimistic change
+ValidateMethod: A `@validate` method
+FieldOfALog: A field of a `log` line
+KeptFunction: A function that's kept
+FunctionForAPackage: A function that a package calls
+Assigns: assigns `«0»`
+Changes: changes `«0»`
+Reads: reads `«0»`
+UsesOfThePage: uses `«0»`
+Calls: calls `«0»`
+CallsWhich: calls `«0»`, which «1»
+IsAServerFunction: is a server function
+ReadsData: reads data
+DoesThat: does
+TakesTime: takes time

@@ -1,0 +1,37 @@
+//! The code table's E rows — Effects: what code may do where it runs.
+//!
+//! One link of the chain `code/mod.rs` calls `define_codes!` through.
+
+macro_rules! effect_codes {
+    ($next:ident $(, $rest:ident)* ; $($rows:tt)*) => {
+        $next! {
+            $($rest),* ;
+            $($rows)*
+            E001 {
+                meaning: "state changed where that isn't allowed, like in an `effect`, in markup or in an action's function",
+                severity: Error,
+                explain: "State changes when something happens: somebody clicks, a timer runs out, a save is done. So only a handler changes it: the function of `on:click`, a timer's block, or `onDone:`. Everything else either works a value out or follows from a change, and runs whenever Laros needs it: markup, a `derived`, an `effect`, the function for `filter`. If those changed state too, a change could set off the next one, and nobody could say when it ends. A value that follows from others is a `derived`: `derived number total = price * amount`.",
+            }
+            E002 {
+                meaning: "call started where that isn't allowed, like in markup, or a write that a handler calls without an action",
+                severity: Error,
+                explain: "A call of a server function starts something, so it matters where it stands. Load data in a value above the markup, like `derived Async<List<Todo>> todos = listTodos()`: it starts once, and again only when something in it changes. Markup would start it again each time it's shown. What changes data goes in an action or a form, like `Action<string, void> add = action(addTodo)`, and a handler runs it with `add.run(title)`. The action knows whether it's still running, whether it's saved and what went wrong, and a second click doesn't save twice.",
+            }
+            E003 {
+                meaning: "call that takes time where nothing can wait for it, like `sleep` in a handler",
+                severity: Error,
+                explain: "A handler is over in a moment, and the page stands still until it is. So it can't wait for anything, and neither can markup, a `derived` or an `effect`. The function of an action can: put the call in there, and start it with `run`. While it runs, the action's `status` is `Pending`, and if it fails, the `status` says why. To do something later, use a timer: `after(3s) { shown = false }`.",
+            }
+            E004 {
+                meaning: "`dom` where there's no page, like in the first value of a `mut`, on a server or in a worker",
+                severity: Error,
+                explain: "`dom` is the page in the visitor's browser: its window, its document, its clipboard. A server makes the first HTML and has none of that, so what a component shows can't read it. A handler, an `effect`, a `mount` and the function of an action run only in the browser, so they can. To show something that only the browser knows, use a source, like `source number width = sources.windowSize().width`. Laros shows it as soon as the browser says it, and again when it changes.",
+            }
+            E005 {
+                meaning: "optimistic change that reads state",
+                severity: Error,
+                explain: "An optimistic change shows what a save will do before the server has answered. It runs at the click, and again each time the list changes before the answer comes. By then the input may be empty or hold something else, so a change that reads it would show the wrong text. Read what you sent, which never changes, or a constant above the call.",
+            }
+        }
+    };
+}
