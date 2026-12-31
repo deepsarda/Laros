@@ -193,7 +193,9 @@ impl InferCtx<'_> {
     ) -> Option<NamedCase> {
         let name = path.segments.last()?;
         let expected = expected.map(|expected| self.unifier.resolve_deep(expected));
-        let Some(expected) = expected.filter(|expected| !matches!(expected, Ty::Var(_))) else {
+        // A place that takes any value of a package says no union either.
+        let says_a_type = |ty: &Ty| !matches!(ty, Ty::Var(_)) && *ty.behind_null() != Ty::JsValue;
+        let Some(expected) = expected.filter(says_a_type) else {
             self.emit_unreadable_case(named, name.clone());
             return None;
         };

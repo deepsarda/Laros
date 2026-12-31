@@ -25,10 +25,10 @@ use super::said_by;
 
 impl InferCtx<'_> {
     /// The type of an item where the list `expected` is wanted, if it's one or unknown. In a `string | List<Part>`,
-    /// that's a `Part`: no other member is a list.
+    /// that's a `Part`: no other member is a list. What goes as a `JsValue` has only parts that go as one.
     pub(in crate::infer) fn expected_item(&self, expected: Option<&Ty>) -> Option<Ty> {
         let list = self.expected_of_written(expected)?;
-        if list.is_unknown() {
+        if list.is_unknown() || list == Ty::JsValue {
             return Some(list);
         }
         if let Some(union) = Union::of(self.db, &list) {
@@ -107,6 +107,7 @@ impl InferCtx<'_> {
                 (Some(adt.args[0].clone()), Some(adt.args[1].clone()))
             }
             Some(Ty::Unknown) => (Some(Ty::Unknown), Some(Ty::Unknown)),
+            Some(Ty::JsValue) => (None, Some(Ty::JsValue)),
             Some(_) | None => (None, None),
         };
 
@@ -123,7 +124,9 @@ impl InferCtx<'_> {
         let object = expected.as_ref();
         let object = object.filter(|ty| has_names && ty.behind_null().is_unknown());
         if object.is_some() || has_names {
-            let value_ty = val_exp.or_else(|| expected.as_ref().map(|_| Ty::Unknown));
+            let value_ty = key_exp
+                .and(val_exp)
+                .or_else(|| expected.as_ref().map(|_| Ty::Unknown));
             // One error is enough.
             let mut has_an_error = object.is_some();
             for (at, (key, value)) in (0..).zip(entries) {
@@ -212,6 +215,9 @@ impl InferCtx<'_> {
             }
             if self.takes_braces(&r) {
                 return r;
+            }
+            if Matched::of(&r).ty == Ty::JsValue {
+                return std_adt_named("Map", [Ty::STRING, Ty::JsValue]);
             }
             // Concrete non-Map expected type (e.g. `number x = {}` or zero-field record `Empty e = {}`).
             self.emit_expr(
