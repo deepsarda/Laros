@@ -5,6 +5,7 @@ mod currency;
 mod keeps;
 mod library;
 mod runs;
+mod status;
 mod table;
 
 use std::fmt;
@@ -15,6 +16,7 @@ pub(crate) use keeps::{KeptParam, is_keeping_method};
 pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryMarks, LibraryOwner};
 pub(crate) use library::{has_mark, text_argument};
 pub use runs::{Ambient, ContextOp, Place, PlaceSet, Runs};
+pub use status::StatusPart;
 
 use keeps::Keeps;
 use table::STD_TABLE;

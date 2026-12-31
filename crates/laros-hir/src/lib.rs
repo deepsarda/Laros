@@ -76,7 +76,8 @@ pub use settings::{
 };
 pub use std_lib::{
     Ambient, ContextOp, CurrencyId, DataForm, KeptAs, LibraryFile, LibraryFunction, LibraryMarks,
-    LibraryOwner, Place, PlaceSet, Runs, StdId, StdKind, StdSource, StdStatus, StdVisibility,
+    LibraryOwner, Place, PlaceSet, Runs, StatusPart, StdId, StdKind, StdSource, StdStatus,
+    StdVisibility,
 };
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};
 
