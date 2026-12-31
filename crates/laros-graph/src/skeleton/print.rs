@@ -40,7 +40,8 @@ impl fmt::Display for Step {
     }
 }
 
-/// Writes out what each part of `shape` depends on by `skeleton`, and the reads that a `Read(…)` in there names.
+/// Writes out what each part of `shape` depends on by `skeleton`, what makes it ship by itself, and the reads that a
+/// `Read(…)` in there names.
 #[must_use]
 pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
     let hole = |hole: &Hole| match hole {
@@ -67,10 +68,15 @@ pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
         let key = line(texts(&read.function, input), &read.argument);
         let _ = writeln!(out, "read {at:>3}  {}  {key}", name_of(&read.callee));
     }
-    for (at, (part, key)) in shape.parts.iter().zip(&skeleton.keys).enumerate() {
-        let own = part.steps.last().map(Step::to_string).unwrap_or_default();
-        let key = line(texts(&key.direct, hole), &key.via_arg);
-        let _ = writeln!(out, "key  {at:>3}  {own}  {key}");
+    for (at, (shape, part)) in shape.parts.iter().zip(&skeleton.parts).enumerate() {
+        let own = shape.steps.last().map(Step::to_string).unwrap_or_default();
+        let key = line(texts(&part.key.direct, hole), &part.key.via_arg);
+        let shows = if part.is_read { "  (a read)" } else { "" };
+        let _ = write!(out, "key  {at:>3}  {own}{shows}  {key}");
+        for reason in &part.reasons {
+            let _ = write!(out, "  +{reason:?}");
+        }
+        out.push('\n');
     }
     out
 }

@@ -6,13 +6,15 @@ mod keys;
 mod model;
 mod names;
 mod print;
+mod reasons;
 mod shape;
 mod uses;
 
-pub use keys::{Hole, PartSkeleton, ReadSite, skeleton_of};
+pub use keys::{Hole, PartSkeleton, ReadSite, SkeletonPart, skeleton_of};
 pub use model::{
     Bound, BoundKind, Handed, Insert, Inserted, Passed, ShapePart, ShapeUse, SkeletonKind,
     SkeletonShape, Step, StepKind, UseCallee,
 };
 pub use print::{print_keys, print_shape};
+pub use reasons::OwnReason;
 pub use shape::shape_of;

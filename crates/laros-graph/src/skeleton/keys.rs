@@ -2,15 +2,16 @@
 //! formula).
 
 use laros_base::ItemKey;
-use laros_hir::Body;
-use laros_types::DeclDb;
+use laros_hir::{Body, Expr};
+use laros_types::{BodyTypes, DeclDb, Ty};
 
-use crate::body_graph::{BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, Region};
+use crate::body_graph::{BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region};
 use crate::contexts::Context;
 use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, is_exposed, travel};
 
 use super::bodies::{Bodies, is_part};
 use super::cut::cut_of;
+use super::reasons::{self, OwnReason};
 use super::uses;
 
 /// One thing that a part depends on. What only the route knows is a hole, which the route fills.
@@ -30,10 +31,21 @@ pub enum Hole {
 /// What's known of the parts of a declaration beside their names and places, which are its [`super::SkeletonShape`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PartSkeleton {
-    /// What each part depends on, in the order of the shape's parts.
-    pub keys: Vec<Key<Hole>>,
+    /// In the order of the shape's parts.
+    pub parts: Vec<SkeletonPart>,
     /// In written order.
     pub reads: Vec<ReadSite>,
+}
+
+/// What a part says for itself. Whether its code goes to the browser is decided page by page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkeletonPart {
+    pub key: Key<Hole>,
+    /// Each once, in the order of [`OwnReason`].
+    pub reasons: Vec<OwnReason>,
+    /// Whether it's a `match` on an answer, or on a stream of them. Only a server fills such a part, unless something in
+    /// the browser changes what it shows.
+    pub is_read: bool,
 }
 
 /// A call that asks a server for an answer, in code that shows something.
@@ -51,7 +63,7 @@ pub struct ReadSite {
 pub fn skeleton_of(
     db: &dyn DeclDb,
     item: &ItemKey,
-    body: &Body,
+    (body, types): (&Body, &BodyTypes),
     graph: &ItemGraph,
     own: &ItemFacts,
 ) -> PartSkeleton {
@@ -97,16 +109,42 @@ pub fn skeleton_of(
         // The body around its parts depends on all that its own code reads. A read has parts that show it.
         let direct = all_of(keys, |hole| matches!(hole, Hole::Input(_)));
         let via_arg = ElemSet::default();
-        parts.push(Key { direct, via_arg });
+        let reasons = if graph.id.place == BodyPlace::Root {
+            reasons::of_block(body)
+        } else {
+            Vec::new()
+        };
+        parts.push(SkeletonPart {
+            key: Key { direct, via_arg },
+            reasons,
+            is_read: false,
+        });
         for (node, key) in graph.nodes.iter().zip(keys).filter(|(it, _)| is_part(it)) {
-            let mut key = key.clone();
+            let mut part = SkeletonPart {
+                key: key.clone(),
+                reasons: Vec::new(),
+                is_read: node.kind == NodeKind::Part(PartKind::Match)
+                    && matches_an_answer(node.origin, body, types),
+            };
             if let Origin::Element(element) = node.origin {
-                key.join(&cut_of(element, &bodies, &all));
+                part.key.join(&cut_of(element, &bodies, &all));
+                part.reasons = reasons::of_element(body, element);
             }
-            parts.push(key);
+            parts.push(part);
         }
     }
-    PartSkeleton { keys: parts, reads }
+    PartSkeleton { parts, reads }
+}
+
+/// Whether the `match` at `origin` has an arm for each state of an answer.
+fn matches_an_answer(origin: Origin, body: &Body, types: &BodyTypes) -> bool {
+    if let Origin::Expr(expr) = origin
+        && let Expr::Match { value, .. } = body.exprs[expr]
+    {
+        types.expr_ty.get(value).is_some_and(Ty::is_live)
+    } else {
+        false
+    }
 }
 
 /// `own` without a hole.
