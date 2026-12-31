@@ -229,4 +229,13 @@ messages! {
             ],
         }
     }
+    // What a browser asks, or shows, only right after a click.
+    E009 {
+        // `prompt.show()`. For `push.subscribe()` it's `E003`, since that one takes time too.
+        Prompt {
+            holes: [who],
+            text: "«who» runs by itself, and a browser only shows this prompt right after a click",
+            help: ["Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`."],
+        }
+    }
 }

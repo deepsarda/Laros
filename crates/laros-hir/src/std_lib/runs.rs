@@ -89,6 +89,8 @@ pub enum ContextOp {
     Waits,
     /// Uses the page itself: `update.reload()`.
     Dom,
+    /// Asks the visitor something, which a browser only does right after a click: `prompt.show()`.
+    Asks,
 }
 
 impl ContextOp {
@@ -158,6 +160,8 @@ pub struct Runs {
     pub op: Option<ContextOp>,
     pub does: Option<LibraryOp>,
     pub reads: Option<Ambient>,
+    /// Whether it [asks the visitor something](ContextOp::Asks), beside its `op`.
+    pub asks: bool,
 }
 
 impl Runs {
@@ -167,7 +171,12 @@ impl Runs {
             op: None,
             does: None,
             reads: None,
+            asks: false,
         }
+    }
+
+    const fn asking(self) -> Self {
+        Self { asks: true, ..self }
     }
 
     const fn doing(places: PlaceSet, op: ContextOp) -> Self {
@@ -353,7 +362,7 @@ const TABLE: &[(Runs, &str)] = &[
     (
         Runs::doing(PlaceSet::PAGE, ContextOp::State),
         "Action.cancel Action.retry Async.refresh Async.retry BoundaryContext Draft.discard Draft.keepMine \
-         Draft.takeServer Form.reset Form.retry InstallPrompt OutboxEntry Stream.cancel Stream.refresh Stream.retry \
+         Draft.takeServer Form.reset Form.retry OutboxEntry Stream.cancel Stream.refresh Stream.retry \
          navigate prefetch",
     ),
     (
@@ -365,5 +374,10 @@ const TABLE: &[(Runs, &str)] = &[
         "AppUpdate Timer",
     ),
     (Runs::doing(PlaceSet::PAGE, ContextOp::Waits), "push"),
+    (
+        Runs::doing(PlaceSet::PAGE, ContextOp::Waits).asking(),
+        "push.subscribe",
+    ),
+    (Runs::on(PlaceSet::PAGE).asking(), "InstallPrompt"),
     (Runs::on(PlaceSet::WORKER), "WorkerValue"),
 ];

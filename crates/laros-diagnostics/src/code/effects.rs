@@ -42,6 +42,11 @@ macro_rules! effect_codes {
                 severity: Error,
                 explain: "Where code runs depends on where it stands. What a page or a component shows runs in the visitor's browser, and on a server too, for the first HTML. A handler, an `effect` and a `mount` run only in the browser. The function in a `.server.lr` file runs only on a server, and that's where your keys are. A browser gets a variable of the config file only if it has `public` in front, and then anybody can read it. So let a server function use the key: `@public expose function number degrees() { … }`. The component calls that one, and gets only what the function gives back.",
             }
+            E009 {
+                meaning: "a question to the visitor that no click has led to, like `prompt.show()` in an `effect`",
+                severity: Error,
+                explain: "Browsers don't let a page ask for things out of nowhere. `push.subscribe()`, which asks to send messages, and `prompt.show()`, which offers to install the app, only work right after a click, a key press or a submit. If code waits first, for example for a server, the click is over when it asks, and the browser says no without showing anything. So put the question on a button, and first in what the button does: `Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())` in the component, and `on:click=@{() => turnOn.run()}` on the button. What the page needs beside that loads with the page, or after the question.",
+            }
         }
     };
 }

@@ -7,7 +7,7 @@ mod failure;
 use std::sync::Arc;
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_diagnostics::messages::{E001, E002, E003, E004};
+use laros_diagnostics::messages::{E001, E002, E003, E004, E009};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Link, Message, NoteId,
 };
@@ -138,6 +138,7 @@ fn message(context: Context, op: ContextOp, around: Around, does: Arg) -> Messag
         ContextOp::Dom if context == Context::Server => E004::Server { does }.into(),
         ContextOp::Dom if context == Context::Worker => E004::Worker { does }.into(),
         ContextOp::Dom => E004::Shown { who, does }.into(),
+        ContextOp::Asks => E009::Prompt { who }.into(),
     }
 }
 
@@ -249,7 +250,11 @@ impl<'a> Place<'a> {
             _ if self.calls_a_server(db) => Some(NoteId::IsAServerFunction),
             ContextOp::Waits => Some(NoteId::TakesTime),
             ContextOp::CallWrite => Some(NoteId::DoesThat),
-            ContextOp::State | ContextOp::StartRead | ContextOp::StartRun | ContextOp::Dom => None,
+            ContextOp::State
+            | ContextOp::StartRead
+            | ContextOp::StartRun
+            | ContextOp::Dom
+            | ContextOp::Asks => None,
         }
     }
 

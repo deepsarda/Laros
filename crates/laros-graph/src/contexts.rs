@@ -43,6 +43,8 @@ pub struct ContextRule {
     pub dom: bool,
     /// Whether it may wait on a line.
     pub waits: bool,
+    /// Whether it may ask the visitor something, since a click started it.
+    pub asks: bool,
     /// Where its code runs. Which of several is decided elsewhere: that of render code by the plan, and that of a
     /// `Foreign` one by its library. A test runs in none of them.
     pub places: PlaceSet,
@@ -63,6 +65,7 @@ impl ContextRule {
             ContextOp::CallWrite => self.starts == StartRule::ReadsAndWrites,
             ContextOp::Waits => self.waits,
             ContextOp::Dom => self.dom,
+            ContextOp::Asks => self.asks,
         }
     }
 }
@@ -79,19 +82,19 @@ impl Context {
 pub static CONTEXTS: [ContextRule; 9] = {
     use StartRule::{Reads, ReadsAndRuns, ReadsAndWrites, WorkerGets};
     const NONE: StartRule = StartRule::None;
-    const fn row(state: bool, starts: StartRule, dom: bool, waits: bool, places: PlaceSet) -> ContextRule {
-        ContextRule { state, starts, dom, waits, places }
+    const fn row(state: bool, starts: StartRule, dom: bool, waits: bool, asks: bool, places: PlaceSet) -> ContextRule {
+        ContextRule { state, starts, dom, waits, asks, places }
     }
     [
-        //  state  starts          dom    waits  places
-        row(false, NONE,           false, false, PlaceSet::ALL),    // Pure
-        row(false, Reads,          false, false, PlaceSet::ALL),    // Initializer
-        row(true,  ReadsAndRuns,   true,  false, PlaceSet::PAGE),   // Handler
-        row(false, NONE,           true,  false, PlaceSet::PAGE),   // Effect
-        row(false, NONE,           false, false, PlaceSet::ALL),    // Foreign
-        row(false, ReadsAndWrites, false, true,  PlaceSet::SERVER), // Server
-        row(false, ReadsAndWrites, false, true,  PlaceSet::NONE),   // Test
-        row(false, ReadsAndWrites, true,  true,  PlaceSet::PAGE),   // Task
-        row(false, WorkerGets,     false, true,  PlaceSet::WORKER), // Worker
+        //  state  starts          dom    waits  asks   places
+        row(false, NONE,           false, false, false, PlaceSet::ALL),    // Pure
+        row(false, Reads,          false, false, false, PlaceSet::ALL),    // Initializer
+        row(true,  ReadsAndRuns,   true,  false, true,  PlaceSet::PAGE),   // Handler
+        row(false, NONE,           true,  false, false, PlaceSet::PAGE),   // Effect
+        row(false, NONE,           false, false, false, PlaceSet::ALL),    // Foreign
+        row(false, ReadsAndWrites, false, true,  false, PlaceSet::SERVER), // Server
+        row(false, ReadsAndWrites, false, true,  false, PlaceSet::NONE),   // Test
+        row(false, ReadsAndWrites, true,  true,  true,  PlaceSet::PAGE),   // Task
+        row(false, WorkerGets,     false, true,  false, PlaceSet::WORKER), // Worker
     ]
 };

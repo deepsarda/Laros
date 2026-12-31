@@ -46,8 +46,18 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
                 !via_unknown && !context.rule().allows(op) && !is_about_the_place(context, op);
             is_refused.then_some(op)
         });
-        // A call that changes data starts too, or is waited for. What to do about it goes by the change.
-        if let Some(op) = refused.min_by_key(|op| *op != ContextOp::CallWrite) {
+        // A call that changes data starts too, or is waited for. What to do about it goes by the change. Code that may
+        // not wait has to go elsewhere first, whatever it asks.
+        let order = |op: &ContextOp| match op {
+            ContextOp::CallWrite => 0,
+            ContextOp::Asks => 2,
+            ContextOp::State
+            | ContextOp::StartRead
+            | ContextOp::StartRun
+            | ContextOp::Waits
+            | ContextOp::Dom => 1,
+        };
+        if let Some(op) = refused.min_by_key(order) {
             let refused_at = NodeId {
                 body: body.id.clone(),
                 index,
@@ -66,5 +76,5 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
 /// Then the error is that the function runs somewhere else, and not that this code may not.
 const fn is_about_the_place(context: Context, op: ContextOp) -> bool {
     matches!(context, Context::Server | Context::Test | Context::Worker)
-        && matches!(op, ContextOp::State | ContextOp::StartRun)
+        && matches!(op, ContextOp::State | ContextOp::StartRun | ContextOp::Asks)
 }

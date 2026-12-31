@@ -90,7 +90,8 @@ fn seeds(
     let callee = node.kind.callee();
     let does = callee.and_then(|callee| op_of_a_call(db, (graph, body), callee, node, is_mounted));
     let is_unknown = node.ty == Some(Ty::Unknown);
-    let ops = changes.into_iter().chain(does);
+    let asks = asks_the_visitor(&node.kind).then_some(ContextOp::Asks);
+    let ops = changes.into_iter().chain(does).chain(asks);
     let ops: ElemSet<Op> = ops
         .map(|op| (Elem::Own(Op::InContext(op)), is_unknown))
         .collect();
@@ -191,6 +192,19 @@ fn changing_state(graph: &ItemGraph, body: &BodyGraph) -> BTreeSet<u32> {
             )
     });
     changes.map(|link| link.from).collect()
+}
+
+fn asks_the_visitor(kind: &NodeKind) -> bool {
+    let runs = match kind {
+        NodeKind::Call(Callee::Api(key)) => Runs::of(key),
+        &NodeKind::Call(Callee::BuiltIn(name)) => Runs::of_name(name),
+        NodeKind::Call(_)
+        | NodeKind::Value(_)
+        | NodeKind::Part(_)
+        | NodeKind::Step(_)
+        | NodeKind::Sink(_) => None,
+    };
+    runs.is_some_and(|it| it.asks)
 }
 
 fn node_of<'a>(graph: &'a ItemGraph, node: &NodeId) -> Option<&'a Node> {
