@@ -6,20 +6,17 @@ A `?` behind a helper that can't fail
 A `?` behind a server function of the app that only works something out
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
-A `raise` in an `effect` that looks at a save
 A badge in a layout that waits for its number
 A boundary around a component that handles its own error
 A boundary that waits for an error of what's outside of it
 A button that adds a message to a store that nobody renders
 A button that saves again instead of trying again
-A button that saves straight into the database
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
 A click that calls a function of the server which saves
 A click that calls the function of an action
 A comment's author made owned while a reader waits for the answer
-A component that reads the database
 A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
 A failed save that shows nothing
@@ -30,13 +27,11 @@ A function that deletes a project for any member
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
-A helper that reads a key of the app, called in a component
 A helper that starts a call for each item of a list with `Async.all`, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
 A key for a call that only asks for something
 A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back
-A key of the app read in a component
 A lambda that changes state, for a function that calls it inside `.filter`
 A layout around every page that shows a member's cart
 A layout that waits for the number in its header
@@ -102,6 +97,5 @@ Two handlers in a record, and a click that picks one
 Two lists on one page that both call their choice `shown`
 Two parts of a page that keep their order in the address
 Whether a save worked, asked with `is Ok`, which forgets that the database can fail
-`@get` on a function outside of the routes
 `appended` alone on a line
 `with` alone on a line, to change a field

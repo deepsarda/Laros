@@ -50,7 +50,6 @@ E7   a handler calls a write directly
 E8   a handler waits
 E9   `dom` in a component's body, on a server, in a worker
 E12  a call alone on a line does nothing
-E14  code must run where it can't, also through helpers and methods
 E15  a `?` is missing, also where only the platform can fail
 E16  a `?` has nothing to pass on
 E17  a `@catch` names a case that nothing in it raises
@@ -65,8 +64,6 @@ E29  an `expose` function takes an `Owned`, and the owner checks
 E30  `time.zone()` where no browser sent the request
 E31  `push.subscribe()` after a wait, `prompt.show()` outside of a click
 E32  a function that returns a `Stream` sets a cookie
-E34  `notFound`, `raise` or `redirect` where nothing can carry it out
-E35  `@get` outside of `route.server.lr`, a tag named like a destination
 E44  a status, a `head` or a redirect is decided by something that a server doesn't know
 E45  an `await` that a server can't finish
 E46  an awaited part in a row that `.optimistic` creates

@@ -1,0 +1,173 @@
+What a server file holds stays on the server, and so does a package that only works there. A component runs in the
+browser, so it asks a server function for the answer, or the code moves to a file that runs anywhere.
+
+=== A function of a server file that's called in a component
+From: Next.js, where a component can run on the server.
+Row: E14.
+--- wrong, ui/stock.component.lr
+import { inStock } from "~/lib/stock.server"
+component Stock() {
+  <p>@{«inStock()»} teas</p>
+!! E007.server-function  who: Stock, does: calls `inStock`
+}
+--- with lib/stock.server.lr
+export function number inStock() { return 12 }
+--- corrected
+import { inStock } from "~/lib/stock.server"
+component Stock() {
+  derived number count = await inStock()
+  <p>@{count} teas</p>
+}
+--- with lib/stock.server.lr
+@public
+expose function number inStock() { return 12 }
+--- corrected
+import { inStock } from "~/lib/stock"
+component Stock() {
+  <p>@{inStock()} teas</p>
+}
+--- with lib/stock.lr
+function number inStock() { return 12 }
+--- lookalike, lib/overview.server.lr
+import { inStock } from "~/lib/stock.server"
+@public
+expose function string overview() { return "@{inStock()} teas" }
+--- with lib/stock.server.lr
+export function number inStock() { return 12 }
+
+=== A constant of a server file that's shown in a component
+Row: E14.
+--- wrong, ui/delivery.component.lr
+import { freeFrom } from "~/lib/prices.server"
+component Delivery() {
+  <p>Free from ₹@{«freeFrom»}</p>
+!! E007.server-value  who: Delivery, does: reads `freeFrom`
+}
+--- with lib/prices.server.lr
+export number freeFrom = 500
+--- corrected
+import { freeFrom } from "~/lib/prices"
+component Delivery() {
+  <p>Free from ₹@{freeFrom}</p>
+}
+--- with lib/prices.lr
+number freeFrom = 500
+--- lookalike, lib/delivery.server.lr
+import { freeFrom } from "~/lib/prices.server"
+@public
+expose function number delivery(number total) { return if (total < freeFrom) 40 else 0 }
+--- with lib/prices.server.lr
+export number freeFrom = 500
+
+=== A package for servers that a component calls
+From: Node.js.
+Row: E14.
+--- wrong, ui/hello.component.lr
+import { decode } from "jsonwebtoken"
+component Hello(string token) {
+  <p>Hello, @{«decode(token)».orBug("our server made it")}</p>
+!! E007.package  who: Hello, package: jsonwebtoken, needs: node:crypto, does: calls `decode`
+}
+--- with .laros/npm/jsonwebtoken.json
+{
+  "name": "jsonwebtoken",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": false, "needs": ["node:crypto"] },
+    "worker": { "loads": false, "needs": ["node:crypto"] }
+  }
+}
+--- corrected
+import { nameIn } from "~/lib/token.server"
+component Hello(string token) {
+  derived string name = await nameIn(token)
+  <p>Hello, @{name}</p>
+}
+--- with lib/token.server.lr
+import { decode } from "jsonwebtoken"
+@public
+expose function string nameIn(string token) { return decode(token).orBug("our server made it") }
+--- with .laros/npm/jsonwebtoken.json
+{
+  "name": "jsonwebtoken",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": false, "needs": ["node:crypto"] },
+    "worker": { "loads": false, "needs": ["node:crypto"] }
+  }
+}
+--- lookalike
+import { decode } from "jsonwebtoken"
+component Hello(string token) {
+  <p>Hello, @{decode(token).orBug("our server made it")}</p>
+}
+--- with .laros/npm/jsonwebtoken.json
+{
+  "name": "jsonwebtoken",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": true },
+    "worker": { "loads": true }
+  }
+}
+
+=== A package that runs in the browser too, which its files don't tell
+Row: E14.
+--- wrong, ui/hello.component.lr
+import { decode } from "read-token"
+component Hello(string token) {
+  <p>Hello, @{«decode(token)».orBug("our server made it")}</p>
+!! E007.package-by-files  who: Hello, package: read-token, does: calls `decode`
+}
+--- with .laros/npm/read-token.json
+{
+  "name": "read-token",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": false, "needs": [] },
+    "worker": { "loads": false, "needs": [] }
+  }
+}
+--- corrected
+import { decode } from "read-token"
+component Hello(string token) {
+  <p>Hello, @{decode(token).orBug("our server made it")}</p>
+}
+--- with .laros/npm/read-token.json
+{
+  "name": "read-token",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": false, "needs": [] },
+    "worker": { "loads": false, "needs": [] }
+  }
+}
+--- with app.config.lr
+config {
+  packagePlaces { "read-token": [Server, Browser] }
+}
+--- lookalike, lib/token.server.lr
+import { decode } from "read-token"
+@public
+expose function string nameIn(string token) { return decode(token).orBug("our server made it") }
+--- with .laros/npm/read-token.json
+{
+  "name": "read-token",
+  "exports": { ".": { "decode": { "value": { "named": { "name": "decode" } } } } },
+  "types": { "decode": { "calls": [{ "params": [{ "name": "token", "type": "string" }], "returns": "string" }] } },
+  "places": {
+    "server": { "loads": true },
+    "browser": { "loads": false, "needs": [] },
+    "worker": { "loads": false, "needs": [] }
+  }
+}

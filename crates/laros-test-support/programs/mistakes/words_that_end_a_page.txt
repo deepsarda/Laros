@@ -89,7 +89,7 @@ component Save() {
     match (saving.status) {
       null | Pending | Done => {}
       Failed => «raise»
-!! P000.open  what: raise, place: an effect
+!! T018.raise-in-effect
     }
   }
   <button on:click=@{() => saving.run()}>Save</button>
@@ -119,6 +119,109 @@ component Save() {
     }
   }
   <button on:click=@{() => saving.run()}>Save</button>
+}
+
+=== A `raise` in a click that looks at the last save
+Row: E34.
+--- wrong, ui/save.component.lr
+import { save } from "~/lib/save.server"
+component Save() {
+  Action<void, void> saving = action(save)
+  <button on:click=@{() => {
+    match (saving.status) {
+      null | Pending | Done => saving.run()
+      Failed => «raise»
+!! T018.raise-in-handler
+    }
+  }}>Save</button>
+}
+--- with lib/save.server.lr
+@public
+expose function void save() { log.info("saved") }
+--- corrected
+import { save } from "~/lib/save.server"
+component Save() {
+  Action<void, void> saving = action(save)
+  <button on:click=@{() => saving.run()}>Save</button>
+  match (saving.status) {
+    null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => saving.retry()}>Try again</button>
+    Failed => raise
+  }
+}
+--- lookalike
+import { save } from "~/lib/save.server"
+component Save() {
+  Action<void, void> saving = action(save)
+  <button on:click=@{() => {
+    match (saving.status) {
+      null | Pending | Done => saving.run()
+      Failed => saving.retry()
+    }
+  }}>Save</button>
+}
+
+=== `notFound` in an `effect`, for a post that isn't there
+From: Next.js.
+Row: E34.
+--- wrong, routes/posts/[id]/page.lr
+import { titleOf } from "~/lib/posts.server"
+page Post(string id) {
+  derived string? title = await titleOf(id)
+  effect {
+    if (title == null) { «notFound» }
+!! T018.not-found-in-effect
+  }
+  <h1>@{title ?? ""}</h1>
+}
+--- with lib/posts.server.lr
+@public
+expose function string? titleOf(string id) { return if (id == "1") "Tea" else null }
+--- corrected
+import { titleOf } from "~/lib/posts.server"
+page Post(string id) {
+  derived string? title = await titleOf(id)
+  if (title == null) { notFound }
+  <h1>@{title}</h1>
+}
+--- lookalike
+import { titleOf } from "~/lib/posts.server"
+page Post(string id) {
+  derived string? title = await titleOf(id)
+  effect {
+    if (title == null) { log.warn("no such post", id: id) }
+  }
+  <h1>@{title ?? "There's no such post"}</h1>
+}
+
+=== `notFound` in a click, for a number that nobody has
+Row: E34.
+--- wrong, routes/orders/page.lr
+List<string> orders = ["1042", "1043"]
+page Orders() {
+  mut string wanted = ""
+  <input field=@{wanted} aria-label="Number" />
+  <button on:click=@{() => {
+    if (!orders.has(wanted)) { «notFound» }
+!! T018.not-found-in-handler
+  }}>Look it up</button>
+}
+--- corrected
+List<string> orders = ["1042", "1043"]
+page Orders() {
+  mut string wanted = ""
+  mut boolean isMissing = false
+  <input field=@{wanted} aria-label="Number" />
+  <button on:click=@{() => isMissing = !orders.has(wanted)}>Look it up</button>
+  if (isMissing) { <p>There's no order with this number.</p> }
+}
+--- lookalike
+List<string> orders = ["1042", "1043"]
+page Orders() {
+  url mut string wanted = "1042"
+  if (!orders.has(wanted)) { notFound }
+  <h1>Order @{wanted}</h1>
+  <button on:click=@{() => wanted = "1043"}>The next one</button>
 }
 
 === `redirect` in the server function that saves

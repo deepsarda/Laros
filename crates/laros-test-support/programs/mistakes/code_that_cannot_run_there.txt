@@ -55,7 +55,7 @@ Row: E14.
 --- wrong, ui/todo-count.component.lr
 component TodoCount() {
   number n = «db.todos.count()»
-!! E000.open
+!! E007.database
 !!   who: TodoCount
 !!   does: calls `db.todos.count`
   <p>@{n} todos</p>
@@ -101,7 +101,7 @@ component AddTodo() {
   mut string title = ""
   <input field=@{title} aria-label="Todo" />
   <button on:click=@{() => «db.todos.add(title)»}>Add it</button>
-!! E000.open
+!! E007.database-save
 !!   who: AddTodo
 !!   does: calls `db.todos.add`
 }
@@ -152,7 +152,7 @@ Row: E14.
 --- wrong, ui/map.component.lr
 component CityMap() {
   <img src="https://tiles.example/pune.png?key=@{«env.mapKey»}" alt="A map of Pune" />
-!! P000.open  who: CityMap, call: env.mapKey, place: the browser
+!! E007.masked-env  who: CityMap, does: reads `env.mapKey`, name: mapKey
 }
 --- with app.config.lr
 config {
@@ -183,7 +183,8 @@ Row: E14.
 import { version } from "~/lib/version"
 component Footer() {
   <p>Version @{«version()»}</p>
-!! P000.open  who: Footer, call: env.release, place: the browser, helper: version
+!! E007.env  who: Footer, name: release
+!!   does: calls `version`, which reads `env.release`
 }
 --- with lib/version.lr
 function string version() { return env.release.take(7) }
@@ -445,7 +446,7 @@ From: Python.
 Row: E35.
 --- wrong, lib/todos.server.lr
 @public «@get»
-!! F000.open  attribute: @get, function: listTodos, file: route.server.lr
+!! F068  attribute: @get, function: listTodos
 expose function List<string> listTodos() { return ["Buy tea"] }
 --- corrected, routes/api/todos/route.server.lr
 @public @get
