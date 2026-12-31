@@ -1,6 +1,6 @@
 //! The rings of the calls in an app, found with Tarjan's algorithm.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use laros_base::ItemKey;
@@ -12,12 +12,14 @@ const ASKS_AFTER: usize = 4096;
 /// ring too. Any other declaration that's in none can be worked out by itself, after what it calls.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CallGroups {
-    rings: Vec<Box<[ItemKey]>>,
+    rings: Vec<CallGroup>,
+    /// The number of the ring that a declaration is in.
+    ring_of: HashMap<ItemKey, usize>,
 }
 
-/// The name of a ring: the first of its declarations by its key, so a call elsewhere in the app changes none.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct GroupId(ItemKey);
+/// A ring: its declarations, sorted by their keys. So a call elsewhere in the app changes none.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CallGroup(pub Arc<[ItemKey]>);
 
 impl CallGroups {
     /// Finds the rings of an app with these declarations, each with its [`callees`](super::callees). Now and then it
@@ -44,21 +46,25 @@ impl CallGroups {
             }
         }
         let keys = |ring: Vec<usize>| ring.into_iter().map(|item| items[item].clone()).collect();
+        let rings = search.rings.into_iter().map(|ring| CallGroup(keys(ring)));
+        let rings: Vec<CallGroup> = rings.collect();
+        let numbered = rings.iter().enumerate();
+        let ring_of = numbered.flat_map(|(at, ring)| ring.0.iter().map(move |it| (it.clone(), at)));
         Self {
-            rings: search.rings.into_iter().map(keys).collect(),
+            ring_of: ring_of.collect(),
+            rings,
         }
     }
 
     /// The rings, each after those that its declarations call, and the declarations of each sorted by their keys.
     pub fn rings(&self) -> impl Iterator<Item = &[ItemKey]> {
-        self.rings.iter().map(AsRef::as_ref)
+        self.rings.iter().map(|ring| &*ring.0)
     }
 
     /// The ring that `item` is in, if it's in one.
     #[must_use]
-    pub fn group_of(&self, item: &ItemKey) -> Option<GroupId> {
-        let ring = self.rings().find(|ring| ring.binary_search(item).is_ok())?;
-        Some(GroupId(ring[0].clone()))
+    pub fn group_of(&self, item: &ItemKey) -> Option<CallGroup> {
+        Some(self.rings[*self.ring_of.get(item)?].clone())
     }
 }
 

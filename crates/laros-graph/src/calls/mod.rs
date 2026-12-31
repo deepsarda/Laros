@@ -3,6 +3,7 @@
 
 mod constants;
 mod groups;
+mod solve;
 mod steps;
 
 use std::collections::BTreeSet;
@@ -11,7 +12,8 @@ use std::sync::Arc;
 use laros_base::ItemKey;
 
 pub use constants::needs_itself;
-pub use groups::{CallGroups, GroupId};
+pub use groups::{CallGroup, CallGroups};
+pub use solve::solve_ring;
 pub use steps::{How, Step, steps};
 
 /// The declarations whose code runs, or may run, when code with these `steps` does, sorted by their keys.

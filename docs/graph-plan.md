@@ -219,9 +219,9 @@ It's written apart from the code that makes the plans, and shares no function wi
 - The printed form of a plan (S15).
 - What the formula of a store's field looks like when several reads fill it (S9). A union of the reads is what Plan, **The cut** suggests.
 
-**Recursion.** Seven queries can meet themselves, and get salsa's `cycle_fn` and `cycle_initial`, as `unfit_in` and `inhabited` have today: `body_facts`, `summary`, `catch_facts`, `catch_graph`, `signed_out`, `route_keys` (a component that shows itself) and `field_uses`.
+**Recursion.** `body_facts`, `summary`, `signed_out` and `field_uses` need each other's answers round a ring of calls. One query solves a whole ring, with `of_ring` in `queries/graph/calls.rs`, and salsa meets no cycle. `catch_facts`, `catch_graph` and `route_keys` (a component that shows itself) can meet themselves too, and see whether a ring's query covers them. If not, they get salsa's `cycle_fn` and `cycle_initial`, as `unfit_in` and `inhabited` have today.
 - **Why it ends:** each part of a summary moves one way only (Facts, **Summaries**), and the sets are finite, because a term inside a ring that would grow becomes `Any` (Facts, **Why the rounds always end: widening**).
-- **What must be tested:** salsa panics after 200 rounds. A generated ring of 300 functions, in which each passes the next one's callback on, has to end far below that.
+- **What must be tested:** a generated ring of 300 functions, in which each passes the next one's callback on, ends in well under a second. Salsa's own rounds panic after 200.
 - **A union, never a difference:** no fact may remove an element that a round before had put in. Where the design takes something away, as in the signed-out view, it's a query of its own over finished summaries.
 
 **No positions** in the graph, the facts, summaries, skeletons, route graphs, keys, plans and schedules. A node knows where it comes from as an id of the tree (`ExprId`, `PatId` and so on), never as a span. Positions come in only in `graph_diagnostics_for(file)` and in what inspect prints.
@@ -381,8 +381,8 @@ Nothing is measured yet.
 |---|---|---|
 | **Placing skeletons is too slow.** A part added in the root layout places all 150 routes again. The design itself calls the step unproven | S9's first piece, with 150 generated routes | Only open routes in the editor. Then the design's fallback for components that get nothing personal and no state (Graph, **The cost**) |
 | **One edit reaches far.** An error check of one item reads `covered_everywhere`, and with it every route that places the item | A firewall test in S10: an edit on another page leaves `match_report` alone | The answer is a small set that mostly comes out equal, so the wall holds |
-| **A ring doesn't end.** Salsa panics after 200 rounds | The ring of 300 functions in S3 | Solve the whole group in one query of our own, `group_facts`, which the design names as the way out |
-| **An answer that depends on who asks first**: the first query of a ring is its head | Point 6 of part 1, from S3 on and not at the end | Bottoms and joins from the table in Facts, **Summaries**, and nothing read from a round that isn't finished |
+| **A ring doesn't end** | The ring of 300 functions in S3 | Done: one query of our own solves a whole ring, since salsa panics after 200 rounds |
+| **An answer that depends on who asks first** | Point 6 of part 1, from S3 on and not at the end | A ring is always solved in the same order. Bottoms and joins from the table in Facts, **Summaries**, and nothing read from a round that isn't finished |
 | **A deep chain of calls** fills the stack, one query inside the next | The chain of 100,000 in S3 | `maybe_grow` in the queries that follow calls (Facts, **Queries, and what an edit rebuilds**, "Stack depth") |
 | **One mistake, 150 messages** | The two errors in a root layout, E47 and E48, in S10 | Merge by the refused end and the start, and print the count (Keys, **Case 7, on every route**) |
 | **False errors.** The graph refuses code that got through type checking, so one wrong rule hits every app at once | `errors_left.txt` after each piece | A check that gives an error on a sample app doesn't land |

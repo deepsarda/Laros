@@ -26399,7 +26399,7 @@ Each of these has its entry in the API reference. The two pins, `@shared` and `@
 
 **Through calls, facts move as summaries.** A **summary** is one value per body: its facts as a caller sees them, with its parameters as slots. A caller fills the slots with what it passes. A summary holds no position and no local name, so most edits inside a body leave it equal (see **Building it, and keeping it current**).
 
-- **Bodies that call each other are solved together**, in rounds, until nothing changes. salsa, the compiler's query store, does this with its own fixed-point iteration. See Compiler → **13. The fact engine**.
+- **Bodies that call each other are solved together**, in rounds, until nothing changes. See Compiler → **13. The fact engine**.
 - **An interface you declare is a slot too**: a generic body's summary has a slot for each `impl` it calls.
 
 #### The signed-out summary
@@ -28384,7 +28384,7 @@ FRONT END    parse ─▶ file_items* ─▶ item* · file_exports* ─▶ file_
 CONFIG       app_config ─▶ config_setting* ─▶ target_host · server_settings
 PACKAGES     locked_versions ─▶ locked_version*        PackageFile ─▶ package_exports · package_places
 TYPES        signature* · type_decl* ─▶ infer ─▶ match_report · catch_report · obligation_errors        binding_types ─▶ boundary_decoder
-FACTS        infer ─▶ body_graph* ─▶ body_facts ─▶ summary* ─▶ (each caller's body_facts)        callees ─▶ call_groups ─▶ group_of*
+FACTS        infer ─▶ body_graph* ─▶ body_facts ─▶ summary* ─▶ (each caller's body_facts)        callees ─▶ group_of*  (past 100 items: callees ─▶ call_groups ─▶ group_of*)
 ROUTE STEPS  route_table ─▶ route_entry* ─▶ route_graph ─▶ route_keys*        skeleton_shape* ─▶ route_graph        part_skeleton* · signed_out ─▶ route_keys
 LINKS, HTML  link_sites ─▶ link_checks        markup_shape* ─▶ parse_back ─▶ unfit_in* ─▶ fit_checks · layout_fit
 PLAN         route_plan* ─▶ plan_checks · plan_tables · browser_fields        schedule*        field_uses*
@@ -28433,12 +28433,12 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 28 | `binding_types`, `boundary_decoder` | binding file; pair | `binding_exports`, `package_exports`; the declared type's `type_decl` | The crossing types and the decoder's plan are the same | **Type checking** |
 | | **The fact engine** | | | | |
 | 29 | `body_graph`, `catch_graph` | item; item and block | `body`, `body_resolution`, `body_kinds`, `infer`; its `item` (for the words in front of it, like `@validate`); the `signature` of what it calls | The typed form changed in nothing a node or a link holds: a literal that no call and no component is given, a renamed local, markup text | **The fact engine** |
-| 30 | `callees`, `call_groups`, `group_of` | item; none; item | The item's two bodies, their names and `infer`, and what declares the `impl`s and the records that it uses; every item's `callees`; `call_groups` | No call came or went; no ring closed or opened | **The fact engine** |
+| 30 | `callees`, `call_groups`, `group_of` | item; none; item | The item's two bodies, their names and `infer`, and what declares the `impl`s and the records that it uses; every item's `callees`; the `callees` of the first 100 items that the item gets to, and `call_groups` only where there are more | No call came or went; no ring closed or opened | **The fact engine** |
 | 31 | `body_facts`, `catch_facts` | item; item and block | `body_graph`; its own `signature_body` and that one's resolution (for `@reads`, `@writes`, `@fresh` and `@clock`); the `summary` of every callee; `package_places` for a package call's place | Every node's facts are the same | **The fact engine** |
-| 32 | `summary` | item | `body_facts`, `catch_facts` | The facts a caller reads are the same | **The fact engine** |
+| 32 | `summary`, `summaries_of_ring` | item; the first item of a call group | `body_facts`, `catch_facts`, `group_of`; for a group, what `body_facts` reads of each item, and its `callees` | The facts a caller reads are the same | **The fact engine** |
 | 33 | `call_index`, `callers_of` | none; item | Every item's `callees` | Read by hover, `laros inspect`, and `laros dev`'s hot reload, which walks `callers_of` up from a changed function after each save that changes a server module (**The tools built on the compiler**, under **Hot reload in `laros dev`**) | **The fact engine** |
 | | **Keys and the route graph** | | | | |
-| 34 | `signed_out` | item | `body_graph`, `infer`'s narrowings; callees' `signed_out` | The code that runs with nobody signed in reads the same | **Keys and the route graph** |
+| 34 | `signed_out`, `signed_out_of_ring` | item; the first item of a call group | `body_graph`, `infer`'s narrowings; callees' `signed_out`; `group_of` | The code that runs with nobody signed in reads the same | **Keys and the route graph** |
 | 35 | `skeleton_shape` | item | `body` (the names in the steps: a tag, a `match`'s value, an arm), `body_graph`, `body_facts`, `signature`, callees' `summary` | No part, step, use or insertion changed | **Keys and the route graph** |
 | 36 | `part_skeleton`, `skeleton_anchors` | item | `skeleton_shape` and the same | No key formula and no reason changed | **Keys and the route graph** |
 | 37 | `route_table` | none | `files_in` of `routes/` and of `static/`; `file_items` of each file under `routes/`; `config_setting(redirects)` | No route and no claim on a URL came or went. A body's edit leaves it equal | **Keys and the route graph** |
@@ -28825,7 +28825,7 @@ pub enum Change { Text(FilePath), Created(FilePath), Removed(FilePath), Opened(F
 
 **Where the paths differ, and why it's safe.** Three differences are by design, and none changes an answer:
 
-1. **Order.** The editor asks for the cursor's file first; `laros dev` asks for its open routes first. salsa's answers don't depend on the order they're asked in, with one place to test: **code that calls itself**, where the rounds start from whichever query of the ring is asked first (**The fact engine**, under **Rounds, by salsa's fixed point**). That every start reaches the same answer is a test of the compiler's own suite, on the reference app's ring, asked from each of its members. **Which queries run does depend on the order**, though the answers don't: the member asked first is the cycle's head, and salsa 0.28.7 never lets an answer with a cycle head come out equal, so the callers of the other members run again after an edit inside the ring. So **the firewall tests on a ring ask in one fixed order**, the ring's members in written order, and their snapshots name what runs in that order. What it costs on the reference app's ring of five is measured while building.
+1. **Order.** The editor asks for the cursor's file first; `laros dev` asks for its open routes first. salsa's answers don't depend on the order they're asked in, with one place to test: **code that calls itself**, where salsa's rounds start from whichever query of the ring is asked first (**The fact engine**, under **Rounds, by salsa's fixed point**). That every start reaches the same answer is a test of the compiler's own suite, on the reference app's ring, asked from each of its members. For bodies that call each other, the order can't count: one query solves a call group, always in the same order (same section, under **Rounds over a call group**).
 2. **The severity of a few diagnostics**, settled by the command as **Diagnostics** says. The diagnostic is the same value in every process; only how it's printed, and what the gate does with it, differ by command. So `lowerable` reads `RunSettings`' command, and nothing else does.
 3. **What runs only in a build**: TypeScript's checker, bundling and the four checks. None feeds analysis, so the editor can never show an answer that a build would change, except those checks' own results.
 
@@ -28876,7 +28876,7 @@ In order, with the 50 ms target's window marked:
 | **Eviction** | `lru = N` on a query; `set_lru_capacity`; evicted at the start of a new revision, keeping what each answer read. **An evicted answer made again never comes out equal**: backdating needs the old value (`function/backdate.rs`), so its direct readers run again | **Memory** |
 | **Interned values** | Reclaimed after 3 revisions unread (the default), only when every query that interned the value read a low input | **Memory**; no id leaves a revision |
 | **Events** | An event callback, given when the store is made, hears `WillExecute` for each query run, `DidValidateMemoizedValue` for each answer verified without running, `WillBlockOn`, `WillIterateCycle` and others | The firewall tests and the benchmark's counts (below) |
-| **Rounds for code that calls itself** | **The fact engine**, under **Rounds, by salsa's fixed point** | |
+| **Rounds for a query that needs itself** | **The fact engine**, under **Rounds, by salsa's fixed point** | |
 
 **Stack depth while verifying.** **The fact engine** puts `maybe_grow` at the entry of its deep queries, so a long chain of calls between items moves to a new stack segment as it grows. That covers a query **running**. It doesn't cover salsa **verifying**: after an edit at the far end of a chain of 100,000 functions, asking for the first one's summary walks the whole chain inside salsa, which never calls `maybe_grow`, and runs none of the compiler's code on the way down. So **every worker thread, and the driver's, is started with a large stack**, its size measured while building with the same generated chain, and the generated chain's test (**The fact engine**'s) also edits the chain's last function and asks for its first, so the walk is tested too.
 
@@ -32001,24 +32001,29 @@ function void archiveChildren(TodoList l) {
 
 #### Call groups
 
-**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, name as a top-level constant, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `call_groups()` finds the groups over the whole app with Tarjan's algorithm, and `group_of(item)` hands each item the name of its group, so an item reads only its own group's answer. **A group is named after its first item, by key**, and never by a number, which a call elsewhere in the app could change. Adding a call changes one item's `callees`, `call_groups` runs again, and `group_of` comes out equal for every item whose group didn't change.
+**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, name as a top-level constant, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `group_of(item)` hands each item its group, so an item reads only its own group's answer. It follows the calls from the item itself, and finds the group among what it gets to, with Tarjan's algorithm. **So an item reads nothing of one that it never gets to**: a new function in a file that nobody imports runs nothing for the file that's open in an editor. Only an item that gets to more than 100, counting itself, asks `call_groups()`, which finds the groups over the whole app the same way, since a long chain of calls would otherwise be walked once for each of its functions. Both ways find the same group. **A group is the list of its items, by key**, and never a number, which a call elsewhere in the app could change. Adding a call changes one item's `callees`. `group_of` runs again for each item that gets to it, and comes out equal where the group didn't change.
 
 A group of one item that doesn't call itself isn't recursive, and nothing below applies to it.
 
+#### Rounds over a call group
+
+**Bodies that call each other are solved together, in rounds over their group** (The graph → **Facts**, under **Where facts disagree, and how they cross calls**). One query works out the summaries of a whole group, named by its first item:
+
+1. **Every summary of the group begins as the bottom of every fact**, `Summary::empty(item)`: no element at all.
+2. **A round goes through the group in its order, by key.** Each item's facts are solved with the last summaries of the others in the group. What's outside the group is asked for its `summary`, as always. An item goes again in the next round only if the summary of one that it calls has changed.
+3. **When no summary changes, they're all final.**
+
+`summary(item)` hands out an item's own part, and an item in no group never asks for one. `body_facts(item)` reads the finished summaries of what it calls, in a group or not. So an edit inside one function of a group works out the group's summaries again, and where they come out equal, nothing else runs. `signed_out` is solved the same way, by a query of its own over the same group.
+
+**These queries don't use salsa's own fixed-point iteration** (next), for three reasons. A fact may need as many rounds as the group has items, and salsa stops at 200. The rounds would start from whichever item is asked first, and where two answers could stand, like the first personal data that a function gives, that would decide between them. And salsa never lets an answer from a cycle come out equal.
+
 #### Rounds, by salsa's fixed point
 
-**Bodies that call each other are solved together, in rounds, by salsa's own fixed-point iteration** (The graph → **Facts**, under **Where facts disagree, and how they cross calls**). Every fact here is read through `summary` and `body_facts`, so those are the queries that can sit on a cycle, and each declares the two functions salsa needs. In salsa 0.28.7 (November 2026, the version Technology we reuse → **Rules for reused tools** pins) a query opts in with `#[salsa::tracked(cycle_fn = …, cycle_initial = …)]`:
+**The queries that go round without calls use salsa's own fixed-point iteration**: `inhabited`, `generic_obligations`, `catch_report` and `catch_infer` of **Type checking**, and `catch_facts` and `catch_graph` here. In salsa 0.28.7 (November 2026, the version Technology we reuse → **Rules for reused tools** pins) a query opts in with two functions:
 
 ```rust
-#[salsa::tracked(returns(clone), cycle_fn = summary_cycle, cycle_initial = summary_initial)]
-fn summary(db: &dyn Db, item: ItemId) -> Arc<Summary> { /* project body_facts(item) */ }
-
-fn summary_initial(_db: &dyn Db, _id: salsa::Id, _last: Option<&Arc<Summary>>, item: ItemId) -> Arc<Summary> {
-    Summary::empty(item)          // no element at all, with the item's `written` clauses: the bottom of every fact
-}
-fn summary_cycle(_db: &dyn Db, _cycle: &salsa::Cycle, _last: &Arc<Summary>, value: Arc<Summary>, _item: ItemId) -> Arc<Summary> {
-    value                         // widening is done by the carry rule, where the terms are made: nothing to do here
-}
+#[salsa::tracked(returns(clone), cycle_fn = inhabited_cycle, cycle_initial = inhabited_initial)]
+fn inhabited(db: &dyn Db, def: TypeDefKeyId) -> InhabitedFn { /* reads inhabited of the types in its fields */ }
 ```
 
 How salsa runs it, in that version's words (its `cycle` module):
@@ -32030,7 +32035,7 @@ How salsa runs it, in that version's words (its `cycle` module):
 5. **A nested cycle is iterated inside the outer one.**
 6. **After 200 rounds without converging, salsa panics** (`MAX_ITERATIONS`, "too many cycle iterations").
 
-**Which of the compiler's queries declare the two functions:** every query that can sit on a cycle, since any of them can be the head, depending on which query the editor or a command asks for first. Here, `body_facts`, `summary`, `catch_facts` and `catch_graph`. Two cycles pass through the fallback queries (above, under **The body graph, as data**): a component that renders itself inside its own boundary closes one from its summary, through its fallback's graph and types, to `catch_report`, and back to its summary; and a boundary nested inside another in one body closes one from `catch_report(item)`, through the inner fallback's `catch_facts`, `catch_graph` and `catch_infer`, back to `catch_report(item)`. A component with one boundary, or with boundaries side by side, closes none. In type checking, `inhabited`, `generic_obligations`, `catch_report` and `catch_infer` (**Type checking**). Each starts from its own bottom: no element, no node, no union, "no value".
+**Which of the compiler's queries declare the two functions:** every query that can sit on a cycle, since any of them can be the head, depending on which query the editor or a command asks for first. Here, `catch_facts` and `catch_graph`, and with them `body_facts`, `summary` and `summaries_of_ring`, once the first of the next two cycles can close. Two cycles pass through the fallback queries (above, under **The body graph, as data**): a component that renders itself inside its own boundary closes one from its summary, through its fallback's graph and types, to `catch_report`, and back to its summary; and a boundary nested inside another in one body closes one from `catch_report(item)`, through the inner fallback's `catch_facts`, `catch_graph` and `catch_infer`, back to `catch_report(item)`. A component with one boundary, or with boundaries side by side, closes none. In type checking, `inhabited`, `generic_obligations`, `catch_report` and `catch_infer` (**Type checking**). Each starts from its own bottom: no element, no node, no union, "no value".
 
 **salsa is pinned to one version**, because this interface has changed between versions: salsa 0.25.0 (December 2025) began passing the `Cycle` to the recovery function and calling it on every round, and 0.28.6 (November 2026) began passing the last provisional value to `cycle_initial`. Moving to another version means checking these sketches against it.
 
@@ -32075,17 +32080,17 @@ Inside `body_facts(archiveAll)`, `walk`'s call of itself is a call between bodie
 
 **`Any` always refuses more, never less.** A data operation on `Lists` with `Any` matches every list: a save refreshes more reads than it has to, and a key that holds it is shared by fewer callers. That's the direction The graph allows (The graph → **Inputs and keys**, under **A key can come out finer than it needs to be, never coarser**). It touches only what's worked out when you compile: the runtime still knows the exact tags each save wrote (**Lowering and the emitters: the two output forms**, under **4. server form: the string builder**).
 
-**How many rounds a group needs.** A round grows some element of some member, or the group has converged, so the count is bounded by the number of elements the group can hold. In practice it's much smaller: by point 4 above, an element crosses a whole ring in one round, so a group needs about one round per time an element has to pass back into the head, and one more to see nothing change. Each round runs `body_facts` again for every member. **How many rounds the reference app's groups take is measured while building.** If a large group comes near salsa's limit, its facts are solved in one query of Laros's own, `group_facts(group)`, with a work list over the group, in place of salsa's rounds: the same fallback **Type checking** keeps for its generic obligations.
+**How many rounds a group needs.** A round grows some element of some member, or the group has converged, so the count is bounded by the number of elements the group can hold. In practice it's much smaller: an element goes on through every item behind it in the same round, so a group needs about one round per time an element has to pass back to an item in front, and one more to see nothing change. A round solves only the items whose callees changed. Two hundred functions, each of which calls the one before it and the one behind it, take about 15 ms.
 
 **Type checking already solves three groups this way**, and they're the models for the engine's cut-off: generic obligations keep types only to a depth the overlap check can still tell apart (**Type checking**, under **The overlap check on a generic union, once its types are real**); the unions a `@catch` receives only grow (under **A `@catch`, in two queries of its own**); and `inhabited` only turns "no" into "yes" (under **What else the walk checks**).
 
 #### The two functions, round by round
 
-Say an exposed function calls `archiveList`, so `summary(archiveList)` is asked first and is the head:
+By key, `archiveChildren` goes first:
 
 | Round | `archiveChildren` | `archiveList` | Converged? |
 | --- | --- | --- | --- |
-| 0 | | `summary_initial`: nothing | |
+| 0 | `Summary::empty`: nothing | `Summary::empty`: nothing | |
 | 1 | Its own `childrenOf(l.id)`: `Read(Lists, [Param(0).id])`. Its call `archiveList(child)` reads round 0's nothing | Its own `archive(l.id)`: `Write(Lists, [Param(0).id])`. Its call `archiveChildren(l)` passes a bare parameter, so `Read(Lists, [Param(0).id])` comes in as it is | No: round 0 was empty |
 | 2 | `archiveList(child)` now brings its write and its read, and `child` is a row the loop read, not a parameter, so each term is `Any`: `Write(Lists, [Any])`, `Read(Lists, [Any])` | Brings those two in through `archiveChildren(l)` | No: two elements more |
 | 3 | The same as round 2 | The same as round 2 | **Yes** |
@@ -32388,10 +32393,11 @@ fn body_graph(item: ItemId) -> Arc<ItemGraph>;                           // ever
 fn catch_graph(item: ItemId, block: CatchBlockId) -> Arc<BodyGraph>;     // one @catch block's, from catch_infer
 fn callees(item: ItemId) -> Arc<[ItemKey]>;                              // every item its facts read the summary of
 fn call_groups() -> Arc<CallGroups>;                                     // the strongly connected parts, over the whole app
-fn group_of(item: ItemId) -> Option<GroupId>;                            // none for an item that needs no rounds
-fn body_facts(item: ItemId) -> Arc<BodyFacts>;                           // solved in rounds where items call each other
+fn group_of(item: ItemId) -> Option<CallGroup>;                          // none for an item that needs no rounds
+fn body_facts(item: ItemId) -> Arc<BodyFacts>;                           // from the summaries of its callees
 fn catch_facts(item: ItemId, block: CatchBlockId) -> Arc<BodyFacts>;     // solved in rounds where a component renders itself, or boundaries nest
-fn summary(item: ItemId) -> Arc<Summary>;                                // solved in rounds; a projection of body_facts, joined with each catch_facts
+fn summary(item: ItemId) -> Arc<Summary>;                                // a projection of body_facts, joined with each catch_facts; in a call group, its part of the next
+fn summaries_of_ring(first: ItemId) -> Arc<[Arc<Summary>]>;              // of a whole call group, solved in rounds
 fn call_index() -> Arc<CallIndex>;                                       // every item's callers, for hover and laros inspect only
 fn callers_of(item: ItemId) -> Arc<[ItemId]>;
 
@@ -32407,7 +32413,7 @@ pub struct BodyFacts {
 
 **Where each fact's answers live:** every fact's node values in `body_facts`; every fact's summary value in `summary`; the context table and the names data as fixed data beside them. `graph_errors` for a body's scope (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `body_facts(item).refusals` and keeps that body's.
 
-**The firewalls, in order**: `body_graph` comes out equal when the typed form changed in nothing a node or a link holds (a literal that no call and no component is given, a renamed local, markup text); `summary` comes out equal when the body's facts changed in nothing a caller reads; `group_of` comes out equal when a new call closes no ring.
+**The firewalls, in order**: `body_graph` comes out equal when the typed form changed in nothing a node or a link holds (a literal that no call and no component is given, a renamed local, markup text); `summary` comes out equal when the body's facts changed in nothing a caller reads; `group_of` runs again only for an item that gets to the new call, and comes out equal when that closes no ring.
 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
@@ -32415,21 +32421,22 @@ pub struct BodyFacts {
 | **A number changed inside `addTodo`** | `infer(addTodo)`, `body_graph(addTodo)`, `callees(addTodo)` | `body_graph`: a literal is in no node, unless a call or a component is given it. Then `body_facts(addTodo)` runs too, and comes out equal unless a tag gets the number. `callees`: it calls nothing new. Nothing further |
 | **`"Not saved. Try again"` reworded** in `TodoItem` | `infer(TodoItem)`, `body_graph(TodoItem)`, `callees(TodoItem)` | `body_graph`: static markup text makes no node. `callees` |
 | **A handler added to an element** in a component | `body_graph`, `body_facts` of the component | `summary`: the handler's ops stay in its own body. What changes, whether the part ships, is read by the route steps from the body facts |
-| **A `db.` call added to a helper** | Its `body_graph`, `body_facts`, `summary`; `callees`, `call_groups`; each caller's `body_facts` and `summary`, up the calls | `group_of`, unless a ring closed; each caller whose summary already held those elements, which stops the climb |
+| **A `db.` call added to a helper** | Its `body_graph`, `body_facts`, `summary` and `callees`; `group_of` for the helper and each item that gets to it; `call_groups`, for the errors of the whole app; each caller's `body_facts` and `summary`, up the calls | `group_of`, unless a ring closed; each caller whose summary already held those elements, which stops the climb |
 | **`time.zone()` added to a plain function in a shared file, which a `@schedule` function calls** | The function's facts and summary, which gain `ZoneRead`, since a shared file fixes no place; the schedule's, which resolves it to `Zone` | Nothing: the schedule's `graph_errors` now hold case 2, at its call of the function. A helper in the schedule's own server file would gain `Zone` directly, with the same error |
-| **A call added that closes a ring** | `callees`, `call_groups`; `group_of` for the ring's items; their `body_facts` and `summary`, now in rounds | The other items' `group_of` |
+| **A call added that closes a ring** | `callees`, `call_groups`; `group_of` for the ring's items and each item that gets to them; `summaries_of_ring`, once for the whole ring; their `summary` | `group_of` of the items outside the ring |
+| **A new function in a file that nobody imports** | Its own queries, and `call_groups`, for the errors of the whole app | Nothing of another file is asked again: no item there gets to it |
 | **A `@writes` tag changed on a `db/` function** | `signature`, so its `summary`'s `written` and `ops`; its callers' facts, up the calls | Each caller whose summary ends the same |
 | **A component starts raising a new union** | Its `summary`; the `body_facts` of each body that renders it; `catch_report` and `catch_infer` of each boundary around it (**Type checking**) | Each body whose `raises` already held it |
 
 **Stack depth.** **The front end** keeps every stage's walks off a deep tree with loops and stacker's `maybe_grow` (under **Recovery**, "Every later stage does the same"). The engine adds a deeper case that isn't a tree's depth: **a long chain of calls between items**. `summary(f1)` runs `body_facts(f1)`, which asks `summary(f2)`, and so on down the chain, each nested query on the same native stack, since salsa 0.28.7 runs a query another one asks for inside that query's own call (**Incremental builds and the 50 ms target**, under **What salsa does, at the version Laros pins**, its row **A nested query**). A generated chain of 100,000 functions, each calling the next, or a long chain of components, would overflow it. So:
 
 - **`body_facts`, `summary` and `catch_facts` call `maybe_grow` at their entry**, before they ask anything else, so each nested query moves to a new stack segment only when the stack runs low.
-- **`call_groups` runs Tarjan's algorithm with an explicit stack**, as a loop over a work list, not by recursion as it's usually written.
+- **`group_of` and `call_groups` run Tarjan's algorithm with an explicit stack**, as a loop over a work list, not by recursion as it's usually written.
 - **Finding the start keeps its own stack** (above, under **What the engine hands the error step**).
 
 That chain is a row of The front end's table of trees deep with no counted opening, and the generated test is on the build list.
 
-**Five costs are measured while building:** `body_facts` on the reference app's largest items, since it runs again whenever a callee's summary changes; how many rounds the reference app's call groups take, against salsa's 200; `call_groups()` over the whole app, after an edit that adds a call; finding the start of each refusal, after a save that breaks many routes; and a generated chain of 100,000 functions, each calling the next, through every query here, with `maybe_grow` on.
+**Five costs are measured while building:** `body_facts` on the reference app's largest items, since it runs again whenever a callee's summary changes; how many rounds the reference app's call groups take; `call_groups()` over the whole app, after an edit that adds a call; finding the start of each refusal, after a save that breaks many routes; and a generated chain of 100,000 functions, each calling the next, through every query here, with `maybe_grow` on.
 
 ## 14. Keys and the route graph
 
@@ -32594,7 +32601,7 @@ Then the view is assembled from **the body graph's nodes that can still run** (a
 
 ```rust
 // mod signed_out
-#[salsa::tracked(returns(clone), cycle_fn = signed_out_cycle, cycle_initial = signed_out_initial)]
+#[salsa::tracked(returns(clone))]
 fn signed_out(db: &dyn Db, item: ItemId) -> Arc<SignedOut>;
 
 pub struct SignedOut {
@@ -32606,7 +32613,7 @@ pub struct SignedOut {
 pub struct PiiReturn { at: NodeId, ty: Ty }  // the first such return in written order, and its value's type
 ```
 
-- **Functions that call each other** take their signed-out views from each other, so `signed_out` can sit on a cycle like `summary`, and declares the same two functions (**The fact engine**, under **Rounds, by salsa's fixed point**). Its bottom is an empty key, `data_free: true` and no `Pii`; a round only adds inputs, turns `data_free` false and finds a `Pii`, never the reverse, and terms are widened inside a call group by the same rule (same section, under **Why the rounds always end: widening**). So the rounds end.
+- **Functions that call each other** take their signed-out views from each other, so those of a call group are solved together, in `signed_out_of_ring` (**The fact engine**, under **Rounds over a call group**). Its bottom is an empty key, `data_free: true` and no `Pii`; a round only adds inputs, turns `data_free` false and finds a `Pii`, never the reverse. The first `Pii` found in a function stays: two functions that give what the other one gives could otherwise swap theirs for ever. And terms are widened inside a call group by the same rule (same section, under **Why the rounds always end: widening**). So the rounds end.
 - **A callee of type `Unknown`** brings nothing, as in the carry rule.
 - **It costs one walk of the typed body**, with no work list, since a summary's key is a union over nodes and needs no travel.
 

@@ -8,7 +8,7 @@ use laros_graph::body_graph::{BodyId, Node, NodeId};
 use laros_graph::chain::{HandsOn, Known, an_op, way_to};
 use laros_graph::checks::{passes_a_failure_on, unhandled_failures, waits_for_its_calls};
 use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
-use laros_graph::summary::{Solved, solve};
+use laros_graph::summary::{Solved, Summary, solve};
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
@@ -29,24 +29,24 @@ pub struct GraphScope<'db> {
 }
 
 /// The facts of each node in the bodies of `item`, and of each body as a whole.
-#[salsa::tracked(returns(clone), cycle_initial = no_facts_yet)]
+#[salsa::tracked(returns(clone))]
 pub fn body_facts<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Solved> {
-    laros_base::maybe_grow(|| {
-        let (decls, graph) = (DbDecl { db }, body_graph(db, item));
-        let summary_of = |_: &Node, called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
-        let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
-        let seeds = facts_of(&decls, &graph, &reads_a_cookie);
-        Arc::new(solve(&decls, &graph, seeds, &summary_of))
-    })
+    let summary_of = |called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
+    laros_base::maybe_grow(|| Arc::new(facts_with(db, item, &summary_of)))
 }
 
-fn no_facts_yet<'db>(
-    _db: &'db dyn Db,
-    _id: salsa::Id,
-    _last: Option<&Arc<Solved>>,
-    _item: ItemId<'db>,
-) -> Arc<Solved> {
-    Arc::default()
+/// Works out the facts of `item` with the summaries of what it calls.
+pub(super) fn facts_with(
+    db: &dyn Db,
+    item: ItemId<'_>,
+    summary_of: &dyn Fn(&ItemKey) -> Arc<Summary>,
+) -> Solved {
+    let (decls, graph) = (DbDecl { db }, body_graph(db, item));
+    let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
+    let seeds = facts_of(&decls, &graph, &reads_a_cookie);
+    solve(&decls, &graph, seeds, &|_: &Node, called| {
+        summary_of(called)
+    })
 }
 
 /// What the rules of the graph refuse in one body.
