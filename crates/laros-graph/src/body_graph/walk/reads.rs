@@ -1,5 +1,7 @@
 //! What a value is made from: the nodes that its code reads, and the nodes that it makes itself.
 
+use std::collections::BTreeSet;
+
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::{
     BinaryOp, Expr, ExprId, LocalId, LocalOrigin, MapKey, Pat, PatId, ProjectMember, Resolution,
@@ -53,12 +55,19 @@ impl Read {
 }
 
 /// What a name stands for that's bound to the value. Whoever bound it has waited for the value.
+///
+/// A value that reads one thing twice, like `a + a`, is made from it once. Otherwise a name for such a value, read twice in
+/// the next one, and so on, would double them each time.
 pub(super) fn waited(reads: &[Read]) -> Vec<Read> {
+    let mut seen = BTreeSet::new();
+    let once = reads
+        .iter()
+        .filter(|it| seen.insert((it.from, &it.fields, it.is_own, it.is_condition)));
     let waited = |read: &Read| Read {
         is_awaited: false,
         ..read.clone()
     };
-    reads.iter().map(waited).collect()
+    once.map(waited).collect()
 }
 
 impl Walk<'_> {
