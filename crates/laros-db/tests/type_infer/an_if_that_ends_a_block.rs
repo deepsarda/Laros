@@ -192,7 +192,10 @@ fn a_lambda_that_gives_nothing_drops_no_result_in_a_branch() {
 union Trouble = Broken
 function Result<number, Trouble> check(number n) { return if (n > 9) Err(Broken) else Ok(n) }
 function void save() {}
-function number total() { return 1 }
+function number total() {
+  log.debug(\"Asked\")
+  return 1
+}
 function void run(void work()) { work() }
 function void f(boolean open) {
   ",

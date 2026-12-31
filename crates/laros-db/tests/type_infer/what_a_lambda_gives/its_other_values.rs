@@ -13,7 +13,7 @@ fn a_null_among_the_values_of_a_lambda_makes_the_type_nullable() {
         OF_A_LIST,
         &[
             (
-                "items.map((Item i) => if (i.count == 0) null else i.name)",
+                "number many = items.map((Item i) => if (i.count == 0) null else i.name).length",
                 &[
                     "items: List<Item>",
                     "i: Item",
@@ -26,10 +26,11 @@ fn a_null_among_the_values_of_a_lambda_makes_the_type_nullable() {
                     "if (i.count == 0) null else i.name: string?",
                     "(Item i) => if (i.count == 0) null else i.name: (Item) => string?",
                     "items.map((Item i) => if (i.count == 0) null else i.name): List<string?>",
+                    "items.map((Item i) => if (i.count == 0) null else i.name).length: number",
                 ],
             ),
             (
-                "items.map((Item i) => {\nif (i.count == 0) { return i.name }\nnull\n})",
+                "number many = items.map((Item i) => {\nif (i.count == 0) { return i.name }\nnull\n}).length",
                 &[
                     "items: List<Item>",
                     "i: Item",
@@ -41,6 +42,7 @@ fn a_null_among_the_values_of_a_lambda_makes_the_type_nullable() {
                     "null: string?",
                     "(Item i) => { if (i.count == 0) { return i.name } null }: (Item) => string?",
                     "items.map((Item i) => { if (i.count == 0) { return i.name } null }): List<string?>",
+                    "items.map((Item i) => { if (i.count == 0) { return i.name } null }).length: number",
                 ],
             ),
             // What it's mostly for.
@@ -103,7 +105,7 @@ fn a_value_that_cannot_say_its_own_type_takes_that_of_the_lambdas_other_values()
                 ],
             ),
             (
-                "items.map((Item i) => {\nif (i.count == 0) { return [] }\n[i.name]\n})",
+                "number many = items.map((Item i) => {\nif (i.count == 0) { return [] }\n[i.name]\n}).length",
                 &[
                     "items: List<Item>",
                     "i: Item",
@@ -116,10 +118,11 @@ fn a_value_that_cannot_say_its_own_type_takes_that_of_the_lambdas_other_values()
                     "[i.name]: List<string>",
                     "(Item i) => { if (i.count == 0) { return [] } [i.name] }: (Item) => List<string>",
                     "items.map((Item i) => { if (i.count == 0) { return [] } [i.name] }): List<List<string>>",
+                    "items.map((Item i) => { if (i.count == 0) { return [] } [i.name] }).length: number",
                 ],
             ),
             (
-                "items.map((Item i) => if (i.count == 0) [] else [i.name])",
+                "number many = items.map((Item i) => if (i.count == 0) [] else [i.name]).length",
                 &[
                     "items: List<Item>",
                     "i: Item",
@@ -133,10 +136,11 @@ fn a_value_that_cannot_say_its_own_type_takes_that_of_the_lambdas_other_values()
                     "if (i.count == 0) [] else [i.name]: List<string>",
                     "(Item i) => if (i.count == 0) [] else [i.name]: (Item) => List<string>",
                     "items.map((Item i) => if (i.count == 0) [] else [i.name]): List<List<string>>",
+                    "items.map((Item i) => if (i.count == 0) [] else [i.name]).length: number",
                 ],
             ),
             (
-                "items.map((Item i) => if (i.count == 0) Err(LineError.Empty) else Ok(i))",
+                "number many = items.map((Item i) => if (i.count == 0) Err(LineError.Empty) else Ok(i)).length",
                 &[
                     "items: List<Item>",
                     "i: Item",
@@ -151,6 +155,7 @@ fn a_value_that_cannot_say_its_own_type_takes_that_of_the_lambdas_other_values()
                     "if (i.count == 0) Err(LineError.Empty) else Ok(i): Result<Item, LineError>",
                     "(Item i) => if (i.count == 0) Err(LineError.Empty) else Ok(i): (Item) => Result<Item, LineError>",
                     "items.map((Item i) => if (i.count == 0) Err(LineError.Empty) else Ok(i)): List<Result<Item, LineError>>",
+                    "items.map((Item i) => if (i.count == 0) Err(LineError.Empty) else Ok(i)).length: number",
                 ],
             ),
             // What the declared type says counts for all of them.

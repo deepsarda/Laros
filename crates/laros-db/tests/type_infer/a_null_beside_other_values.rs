@@ -11,7 +11,10 @@ const IN_SHOW: Around = Around {
     item: "show",
     before: "\
 union Plan = Free | Pro
-function T same<T>(T value) { return value }
+function T same<T>(T value) {
+  log.debug(\"Same\")
+  return value
+}
 function void show(boolean a, number n, number? maybe, Plan plan) {
   ",
     after: "\n}\n",

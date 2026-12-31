@@ -18,7 +18,10 @@ component Edit(number start) {
   function void save() { count = 0 }
   function void add(number by) { count += by }
   function void move(number from, number to) { count += to - from }
-  function number total() { return count }
+  function number total() {
+    log.debug(\"Asked\")
+    return count
+  }
   function Result<number, Trouble> tryIt() { return check(count) }
 ",
     after: "\n}\n",
