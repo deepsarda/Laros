@@ -51,7 +51,6 @@ E8   a handler waits
 E9   `dom` in a component's body, on a server, in a worker
 E12  a call alone on a line does nothing
 E15  a `?` is missing, also where only the platform can fail
-E16  a `?` has nothing to pass on
 E17  a `@catch` names a case that nothing in it raises
 E18  a `match` on a status doesn't name `Limited`, or a refusal that the page doesn't cover
 E20  a `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag, a push or a package

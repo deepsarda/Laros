@@ -132,7 +132,7 @@ import { withTax } from "~/lib/tax"
 @public
 expose function string total(number price) {
   number all = «withTax(price)?»
-!! R000.open  call: withTax
+!! R002.nothing-to-pass-on  call: withTax
   return "@{all}"
 }
 --- with lib/tax.lr
@@ -161,7 +161,7 @@ expose function string greeting(string name) { return "Hello, @{name}" }
 @public
 expose function string welcome(string name) {
   return "@{«greeting(name)?»} and welcome"
-!! R000.open  call: greeting
+!! R002.nothing-to-pass-on  call: greeting
 }
 --- after the quick fix
 @public

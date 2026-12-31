@@ -259,13 +259,12 @@ fn a_function_that_runs_in_the_browser_gives_its_value_to_a_task() {
         &[
             ("string x = nickname()", &["nickname(): string"]),
             (
-                "copyText(\"a\").orBug(\"it may copy\")?",
+                "copyText(\"a\").orBug(\"it may copy\")",
                 &[
                     "\"a\": string",
                     "copyText(\"a\"): Result<void, JsError>",
                     "\"it may copy\": string",
                     "copyText(\"a\").orBug(\"it may copy\"): void",
-                    "copyText(\"a\").orBug(\"it may copy\")?: void",
                 ],
             ),
             (

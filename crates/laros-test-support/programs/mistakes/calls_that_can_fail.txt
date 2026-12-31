@@ -132,7 +132,7 @@ Row: E15.
 @public
 expose function string addTag(string name) {
   if («db.tags.create(name)» is Ok) { return "Saved" }
-!! R000.open  call: db.tags.create
+!! R001.gives-a-result  call: db.tags.create
   return "That name is taken"
 }
 --- with db/tags.lr
@@ -172,7 +172,7 @@ import { SeatError } from "~/lib/seat"
 @public
 expose function string takeSeat(string seat) {
   if («db.seats.take(seat)» == Err(Gone)) { return "Somebody was faster" }
-!! R000.open  call: db.seats.take
+!! R001.gives-a-result  call: db.seats.take
   return "It's yours"
 }
 --- with lib/seat.lr
@@ -221,7 +221,7 @@ Row: E15.
 import { NoteError } from "~/lib/note"
 @public
 expose function Result<string, NoteError> addNote(string text) { return «db.notes.add(text)» }
-!! R000.open  call: db.notes.add
+!! R001.gives-a-result  call: db.notes.add
 --- with lib/note.lr
 union NoteError = Empty | TooLong
 --- with db/notes.lr

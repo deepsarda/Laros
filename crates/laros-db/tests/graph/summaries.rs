@@ -436,8 +436,8 @@ fn hundreds_of_functions_that_each_call_their_neighbours_all_do_what_the_first_d
     }
 }
 
-/// "A callee of type `Unknown` gives nothing" (Compiler → 13. The fact engine → The carry rule: a summary across a
-/// call, step 1). What the other calls do stays as it is.
+/// "A callee of type `Unknown` gives nothing but the `Bug` with the `Unknown` bit in `fails`" (Compiler → 13. The fact
+/// engine → The carry rule: a summary across a call, step 1). What the other calls do stays as it is.
 #[test]
 fn a_call_of_a_misspelled_function_does_nothing_and_has_no_second_error() {
     let db = project(&[
@@ -455,7 +455,8 @@ function void both() {
         ),
     ]);
     assert_eq!(errors_of(&db), ["F007 lib/more.lr:2", "F007 lib/more.lr:4"]);
-    assert_eq!(summary_of(&db, "lib/more.lr", "lost"), all_but(&[]));
+    let lost = summary_of(&db, "lib/more.lr", "lost");
+    assert_eq!(lost, all_but(&[("does.fails", "Bug?")]));
     assert_eq!(
         does(&db, "lib/more.lr", "both"),
         "none | Waits | Waits | Waits"

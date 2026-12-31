@@ -2,8 +2,6 @@ The mistakes with a line that has no error at all today. Each stands on the list
 This list only gets shorter.
 
 A 404 for a post that the visitor hid on this device
-A `?` behind a helper that can't fail
-A `?` behind a server function of the app that only works something out
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A badge in a layout that waits for its number
