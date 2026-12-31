@@ -6,9 +6,9 @@ Row: E36.
 record Author { string name; Pii<string> email }
 record Post { string title; Author author }
 @public
-expose function Post «getPost»(string slug) {
-!! L000.open  function: getPost, path: author.email, label: Pii<string>
-  return Post { title: slug, author: Author { name: "Asha", email: "asha@example.com" } }
+expose function Post getPost(string slug) {
+  return «Post { title: slug, author: Author { name: "Asha", email: "asha@example.com" } }»
+!! L002.in-a-field  function: getPost, path: author.email, ty: Pii<string>, field: email
 }
 --- corrected
 record Author { string name }
@@ -46,9 +46,9 @@ Row: E36.
 import { Viewer } from "~/lib/identity.server"
 record User { string name; Pii<string> email; boolean isMe }
 @public
-expose function User «getProfile»(string id) uses Viewer? {
-!! L000.open  function: getProfile, path: email, label: Pii<string>, uses: Viewer
-  return User { name: "Asha", email: "asha@example.com", isMe: Viewer?.userId.value == id }
+expose function User getProfile(string id) uses Viewer? {
+  return «User { name: "Asha", email: "asha@example.com", isMe: Viewer?.userId.value == id }»
+!! L002.in-a-field  function: getProfile, path: email, ty: Pii<string>, field: email
 }
 --- with lib/identity.server.lr
 newtype UserId(string)
@@ -85,16 +85,70 @@ expose function User? getMe() uses Viewer? {
   }
 }
 
+=== Orders for a guest too, behind a test that only writes a log line
+Row: E36.
+--- wrong, lib/orders.server.lr
+import { Viewer } from "~/lib/identity.server"
+import { Order } from "~/lib/orders"
+@public
+expose function List<Order> myOrders() uses Viewer? {
+  if (Viewer == null) { log.warn("nobody is signed in") }
+  return «db.orders.all()?»
+!! L002.in-a-field  function: myOrders, path: address, ty: Pii<string>, field: address
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with lib/orders.lr
+record Order { string title; Pii<string> address }
+--- with db/orders.lr
+import { Order } from "~/lib/orders"
+tag Orders
+@reads(Orders)
+function List<Order> all() { return [Order { title: "Tea", address: "4 Lake Road" }] }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+import { Order } from "~/lib/orders"
+@public
+expose function List<Order> myOrders() uses Viewer? {
+  if (Viewer == null) { return [] }
+  return db.orders.all()?
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+import { Order } from "~/lib/orders"
+union OrdersError = SignedOut
+@public
+expose function Result<List<Order>, OrdersError> myOrders() uses Viewer? {
+  if (Viewer == null) { return Err(SignedOut) }
+  return Ok(db.orders.all()?)
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+import { Order } from "~/lib/orders"
+function List<Order> ordersFor(Viewer? visitor) {
+  return match (visitor) {
+    null => []
+    Viewer v => [Order { title: "Tea for @{v.userId}", address: "4 Lake Road" }]
+  }
+}
+@public
+expose function List<Order> myOrders() uses Viewer? { return ordersFor(Viewer) }
+
 === A sign-up that gives the new member back
 Row: E36.
 --- wrong, lib/sign-up.server.lr
 record SignUp { string name; Pii<string> email }
 record Member { string name; Pii<string> email }
 @public
-expose function Member «signUp»(SignUp input) {
-!! L000.open  function: signUp, path: email, label: Pii<string>
+expose function Member signUp(SignUp input) {
   db.members.add(input.name, input.email)?
-  return Member { name: input.name, email: input.email }
+  return «Member { name: input.name, email: input.email }»
+!! L002.in-a-field  function: signUp, path: email, ty: Pii<string>, field: email
 }
 --- with db/members.lr
 tag Members
@@ -120,10 +174,10 @@ Row: E36.
 --- wrong, routes/members.json/route.server.lr
 record Member { string name; Pii<string> email }
 @public @get
-function Response «members»(Request req) {
-!! L000.open  function: members, path: email, label: Pii<string>
+function Response members(Request req) {
   List<Member> all = [Member { name: "Asha", email: "asha@example.com" }]
-  return Response(200, body: all)
+  return «Response(200, body: all)»
+!! L002.in-a-field  function: members, path: email, ty: Pii<string>, field: email
 }
 --- corrected
 record Member { string name; Pii<string> email }
@@ -138,4 +192,48 @@ record Member { string name; Pii<string> email }
 function Response members(Request req) {
   List<Member> all = [Member { name: "Asha", email: "asha@example.com" }]
   return Response(200, body: all.map((Member m) => m.email.reveal("they agreed to be listed")))
+}
+
+=== A file with the members' emails for everyone
+Row: E36.
+--- wrong, routes/members.csv/route.server.lr
+record Member { string name; Pii<string> email }
+@public @get
+function Response emails(Request req) {
+  List<Member> members = [Member { name: "Asha", email: "asha@example.com" }]
+  Pii<string> csv = text.csv(members.map((Member m) => [m.name, m.email]), forSpreadsheet: true)
+  return «Response(200, body: csv, type: "text/csv")»
+!! L002.itself  function: emails, ty: Pii<string>
+}
+--- corrected
+record Member { string name; Pii<string> email }
+@public @get
+function Response names(Request req) {
+  List<Member> members = [Member { name: "Asha", email: "asha@example.com" }]
+  string csv = text.csv(members.map((Member m) => [m.name]), forSpreadsheet: true)
+  return Response(200, body: csv, type: "text/csv")
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+@get
+function Response emails(Request req) requires Viewer {
+  List<Member> members = [Member { name: "Asha", email: "asha@example.com" }]
+  Pii<string> csv = text.csv(members.map((Member m) => [m.name, m.email]), forSpreadsheet: true)
+  return Response(200, body: csv, type: "text/csv")
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+record Member { string name; Pii<string> email }
+@public @get
+function Response emails(Request req) {
+  List<Member> members = [Member { name: "Asha", email: "asha@example.com" }]
+  Pii<string> csv = text.csv(members.map((Member m) => [m.name, m.email]), forSpreadsheet: true)
+  return Response(200, body: csv.reveal("the list is public"), type: "text/csv")
 }

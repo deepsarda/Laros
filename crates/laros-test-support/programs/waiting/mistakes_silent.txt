@@ -18,6 +18,7 @@ A click that calls a function of the server which saves
 A comment's author made owned while a reader waits for the answer
 A day in the visitor's time zone, worked out in `db/`
 A field read from the database's answer, with `?.` and no `?` behind it
+A file with the members' emails for everyone
 A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
@@ -77,6 +78,7 @@ An id that the browser sends as one that's owned
 An invoice for admins, read by everybody who's signed in
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
+Orders for a guest too, behind a test that only writes a log line
 Posts that are out by now, by the clock of `db/`
 The address of the page, read in its text
 The browser's language, read on a server
