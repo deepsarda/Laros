@@ -6,6 +6,7 @@ mod answers;
 mod apps;
 mod callees;
 mod constants;
+mod errors_through_functions;
 mod layouts;
 mod left;
 mod links;
