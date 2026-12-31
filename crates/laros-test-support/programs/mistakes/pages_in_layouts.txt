@@ -171,6 +171,91 @@ component Page(Markup children) {
   <main>@{children}</main>
 }
 
+=== A component that waits for the shop's name, and shows the page twice
+Row: E41.
+--- wrong, routes/layout.lr
+import { Sizes } from "~/ui/sizes.component"
+layout Root(Markup children) {
+  <Sizes>@{«children»}</Sizes>
+!! S208.component-repeats-children  component: Sizes, prop: children, place: ui/sizes.component.lr:6
+}
+--- with ui/sizes.component.lr
+import { shopName } from "~/lib/shop.server"
+component Sizes(Markup children) {
+  derived string name = await shopName()
+  <header>@{name}</header>
+  <div class="phone">@{children}</div>
+  <div class="wide">@{children}</div>
+}
+--- with lib/shop.server.lr
+@public
+expose function string shopName() { return "Leaf and Stem" }
+--- corrected
+import { Sizes } from "~/ui/sizes.component"
+layout Root(Markup children) {
+  <Sizes>Tea for everyone</Sizes>
+  <main>@{children}</main>
+}
+--- lookalike
+import { Sizes } from "~/ui/sizes.component"
+layout Root(Markup children) {
+  <Sizes>@{children}</Sizes>
+}
+--- with ui/sizes.component.lr
+import { shopName } from "~/lib/shop.server"
+component Sizes(Markup children) {
+  derived string name = await shopName()
+  <header>@{name}</header>
+  <div class="phone wide">@{children}</div>
+}
+--- with lib/shop.server.lr
+@public
+expose function string shopName() { return "Leaf and Stem" }
+
+=== A layout that waits for the shop's name, and whose component never shows the page
+Row: E41.
+--- wrong, routes/layout.lr
+import { shopName } from "~/lib/shop.server"
+import { Banner } from "~/ui/banner.component"
+layout Root(Markup children) {
+  derived string name = await shopName()
+  <h1>@{name}</h1>
+  <Banner>@{«children»}</Banner>
+!! S208.component-loses-children  component: Banner, prop: children
+}
+--- with ui/banner.component.lr
+component Banner(Markup children) {
+  <header>Tea for everyone</header>
+}
+--- with lib/shop.server.lr
+@public
+expose function string shopName() { return "Leaf and Stem" }
+--- corrected
+import { shopName } from "~/lib/shop.server"
+import { Banner } from "~/ui/banner.component"
+layout Root(Markup children) {
+  derived string name = await shopName()
+  <h1>@{name}</h1>
+  <Banner>@{children}</Banner>
+}
+--- with ui/banner.component.lr
+component Banner(Markup children) {
+  <header>Tea for everyone</header>
+  <main>@{children}</main>
+}
+--- with lib/shop.server.lr
+@public
+expose function string shopName() { return "Leaf and Stem" }
+--- lookalike
+import { shopName } from "~/lib/shop.server"
+import { Banner } from "~/ui/banner.component"
+layout Root(Markup children) {
+  derived string name = await shopName()
+  <h1>@{name}</h1>
+  <Banner>Two for one</Banner>
+  <main>@{children}</main>
+}
+
 === A layout that hands its page on as an attribute, to a component's branch
 Row: E41.
 --- wrong, routes/layout.lr
