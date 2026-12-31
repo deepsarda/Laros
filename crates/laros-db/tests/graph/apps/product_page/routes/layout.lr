@@ -1,0 +1,18 @@
+import { Header } from "~/ui/header.component"
+import { Cart } from "~/shop/cart"
+import { getMyCart } from "~/routes/product/[id]/product.server"
+
+layout ShopLayout(Markup children) {
+  <header><a href="/">Shop</a><Header /><CartBadge /></header>
+  <main>@{children}</main>
+}
+
+component CartBadge() {
+  Async<Cart?> cart = getMyCart()
+  match (cart) {
+    Pending      => <span class="badge loading"></span>
+    Failed(e)    => raise e
+    Done(null)   => nothing
+    Done(Cart c) => <a href="/cart" class="badge">@{c.items.length}</a>
+  }
+}

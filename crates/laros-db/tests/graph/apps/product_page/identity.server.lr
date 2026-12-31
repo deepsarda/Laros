@@ -1,0 +1,15 @@
+import { User } from "~/db/users"
+
+newtype UserId(string)
+
+record SessionData { UserId userId }
+record Viewer { UserId userId; string name }
+
+@maxAge(30d)
+session SessionData
+
+@identity(user: userId)
+function Viewer? currentViewer(SessionData data) {
+  User? u = db.users.byId(data.userId)?
+  return if (u is User) Viewer { userId: u.id, name: u.name } else null
+}

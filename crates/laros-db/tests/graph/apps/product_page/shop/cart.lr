@@ -1,0 +1,14 @@
+import { ProductId } from "./catalog"
+
+union CartError = NotFound | SignedOut
+
+record CartLine { ProductId product; number quantity }
+record Cart { List<CartLine> items }
+record CartAdd { ProductId productId }
+
+<!-- The cart with one of the product. One that's in it already stays as it is. -->
+function Cart withItem(Cart? cart, ProductId product) {
+  List<CartLine> items = cart?.items ?? []
+  if (items.any((CartLine l) => l.product == product)) { return Cart { items: items } }
+  return Cart { items: items.appended(CartLine { product: product, quantity: 1 }) }
+}

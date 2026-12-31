@@ -1,0 +1,11 @@
+import { listProducts } from "~/shop/products.server"
+import { Product } from "~/shop/catalog"
+
+page Shop() {
+  Async<List<Product>> products = listProducts()
+  match (products) {
+    Pending    => <p>Loading products…</p>
+    Failed(e)  => raise e
+    Done(list) => <ul>@for (Product p of list; key p.id) { <li><a href="/product/@{p.id}">@{p.name}</a></li> }</ul>
+  }
+}

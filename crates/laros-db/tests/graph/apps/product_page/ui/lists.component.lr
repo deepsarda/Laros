@@ -1,0 +1,9 @@
+import { Product, Review } from "~/shop/catalog"
+
+component RecentList(List<Product> products) {
+  <aside><h2>Recently viewed</h2><ul>@for (Product p of products; key p.id) { <li>@{p.name}</li> }</ul></aside>
+}
+
+component ReviewList(List<Review> reviews) {
+  <section><h2>Reviews</h2>@for (Review r of reviews; key r.id) { <p>@{r.text}</p> }</section>
+}

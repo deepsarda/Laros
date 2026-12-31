@@ -1,0 +1,9 @@
+import { ProductId, Stock } from "~/shop/catalog"
+import { connect, Database, stockOf } from "~/bindings/db.ts"
+
+tag Stocks(ProductId product)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Stocks(product: product))
+function Stock of(ProductId product) { return stockOf(conn, product.value)? }

@@ -1,0 +1,12 @@
+import { Product, ProductId } from "~/shop/catalog"
+import { allProducts, connect, Database, productById } from "~/bindings/db.ts"
+
+tag Products(ProductId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Products)
+function List<Product> all() { return allProducts(conn)? }
+
+@reads(Products(id: id))
+function Product? byId(ProductId id) { return productById(conn, id.value)? }

@@ -1,0 +1,7 @@
+newtype ProductId(string)
+
+union ProductError = NotFound
+
+record Product { ProductId id; string name; Money<Inr> price }
+record Stock { number count }
+record Review { string id; string text }

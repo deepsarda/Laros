@@ -1,0 +1,11 @@
+import { Product } from "./catalog"
+import { Cart, CartAdd, CartError } from "./cart"
+import { Viewer } from "~/identity.server"
+
+<!-- A guest has no cart in this shop, and their save fails with an error of its own. So no provider refuses it. -->
+@public
+expose function Result<Cart, CartError> addToCart(CartAdd a) uses Viewer? {
+  if (Viewer == null) { return Err(SignedOut) }
+  Product p = db.products.byId(a.productId).orError(NotFound)?
+  return Ok(db.carts.add(Viewer.userId, p.id)?)
+}

@@ -1,0 +1,43 @@
+import { getProduct, getStock, recentlyViewed, getReviews, getMyCart } from "./product.server"
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart, CartAdd, CartError, withItem } from "~/shop/cart"
+import { addToCart } from "~/shop/cart.server"
+import { RecentList, ReviewList } from "~/ui/lists.component"
+
+page ProductPage(ProductId id) {
+  Async<Product, ProductError> product = getProduct(id)
+  derived Stock stock = await getStock(id)
+  Async<List<Product>?> recent = recentlyViewed()
+  Async<List<Review>> reviews = getReviews(id)
+
+  match (product) {
+    Pending               => <article class="loading"><h1>Loading…</h1></article>
+    Failed(App(NotFound)) => notFound
+    Failed(e)             => raise e
+    Done(p)               => <article>
+      <h1>@{p.name}</h1>
+      <p>@{stock.count} in stock</p>
+      <AddToCart product=@{p} />
+    </article>
+  }
+
+  match (recent) {
+    Pending                  => <aside class="loading"></aside>
+    Failed(e)                => raise e
+    Done(null)               => nothing
+    Done(List<Product> list) => <RecentList products=@{list} />
+  }
+
+  match (reviews) {
+    Pending    => <p>Loading reviews…</p>
+    Failed(e)  => raise e
+    Done(list) => <ReviewList reviews=@{list} />
+  }
+}
+
+component AddToCart(Product product) {
+  Async<Cart?> cart = getMyCart()
+  Action<CartAdd, Cart, CartError> add = action(addToCart, by: (CartAdd a) => a.productId)
+  <button on:click=@{() => add.run(CartAdd { productId: product.id })
+      .optimistic(cart, (Cart? c) => withItem(c, product.id))}>Add to cart</button>
+}

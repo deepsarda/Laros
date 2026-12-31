@@ -1,0 +1,30 @@
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart } from "~/shop/cart"
+import { Viewer } from "~/identity.server"
+
+@public @fresh(10m)
+expose function Result<Product, ProductError> getProduct(ProductId id) {
+  return Ok(db.products.byId(id).orError(NotFound)?)
+}
+
+@public @fresh(30s)
+expose function Stock getStock(ProductId id) { return db.stock.of(id)? }
+
+@public
+expose function List<Review> getReviews(ProductId id) { return db.reviews.of(id)? }
+
+@public
+expose function List<Product>? recentlyViewed() uses Viewer? {
+  return match (Viewer) {
+    null     => null
+    Viewer v => db.views.recentFor(v.userId)?
+  }
+}
+
+@public
+expose function Cart? getMyCart() uses Viewer? {
+  return match (Viewer) {
+    null     => null
+    Viewer v => db.carts.ofOwner(v.userId)?
+  }
+}

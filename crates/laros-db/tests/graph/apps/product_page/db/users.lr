@@ -1,0 +1,11 @@
+import { UserId } from "~/identity.server"
+import { connect, Database, userById } from "~/bindings/db.ts"
+
+record User { UserId id; string name }
+
+tag Users(@owner UserId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Users(id: id))
+function User? byId(UserId id) { return userById(conn, id.value)? }

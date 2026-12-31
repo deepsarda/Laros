@@ -1,0 +1,9 @@
+import { ProductId, Review } from "~/shop/catalog"
+import { connect, Database, reviewsOf } from "~/bindings/db.ts"
+
+tag Reviews(ProductId product)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Reviews(product: product))
+function List<Review> of(ProductId product) { return reviewsOf(conn, product.value)? }

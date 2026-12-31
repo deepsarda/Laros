@@ -1,0 +1,10 @@
+import { Product } from "~/shop/catalog"
+import { UserId } from "~/identity.server"
+import { connect, Database, viewedBy } from "~/bindings/db.ts"
+
+tag Views(@owner UserId owner)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Views(owner: owner))
+function List<Product> recentFor(UserId owner) { return viewedBy(conn, owner.value)? }

@@ -1,0 +1,20 @@
+import { getMyCart } from "~/routes/product/[id]/product.server"
+import { Cart, CartLine } from "~/shop/cart"
+
+page CartPage() {
+  Async<Cart?> cart = getMyCart()
+  <h1>Your cart</h1>
+  <NotSaved />
+  match (cart) {
+    Pending      => <p>Loading your cart…</p>
+    Failed(e)    => raise e
+    Done(null)   => <p>You have a cart here once you're signed in.</p>
+    Done(Cart c) => <ul>@for (CartLine l of c.items; key l.product) { <li>@{l.quantity} of @{l.product.value}</li> }</ul>
+  }
+}
+
+<!-- A save that failed with nothing on screen for it is shown here. -->
+component NotSaved() {
+  source Outbox box = sources.outbox()
+  if (box.failed.length > 0) { <p role="alert">@{box.failed.length} changes couldn't be saved.</p> }
+}

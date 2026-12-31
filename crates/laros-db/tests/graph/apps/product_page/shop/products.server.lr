@@ -1,0 +1,6 @@
+import { Product } from "./catalog"
+
+@public @fresh(10m)
+expose function List<Product> listProducts() {
+  return db.products.all()?
+}
