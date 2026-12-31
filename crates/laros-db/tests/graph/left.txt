@@ -9,7 +9,7 @@ P1   summary(getMyCart)
 P3   summary(getProduct)
 P4   listTodos, a summary across a call
 P5   pick, which gets a function
-P6   archiveUp and archiveAll, which call each other, with the rounds
+P6   archiveUp and archiveAll, which call each other
 P7   the product page: its five summaries
 P8   the product page: the keys of its values, 8 rows
 P9   the product page: what each body does, 4 rows
