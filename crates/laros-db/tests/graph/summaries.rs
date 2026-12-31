@@ -12,7 +12,7 @@ use crate::apps::errors_of;
 use crate::routes::{path, project};
 
 /// One function that waits, and one that doesn't.
-const TIMERS: (&str, &str) = (
+pub(crate) const TIMERS: (&str, &str) = (
     "lib/timers.lr",
     "\
 function void later() { sleep(1s) }
@@ -62,7 +62,7 @@ fn lines(key: &ItemKey, of: &laros_graph::summary::Summary) -> Vec<(String, Stri
 }
 
 /// Each line of the summary of `name`.
-fn summary_of(db: &LarosDb, file: &str, name: &str) -> Vec<(String, String)> {
+pub(crate) fn summary_of(db: &LarosDb, file: &str, name: &str) -> Vec<(String, String)> {
     let item = item(db, file, name);
     lines(item.key(db), &summary(db, item))
 }
@@ -108,7 +108,7 @@ fn bodies(db: &LarosDb, file: &str, name: &str) -> Vec<(String, String)> {
     names.zip(does).collect()
 }
 
-fn checked(files: &[(&str, &str)]) -> LarosDb {
+pub(crate) fn checked(files: &[(&str, &str)]) -> LarosDb {
     let db = project(files);
     assert_eq!(errors_of(&db), [""; 0]);
     db
