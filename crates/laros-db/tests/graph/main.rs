@@ -7,6 +7,7 @@ mod apps;
 mod callees;
 mod constants;
 mod contexts_of_declarations;
+mod errors_in_lambdas;
 mod errors_through_functions;
 mod keys;
 mod keys_of_parts;

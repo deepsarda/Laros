@@ -74,7 +74,7 @@ Read more: laros explain E003
 }
 
 #[track_caller]
-fn check(files: &[(&str, &str)], wanted: &str) {
+pub(crate) fn check(files: &[(&str, &str)], wanted: &str) {
     assert_eq!(told(files), wanted);
 }
 
