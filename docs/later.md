@@ -136,6 +136,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - The lints (phase 4): `groupReferenceInText`, for a `"$1"` in `replaceAll`, and `keyInSource`, for a key written into the code. Neither has any code yet.
 - The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
 - The graph (phase 3): `@clock` in the doc comment of a binding file isn't read yet. Only the graph uses it.
+- Packages: what a function gives back to a package isn't checked for a `Pii` or a `Password` where the package's type for it has rest parameters, as in `memoize` and `debounce`, or takes a function or something else. And `() => update(user)` for a `() => void | Promise<void>` has an error if `update` gives personal data, though the package throws it away.
 - Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
 - A page at `/sitemap.xml` or `/robots.txt` has no error yet, though Laros makes both.
 - A constant that needs itself through the defaults of a record that's decoded from JSON, or that a form starts with, has no error.

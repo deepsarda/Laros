@@ -45,8 +45,6 @@ A sorted list that nothing uses
 A test for `.filter` that calls a function which changes state
 A test for `.filter` that counts beside it
 A timer that saves
-A total that an `effect` keeps up to date
-An `effect` that adds to a list of the state
 An `effect` that calls a function which empties the input
 An action's function that calls another one which changes state
 An action's function that empties the input after it saved

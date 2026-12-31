@@ -7,7 +7,9 @@ use laros_hir::visit::{BodyVisitor, walk_expr};
 use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt, ValueKind};
 use laros_types::DeclDb;
 
-use crate::body_graph::{BodyGraph, BodyPlace, Callee, NodeId, NodeKind, Origin};
+use crate::body_graph::{
+    BodyGraph, BodyPlace, Callee, LinkKind, NodeId, NodeKind, Origin, StepKind,
+};
 use crate::contexts::Context;
 
 use super::context_check::{GraphCase, GraphError};
@@ -144,6 +146,16 @@ fn does(
         (&node.kind, node.origin)
     };
     let quoted = |code: ExprId| Arg::Quote(at(node, BodyNode::Expr(code.into_raw())));
+    let marking = |note, code: ExprId| {
+        let marked = BodyNode::Expr(code.into_raw());
+        (marked, Arg::Note(note, [quoted(code)].into()))
+    };
+    if *kind == NodeKind::Step(StepKind::Assign)
+        && let Origin::Stmt(stmt) = origin
+        && let Stmt::Assign { target, .. } = body.stmts[stmt]
+    {
+        return marking(NoteId::Assigns, target);
+    }
     let callee = if let Origin::Expr(call) = origin
         && let Expr::Call { callee, .. } = body.exprs[call]
     {
@@ -151,6 +163,15 @@ fn does(
     } else {
         None
     };
+    let mut links = graph.links.iter();
+    let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == node.index);
+    if op == ContextOp::State
+        && writes
+        && let Some(callee) = callee
+        && let Expr::Field { base, .. } = body.exprs[callee]
+    {
+        return marking(NoteId::Changes, base);
+    }
     let why = match (kind, op) {
         (NodeKind::Call(Callee::Item(item)), _) if is_exposed(db, item) => {
             Some(NoteId::IsAServerFunction)
