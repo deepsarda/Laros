@@ -41,9 +41,7 @@ fn seeds(
 ) -> Facts {
     let changes = changes_state(graph, body, index).then_some(ContextOp::State);
     let does = match &node.kind {
-        NodeKind::Call(callee) => {
-            op_of_a_call(db, callee, node, body.regions[node.region as usize])
-        }
+        NodeKind::Call(callee) => op_of_a_call(db, body, callee, (index, node)),
         NodeKind::Step(StepKind::Assign | StepKind::Raise | StepKind::NotFound)
         | NodeKind::Value(_)
         | NodeKind::Part(_)
@@ -98,19 +96,26 @@ fn is_of_a_component(node: &NodeId) -> bool {
 /// summaries, so here an exposed one is only something that a server answers.
 fn op_of_a_call(
     db: &dyn DeclDb,
+    body: &BodyGraph,
     callee: &Callee,
-    node: &Node,
-    region: Region,
+    (index, node): (u32, &Node),
 ) -> Option<ContextOp> {
-    let is_kept = region == Region::Fixed(Context::Initializer);
+    let of_the_library = |runs: Runs| {
+        let op = runs.op?;
+        // A `mount` may start one that takes time, and its value is there later.
+        let is_right = op.takes_time() && is_value_of_a_mount(body, index);
+        let region = body.regions[node.region as usize];
+        let is_kept = region == Region::Fixed(Context::Initializer);
+        (!is_right).then(|| op.in_a_call(is_kept))
+    };
     match callee {
         Callee::Item(item) if is_exposed(db, item) => Some(if node.ty.as_ref()?.is_live() {
             ContextOp::StartRead
         } else {
             ContextOp::Waits
         }),
-        Callee::Api(key) => Some(Runs::of(key)?.op?.in_a_call(is_kept)),
-        Callee::BuiltIn(name) => Some(Runs::of_name(*name)?.op?.in_a_call(is_kept)),
+        Callee::Api(key) => of_the_library(Runs::of(key)?),
+        Callee::BuiltIn(name) => of_the_library(Runs::of_name(*name)?),
         // A prop that gives nothing back is there to change something of whoever gave it.
         Callee::Param(prop) if is_of_a_component(prop) => {
             (node.ty == Some(Ty::Void)).then_some(ContextOp::State)
@@ -124,6 +129,37 @@ fn op_of_a_call(
         | Callee::Held
         | Callee::Unknown => None,
     }
+}
+
+/// Whether the node `index` gives a live value that is the one of the `mount` that `body` makes, also behind an `if` or a
+/// `match`, or that goes into it: `Async.all(a.text(), b.text())`.
+fn is_value_of_a_mount(body: &BodyGraph, index: u32) -> bool {
+    let is_live = |node: u32| {
+        let ty = body.nodes[node as usize].ty.as_ref();
+        ty.is_some_and(Ty::is_live)
+    };
+    if !matches!(body.id.place, BodyPlace::Mount(_)) || !is_live(index) {
+        return false;
+    }
+    let mut held = vec![index];
+    let mut next = 0;
+    while let Some(&from) = held.get(next) {
+        for link in &body.links {
+            let LinkEnd::Node(to) = link.to else { continue };
+            let is_whole = link.fields.is_empty() && !link.is_condition;
+            if link.kind != LinkKind::Uses || link.from != from || !is_whole {
+                continue;
+            }
+            if Some(to) == body.result {
+                return true;
+            }
+            if is_live(to) && !held.contains(&to) {
+                held.push(to);
+            }
+        }
+        next += 1;
+    }
+    false
 }
 
 /// Whether `item` is a function that a server runs and the browser may call.
