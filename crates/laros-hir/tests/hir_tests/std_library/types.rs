@@ -139,15 +139,20 @@ fn each_union_has_the_cases_that_the_names_table_gives_it_and_in_the_order_of_it
             };
             let name = item.name.as_str();
             unions.insert(name);
-            // `Stream`: "with the three states of an `Async`" (9.1).
-            let of = if name == "Stream" { "Async" } else { name };
+            let of = match name {
+                // "with the three states of an `Async`" (9.1).
+                "Stream" => "Async",
+                // "its cases are `RequestError`'s", and a panic, which is a type (Compiler → 11. Type checking).
+                "CatchErr" => "RequestError",
+                _ => name,
+            };
             // The credentials of a destination have only the name of their field.
             let rows = rows.iter().filter(|(it, _)| it.eq_ignore_ascii_case(of));
             let rows: BTreeSet<&str> = rows.map(|(_, case)| *case).collect();
             let cases: Vec<&str> = union.cases().map(AsRef::as_ref).collect();
             if BTreeSet::from_iter(cases.iter().copied()) != rows {
                 wrong.push(format!("{name}: {cases:?}, and its rows: {rows:?}"));
-            } else if !as_code.iter().any(|it| it.0 == name) && !are_in_this_order(&cases, &text) {
+            } else if !as_code.iter().any(|it| it.0 == of) && !are_in_this_order(&cases, &text) {
                 wrong.push(format!(
                     "{name}: no line of its chapters has this order: {cases:?}"
                 ));
@@ -199,6 +204,7 @@ fn each_type_has_a_declaration_but_those_of_the_language_and_those_that_ship_lat
         Vec::from_iter(unnamed),
         [
             "BrowserHttp",
+            "CatchErr",
             "Collection",
             "Cookie",
             "Credentials",
