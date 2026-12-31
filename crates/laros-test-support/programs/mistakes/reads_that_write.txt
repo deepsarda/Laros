@@ -297,38 +297,6 @@ expose function number rate(string currency) {
   return now
 }
 
-=== A key for a call that only asks for something
-Row: E22.
---- wrong, lib/quotes.server.lr
-record QuoteRequest { string key; string to }
-@public @reads(parcels)
-expose function number getQuote(string to) {
-  QuoteRequest ask = QuoteRequest { key: «Idempotency.key», to: to }
-!! E000.open  function: getQuote, reads: Idempotency.key
-  return http.post<number>("https://api.parcels.example/quotes", body: ask).orBug("a fixed address")?
-}
---- with app.config.lr
-config {
-  env { @masked string parcelsKey }
-  destinations {
-    parcels: Destination { url: "https://api.parcels.example", credentials: Bearer(env.parcelsKey) }
-  }
-}
---- corrected
-record QuoteRequest { string to }
-@public @reads(parcels)
-expose function number getQuote(string to) {
-  QuoteRequest ask = QuoteRequest { to: to }
-  return http.post<number>("https://api.parcels.example/quotes", body: ask).orBug("a fixed address")?
-}
---- lookalike
-record ParcelRequest { string key; string to }
-@public @writes(parcels)
-expose function number sendParcel(string to) {
-  ParcelRequest parcel = ParcelRequest { key: Idempotency.key, to: to }
-  return http.post<number>("https://api.parcels.example/parcels", body: parcel).orBug("a fixed address")?
-}
-
 === A chat's answer that remembers its topic in a cookie
 Row: E32.
 --- wrong, lib/chat.server.lr

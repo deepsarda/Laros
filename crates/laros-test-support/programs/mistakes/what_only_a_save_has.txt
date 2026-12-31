@@ -1,0 +1,137 @@
+What only a save has: a key, so that it isn't done twice when it's sent again, and an `after response` block, which runs
+once the answer has gone. A function that only reads has neither: its answer may come from a copy.
+
+=== A key for a call that only asks for something
+Row: E22.
+--- wrong, lib/quotes.server.lr
+record QuoteRequest { string key; string to }
+@public @reads(parcels)
+expose function number getQuote(string to) {
+  QuoteRequest ask = QuoteRequest { key: «Idempotency.key», to: to }
+!! E006.key-of-a-save  name: getQuote, does: uses `Idempotency.key`
+  return http.post<number>("https://api.parcels.example/quotes", body: ask).orBug("a fixed address")?
+}
+--- with app.config.lr
+config {
+  env { @masked string parcelsKey }
+  destinations {
+    parcels: Destination { url: "https://api.parcels.example", credentials: Bearer(env.parcelsKey) }
+  }
+}
+--- corrected
+record QuoteRequest { string to }
+@public @reads(parcels)
+expose function number getQuote(string to) {
+  QuoteRequest ask = QuoteRequest { to: to }
+  return http.post<number>("https://api.parcels.example/quotes", body: ask).orBug("a fixed address")?
+}
+--- lookalike
+record ParcelRequest { string key; string to }
+@public @writes(parcels)
+expose function number sendParcel(string to) {
+  ParcelRequest parcel = ParcelRequest { key: Idempotency.key, to: to }
+  return http.post<number>("https://api.parcels.example/parcels", body: parcel).orBug("a fixed address")?
+}
+--- lookalike
+@reads(parcels)
+function number quoteFor(string to, void sent(string key)) {
+  sent(Idempotency.key)
+  return http.get<number>("https://api.parcels.example/quotes", query: { "to": to }).orBug("a fixed address")?
+}
+
+=== A new id for the browser, taken from the key of a save
+Row: E22.
+--- wrong, lib/orders.server.lr
+@public
+expose function string newOrder() { return «Idempotency.key» }
+!! E006.key-of-a-save  name: newOrder, does: uses `Idempotency.key`
+--- corrected
+@public
+expose function string newOrder() { return random.uuid() }
+--- lookalike
+@public
+expose function string newOrder() {
+  string id = Idempotency.key
+  db.orders.add(id)?
+  return id
+}
+--- with db/orders.lr
+tag Orders
+@writes(Orders)
+function void add(string id) { log.info("an order", id: id) }
+--- lookalike, routes/api/orders/route.server.lr
+@public @post
+expose function string create() { return Idempotency.key }
+@public @put
+expose function string replace() { return Idempotency.key }
+@public @patch
+expose function string change() { return Idempotency.key }
+@public @delete
+expose function string remove() { return Idempotency.key }
+
+=== A line in the log for each read, written once the answer has gone
+The second block stands in an `if`, and the third one is empty.
+Row: E22.
+--- wrong, lib/posts.server.lr
+@public
+expose function List<string> titles() {
+  after response { log.info("asked for the titles") }
+!! E006.after-response-in-a-read  name: titles
+  return ["Tea", "Coffee"]
+}
+@public
+expose function string? find(string word) {
+  if (word == "tea") {
+    after response { log.info("asked for tea") }
+!! E006.after-response-in-a-read  name: find
+  }
+  return ["Tea", "Coffee"].find((string title) => title.toLowerCase() == word)
+}
+@public
+expose function string newest() {
+  after response { }
+!! E006.after-response-in-a-read  name: newest
+  return "Coffee"
+}
+--- corrected
+@public
+expose function List<string> titles() {
+  log.info("asked for the titles")
+  return ["Tea", "Coffee"]
+}
+@public
+expose function string? find(string word) {
+  if (word == "tea") { log.info("asked for tea") }
+  return ["Tea", "Coffee"].find((string title) => title.toLowerCase() == word)
+}
+@public
+expose function string newest() { return "Coffee" }
+--- lookalike
+@public
+expose function List<string> titles() {
+  after response { db.visits.add("titles")? }
+  return ["Tea", "Coffee"]
+}
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { log.info("a visit", page: page) }
+--- lookalike
+@public
+expose function void visit(string page) {
+  db.visits.add(page)?
+  note(page)
+}
+function void note(string page) {
+  after response { log.info("visited", page: page) }
+}
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { log.info("a visit", page: page) }
+--- lookalike, routes/api/visits/route.server.lr
+@public @post
+function Response visit(Request req) {
+  after response { log.info("visited", path: req.path) }
+  return Response(204)
+}

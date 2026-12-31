@@ -43,10 +43,16 @@ fn an_attribute_that_ships_later_has_one_error_wherever_it_stands() {
 /// What the error of `@queue` offers in its place.
 #[test]
 fn work_that_follows_a_save_goes_in_after_response() {
-    assert_no_errors(&[(
-        "lib/a.server.lr",
-        "function void sendMail() { log.info(\"sent\") }\n@public expose function void save() {\n  after response { sendMail() }\n}\n",
-    )]);
+    assert_no_errors(&[
+        (
+            "lib/a.server.lr",
+            "function void sendMail() { log.info(\"sent\") }\n@public expose function void save() {\n  db.mails.add()?\n  after response { sendMail() }\n}\n",
+        ),
+        (
+            "db/mails.lr",
+            "tag Mails\n@writes(Mails)\nfunction void add() { log.info(\"a mail\") }\n",
+        ),
+    ]);
 }
 
 #[test]
