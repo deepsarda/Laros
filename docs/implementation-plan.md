@@ -313,6 +313,7 @@ This was written before the work began, and it doesn't move. How each point is c
 - `laros-napi` native bridge + Vite 8/Rolldown virtual-module plugin + Nitro v3/H3 v2/srvx server integration.
 - Server runtime: page path, streaming/placeholders (Marko technique), kept copies & hole splicing, `$db`, `$read`, `$action`, idempotency leases, sessions/cookies, security checks (`Sec-Fetch-*`, CSP hashes, allowlist, rate limits), `Node`/`Vercel`/`Static` targets.
 - Browser runtime: inline early-click bootstrap (ported Angular event dispatch), `attach` without hydration, `core` (`alien-signals` + ported `dom-expressions`), `idiomorph` morphing, `live`/`async`/`frames`, Navigation API `router`, `writes` outbox, `device` (`idb` + Web Crypto), single Serwist service worker.
+- **An `effect` that never comes to rest**, because a package calls its callback at once each time, is stopped with an error that names it (Runtime → **The browser runtime: attaching and updating**, under **Signals and updates**). Settle the number of rounds here.
 - **The three trip savers** (The graph → **Trips**), with their marks in the page plan: a save's answer carries the page it leads to, an action's reads may start on intent, and a new value brings the server parts it opens. The runtime carries them out, and nothing reads the marks before.
 - Bundle self-tests (no server module in browser, no HTML-only render code shipped, CSP hash integrity, API-list check), `laros.manifest.json` comparison, build report, and `laros dev` state-preserving HMR.
 

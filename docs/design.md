@@ -2023,7 +2023,7 @@ effect {
 
 Three rules keep this safe:
 
-- Effects can **read** state but **can't change** it, which rules out update loops.
+- Effects can **read** state but **can't change** it, which rules out update loops. A callback that an effect hands to a package can change it, since it runs when the package calls it.
 - **The browser's own objects live in the `dom` module**: `dom.window`, `dom.document`, `dom.navigator`. Their values are there only in code that runs in the browser, like a `mount`, an `effect` or a handler; elsewhere, browser values come from sources, below. A bare `window` is a compile error that names `dom.window`.
 - A `ref` whose element sits under an `@if` or a `match` arm may not be there, so it's nullable: `ref dom.HTMLInputElement? box`.
 
@@ -9466,7 +9466,7 @@ component Editor() {
 1. A `ref` is filled after the first render. Its type is the element's type, under `dom`. Only `mount`, `effect`, `cleanup`, event handlers and sources can read it. The element it names is a client frontier, so the browser can find it: see The graph → **Failures: where they show**.
 2. **A `ref` whose element is under an `if` or a `match` arm is nullable**, like `box` above: the `?` is there exactly when the element can be missing. A `ref` inside a `for` row is a compile error that says to make the row a component. See **The body**, below.
 3. A `mount` value lives from the first render until the component is removed, when its `cleanup` runs. Effects and handlers can read it. Markup and `derived` values **can't**, because the server never mounts. One exception: a `mount` whose initializer returns a promise is an `Async`, which markup may `match`. **A `mount` always declares a named, typed value**, and there's no `mount { … }`: code that runs once in the browser and keeps nothing is an `effect` that reads no state.
-4. An `effect` can read state but **can't write** it, which rules out update loops. It runs again when what it reads changes, **a nullable `ref` included**: its element appearing or going counts.
+4. An `effect` can read state but **can't write** it, which rules out update loops. It runs again when what it reads changes, **a nullable `ref` included**: its element appearing or going counts. **A callback that it hands to a package or to `dom` can write state**, like any handler. So a package that calls it at once, while the effect still runs, can make the effect run again, and without end if that happens each time.
 5. **An `effect` may end with `cleanup { … }`**, which runs before each rerun of its effect, and when the component is removed. The cleanup sees the constants declared at the top level of its effect's block, and **what it reads of those constants, and of state, is what the run it cleans up read**. A run that left early, with a `return`, has no cleanup:
 
    ```
@@ -12521,17 +12521,17 @@ Every piece of code runs in a **context**, decided by where it sits. A context s
 | --- | --- | --- | --- | --- |
 | `pure` | None | None | Anywhere | `.filter` lambdas, optimistic changes, code inside markup and the declarations in it, `@validate` methods, a field's default, a top-level constant, the arguments of a `log` call, and the initializers in rule 7, below |
 | `initializer` | None | Reads | Anywhere | Initializers of live values, and `derived` initializers, `await` included. A `source` initializer too, though a source starts only in the browser |
-| `handler` | Yes | Reads, and writes through actions and forms | The browser | `on:` handlers, timer blocks (`after`, `every`, `everyFrame`), and an action's or a form's `onDone:` |
+| `handler` | Yes | Reads, and writes through actions and forms | The browser | `on:` handlers, timer blocks (`after`, `every`, `everyFrame`), and an action's or a form's `onDone:`. In the browser also a callback handed to a package or to `dom` |
 | `effect` | None | None | The browser | `effect`, `mount` and `cleanup` |
 | `task` | None | Reads and writes, each waited for on its line | The browser | The function an action or a form runs in the browser: named there, or written there |
 | `worker` | None | Packages, and reads with `http.browser.get` | A Web Worker | The functions of a `.worker.lr` file |
-| `foreign` | None | None | Wherever its library runs: the browser, or a server | Callbacks handed to npm libraries from an `effect`, or on a server |
+| `foreign` | None | None | Wherever its library runs | Callbacks handed to a package on a server, and wherever else no page is sure to be there, like in markup and in a worker |
 | `server` | None | Reads and writes | A server, or the build | Every function in a server file or in `db/`: exposed functions, raw routes, providers, `db/` functions and their helpers |
 | `test` | None | Reads and writes | The test runner | The body of a `test` |
 
 **State** is what's declared with `mut` straight in the body of a component, page, layout or store, a form's and a draft's fields included. A `mut` variable that a function or a test declares for itself isn't state, so any code may have one. Which state a line can name at all is the root rule: see **Statements**, under **Assignment**.
 
-1. `handler`, `effect` and `task` code runs **only in the browser**, so it may use the browser's objects, through `dom`. So may a `foreign` callback when its library runs in the browser. A `worker` has no page, so it has no `dom` values.
+1. `handler`, `effect` and `task` code runs **only in the browser**, so it may use the browser's objects, through `dom`. A `worker` has no page, so it has no `dom` values.
 2. `pure` and `initializer` code **can't** use browser APIs, even when it runs in the browser. Browser values reach it through sources. `server` code never runs in the browser, so it has no browser APIs at all. Neither does `test` code, which runs under `laros test`.
 3. A lambda takes the context of the call it's passed to, so a function that takes a callback gets the capability of each lambda passed to it. A function value that goes anywhere else, like into a record or a list, or out through `return`, is **kept**, and must be pure. **Functions as values**, below, has both rules.
 4. Calling a `void` function prop counts as writing state, because it runs the parent's handler.
@@ -12557,7 +12557,7 @@ Every piece of code runs in a **context**, decided by where it sits. A context s
 9. **A `@validate` method is `pure`, and runs in both places**: in the browser as the visitor types, and again on a server, and wherever else its record is decoded from data entering the app, a row read back from your database included (**Types**, under **Reading: what the decoder does, by where the data comes from**). A read inside one is a compile error. A check that needs data is the save's own error, shown on its field when the form is sent. See API reference → **11.1 Forms**.
 10. **A handler never waits, and a `task` does**: see **Expressions**, under **Calls**, rules 7 and 8. A task writes no state, because it runs after its handler has finished: what it returns is kept with `onDone:`, which is handler code. See API reference → **10.1 `action(f, by:, label:, onDone:, waiting:)`**.
 11. **An action's `status` is read like state.** It may be passed to a read, as an argument, and the read loads again when the status changes. `await` on it is an error.
-12. **A callback handed to a package takes its context from the code that hands it over.** Handed over by code running in `mount` or a handler, it's a handler of that component: it may set state, call a `void` function prop and start a write through an action. Handed over in an `effect`, or on a server, it's `foreign`: no state changes, no calls. It runs when the package calls it, and its result goes back to the package. If that happens while your `mount`, `effect` or handler is still running, what it changes waits until your code finishes, and is applied as one batch. How a package's callback is typed is in API reference → **7.3 npm packages and JavaScript**.
+12. **A callback handed to a package or to `dom` is handler code in the browser, and `foreign` on a server.** In the browser it's a handler of that component, wherever it's handed over: in a `mount`, an `effect`, a `cleanup`, a handler or a task. It may set state, call a `void` function prop and start a write through an action. So an `effect` with a `cleanup` is the way to listen again when a prop changes. A `foreign` one changes no state and starts no calls. Code that may run on either side, like markup, hands over a `foreign` one too, and so does a worker, which has no page. It runs when the package calls it, and its result goes back to the package. If that happens while your `mount`, `effect` or handler is still running, what it changes waits until your code finishes, and is applied as one batch. How a package's callback is typed is in API reference → **7.3 npm packages and JavaScript**.
 
 Errors name the context and what it lacks, and explain chains:
 
@@ -12584,7 +12584,7 @@ A function is a value, so it can travel: into a call, into a constant, into a re
 
 **1. A function handed straight to the code that calls it is checked there.** This is the usual case: a lambda written as an argument, a prop or an event handler. A function's name works the same way. So does a constant, declared in the same body, that's set directly to a lambda or to a function's name, though it can't be an action's task (**Expressions**, under **Calls**, rule 7). **A choice between functions hands over each of them**: in `on:click=@{if (open) hide else show}`, both `hide` and `show` are checked as handlers, and neither is kept. The same goes for a `match` and for `??`.
 
-- **Some built-ins fix the context** of the function they're given. `on:click` and the other event attributes make it a `handler`, and so do the timers and `onDone:`. A package's function makes it a handler too when the code that hands it over runs in `mount` or a handler, and `foreign` everywhere else, by rule 12 above. The API reference gives the context of each function a built-in takes, by the rules in this list.
+- **Some built-ins fix the context** of the function they're given. `on:click` and the other event attributes make it a `handler`, and so do the timers and `onDone:`. A package's function makes it a handler too in the browser, and `foreign` on a server, by rule 12 above. The API reference gives the context of each function a built-in takes, by the rules in this list.
 - **A function that only answers a question about a value is `pure`.** That's the test given to `.filter` or `.count`, the key given to `.sortedBy`, and every other test or sort order a collection's method takes. The `by:` of an action and an optimistic change are `pure` too. A change runs again later, so it can't read state either (API reference → **10.6 Showing a change before the server confirms**).
 - **Every other function, yours included, calls its callback as part of its own work.** That includes the built-ins not named above, like `.map` and `.forEach` on a list, `.mapError`, and `Async.all` in server code. The lambda must be allowed **where it's called inside that function**. Usually that spot has the caller's context. So `todos.forEach(...)` may write state in a handler, and may not in a `derived` initializer.
 - **A function can call its callback from a place with a fixed context**, like inside a `.filter` lambda. Then the lambda must fit that context, whoever calls the function:
@@ -12634,7 +12634,7 @@ error: this lambda assigns `runs`, but it's kept in a list, so nothing says wher
 ```
 
 - A function that keeps a callback it was given puts the same demand on its callers: every function passed to that parameter must be pure.
-- A `foreign` callback, one handed to an npm library from an `effect` or on a server, is held to this rule too, with one exception: when the library runs in the browser, the callback may use browser APIs.
+- A `foreign` callback is held to this rule too.
 
 #### Functions that take their caller's context
 
@@ -17040,7 +17040,7 @@ for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
 | A class where the package expects a constructor | The class itself: `Chart.register(BarController)` | both | v1 |
 | A lambda where the package declares `Function` | Allowed; you type its parameters, and what it receives is checked when it arrives | both | v1 |
 | `name"text @{value}"` | A tagged string, for a package function whose first parameter is a `TemplateStringsArray`: each `@{}` goes apart, so `sql"select * from posts where id = @{id}"` is a parameterized query | server | v1 |
-| A callback handed to a package | Takes its context from the code that hands it over: a handler of that component from a `mount` or a handler, `foreign` from an `effect` or a server (Language specification → **Effects and contexts**, under **Contexts**) | both | v1 |
+| A callback handed to a package | In the browser a handler of that component, wherever it's handed over; on a server `foreign` (Language specification → **Effects and contexts**, under **Contexts**) | both | v1 |
 
 **An overloaded function's call is picked as a call of a word of Laros's is**: the signatures are sorted out by the number and names of the arguments, by how many parameters a lambda takes, and by the arguments' types, a field typed as one literal included. The first one left, in the package's order, is checked. So where none fits, the errors are that one's.
 
@@ -18494,12 +18494,11 @@ A body is `head` first, `style` last, and anything between, in any order: Langua
 
 | Context | May use `dom` values | A package or `dom` call there |
 | --- | --- | --- |
-| `handler`: `on:`, `after`, `every`, `everyFrame`, **an action's or a form's `onDone:`** | Yes | **Gives its value; a throw panics the part.** One that waits is a compile error: run it as an action |
+| `handler`: `on:`, `after`, `every`, `everyFrame`, **an action's or a form's `onDone:`**, a callback handed to a package or to `dom` | Yes | **Gives its value; a throw panics the part.** One that waits is a compile error: run it as an action |
 | `effect`: `effect`, `mount`, `cleanup` | Yes | The same, **except a `mount`'s value**, where a call that returns a promise gives an `Async<T, JsError>` |
 | `task`: the function an action or a form runs in the browser (chapter 10.1) | Yes | A `Result`, decided with `?` |
 | `worker`: a `.worker.lr` file's functions (chapter 15.3) | No: a worker has no page | A `Result`, decided with `?` |
-| `foreign`, when its library runs in the browser | Yes | |
-| `pure` (a `@validate` method included), `initializer` | No: browser values come through sources | |
+| `pure` (a `@validate` method included), `initializer`, `foreign` | No: browser values come through sources | |
 
 **What a server call gives is decided by the body it's written in**: an `Async` in a body's markup, handlers, `effect`, `mount` and functions; the value itself, waited for, in a task. **A handler never waits**: a call that waits is a compile error there. Both rules, with where else a call can't wait: Language specification → **Expressions**, under **Calls**.
 
@@ -18651,7 +18650,7 @@ error: e.currentTarget.value doesn't exist here: this handler is on a <div>, so 
 
 | API | Does | Runs | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
-| `dom.window`, `dom.document`, `dom.navigator`, every other browser global | The browser's objects. **Values** of `dom` only in handler, effect, task and browser `foreign` code; **types** anywhere | browser | `dom.history.back()` | v1 | bare `window`, `document` |
+| `dom.window`, `dom.document`, `dom.navigator`, every other browser global | The browser's objects. **Values** of `dom` only in handler, effect and task code; **types** anywhere | browser | `dom.history.back()` | v1 | bare `window`, `document` |
 | Element types | `dom.HTMLElement`, `dom.HTMLInputElement`, `dom.HTMLCanvasElement`, `dom.SVGSVGElement` …; a `ref`'s type must be its element's interface or a wider one | browser (values), anywhere (types) | `ref dom.HTMLCanvasElement c` | v1 | |
 | Event types | `dom.Event`, `dom.MouseEvent`, `dom.PointerEvent`, `dom.KeyboardEvent`, `dom.InputEvent`, `dom.SubmitEvent`, `dom.DragEvent`, `dom.ToggleEvent`, `dom.BeforeUnloadEvent` …; an event of a custom element's own gives a `dom.Event` unless a binding file describes it | browser | `(dom.PointerEvent e) => down(e)` | v1 | |
 
@@ -28458,7 +28457,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 33 | `call_index`, `callers_of` | none; item | Every item's `callees` | Read by hover, `laros inspect`, and `laros dev`'s hot reload, which walks `callers_of` up from a changed function after each save that changes a server module (**The tools built on the compiler**, under **Hot reload in `laros dev`**) | **The fact engine** |
 | | **Keys and the route graph** | | | | |
 | 34 | `signed_out` | item | `body_graph`, `infer`'s narrowings; callees' `signed_out` | The code that runs with nobody signed in reads the same | **Keys and the route graph** |
-| 35 | `skeleton_shape` | item | `body_graph`, `body_facts`, `signature`, callees' `summary` | No part, step, use or insertion changed | **Keys and the route graph** |
+| 35 | `skeleton_shape` | item | `body` (the names in the steps: a tag, a `match`'s value, an arm), `body_graph`, `body_facts`, `signature`, callees' `summary` | No part, step, use or insertion changed | **Keys and the route graph** |
 | 36 | `part_skeleton`, `skeleton_anchors` | item | `skeleton_shape` and the same | No key formula and no reason changed | **Keys and the route graph** |
 | 37 | `route_table` | none | `files_in` of `routes/` and of `static/`; `file_items` of each file under `routes/`; `config_setting(redirects)` | No route and no claim on a URL came or went. A body's edit leaves it equal | **Keys and the route graph** |
 | 38 | `route_entry`, `route_graph` | route | `route_table`; then the route's own entry, and the `skeleton_shape` of everything it places | The route's own pattern and layouts are the same; every instance is placed where it was | **here**; **Keys and the route graph** |
@@ -28661,7 +28660,7 @@ A field added, removed or retyped on a record; a member added to a union; a newt
 Text reworded, an element or a hole added, a class or an attribute, a link, a handler.
 
 - **Enters at** the file's `SourceFile`; `body(item)` changes (the `elements` arena), `infer` runs (the markup checks and the accessibility rules run there, **Styles and content**, under **The accessibility rules: where they run**).
-- **Reworded text:** `body_graph` comes out equal (static text makes no node). In lowering, `core_item` comes out equal (text is held by reference), `html_chunks` runs again, and `module_text` of the modules that print the text: the server form's, and the part module whose template holds it.
+- **Reworded text:** `body_graph` comes out equal (static text makes no node), and so does `skeleton_shape`, which reads `body` for the names in its steps. In lowering, `core_item` comes out equal (text is held by reference), `html_chunks` runs again, and `module_text` of the modules that print the text: the server form's, and the part module whose template holds it.
 - **A hole or an element that becomes a part:** `body_graph` and `body_facts` change; **`skeleton_shape` changes**, so `route_graph` and `route_keys` run for **every route that places the item**; then, per route, `route_plan`, `plan_checks` and the build tables, each stopping where it comes out equal. Part ids come out equal except where **Keys and the route graph**, invariant 4, says they move (its edit rows for `CartBadge` show both cases).
 - **A handler on an element that was already a part:** `skeleton_shape` comes out equal; `part_skeleton` changes (a new reason), so `route_keys` and the plan run for the routes that place it, but no route is placed again.
 - **A class or an id:** `markup_names` and `element_names` change, so `unused_selectors(item)` and `overlapping_selectors` of the layouts that reach it run.
@@ -31469,7 +31468,7 @@ pub struct BodyGraph {
 pub struct Node { kind: NodeKind, origin: Origin, region: u32, ty: Ty }    // ty: from infer, Unknown included
 pub enum Origin { Expr(ExprId), Pat(PatId), Element(ElementId), Stmt(StmtId), Param(u32) }  // the anchor
 pub enum NodeKind {
-    Value(ValueKind),     // a parameter or prop, a value captured from around the body, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
+    Value(ValueKind),     // a parameter or prop, a value captured from around the body, a use of `dom` or of a ref, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
     Call(Callee),         // a call that leaves the body, a component use included
     Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a text with no element of its own, a component use, a <Boundary>
     Step(StepKind),       // an assignment, a log call, send, report, notFound, raise, a session or cookie change
@@ -31522,6 +31521,7 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 | An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
 | A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
 | An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
+| `dom`, or a `ref` read in code | A `Value` node of the kind `Dom` at each use, since `dom.window.innerWidth` holds no call. It seeds the op `Dom` and the exclusions of `dom` | As for any other value |
 | An assignment | A `Step` node | `Uses` from the value; `Writes` to the node of the assigned place's declaration, mostly one of a body around this one (`LinkEnd::Outer`) |
 | `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value's node, for `.optimistic` to that of the read it changes: in a handler, both are the component's (`LinkEnd::Outer`). The read's call names its function, and an action's or a form's declaration the one it runs. It reads nothing, and it has no `Calls` link, not even `.run` and `.submit`: they start a run, and call nothing themselves (The graph → **Links**, under **Five things about them**) |
 | `raise`, `raise e`, `notFound` | A `Step` node | `Raises` to the part around it; `Control` from the arm's match |
@@ -31532,7 +31532,7 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 
 **Every call of a body of the project makes a `Calls` link**, out of its node and into that body: a read, a write, a helper, a component's use, a function or a lambda of the same body. An API and a package export have no body here, so the callee stands in the node alone.
 
-**Each node's region** is set by the walk too, by where the code sits (Language specification → **Effects and contexts**, under **Contexts**, its rules 1 to 12): an `on:` attribute's lambda, a timer's block and an `onDone:` are a `handler` region; `effect`, `mount` and `cleanup` an `effect` region; code inside markup, a `mut` initializer in a body and a field's default `pure`; a live value's or `derived` initializer `initializer`. A lambda handed to a built-in whose row of the names data fixes a context (an `on:` attribute, a timer, `.filter`) is a region of that context. A lambda handed to a function of yours is a `Callers` region: the call checks it against what that function asks, which its summary says (below, under **Function values, callbacks and calls through an interface**). **A callback handed to a package** takes its context from where it's handed over (rule 12): handed over in a `mount` or a handler, it's a `Fixed(Handler)` region; handed over in an `effect` or on a server, it's `Fixed(Foreign)`. A body whose context isn't fixed by where it's written, like a plain function or a function declared in a component, has one region, **`Callers`**: what it does is checked at each call, in the caller's region.
+**Each node's region** is set by the walk too, by where the code sits (Language specification → **Effects and contexts**, under **Contexts**, its rules 1 to 12): an `on:` attribute's lambda, a timer's block and an `onDone:` are a `handler` region; `effect`, `mount` and `cleanup` an `effect` region; code inside markup, a `mut` initializer in a body and a field's default `pure`; a live value's or `derived` initializer `initializer`. A lambda handed to a built-in whose row of the names data fixes a context (an `on:` attribute, a timer, `.filter`) is a region of that context. A lambda handed to a function of yours is a `Callers` region: the call checks it against what that function asks, which its summary says (below, under **Function values, callbacks and calls through an interface**). **So is one handed to a package**: in `socket.on("message", show)` the function `show` may have other callers too, so the node that hands it over checks it (same section, "A callback handed to a package"). A body whose context isn't fixed by where it's written, like a plain function or a function declared in a component, has one region, **`Callers`**: what it does is checked at each call, in the caller's region.
 
 *In the example*, `CartBadge`'s body graph:
 
@@ -31575,7 +31575,7 @@ pub struct Facts {                       // one node's, or one body's as a calle
 
 - **Sorted, so two equal values are equal as data.** Two runs that find the same elements in another order give the same boxed slice, and salsa's comparison sees them as equal (**The front end**, under **Words this section uses**, "comes out equal").
 - **Joining two values is a merge of two sorted lists**: an element in either is in the result, and its bit is the "and" of the bits it has where it's present (below, under **The `Unknown` bit**).
-- **Context has no set of its own.** It's a property of each node's region, and what a body does that its context may forbid is the `ctx_ops` part of Does (below).
+- **Context has no set of its own.** It's a property of each node's region, and what a body does that its context may forbid is the `ctx_ops` and `handed_ops` parts of Does (below).
 
 **The eight, as the engine computes them.** The graph's table says what each answers (The graph → **Facts**, under **The eight at a glance**); this one says what the engine holds:
 
@@ -31583,7 +31583,7 @@ pub struct Facts {                       // one node's, or one body's as a calle
 | --- | --- | --- | --- | --- | --- | --- |
 | **Key** | `Input`, in two sets: direct, and through a read's argument | Each input a node reads by itself | `Uses` keeps both parts; `Argument` puts the whole key into the read's argument part; a call brings the callee's own key | Union | The body's own key, with `Param` terms | Yes: a data input's tag arguments. Widened |
 | **Runs on** | `Exclusion`: a place, and the seed that excludes it | Each seed row of The graph → **Where code may run: places, client files and packages**, under **The seeds** | A call brings the callee's exclusions, except a call of an exposed function, which goes over the wire | Union of exclusions, which is the intersection of places | Yes | No |
-| **Context** | None: each node's region has a rule, and a body has its own context or none | Where code sits | A body with no context of its own passes what it does to each caller, as `ctx_ops` | | `own_context`, `ctx_ops`, and what each parameter's function is called in | No |
+| **Context** | None: each node's region has a rule, and a body has its own context or none | Where code sits | A body with no context of its own passes what it does to each caller, as `ctx_ops` and `handed_ops` | | `own_context`, `ctx_ops`, `handed_ops`, and what each parameter's function is called in | No |
 | **Does** | `Op`, `Raised`, `Failure` | Each op by its own seed: below, under **Does**, its seeds table; `raises` and `fails` under **`raises` and `fails`** | Along calls, by union, **never out of code that runs later**, and the six ops a context reads never out of a body with a context of its own; a failure only through a `?`, or a `raise` in a call's `Failed` arm | Union | Yes | Yes: a data operation's tag arguments. Widened |
 | **Needs** | `Need`: a provider that can turn a visitor away, or a store | A read whose function requires a provider; a store's name used as a value | Along calls from code a page renders, and up through component uses; in server code, checked at the call instead; never from a handler or an effect | Union | Render code: what it needs. Server code: what its callers must cover, the closure of its `requires` | No |
 | **Knows** | `Knowing` | A clause naming an identity value; a provider that reads a cookie; reading the session | Along calls | Union | Yes | No |
@@ -31689,6 +31689,7 @@ pub struct Does {
     ops: ElemSet<Op>,             // everything the body does: hover, Knows' three answers, and every rule that reads Does
     in_request: ElemSet<Op>,      // the part of ops that runs inside this body's own request: what the entry checks read
     ctx_ops: ElemSet<Op>,         // what its Callers regions do: each caller checks them in its own region
+    handed_ops: ElemSet<Op>,      // what the functions do that its Callers regions hand to a package or to `dom`
     raises: ElemSet<Raised>,
     fails: ElemSet<Failure>,
 }
@@ -31707,6 +31708,7 @@ pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 ```
 
 - **`ops` is everything; `ctx_ops` is the part a caller's context must allow.** An op in a region whose context is fixed is checked there, once. An op in a `Callers` region can't be checked until the caller is known, so it's carried up in `ctx_ops`, and each call checks it in the caller's region.
+- **`handed_ops` is what a function does that this code hands to a package or to `dom`.** It runs when the package calls it, as handler code in the browser and as `foreign` on a server (Language specification → **Effects and contexts**, under **Contexts**, rule 12). A plain function doesn't know which of the two it is, so it carries this up as well, apart from what it does itself: below, under **Function values, callbacks and calls through an interface**, "A callback handed to a package".
 - **Six ops are read by a context: `State`, `StartRead`, `StartRun`, `CallWrite`, `Waits` and `Dom`.** A call of a body with a context of its own doesn't bring them in: they were checked there, and the call adds what it does itself (below, under **The carry rule: a summary across a call**, steps 4 and 5).
 - **`in_request` is the part of `ops` that runs inside the body's own request.** A call that starts a request of its own (below, under **The carry rule: a summary across a call**, "What crosses a call of an exposed function") adds its callee's ops to `ops` only. Every other op is in both. The entry checks read `in_request` (below, under **Who is signed in: Knows, visitors and the zone**).
 - **Data operations carry their tags**, as `DataRef`s with terms, so a save's tags and a read's key come from the same elements. A function with `@reads()` or `@writes()` and nothing inside has the untagged tag (Language specification → **Effects and contexts**, under **No data, data with no tags, and tags**).
@@ -31778,7 +31780,7 @@ pub enum Label { Pii, Masked(EnvName), TypeParam }
 1. **Seed.** Each node gets the elements it adds by itself, by the seed rows above. A node of type `Unknown` seeds every element with its bit set.
 2. **Bring in each call.** For each `Call` node, the callee's summary crosses the call by the carry rule (below): the call node gets the callee's elements, and the call's obligations are recorded. A callee that is an inner body of the same item is solved here too, so its facts are read from this pass, not from a summary.
 3. **Travel.** A work list of nodes, started in written order. Taking a node, the engine moves each fact's elements along the node's outgoing links, by that fact's rule above. A node whose value grows goes back on the list. Values only grow, and each node's possible elements are finite once terms are bounded, so the list empties. Loops inside the body (a `mut` a loop assigns, two functions of one component that call each other, a nested function that calls itself) are settled the same way, inside this one query. **Terms are bounded there by the same widening rule as in a call group**: a call between two bodies of this item that call each other, where the callee's body can reach the caller's through calls inside the item, fills its terms as a call inside a group does (below, under **Why the rounds always end: widening**, with the nested `walk` as its second example). Without it, a nested function that passes a field of its parameter to itself would grow a term each time round the list, and the list would never empty.
-4. **Assemble each body's own value.** A body's Does, Needs and Knows are the union over its nodes; its key, the union of its nodes' direct inputs, and for a `db/` function what's written on it (above, under **Key**); its `ctx_ops`, the union of the ops of the nodes in its `Callers` regions.
+4. **Assemble each body's own value.** A body's Does, Needs and Knows are the union over its nodes; its key, the union of its nodes' direct inputs, and for a `db/` function what's written on it (above, under **Key**); its `ctx_ops`, the union of the ops of the nodes in its `Callers` regions; its `handed_ops`, the union of theirs.
 5. **Check what one body settles**, and record the refusals (below, under **What the engine checks, and what it leaves to the route steps**).
 
 **Code that runs later adds nothing to the part around it, except through the cut** (The graph → **Facts**, under **One rule for three facts**), **and the links the walk never makes are what keep it out.** A handler's lambda, an `effect`'s block and a `mount`'s cleanup are bodies of their own, and nothing in the body around them **calls** them: the runtime does. So there's no `Calls` link from the component to its handlers, and their Does and Needs never join the component's. What a handler reads that a server's render computed reaches the handler's body by a capture link, a `Uses` link from the component's node to the handler's own node for that value (the walk table's lambda row): facts flow into the handler, never out. **Which part the cut adds it to** is the route steps': they take each node with such a link into a handler's body and join its key to the part that holds the `on:` attribute (**Keys and the route graph**, under **What the cut adds to a part's key**; The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**). What a handler steers is a `Writes` link, which carries no fact.
@@ -31794,7 +31796,7 @@ pub struct Summary {
     own_context: Option<Context>,     // fixed by where the body is written; None: each call is checked in its caller's region
     key: ElemSet<Input>,              // its own key: every input its nodes read or its calls bring, with Param terms
     runs_on: ElemSet<Exclusion>,
-    does: Does,                       // ops, ctx_ops, raises, fails
+    does: Does,                       // ops, ctx_ops, handed_ops, raises, fails
     needs: ElemSet<Need>,
     knows: ElemSet<Knowing>,
     params: Box<[ParamUse]>,          // one per parameter: what the body asks of what's passed there
@@ -31882,15 +31884,15 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
 
    `Slot::Method(c, m)` is replaced by the summary of method `m` of the `impl` the call's instantiation chose for constraint `c` (**Type checking**, under **Generic calls, and inference**, step 6), its terms set to `Any`; where the type is the caller's own type parameter, by the caller's own `Slot::Method`. `Slot::Markup(i)` is replaced by what the markup passed as prop `i` needs and raises, and its raises are dropped when the callee's `MarkupUse` says every insertion is inside a boundary.
 4. **Add what crosses to the call node**, fact by fact, by the rules above: the key (a read's into the direct part; a plain function's and an API's too, while the arguments' keys arrive by their own `Uses` links); the exclusions, unless the callee is exposed; the ops, but of a callee with a context of its own not the six that only a context reads (`State`, `StartRead`, `StartRun`, `CallWrite`, `Waits`, `Dom`); the raises, for a call from render code; the fails, only when the call carries a `?` or is the subject of a `match` whose `Failed` arm raises; the needs, by where the call is; Knows. An element the summary holds with its bit set keeps it; an element that a `Param` term filled from an argument of type `Unknown` gets it.
-5. **Add `ctx_ops`.** When the callee has no context of its own, its `ctx_ops` join the call node's, to be checked in the call's region. When it has one, its body was checked against it already, and the call adds only what the call itself does in the caller's region: `StartRead` for a read that gives an `Async`, `CallWrite` for a write called directly, `Waits` when the call waits on its line (Language specification → **Expressions**, under **Calls**).
+5. **Add `ctx_ops` and `handed_ops`.** When the callee has no context of its own, its `ctx_ops` join the call node's, to be checked in the call's region, and its `handed_ops` join the call node's `handed_ops`. When it has one, its body was checked against it already, and the call adds only what the call itself does in the caller's region: `StartRead` for a read that gives an `Async`, `CallWrite` for a write called directly, `Waits` when the call waits on its line (Language specification → **Expressions**, under **Calls**).
 6. **Record the obligations**, one for each demand the callee's `params` and `methods` make on what this call passes:
 
    | The callee's demand | The obligation, on the function passed |
    | --- | --- |
-   | `calls` holds `Fixed(c)` | Its `ctx_ops` are allowed in context `c`. One obligation per region it's called from |
-   | `calls` holds `Callers` | None here: its `ctx_ops` join the call node's, so they're checked in the caller's region (step 5) |
+   | `calls` holds `Fixed(c)` | Its `ctx_ops` are allowed in context `c`, and its `handed_ops` in the one that `c` gives to what it hands over (below, under **The contexts table, and the context check**). One obligation per region it's called from |
+   | `calls` holds `Callers` | None here: its `ctx_ops` and `handed_ops` join the call node's, so they're checked in the caller's region (step 5) |
    | `under_question` is false | Its `fails` is empty: the call promises the function can't fail (Language specification → **Effects and contexts**, under **Functions as values**, "Failures") |
-   | `kept` | It's pure: no op but `Outside`, and no raise at all |
+   | `kept` | It's pure: no op but `Outside`, and no raise at all. Its `handed_ops` are allowed in `Foreign` |
 
 An obligation that fails is an error at this call, whose chain runs through the function passed into what it does. Each is checked once the caller's pass has the function's facts.
 
@@ -31935,6 +31937,7 @@ So `listTodos`'s summary says it reads the todos of the signed-in user, can fail
 | Directly, in its own `Callers` region | `Callers`: whoever calls the body decides |
 | Inside a lambda handed to a built-in that fixes a context, like `.filter` | `Fixed(Pure)`, from that built-in's row of the names data, which says per parameter what context it gives (Language specification → **Effects and contexts**, under **Functions as values**, rule 1) |
 | Inside a handler, an `effect`, a timer, a server function | That region's context |
+| Handed to a package or to `dom`, or called in a function that is | Nothing: `Slot::Callback(i)` stands in the body's `handed_ops`, and each call fills it (below) |
 | Passed on, to another function's parameter | That function's `ParamUse` for its parameter, read through its summary, so a demand passes up as far as the function travels |
 | Stored, returned, put in a record or a list | `kept`, and nothing about where it's called: the store must be pure (rule 2) |
 
@@ -31950,6 +31953,21 @@ error                     refused at the call of pick, from `count += 1`, and ma
 **The error is marked in the function where that function is written as the argument**: here at `count += 1`, the line to change. Handed over by name, as in `pick(todos, countAndKeep)`, the function may be right for its other callers, so the error is marked at the call of `pick`.
 
 The message is the one printed there: "this lambda assigns `count`, but pick calls it inside a lambda given to `.filter`, which must be pure."
+
+**A callback handed to a package is checked by each call of the code that hands it over.** *Example:* a component declares `mut List<Message> messages` and this function:
+
+```text
+function Socket connect() { …  socket.on("message", (Message m) => { messages.append(m) })  … }
+
+does of connect          handed_ops: State   from `messages.append(m)`
+connect() in an effect   State allowed in Handler? Yes
+connect() in markup      State allowed in Foreign? No: refused at the call, from `messages.append(m)`
+```
+
+- **If it counted as `connect`'s own code**, it would be checked as `effect` code in an `effect`, and correct Laros would have an error.
+- **What hands a function over** is a call of a package's or of `dom`, and an assignment to a field of one of their values, like `others.onmessage = (dom.MessageEvent e) => { … }`. The function may be a lambda, a name, a choice of several, or one in a record that's written right there. The node takes the function's `ctx_ops` and `handed_ops` into its `handed_ops`.
+- **For a parameter of the code itself that's `Slot::Callback(i)`**, as in `function void listen(void heard(NoteId id))`, which calls `heard` in a lambda that it hands to `dom`. So each caller of `listen` answers for the function that it passes.
+- **Where the function can't run joins the node too**, since a package runs where it's called: `dom.window` in a callback that a server hands over is error case 3. Its other ops, its raises, fails and needs don't join, because it runs later.
 
 **A call through a constraint runs code the caller chose** (Language specification → **Types**, under **What a call through a constraint runs**), so a method called through a constraint is a slot, as a function passed would be: The graph → **Facts**, under **Where facts disagree, and how they cross calls**, "An interface you declare is a slot too". In `largest<T>(List<T> items) where T is Comparable`, the call `a.compare(b)` leaves `Slot::Method(Comparable, compare)` in every fact of `largest`'s summary, and a `MethodUse` that says where and how it's called. At `largest(orders)`, the instantiation says `T` is `Order`, so the slot is filled with the summary of `Order`'s `compare`.
 
@@ -32094,6 +32112,8 @@ pub struct ContextRule {
 pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is that row of the specification's table */ ];
 ```
 
+**A function handed to a package or to `dom` is checked as `Handler` where `places` is the browser's page alone, and as `Foreign` everywhere else.** So a handler, an `effect` and a task give `Handler`. Markup and initializers may run on a server, so they give `Foreign`. A callback that a callback hands over needs no rule of its own: `Handler` gives `Handler`, and `Foreign` gives `Foreign`.
+
 **Which op each column allows:**
 
 | Op | Allowed when the region's rule has | Refused, for example, in |
@@ -32103,9 +32123,9 @@ pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is t
 | `StartRun` | `ReadsAndRuns` or `ReadsAndWrites` | An `initializer` |
 | `CallWrite` | `ReadsAndWrites` | A `handler`: a write called directly ("wrap it in an action") |
 | `Waits` | `waits` | A `handler` (Language specification → **Expressions**, under **Calls**, rules 7 and 8) |
-| `Dom` | `dom` | `pure` and `initializer` code, a `server` function, a `worker` |
+| `Dom` | `dom` | `pure`, `initializer` and `foreign` code, a `server` function, a `worker` |
 
-**The check.** For each node in a region whose rule is `Fixed(c)`, each op the node holds (its seeds, and the `ctx_ops` its calls brought) is tested against row `c`. Each op refused is one refusal: error case 4 (The graph → **Errors: one rule**), refused at that node, with the op as the fact that couldn't cross. A node in a `Callers` region is tested nowhere in its own body: its ops are its body's `ctx_ops`, tested at each call, in the caller's region, and so on up until a region is fixed. That's "every call is checked against the context it's made from" (Language specification → **Effects and contexts**, under **Functions that take their caller's context**), with each function compiled once.
+**The check.** For each node in a region whose rule is `Fixed(c)`, each op the node holds (its seeds, and the `ctx_ops` its calls brought) is tested against row `c`, and each of its `handed_ops` against the row of what `c` hands over. Each op refused is one refusal: error case 4 (The graph → **Errors: one rule**), refused at that node, with the op as the fact that couldn't cross. A node in a `Callers` region is tested nowhere in its own body: its ops are its body's `ctx_ops`, and its `handed_ops` the body's `handed_ops`, both tested at each call, in the caller's region, and so on up until a region is fixed. That's "every call is checked against the context it's made from" (Language specification → **Effects and contexts**, under **Functions that take their caller's context**), with each function compiled once.
 
 **Three rules the graph checks with links it already has** (The graph → **Facts**, under **Context**, its click rules), each carried out in one body:
 
@@ -32468,7 +32488,7 @@ The words this section takes from salsa and the front end (query, input, interne
 | Step | Takes | Gives | Cached as |
 | --- | --- | --- | --- |
 | **The signed-out view** | One item's body graph, its typed form with its narrowings, and the signed-out views of what it calls | Its key with each nullable identity value fixed to `null`; whether that key reads any data; whether what it returns can hold a `Pii` | `signed_out` |
-| **Part skeletons** | One item's body graph and body facts, its signature, and the summaries of what it calls | Its parts, their steps and nesting, its read sites, uses and insertion points, and a key formula for each | `skeleton_shape`, `part_skeleton`, `skeleton_anchors` |
+| **Part skeletons** | One item's body (for the names in the steps), its body graph and body facts, its signature, and the summaries of what it calls | Its parts, their steps and nesting, its read sites, uses and insertion points, and a key formula for each | `skeleton_shape`, `part_skeleton`, `skeleton_anchors` |
 | **Routes** | The file list, and the items of each file under `routes/` | Every route: its URL pattern, its page, its layouts in order | `route_table` |
 | **The route graph** | One route, and the skeleton shapes of everything it places | Every instance and placed part, with paths and bindings | `route_graph` |
 | **Route keys** | The route graph, every placed skeleton, every read's summary and signed-out view, and the `.optimistic` targets of the routes around it | Every placed part's key and every read's key on this route, each in two views | `route_keys`, `optimistic_targets`, `optimistic_under` |
@@ -36997,7 +37017,7 @@ const byId = new Map<string, Marked>();
 | `untrack(expr)` | `setActiveSub(undefined)` around the read, then back | |
 | A batch | `startBatch()` … `endBatch()` | Around every handler, every frame applied, every attach |
 
-**The order inside one batch is Runtime's** (**The browser runtime: attaching and updating**, under **Signals and updates**, rules 3 and 4): derived values are worked out before the DOM is written, and effects run after it. alien-signals runs every effect it has in one queue, in the order they're notified, so a binding and a user's `effect` would interleave. **So a user's `effect` doesn't run in alien-signals' queue.** What a block reads is known only by running it (`effect { if (open) { socket.join(room) } }` reads `room` only while `open` is true), so a separate pass that only reads can't subscribe to the right signals. Instead **each effect has a subscriber node of its own**, and **the block runs under it when it really runs**: the runtime sets that node as the active subscriber around the block (`setActiveSub(node)`, then back, as `untrack` does with `undefined`), so the block's reads are tracked, and dropped and taken again each run. **The node does no work when a signal it read changes: it only puts the block on Laros's after-DOM queue.** When `endBatch()` has run every binding, the runtime runs that queue, in the order the effects were declared, each with its `cleanup` first. That alien-signals 3.2.1's exports allow a node whose notification only queues (made through `effect` with a body that only queues and reads nothing, then given its reads by `setActiveSub` around the real run, or through the library's reactive-system export) is checked while building. An effect that writes a signal is a compile error (API reference → **12.2 What a body declares**), so the queue never starts a second round.
+**The order inside one batch is Runtime's** (**The browser runtime: attaching and updating**, under **Signals and updates**, rules 3 and 4): derived values are worked out before the DOM is written, and effects run after it. alien-signals runs every effect it has in one queue, in the order they're notified, so a binding and a user's `effect` would interleave. **So a user's `effect` doesn't run in alien-signals' queue.** What a block reads is known only by running it (`effect { if (open) { socket.join(room) } }` reads `room` only while `open` is true), so a separate pass that only reads can't subscribe to the right signals. Instead **each effect has a subscriber node of its own**, and **the block runs under it when it really runs**: the runtime sets that node as the active subscriber around the block (`setActiveSub(node)`, then back, as `untrack` does with `undefined`), so the block's reads are tracked, and dropped and taken again each run. **The node does no work when a signal it read changes: it only puts the block on Laros's after-DOM queue.** When `endBatch()` has run every binding, the runtime runs that queue, in the order the effects were declared, each with its `cleanup` first. That alien-signals 3.2.1's exports allow a node whose notification only queues (made through `effect` with a body that only queues and reads nothing, then given its reads by `setActiveSub` around the real run, or through the library's reactive-system export) is checked while building. An effect that writes a signal is a compile error (API reference → **12.2 What a body declares**), so the queue itself never starts a second round. **What a package's callback changes while an effect runs waits until the queue is empty, and is a batch of its own**, which may queue that effect again (Language specification → **Declarations**, under **ref, mount and effect**, rule 4). The runtime counts these rounds, and stops with an error that names the `effect` when they don't end.
 
 ```ts
 // runtime/core, signals: one batch
