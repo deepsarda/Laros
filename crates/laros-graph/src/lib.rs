@@ -12,6 +12,7 @@
 //! - A check asks for a fact or a property, and never for the name of a component or a function.
 
 pub mod body_graph;
+pub mod calls;
 pub mod contexts;
 pub mod facts;
 pub mod inputs;

@@ -2,4 +2,5 @@
 //! a function of `laros-graph` needs, and calls it.
 
 pub mod body;
+pub mod calls;
 pub mod routes;
