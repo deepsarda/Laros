@@ -8,7 +8,7 @@ use laros_types::decl::Runs;
 use laros_types::{ItemSignatureKind, MemberRef, Ty, TypeDefId};
 
 use super::super::model::{
-    BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind,
+    BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, Taker,
 };
 use super::bodies::Source;
 use super::failures::takes_a_failing_lambda;
@@ -69,11 +69,11 @@ impl Walk<'_> {
         let isnt_read = |value: ExprId| steered.contains(&value) && is_name(of.body, value);
         if let Some(value) = held_in.or(receiver).filter(|it| !isnt_read(*it)) {
             let reads = self.reads(value);
-            self.take(kind, &reads, node, passed.receiver);
+            self.take(kind, &reads, node, passed.receiver.map(Taker::Param));
         }
         let read = self.read_args((node, cause), args, &taken, isnt_read);
         for (reads, param) in read.iter().zip(passed.args) {
-            self.take(kind, reads, node, param);
+            self.take(kind, reads, node, param.map(Taker::Param));
         }
         for changed in receiver.filter(|_| updates).into_iter().chain(steered) {
             self.writes(node, changed, cause);

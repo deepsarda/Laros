@@ -148,13 +148,14 @@ It's written apart from the code that makes the plans, and shares no function wi
 - **Computes** for each body with markup its parts, their steps (the names in an id), each part's key as a formula over the body's parameters, read sites with their awaited regions, gates, stores, first-byte sinks, and `.optimistic` targets.
 - **It says what a part is, never whether it ships.** A `match` or an awaited region on a read, or a stream, is a read part (`read_part`). Whether it stays a server's or ships is the plan's to say, per route.
 - **Queries:** `skeleton_shape(item)` (parts and steps), `part_skeleton(item)` (formulas and reasons), `skeleton_anchors(item)` (nodes, only for errors and hover). A handler on an element that's a part already changes only the second.
-- **Watch:** a text that reads the visitor's zone, also through a helper, gets a part of its own. Only the facts can tell.
+- **Watch:** each text and each attribute of an element keeps a formula of its own (`takers`), since only the route knows which of them the browser has to fill.
 - **No errors.** **Owns:** `laros-graph/src/skeleton/`. **First piece:** the skeleton of `CartBadge` with its key (P11).
 
 ### S9. Route graphs and keys · ~1,500 lines
 - **Computes** the skeletons placed on a route by the 8 steps of Keys, **The placement walk**, ids, what each prop is bound to, `.optimistic` over a layout, and each part's key, signed in and signed out.
 - **Queries:** `route_graph(route)`, `optimistic_targets(route)`, `optimistic_under(layout)`, `route_keys(route)`, `key_sources(route, part)`.
 - **Watch:** the props' arguments of a component count for the part of its use, unless it's placed as an instance. Forgotten for a built-in like `<Image>`, one visitor's picture goes to everybody.
+- **A text of an element becomes a part here** where an answer may leave it to the browser: `Size` with a `width` of the window (Keys, **Route keys**). `part_skeleton` has its formula in the element's `takers`.
 - **For the tester:** an awaited value that's passed on as a prop makes the whole component wait, and a personal one makes the whole component personal. That's meant so. `Pii<string>` from an address, and an awaited value in `head` and in a `<Boundary>`, get programs here.
 - **Owns:** `laros-graph/src/placed/`. **First piece:** the product page's route graph with ids (P16).
 - The first piece is also measured: this is the step that the design calls unproven (Graph, **The cost**).
@@ -169,6 +170,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 - **Computes** the copies and who answers, each part's two answers, templates, what must be known before the first byte, who starts each read and how it travels, and cache headers.
 - **Query:** `route_plan(route, host)`.
 - **Owns:** `laros-graph/src/plan/`. **First piece:** the badge's row (P19), then the 9 parts (P22).
+- **An element's row says what the copy leaves to the browser**, its attributes in `left_off` and each such text by a row of its own. The server form reads nothing else (Lowering, **4. server form**, "What a copy leaves to the browser").
 - **Still missing in the skeletons:** `@client` above a value in a body. Every part that reads the value ships then too (Plan, **Pins**, "`@client` spreads"), and `part_skeleton` doesn't say it yet. A `@client` above a whole declaration is in its `signature`.
 - **For the tester,** the server part, which is a read part that nothing in the browser changes:
   - The badge's `match (cart)` is one on a page without Add to cart, and ships on the product page.

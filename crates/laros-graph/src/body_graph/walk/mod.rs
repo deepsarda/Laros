@@ -25,7 +25,7 @@ use crate::facts::{Term, TermRoot};
 
 use super::model::{
     BodyPlace, Branch, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Origin,
-    Region, ValueNode,
+    Region, Taker, ValueNode,
 };
 use bodies::{Capture, Draft, Gives, Making, Source, functions_of};
 use failures::on_failure_in;
@@ -258,15 +258,15 @@ impl Walk<'_> {
         self.take(LinkKind::Uses, reads, node, None);
     }
 
-    /// The same for a call whose `param` gets the values.
-    fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32, param: Option<u32>) {
+    /// The same where the `taker` in the node gets the values.
+    fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32, taker: Option<Taker>) {
         let links = reads.iter().map(|read| Draft {
             from: read.from,
             link: Link {
                 fields: read.fields.as_slice().into(),
                 is_awaited: read.is_awaited,
                 is_condition: read.is_condition,
-                param,
+                taker,
                 status: read.status,
                 ..Link::plain(kind, LinkEnd::Node(node), read.cause.origin)
             },

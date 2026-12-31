@@ -26035,7 +26035,7 @@ The whole pipeline, with its diagram, is in Compiler → **The pipeline**. Each 
 | --- | --- | --- |
 | **Value** | A name bound in a body: a parameter or prop, a constant, a `mut`, a `derived`, a `url` or `local` field, a `source`, a `ref`, a `mount` value, a live value (a read, an action, a form, a draft) and each form field, a store field, a boundary's `ctx`. A function value too | `product`, `title`, `form.email`, the lambda in `on:click` |
 | **Call** | One call that leaves the body: a read, a write, a `db.` or `http` call, an npm function, a plain function, a provider called directly, a worker function, a client file's function, an API of the standard library (`name.trim()`, `format.money(m)`, `time.zone()`) | `getProduct(id)`, `db.todos.toggle(...)`, `parseCsv(text)`, `seal(text, key)` |
-| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, inserted markup like `@{children}`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where an answer may have to leave it to the browser: it reads a value no server knows, the visitor's zone or the URL | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
+| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, inserted markup like `@{children}`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where an answer may have to leave it to the browser: it reads a value no server knows, the visitor's zone or the URL, itself or through a prop | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
 | **Step** | A statement with an effect you can observe, in code that runs top to bottom | `title = ""`, `log.info(...)`, `send(piece)`, `notFound` |
 | **Sink** | A place a value ends up that can refuse it: a response, a shared copy, a form's saved input, the device store, a URL, logs, metric labels, an npm package or outside service. And the four **first-byte sinks**: the status, `head`, a redirect and a cookie. **Only an address in an attribute and a line of `head` are nodes of their own.** Anywhere else the node that takes the value is the sink: the call that it's given to, the field, the body's result | `status`, a `url` field, an `href`, `mailer.send(to: …)` |
 
@@ -27463,6 +27463,7 @@ pub struct PartUnit {
     arms: Vec<ArmUnit>,                   // an if's branches, a match's arms, a for's row, a boundary's content and catch arm
     events: Vec<EventHole>,               // each element's handlers: the event names, and the handler's inner body
     read_part: bool,                      // the skeleton's: whether the part around it mounts it with $readPart
+    texts: Vec<(u32, PartUnit)>,          // an element's texts that a copy may leave to the browser, by number: each has an env, inputs and a module of its own, and stands in the element as a hole
 }
 pub enum Hole {
     Text(CExpr),                          // a text value, escaped
@@ -27505,7 +27506,8 @@ pub enum Run { Static(u32), Value(u32) }   // a static text's length in UTF-16 u
 ```
 
 - **The same walk runs on a fresh clone and on HTML a server sent.** The shape is printed once (rule 7), so both hold the same nodes in the same order. The browser form uses that to attach without rendering (Runtime → **The browser runtime: attaching and updating**, under **Attaching a client frontier, step by step**, steps 3 and 4): each `Expect` is the kind check of step 3, and a kind that isn't as expected falls back to rendering the part from its data, step 5.
-- **Merged text is split, not marked.** `<p>Only @{stock.count} left</p>`, with `stock` a read a server filled, is one text node once a browser parses it: `Only 3 left`. Nothing inside a client frontier is marked (same section, under **Attaching without hydration**), so the walk can't count on three nodes. Its `Split` move knows the static runs' lengths, `Only ` is 5 UTF-16 units and ` left` is 5, and the browser knows the value's text from the same data the server used (the read's value, in the data block), so it splits the node at 5 and at 5 plus the value's length. An empty value leaves no text in the HTML, and the split makes an empty text node for it. The same move runs on a fresh clone, whose template holds `Only  left`. (A value no server knows, like a window's width from a source, is a different case: the part is rendered in the browser, not attached: Runtime, same section, under **Attaching without hydration**, its bullet **Values no server knows**.)
+- **Merged text is split, not marked.** `<p>Only @{stock.count} left</p>`, with `stock` a read a server filled, is one text node once a browser parses it: `Only 3 left`. Nothing inside a client frontier is marked (same section, under **Attaching without hydration**), so the walk can't count on three nodes. Its `Split` move knows the static runs' lengths, `Only ` is 5 UTF-16 units and ` left` is 5, and the browser knows the value's text from the same data the server used (the read's value, in the data block), so it splits the node at 5 and at 5 plus the value's length. An empty value leaves no text in the HTML, and the split makes an empty text node for it. The same move runs on a fresh clone, whose template holds `Only  left`. (A value no server knows, like a window's width from a source, is a different case: next bullet.)
+- **A text that the server left to the browser stands between its markers**, and the marker's id has the text's number. So `Split` steps over the pair, goes on behind it, and hands that text's place on to be filled instead of attached to (below, under **4. server form: the string builder**, "What a copy leaves to the browser"). The walk is the same on every route.
 - **A lone text hole that can be empty gets the same move.** A text hole with no static text beside it, whose value can be empty text (a string can; a number's text never is, so the badge's count needs nothing), is a `Split` of one value run: when the value is empty the server writes no text, so there's no text node to find, and the move makes an empty one at attach instead of failing the kind check. Without it, every attach where the value is empty would render the part again.
 - **Text is written as the browser will hold it.** Splitting by length assumes the browser's text node holds exactly the characters the server wrote, and a browser's HTML parser changes three things. So **both forms write a text value the same way**, through the one runtime function that writes a value's text (**1. core: one tree with nothing implicit**, its row **An `@{ }` string**): a CR or a CRLF becomes an LF, as the parser would make it; a U+0000 is dropped, as the parser drops it in body text; and **the HTML emitter writes one extra LF after a `<pre>`, `<listing>` or `<textarea>` start tag** whose content may start with a newline, since the parser drops one LF there, as browsers' own serializers do. Then the length the walk splits by is the length of the node in the page. Each of the three is confirmed against html5ever and the listed browsers while building.
 - **A part inside the walked part** is one move: `Hole(child)`. Its own code walks its own nodes, and hands back the node after its last one, so the walk goes on from there: an `@if` whose branch is shut takes no node, and one that's open takes its branch's. When attaching, the child knows which branch the server wrote, from the same data. A server part inside client code, a plan hole and a `<Boundary>`'s content are wrapped in markers (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**), and the walk steps over the whole pair as one node.
@@ -27602,7 +27604,8 @@ The `return` has no wait before it: both reads were waited for at the record, so
 | `r.html(chunk)` | Each static chunk of a part, a string constant the HTML emitter printed | Writes it |
 | `r.text(v)` | A text hole | Writes the value's text, escaped (Language specification → **Markup**, under **Inserting values**), as the browser will hold it: CR and CRLF as LF, U+0000 dropped (above, under **2. parts: each part's template, holes and walk**, its paragraph **The walk**) |
 | `r.safe(v)` | A `SafeHtml` hole | Writes the HTML as it is, dropping each comment that starts with `x:` or `/x` and closing a comment it leaves open (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**) |
-| `r.attr(name, v)` | An attribute hole. **One that needs a value no server knows has no call**: it's left off | Writes ` name="…"`, escaped; nothing for `null` or `false`; the bare name for `true` on a boolean attribute |
+| `r.attr(name, v)` | An attribute hole | Writes ` name="…"`, escaped; nothing for `null` or `false`; the bare name for `true` on a boolean attribute |
+| `$text(r, i, k, n, env, text)`, `$attr(r, i, k, n, name, () => v)` | Text `n`, or the attribute at place `n`, of the element that's part `k`, **where a copy may leave it to the browser** (below) | Reads the element's row: writes the value, as `r.text` and `r.attr` do, or leaves it to the browser |
 | `r.events(names)` | An element with a handler | Writes the one attribute that names its events. Its name is part of the API, and isn't decided: it's one of Roadmap and open questions → **Open questions, in blocking order**, its row **What the runtime puts in the page for built-in components and fallbacks** |
 | `$read(r, i, site, fn$, args)` | A read site of the body | A handle on the read, one per `ReadRef` in the request. Who starts it is the site's row: a server now, the browser, or nobody until something needs it |
 | `$part(r, i, k, env, part)` | A placed part | Reads `i.parts[k]` for the copy being written: writes its markers by its kinds; calls `part` in place, or leaves it for a plan hole, a splice point or a fill point; and, where the part is a client frontier in this copy, writes its data block from `env` in the parts pass's `inputs` order |
@@ -27616,6 +27619,35 @@ The `return` has no wait before it: both reads were waited for at the record, so
 | `$head(r, i, entries)`, `$notFound(r)`, `$redirect(r, to)` | A `head` block, `notFound`, a `redirect` | First-byte sinks: resolved before the first byte by the pre-flush set (same section, under **The pre-flush set**) |
 | `$raise(r, i, k, e)` | `raise e` in render code | Hands the failure to the part's `fails_to` (same section, under **Templates**) |
 | `$armTemplate(r, i, k, arm)` | Each arm that may travel as an inert template | Writes the arm as `<template>` with its marker, at the end of the fill that carries it, when the arm's row says it travels |
+
+**What a copy leaves to the browser is in the element's row, for a text and for an attribute.** *Example first.* A component shows a number that it gets as a prop:
+
+```
+component Size(number width) {
+  <p>Width: @{width}px</p>
+}
+```
+
+One page passes a width from the database, and another the width of the window, which no server knows. `Size` has one server form for both, so it asks the plan's row on each render:
+
+```js
+// Size, part 1: b.Size/p.p
+function part1(r, i, env) {
+  r.html("<p>Width: ");
+  $text(r, i, 1, 0, env, text0);       // i.parts[1].texts?.[0]
+  r.html("px</p>");
+}
+```
+
+The first page gets `<p>Width: 600px</p>`, and the second `<p>Width: <!--x:hc …/p.p/p.text--><!--/x-->px</p>`. The rules, for every text and every attribute of an element:
+
+1. **It asks where a route can make a difference**: the direct half of its formula in the skeleton (`SkelPart.takers`) holds a Browser input, the zone, a URL value or a `Bound`. Every other one is written by `r.text` or `r.attr`.
+2. **`$text` does with the row of the text what `$part` does with a part's.** In a copy that leaves it to the browser, it writes the text's markers with nothing between them, and its data block. (A `<title>` and a `<textarea>` can't hold a marker, so there they go around the empty element.) Where the row has nothing for that number, the text is no part on this route, and its value is written with no marker.
+3. **`$attr` writes nothing where the row's `leftOff` holds the attribute.** For `component Box(boolean wide) { <section class:wide=@{wide}>…</section> }`, that's on the page with `<Box wide=@{size.width > 600} />`.
+4. **What's left to the browser isn't worked out on the server.**
+5. **The browser form reads no row, since the HTML says it.** Where a text stands between markers, it's filled, and otherwise attached to. An attribute that asks is always set as its element attaches, which changes nothing where the server wrote it already.
+
+*Why the row, and not whether the server has the value once it's worked out:* in `if (big) width else 5`, a render could find the 5 and write no marker, on a page whose code looks for one, and a missing marker is a panic.
 
 **A part's environment is explicit, so a part can be filled three ways** by the same function: **in place**, where the body's function passes `env` from its own cells; **from a kept copy**, where serving the copy calls each open part with the environment kept beside the copy, decoded by the part's environment codec; and **alone, for a plan hole's own request**, where the runtime works the environment out again by descending the step table. **What a copy keeps for a part** is its `Data` entries, each by its type's encoder; a value that isn't data isn't kept, and the part's code makes it again (the parts pass, step 4).
 
@@ -27671,7 +27703,7 @@ A body whose parts ship on no route has no browser module on any page. A body wi
 | `field=@{target}` | `$field(el, target)`: two ways, taking the control's present value as its start when attaching (same section, step 2) | `runtime/core` |
 | `ref=@{r}` | `$bindRef(el, s.r)` | `runtime/core` |
 | `on:event=@{…}` | `$on(el, events, () => handler)`: registers the handler with the bootstrap's one listener per event type. The handler's own function is made at the first event on the element, not before (same section, under **When each piece attaches**) | `runtime/attach` |
-| A child part | Its own part module's `mount`, at the hole | |
+| A child part, and a text that a copy may leave to the browser | Its own part module's `mount`, at the hole | |
 | A component use | `$use(s, place, Child, props)`: makes the child's scope with its state module's `setup`, and mounts its root part | `runtime/core` |
 | An inserted `Markup` value | `$insert(place, value)`: a `Markup` value is a function that mounts markup at a place (below, under **Values that cross into a frontier**) | `runtime/core` |
 | `@if` | `$show(place, () => cond, then, else)` | `runtime/core` |
@@ -27735,7 +27767,7 @@ The last pass turns each tree into **modules**: it decides each module's id, gat
 | --- | --- |
 | `server:routes/layout.lr#CartBadge` | An item's server form |
 | `browser:routes/layout.lr#CartBadge.state` | A body's state module |
-| `browser:routes/layout.lr#CartBadge.p1` | Part 1 of `CartBadge`: its part module |
+| `browser:routes/layout.lr#CartBadge.p1` | Part 1 of `CartBadge`: its part module. Text 0 of it, where a copy may leave that to the browser, is `….p1.t0` |
 | `browser:routes/(app)/todos/page.lr#Todos.make` | A caller's maker module (the Guide's todo page, whose `mark` and `retry` its rows' `TodoItem` takes): the makers of the values its uses pass into a frontier while its own part stays HTML (above, under **Values that cross into a frontier**) |
 | `browser:lib/format.lr#price` | A plain function's browser variant |
 | `stub:routes/product/[id]/product.server.lr#getMyCart` | An exposed function's stub |
@@ -28439,8 +28471,8 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 33 | `call_index`, `callers_of` | none; item | Every item's `callees` | Read by hover, `laros inspect`, and `laros dev`'s hot reload, which walks `callers_of` up from a changed function after each save that changes a server module (**The tools built on the compiler**, under **Hot reload in `laros dev`**) | **The fact engine** |
 | | **Keys and the route graph** | | | | |
 | 34 | `signed_out`, `signed_out_of_ring` | item; the first item of a call group | `body_graph`, `infer`'s narrowings; callees' `signed_out`; `group_of` | The code that runs with nobody signed in reads the same | **Keys and the route graph** |
-| 35 | `skeleton_shape` | item | `body` (the names in the steps: a tag, a `match`'s value, an arm), `body_graph`, `body_facts`, `signature`, callees' `summary` | No part, step, use or insertion changed | **Keys and the route graph** |
-| 36 | `part_skeleton`, `skeleton_anchors` | item | `skeleton_shape` and the same | No key formula and no reason changed | **Keys and the route graph** |
+| 35 | `skeleton_shape` | item | `body` (the names in the steps: a tag, a `match`'s value, an arm), `body_graph`, `signature` | No part, step, use or insertion changed | **Keys and the route graph** |
+| 36 | `part_skeleton`, `skeleton_anchors` | item | `skeleton_shape` and the same, `body_facts`, `infer`, callees' `summary` | No key formula and no reason changed | **Keys and the route graph** |
 | 37 | `route_table` | none | `files_in` of `routes/` and of `static/`; `file_items` of each file under `routes/`; `config_setting(redirects)` | No route and no claim on a URL came or went. A body's edit leaves it equal | **Keys and the route graph** |
 | 38 | `route_entry`, `route_graph` | route | `route_table`; then the route's own entry, and the `skeleton_shape` of everything it places | The route's own pattern and layouts are the same; every instance is placed where it was | **here**; **Keys and the route graph** |
 | 39 | `optimistic_targets`, `optimistic_under` | route; layout | `part_skeleton` of what's placed | The same reads are targets | **Keys and the route graph** |
@@ -31475,7 +31507,7 @@ pub struct Link {
     kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin,
     is_awaited: bool,     // an `await` waits for the value
     is_condition: bool,   // a Uses link from what only picks the value, like the condition of an if
-    param: Option<u32>,   // into a call: the parameter that gets the value, by its place in the node's `given`
+    taker: Option<Taker>, // what in the node gets the value, for a call and for an element
     status: Option<StatusPart>, // what's read of a live value beside its data: `add.status`, a stream's `p.partial`
 }
 pub enum LinkEnd {
@@ -31484,6 +31516,7 @@ pub enum LinkEnd {
     Inner(NodeId),        // a node of a body right inside this one: the one it has for a value captured from here
     Body(BodyId),         // the body that a call runs
 }
+pub enum Taker { Param(u32), Attr(u32), Text(u32) }    // Param: of a call, by its place in the node's `given`; Attr: of an element, by its place in the tag, not for an `on:`; Text: of an element, by its number among the texts that show a value
 pub enum LinkKind { Inside, Control(Branch), Uses, Argument, Calls, Raises, Writes }
 pub enum Branch { Then, Else, Row, Arm(u32), Catch }   // Row: what a loop repeats; Arm: by its place among the arms; Catch: of a <Boundary>; an `else if` is another `if` in the Else
 ```
@@ -31511,7 +31544,7 @@ pub enum Branch { Then, Else, Row, Arm(u32), Catch }   // Row: what a loop repea
 | An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node. **Inserted markup isn't something dynamic of the element around it**: `<main>@{children}</main>` has nothing of its own to fill, so it's no part (next row) | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold, with the branch |
 | Markup that's inserted: `@{children}`, `@{row(item)}`, an arm like `Done(p) => children` | A `Part` node of its own, wherever it stands, so that a class more on the element around it moves nothing inside | `Inside` from the part around it; `Uses` from the value |
 | Markup behind a `??`: `@{heading ?? <h3>@{post.title}</h3>}`, `@{title ?? <i>No title</i>}` | One `Part` node for the whole, of the kind that the value in front of the `??` has by itself: inserted markup, or a text | As that kind has; and `Control`, with the branch `Else`, to each node behind the `??` |
-| A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
+| A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, and in an element, the text is the link's `taker`; for a part of its own, `Inside` from the part around it |
 | An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold, with the branch. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
 | A `@catch` | A `Value` node for each of its two names, and what its block holds, walked as markup. **What the boundary shows if nothing fails is in no branch**, so what the content raises is told from what the fallback raises | `Control` from the boundary's `Part`, with the branch `Catch`, to each node that its block holds, and `Inside` as for any other content |
 | `dom`, or a `ref` read in code | A `Value` node of the kind `Dom` at each use, since `dom.window.innerWidth` holds no call. It seeds the op `Dom` and the exclusions of `dom` | As for any other value |
@@ -32676,7 +32709,7 @@ A **part skeleton** is what a route needs to know about one body to place it: it
 ```rust
 // mod skeleton
 pub struct PartSkeleton {
-    parts: Vec<SkelPart>,             // every Part node of the item's bodies, and every text that an answer may leave to the browser, in written order; parts[0] is the root body's root
+    parts: Vec<SkelPart>,             // every Part node of the item's bodies, in written order; parts[0] is the root body's root
     bound: Vec<Bound>,                // every value the item takes from where it's placed
     reads: Vec<ReadSite>,             // every read site, in written order
     uses: Vec<Use>,                   // every component use, and every call that inserts another body's markup
@@ -32693,7 +32726,8 @@ pub struct SkelPart {
     kind: SkelKind,                   // Root, an awaited region, or The fact engine's PartKind: an element, an if, for or match, a text, a use, a <Boundary>
     parent: Option<u32>,              // the part it sits in, in this body: by Inside links, and Control from a branch
     steps: SmallVec<[Step; 2]>,       // the steps between its parent and itself, outermost first (below, under Steps)
-    key: Key<Hole>,                   // its key formula (below)
+    key: Key<Hole>,                   // its key formula (below), without its takers
+    takers: Vec<(Taker, Key<Hole>)>,  // for an element: the key formula of each attribute and each text that depends on something
     own_reasons: ShipReasons,         // a handler, a ref, a mount, an effect, a timer. A binding needs none, since its State is in the key, and a pin on the whole declaration is in its signature
     read_part: bool,                  // a match on a live value (a read, a stream), or an awaited region: a server part, unless the browser changes it (below)
     args: Vec<UseArg>,                // what it gives the body that it shows: a component's props, or the arguments of a call that inserts another body's markup
@@ -32726,7 +32760,7 @@ pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
 
 **The skeleton holds node indices** (each `SkelPart` and each site knows its `NodeId` through `skeleton_anchors`, below), so errors can be anchored. **Its shape holds none**: `skeleton_shape(item)` is the same data without anchors or key formulas, which is all the route graph reads. That split is what lets an edit that moves nodes around but keeps the shape stop before placement (below, under **Queries, and what an edit rebuilds**).
 
-**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds a part for each awaited region** (below, under **Awaited regions**). **It adds one more kind, which needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula holds the inputs of all of the body's own code, and no `Read` and no `Bound`: the parts that show those have them. Every placed part has a parent up to the route's root.
+**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds a part for each awaited region** (below, under **Awaited regions**). **A text in an element is no part here. The route makes it one where an answer may have to leave it to the browser** (below, under **Route keys**), since only the route knows that: with `component Size(number width) { <p>Width: @{width}px</p> }`, one page passes a number that a server has, and another the width of the window. So the skeleton keeps the key formula of each text and each attribute of an element by itself, as the element's `takers`. All of them together, with what the element's handlers add, are the element's key. This also keeps the skeleton's shape free of facts: a helper that starts to read the zone places no route again. Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula holds the inputs of all of the body's own code, and no `Read` and no `Bound`: the parts that show those have them. Every placed part has a parent up to the route's root.
 
 #### A part's key formula
 
@@ -32934,6 +32968,7 @@ Both repeats are dropped, leaving `… › Use Comment#0 › Body Comment › Pa
 // mod route_keys
 pub struct RouteKeys {
     parts: Box<[PartKey]>,                   // by placed part
+    texts: Box<[(u32, u32, PartKey)]>,       // each text that's a part of its own on this route: its element's placed part, its number, its key
     reads: Box<[(u32, u32, ReadKey)]>,       // by instance and read site
     sinks: Box<[(u32, u32, Key2, Key2)]>,    // every first-byte sink: what decides it, signed in and signed out
 }
@@ -32948,6 +32983,15 @@ pub struct ReadRef { function: ItemId, args: Box<[Term]> }   // a read, as the r
 2. **Each `Read(i)`**: the read's key on this route (below), by the half it stands in: from the direct half, the function part goes into `direct` and the argument part into `argument`; from the argument half, both go into `argument`.
 3. **Each `Bound(j)` and `Cut(j)`**: by its binding. `Arg`: resolve what the caller's `UseArg` says, the `key` for a `Bound` and the `cut` for a `Cut` (above, under **What the cut adds to a part's key**), in the caller's instance and the same view. From the direct half, each half goes into its own; from the argument half, both go into `argument`. `Default`: resolve the default's formula here. `Markup` and `Next` bring no key: inserted markup keeps its own key, and a part around it doesn't read it (The graph → **Pages: copies and the two answers**, under **The filled-at rules**, "What an arm reads that is finer than its part is a part of its own").
 4. **Each element keeps its bit**, and an element a term filled from an argument of type `Unknown` gets it, as across a call.
+
+**An element's key is its own formula and those of its takers together, except for the texts that become parts here.** *Example first.* In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So that text is a part inside the `<p>`, `… › Part p#0 › Part text#1`, and the `<p>` depends on `ev` alone.
+
+- **A text becomes a part where the direct half of its key, in one of the two views, holds a Browser input, the visitor's zone or a URL value**, whether its own body reads it or a prop brings it. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows").
+- **The URL is one of the three because of shells**: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the element around it, and needs no marker.
+- **Its step is `Part text`, with the text's number** among those of its element that show a value. That number is the same on every route, and no other id moves by it, since nothing stands inside a text.
+- **An attribute never becomes a part.** So what an element's key still holds of the three comes from its attributes, and the plan says which of them a copy leaves off (**The page plan, the schedule, and markers and ids in the HTML**, under **The plan, as data**).
+
+How the server form of a component learns which it is on this route is **Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, "What a copy leaves to the browser".
 
 **A component use's own part** holds the key of its `key=`. **Its props' arguments count for it too, unless the component is placed as an instance**: then each reaches the parts that read the prop, through its binding (step 3), and `<Card name=@{p.name} body=@{article.body} />` keeps the article out of what the name depends on. Everywhere else no part inside takes them, so the use's part does: a built-in like `<Image>` or `<Markdown>`, an imported SVG, a component that can't be resolved, a use that refers back to its own component, and one the fallback leaves unplaced (below, under **Queries, and what an edit rebuilds**). *For example*, `<Image src=@{if (Group is NewPricing) newHero else oldHero} alt="Prices" />` depends on the experiment's group, so no shared copy holds it.
 
@@ -33352,7 +33396,7 @@ pub struct ShapePart { kind: SkelKind, parent: Option<u32>, steps: SmallVec<[Ste
 pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bool }   // binds: the bound value each argument fills
 ```
 
-**What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons` and `read_part`, and the read sites, sinks, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
+**What the shape leaves out** decides what an edit can reach: a part's key formula, its `takers`, its `own_reasons` and `read_part`, and the read sites, sinks, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
 
 `graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public endpoint's `Pii` and a stream's cookie, are in `checks_of` for that function, reading `signed_out` and `summary`.
 
@@ -33493,7 +33537,8 @@ pub struct CopyPlan {
 }
 
 pub struct PartRow {
-    part: u32,                              // its placed part
+    part: u32,                              // its placed part; for a text that's a part here, its element's
+    text: Option<u32>,                      // the number of that text
     answers: SmallVec<[PartAnswer; 2]>,     // one per copy in CopyPlan order
     finest: Option<RouteInput>,             // the input that set its key, by the ranking below
     fails_to: FailTarget,                   // where a failure this part raises shows: below, under Templates
@@ -33505,6 +33550,7 @@ pub struct PartAnswer {
     filled: Filled,
     templates: ArmSet,                      // the arms that travel as templates (a bit per arm, in written order), and in which fill
     open: bool,                             // the copy leaves it for the browser to request: in the copy's open-hole list (below)
+    left_off: SmallVec<[u32; 1]>,           // for an element: the attributes that need a Browser input, a zone or a URL value that its fill doesn't know, each by its place in the tag
 }
 
 pub enum Filled {
@@ -33561,7 +33607,7 @@ pub enum FillKind { ServerCopy, CdnCopy, HoleGet, HolePost, Server, Shell, Prebu
 fn covers(fill: FillKind, input: &RouteInput) -> Coverage;  // Yes, No, StartOnly (State, Saved; an element's attribute, below)
 ```
 
-`StartOnly` is the cells "yes: its start" and "yes: the stand-in": the fill covers the input's first value, and the browser takes it from there. **For an element, it's also the answer for a Browser input, a zone or a URL value that the fill doesn't know**: only an attribute can have brought it (**Keys and the route graph**, under **Part skeletons**), and that attribute's start is that it isn't there.
+`StartOnly` is the cells "yes: its start" and "yes: the stand-in": the fill covers the input's first value, and the browser takes it from there. **For an element, it's also the answer for a Browser input, a zone or a URL value that the fill doesn't know**: only an attribute can have brought it, since such a text is a part of its own (**Keys and the route graph**, under **Route keys**), and that attribute's start is that it isn't there: it's in the answer's `left_off`.
 
 **The ranking** names the finest input of a key: the latest place that knows it, then the fewest who share it, then source order (The graph → **Hover, laros inspect and the build report**, under **Where a key came from**). It's a total order over `RouteInput`, built from `server_knows` and `shared_by` in that section's order: presence, then admission, then a group's identity value, then the `@identity` provider's value. The zone ranks beside a provided value, and with the browser's inputs in a fill whose request carried no zone. **It decides nothing**: whether a part is a fill point is `covers`, input by input, and a key's finest input can be covered while another isn't. The plan uses it three times, for what tools print: to pick, among the inputs a held answer doesn't cover, the one to name; in the same way among those that rule out a read's `GET`; and for `PartRow.finest`.
 
@@ -33639,7 +33685,7 @@ The ships rules are The graph → **Pages: copies and the two answers**, under *
 | 1 | **A direct input changes in the browser** | `K.direct` holds an input whose `changes_in_browser` is true: `State` (`LocalState` and `OptimisticState` included), `Saved` or `Browser` |
 | 2 | **It has a handler, holds a `ref`, or has `mount`, `effect` or body-level `after` code** | `SkelPart.own_reasons` |
 | 3 | **It sits inside client code** | The walk's **client-code flag**, below |
-| 4 | **The browser fills it**, or sets an attribute that this answer leaves off | `Filled::Browser`, `@client` included; for an element, a zone or a URL value that the fill doesn't know |
+| 4 | **The browser fills it**, or sets an attribute that this answer leaves off | `Filled::Browser`, `@client` included; for an element, an attribute in `left_off` |
 
 **The client-code flag.** Client code is "a branch the browser controls, a row of a list the browser changes, a component whose `key` is browser state" (The graph → **Words**). The walk carries one flag down:
 
@@ -33924,6 +33970,7 @@ export default {
 - **An instance is a body placed once**, as in the route graph. Its `parts` are its rows, **indexed by the part's index in that body's skeleton**, so the body's server form, compiled once for every route, finds its row by a constant: `inst.parts[3]`. Its `uses` give, for each component use or markup call in the body, the instance placed there; `children` gives a layout's next instance.
 - **A repeating instance is a back-reference.** Where **Keys and the route graph** marks a use repeating (under **Components that render themselves**), its `uses` entry holds the index of the instance it refers back to. So a reply three levels down renders with the same rows as the first level, and **a path that goes round the ring any number of times walks to the same row**: each repeat of the ring's steps folds onto its first. The plan's one row serves every level (rule 4 and rule 7 of The graph → **Nodes and bodies**, under **Node ids**).
 - **A row** is the part's answers in each copy: whether it ships, how it's filled (`copy`, `hole`, `splice`, `point`, `browser`, `server part`), whether it's in the pre-flush set, which templates ride with it, the cut values it carries, by their index in the reader's browser form, **whether it's filled for fewer visitors than its copy** (`fewer: true`, which makes the response `private, no-store`: **17. The server runtime: how a server builds and sends a page**, under **The page's headers**), and, for a part that ships, **the server parts that ride with its value frames** (`riders`, by placed part: **17. The server runtime: how a server builds and sends a page**, under **The carried page, and server parts that ride with a value**). A server reads nothing else to render a part.
+- **An element's row also says what the copy leaves to the browser**: `leftOff` holds its attributes that are left off, and `texts` the rows of its texts that are parts on this route, by their numbers. Most rows have neither. What the server form does with them is **Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, "What a copy leaves to the browser".
 - **`notFound` and `forbidden`** name the nearest `not-found.lr` and `forbidden.lr` above the route's folder, each a route of its own (**Keys and the route graph**, under **Routes**), or `null` where none covers it and the runtime's own page shows (API reference → **17.7 The runtime's own text**). The outcome table of **17. The server runtime: how a server builds and sends a page**, under **Before the first byte**, reads them.
 - **Each read site's row** gives who starts it in each copy, its transport, and its `GET` URL's shape where it has one.
 
@@ -35852,6 +35899,7 @@ type Seg =
 | `r.html(chunk)` | Appends the string to the current fill |
 | `r.text(v)` | Appends the value's text, escaped as Language specification → **Markup** says under **Inserting values** |
 | `r.safe(v)` | Appends the `SafeHtml`, after dropping each comment whose text starts with `x:` or `/x`, and closing a comment it leaves open (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**). One pass over the value's text, looking for `<!--` |
+| `$text`, `$attr` | Read the element's row, and write the value or leave it to the browser: **Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, "What a copy leaves to the browser" |
 | `r.attr(name, v)` | ` name="…"` with `&` and `"` escaped; nothing for `null` or `false`; the bare name for `true` on a boolean attribute |
 | `r.events(names)` | The attribute that names the element's events. Its name isn't decided: it's one of Roadmap and open questions → **Open questions, in blocking order**, its row **What the runtime puts in the page for built-in components and fallbacks**. So the runtime writes it from one constant, which that row's answer sets |
 | `$read` | Above, under **Reads in a render** |
@@ -37099,7 +37147,7 @@ interface Scope {
 | `$template(html)` | Parses `html` once into a `<template>`, then clones it for each use: dom-expressions' `template`, kept | Returns a maker that **claims** the node at the place, after checking its tag, instead of cloning |
 | `$down(node)`, `$split(node, runs)` | Move to the first child; split a merged text node at the static runs' lengths, in UTF-16 units | The same: claim mode walks the server's nodes by the same moves |
 | `$text(node, get)` | A binding that sets `node.data` to `get()`'s text form | Subscribes without setting |
-| `$attr(el, name, get)`, `$class`, `$style` | A binding that sets or removes the attribute, toggles the class, sets the property; `null` or `false` removes | Subscribes without setting. **Where its value may be one that the server had to leave off** (a Browser input, the zone or a URL value: the browser form knows from the skeleton), it sets it too |
+| `$attr(el, name, get)`, `$class`, `$style` | A binding that sets or removes the attribute, toggles the class, sets the property; `null` or `false` removes | Subscribes without setting. **Where the server may have left it off** (a Browser input, the zone, a URL value or a prop: the browser form knows from the skeleton), it sets it too |
 | `$field(el, target)` | Sets the control's live value, and listens for `input` and `change` through the dispatcher | Takes the control's present value as the target's start (attach step 2), then the same |
 | `$bindRef(el, ref)` | Sets the ref after the frontier is attached | The same |
 | `$insert(place, value)` | dom-expressions' `insert`: text, a node, a list of nodes, or a `Markup` value's mount | Claims what's there by the same rules |

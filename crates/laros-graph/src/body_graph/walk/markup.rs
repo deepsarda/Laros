@@ -8,7 +8,7 @@ use laros_hir::{
 use laros_types::Ty;
 
 use super::super::model::{
-    BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind,
+    BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind, Taker,
 };
 use super::bodies::{Making, Source, is_markup};
 use super::handed::When;
@@ -222,7 +222,8 @@ impl Walk<'_> {
                 let reads = this.passed(&attr.name, |this| this.reads_of((id, at), attr, shows));
                 if let Some(call) = call.filter(|_| !is_key) {
                     let prop = props.iter().position(|(name, _)| *name == attr.name);
-                    this.take(LinkKind::Uses, &reads, call, prop.map(number));
+                    let taker = prop.map(|at| Taker::Param(number(at)));
+                    this.take(LinkKind::Uses, &reads, call, taker);
                 } else {
                     this.uses(&reads, part);
                 }
@@ -252,13 +253,15 @@ impl Walk<'_> {
 
     /// Walks what stands between the tags of `element`. If it's the part `part`, that one shows the texts in there.
     fn children(&mut self, element: &Element, part: Option<u32>) {
+        let mut texts = 0;
         for child in &element.children {
             match *child {
                 MarkupChild::Element(child) => laros_base::maybe_grow(|| self.element(child)),
                 MarkupChild::Insertion(value) => match part {
                     Some(part) if !self.is_markup(value) => {
                         let reads = self.reads(value);
-                        self.uses(&reads, part);
+                        self.take(LinkKind::Uses, &reads, part, Some(Taker::Text(texts)));
+                        texts += 1;
                     }
                     Some(_) | None => self.shown(value, &mut Vec::new()),
                 },
@@ -286,12 +289,15 @@ impl Walk<'_> {
             self.node(NodeKind::Sink(SinkKind::Href), cause, ty)
         });
         let mut reads = self.reads_of(at, attr, None);
+        let mut taker = Some(Taker::Attr(at.1));
         if attr.prefix == AttrPrefix::On {
             // The part doesn't show the function, and depends only on what picks it.
             reads.retain(|read| read.is_condition);
+            taker = None;
         }
-        for node in [part].into_iter().chain(sink) {
-            self.uses(&reads, node);
+        self.take(LinkKind::Uses, &reads, part, taker);
+        if let Some(sink) = sink {
+            self.uses(&reads, sink);
         }
     }
 

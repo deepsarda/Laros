@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Write as _};
 
-use crate::body_graph::PartKind;
+use crate::body_graph::{PartKind, Taker};
 use crate::facts::{ElemSet, Key, Term};
 use crate::print::{input, name_of, term, texts};
 
@@ -43,8 +43,9 @@ impl fmt::Display for Step {
 }
 
 /// Writes out what each part of `shape` depends on by `skeleton`, what makes it ship by itself, and the reads that a
-/// `Read(…)` in there names. Below a part that shows a component or a function of the project stands what it gives each of
-/// the parameters, by its number, and what's left of that for a handler in there.
+/// `Read(…)` in there names. Below an element stands each of its texts and attributes that depends on less than all of
+/// it. Below a part that shows a component or a function of the project stands what it gives each of the parameters, by
+/// its number, and what's left of that for a handler in there.
 #[must_use]
 pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
     let hole = |hole: &Hole| match hole {
@@ -74,13 +75,25 @@ pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
     }
     for (at, (shape, part)) in shape.parts.iter().zip(&skeleton.parts).enumerate() {
         let own = shape.steps.last().map(Step::to_string).unwrap_or_default();
-        let key = of_key(&part.key);
+        let mut whole = part.key.clone();
+        for (_, key) in &part.takers {
+            whole.join(key);
+        }
+        let key = of_key(&whole);
         let shows = if part.is_read { "  (a read)" } else { "" };
         let _ = write!(out, "key  {at:>3}  {own}{shows}  {key}");
         for reason in &part.reasons {
             let _ = write!(out, "  +{reason:?}");
         }
         out.push('\n');
+        for (taker, key) in part.takers.iter().filter(|(_, key)| *key != whole) {
+            let taker = match taker {
+                Taker::Attr(nth) => format!("attr#{nth}"),
+                Taker::Text(nth) => format!("text#{nth}"),
+                Taker::Param(nth) => format!("{nth}"),
+            };
+            let _ = writeln!(out, "shows  {at}.{taker}  {}", of_key(key));
+        }
         for (param, arg) in part.args.iter().enumerate() {
             if *arg == UseArg::default() {
                 continue;

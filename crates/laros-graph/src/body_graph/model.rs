@@ -316,8 +316,8 @@ pub struct Link {
     pub is_awaited: bool,
     /// Whether the value only picks which one is used, like the `open` of `if (open) "a" else "b"`.
     pub is_condition: bool,
-    /// Which parameter of a call gets the value, by its place in [`Node::given`].
-    pub param: Option<u32>,
+    /// What in the node gets the value, for a call and for an element.
+    pub taker: Option<Taker>,
     /// What's read of a live value beside its data, like the `status` of an action.
     pub status: Option<StatusPart>,
     pub cause: Origin,
@@ -333,11 +333,22 @@ impl Link {
             fields: Box::default(),
             is_awaited: false,
             is_condition: false,
-            param: None,
+            taker: None,
             status: None,
             cause,
         }
     }
+}
+
+/// One of the things in a node that get a value of their own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Taker {
+    /// A parameter of a call, by its place in [`Node::given`].
+    Param(u32),
+    /// An attribute of an element that isn't an `on:`, by its place in the tag.
+    Attr(u32),
+    /// A text of an element that shows a value, by its place among those.
+    Text(u32),
 }
 
 /// What a link reaches.

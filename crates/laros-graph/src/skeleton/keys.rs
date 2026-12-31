@@ -6,12 +6,12 @@ use laros_hir::{Body, Expr};
 use laros_types::{BodyTypes, DeclDb, Ty};
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region,
+    BodyGraph, BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region, Taker,
 };
 use crate::contexts::Context;
 use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, handed_on, is_exposed, travel};
 
-use super::args::{UseArg, args_of};
+use super::args::{UseArg, args_of, brought_by};
 use super::awaits::made_with;
 use super::bodies::{Bodies, is_part};
 use super::cut::cut_of;
@@ -46,7 +46,11 @@ pub struct PartSkeleton {
 /// What a part says for itself. Whether its code goes to the browser is decided page by page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkeletonPart {
+    /// What it depends on beside its `takers`.
     pub key: Key<Hole>,
+    /// What each text and each attribute of an element depends on, in their order. One that depends on nothing isn't in
+    /// here. The route makes a text a part of its own where an answer may leave it to the browser.
+    pub takers: Vec<(Taker, Key<Hole>)>,
     /// Each once, in the order of [`OwnReason`].
     pub reasons: Vec<OwnReason>,
     /// Whether it's a `match` on an answer or on a stream of them, or waits for one. Only a server fills such a part,
@@ -130,6 +134,7 @@ pub fn skeleton_of(
         };
         parts.push(SkeletonPart {
             key: Key { direct, via_arg },
+            takers: Vec::new(),
             reasons,
             is_read: false,
             args: Vec::new(),
@@ -139,6 +144,7 @@ pub fn skeleton_of(
         for (at, (node, key)) in nodes.filter(|(_, (it, _))| is_part(it)) {
             let mut part = SkeletonPart {
                 key: key.clone(),
+                takers: Vec::new(),
                 reasons: Vec::new(),
                 is_read: node.kind == NodeKind::Part(PartKind::Match)
                     && matches_an_answer(node.origin, body, types),
@@ -152,6 +158,15 @@ pub fn skeleton_of(
                 if let Some((call, _)) = shown {
                     // A component of the library has no parts, so what it gets counts for this one.
                     part.key.join(&keys[call as usize]);
+                }
+                if node.kind == NodeKind::Part(PartKind::Element) {
+                    let mut brought = brought_by(stands.made_from(at), graph, keys);
+                    part.key = brought.remove(&None).unwrap_or_default();
+                    let takers = brought
+                        .into_iter()
+                        .filter(|(_, key)| *key != Key::default());
+                    let takers = takers.filter_map(|(taker, key)| Some((taker?, key)));
+                    part.takers = takers.collect();
                 }
                 if let Origin::Element(element) = node.origin {
                     part.key.join(&cut_of(element, &bodies, &all));
@@ -171,6 +186,7 @@ pub fn skeleton_of(
                     &graph.bodies[root],
                     &all[root],
                 ),
+                takers: Vec::new(),
                 reasons: Vec::new(),
                 is_read: true,
                 args: Vec::new(),
