@@ -102,6 +102,10 @@ impl DeclDb for DbDecl<'_> {
         provided(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
 
+    fn provider_of(&self, def: &TypeDefId) -> Option<ItemKey> {
+        provider_of(self.db, TypeDefKeyId::new(self.db, def.clone()))
+    }
+
     fn signed_in(&self) -> Arc<SignedIn> {
         signed_in(self.db)
     }
@@ -248,6 +252,12 @@ fn inhabited_cycle_fn<'db>(
 #[salsa::tracked(returns(clone))]
 pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided> {
     once_per_app(db).provided(def.def(db))
+}
+
+/// The function that provides `def`. Comes out equal when another provider comes, goes or changes.
+#[salsa::tracked(returns(clone))]
+pub fn provider_of<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<ItemKey> {
+    once_per_app(db).provider_of(def.def(db)).cloned()
 }
 
 /// The project's session, what its `@identity` provider gives, and which provided values depend on that. Comes out

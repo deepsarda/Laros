@@ -334,6 +334,9 @@ T046  second one of what an app may have only once: a `session`, an `@identity`,
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside
 L002  personal data in what a `@public` function gives back, like the `email` of a post's author
 
+# A — Access: what a function needs of whoever calls it
+A002  providers that need each other's value, so none of them can run first
+
 # E — Effects: what code may do where it runs
 E001  state changed where that isn't allowed, like in an `effect`, in markup or in an action's function
 E002  call started where that isn't allowed, like in markup, or a write that a handler calls without an action

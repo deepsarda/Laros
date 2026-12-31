@@ -57,6 +57,11 @@ pub trait DeclDb {
     /// Returns what the project's provider of `def` gives. `None` if there's none.
     fn provided(&self, def: &TypeDefId) -> Option<Provided>;
 
+    /// The function of the project that gives a `def` to whoever names one in a clause. `None` if there's none.
+    fn provider_of(&self, _def: &TypeDefId) -> Option<ItemKey> {
+        None
+    }
+
     /// Returns what the project says about who is signed in.
     fn signed_in(&self) -> Arc<SignedIn>;
 }

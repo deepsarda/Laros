@@ -107,6 +107,10 @@ impl DeclDb for TrackingInferDb<'_> {
         self.inner.provided(def)
     }
 
+    fn provider_of(&self, def: &TypeDefId) -> Option<ItemKey> {
+        self.inner.provider_of(def)
+    }
+
     fn signed_in(&self) -> Arc<SignedIn> {
         self.inner.signed_in()
     }

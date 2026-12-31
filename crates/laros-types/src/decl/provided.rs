@@ -51,7 +51,9 @@ impl Provided {
     }
 }
 
-pub(crate) fn is_marked(item: &Item, with: &str) -> bool {
+/// Whether the attribute `with` stands in front of `item`.
+#[must_use]
+pub fn is_marked(item: &Item, with: &str) -> bool {
     item.attrs.iter().any(|attr| attr.as_str() == with)
 }
 
@@ -121,6 +123,7 @@ pub enum ForAGuest {
 /// What a provider names in its clauses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Clauses {
+    pub(super) provider: ItemKey,
     /// The type of its value.
     pub(super) of: TypeDefId,
     pub(super) requires: Vec<Ty>,
@@ -179,7 +182,8 @@ pub(crate) fn shown_as(kind: ItemKind) -> Option<&'static str> {
 
 /// Whether the function `item` may have a `uses` (Clauses, the table): an exposed function, a raw route and a
 /// provider. Any other takes what it needs as a parameter.
-pub(crate) fn may_use(item: &Item) -> bool {
+#[must_use]
+pub fn may_use(item: &Item) -> bool {
     item.shared == Shared::Expose || item.attrs.iter().any(|it| gets_a_clause(it.as_str()))
 }
 
@@ -251,7 +255,8 @@ fn behind_null(body: &Body, written: TypeRefId) -> TypeRefId {
 
 /// The clause `word` of the declaration with this `signature`, with `added` behind all that it names already:
 /// `requires Admin, Viewer`. A help that named `Viewer` alone would let everyone in who takes it for the whole clause.
-pub(crate) fn clause_with(signature: &Body, word: &str, added: &str) -> String {
+#[must_use]
+pub fn clause_with(signature: &Body, word: &str, added: &str) -> String {
     let named = signature.signature_types.clauses.iter();
     let named = named.flat_map(|clause| match clause {
         ClauseTypes::Requires(types) if word == "requires" => types.as_slice(),

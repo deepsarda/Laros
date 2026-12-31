@@ -41,7 +41,7 @@ use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
 use super::syntax::{file_kind, places_of_syntax_errors, validate};
-use super::types::{decl_checks, infer, match_report, once_per_app};
+use super::types::{DbDecl, decl_checks, infer, match_report, once_per_app};
 use super::types_of_params::give_types;
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
@@ -164,7 +164,7 @@ pub(super) fn written_wrong(
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// So far, what an app has twice and may have only once, two things that answer one address, links that lead nowhere,
+/// So far, what an app has twice and may have only once, providers that need each other, two things that answer one address, links that lead nowhere,
 /// pages that don't fit into their layouts, and constants that need themselves. It's also the place for project-level
 /// config checks, and `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
@@ -173,6 +173,7 @@ pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
     let routes = route_table(db);
     let constants = constant_cycles(db);
     let mut all: Vec<Diagnostic> = twice.repeated.to_vec();
+    all.extend(twice.circles(&DbDecl { db }));
     all.extend(routes.diagnostics.iter().cloned());
     all.extend(constants.iter().cloned());
     for route in &routes.routes {

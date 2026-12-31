@@ -34,8 +34,8 @@ pub struct OncePerApp {
     providers: BTreeMap<TypeDefId, Provided>,
     /// Whether there's one whose type isn't known.
     has_unknown_provider: bool,
-    /// What each provider names in its clauses.
-    clauses: Vec<Clauses>,
+    /// What each provider names in its clauses, in the order in which they're written.
+    pub(super) clauses: Vec<Clauses>,
     /// Who is signed in, without what follows from the clauses.
     signed_in: SignedIn,
     /// The error at each further one.
@@ -48,6 +48,12 @@ impl OncePerApp {
     pub fn provided(&self, def: &TypeDefId) -> Option<Provided> {
         let unknown = self.has_unknown_provider.then_some(Provided::Unknown);
         self.providers.get(def).copied().or(unknown)
+    }
+
+    /// The app's provider of `def`, the first one if it has two.
+    #[must_use]
+    pub fn provider_of(&self, def: &TypeDefId) -> Option<&ItemKey> {
+        self.first.get(&Once::Provider(def.clone()))
     }
 
     /// Who is signed in, and which provided values depend on it.
@@ -78,6 +84,7 @@ impl OncePerApp {
                 let signature = db.signature(key);
                 let (requires, uses) = signature.requires_and_uses();
                 self.clauses.push(Clauses {
+                    provider: key.clone(),
                     of: def.clone(),
                     requires: requires.to_vec(),
                     uses: uses.to_vec(),

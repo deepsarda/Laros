@@ -85,6 +85,7 @@ macro_rules! messages {
     };
 }
 
+mod access;
 mod brackets;
 mod clauses;
 mod config;
@@ -104,9 +105,9 @@ mod values;
 mod words;
 
 pub use self::{
-    brackets::*, clauses::*, config::*, declarations::*, effects::*, file_contents::*, files::*,
-    infer::*, labels::*, lines::*, markup::*, missing::*, names::*, text::*, types::*, values::*,
-    words::*,
+    access::*, brackets::*, clauses::*, config::*, declarations::*, effects::*, file_contents::*,
+    files::*, infer::*, labels::*, lines::*, markup::*, missing::*, names::*, text::*, types::*,
+    values::*, words::*,
 };
 
 impl MessageRow {
@@ -114,6 +115,7 @@ impl MessageRow {
     #[must_use]
     pub fn all() -> Vec<&'static Self> {
         let areas = [
+            access::ROWS,
             brackets::ROWS,
             clauses::ROWS,
             config::ROWS,

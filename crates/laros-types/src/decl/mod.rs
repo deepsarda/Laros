@@ -7,6 +7,7 @@
 mod attributes;
 mod callers;
 mod checks;
+mod circles;
 mod db;
 mod exposed;
 mod implements;
@@ -37,8 +38,8 @@ pub use lower_ty::lower_body_type_ref;
 pub(crate) use lower_ty::{is_told, item_kind_label, join_segments};
 pub use once_per_app::OncePerApp;
 pub(crate) use overlap::overlap_in_generic;
-pub use provided::{ForAGuest, Provided, SignedIn};
-pub(crate) use provided::{clause_with, is_marked, may_use, shown_as, without_failure};
+pub use provided::{ForAGuest, Provided, SignedIn, clause_with, is_marked, may_use};
+pub(crate) use provided::{shown_as, without_failure};
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,

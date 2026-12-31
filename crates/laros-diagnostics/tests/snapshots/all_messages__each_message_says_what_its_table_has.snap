@@ -2481,6 +2481,11 @@ L002.in-a-field: `«function»` is `@public`, so everyone can read `«path»`, w
 L002.itself: `«function»` is `@public`, so everyone can read this, and it's personal data (a `«ty»`)
     - If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
     - If everyone may see it, say why, for example: `.reveal("the list is public")`.
+A002.circle: `«function»` needs a `«needs»` first, and there's no `«needs»` without a `«value»`
+    - Take one of these clauses out.
+    - If both need the same thing, like a header of the `Request`, give that a provider of its own, and name it in both.
+A002.itself: `«function»` gives the `«value»`, so it can't need one first
+    - Take `«value»` out of the clause.
 E001.effect: «who» can't change state, but this one «does»
     - To work a value out from others, use `derived`, for example: `derived number total = price * amount`.
     - To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.
