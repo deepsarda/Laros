@@ -17,11 +17,25 @@ A click that sleeps, to hide a note again
 A component that calls a plain function which loads
 A constant that needs itself through another file
 A constant whose function reads the constant
+A form on a page, in a form that a layout above it has around everything
 A function that gives back a handler
 A lambda that changes state, for a function that calls it inside `.filter`
+A layout that hands its page on as an attribute, to a component's branch
+A layout whose component never shows the page
+A layout whose component shows the page twice
+A layout whose page stands in a component's branch
+A link that names the group of its page
+A link to a page that nobody has written yet
+A link to an address that a redirect leads away from
+A link to an address that only takes a `@post`
+A link with a typing mistake
+A link with a value that the page's folder doesn't take
 A list of filters, one of which counts how often it runs
+A list of links in a file of its own, one of them wrong
 A menu that holds the name of a function which changes state
 A menu whose rows hold functions that change state
+A page with a `<div>`, in the table of its layout
+A page with a heading, in a layout's paragraph
 A plain value from a function that calls another one, which reads a store
 A plain value from a function that reads a prop
 A plain value from a function that reads the state
@@ -40,6 +54,7 @@ An action's function that empties the input after it saved
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
 The address of the page, read in its text
+The address of the sign-in page in the settings
 The browser's language, read on a server
 The page's title, changed by a worker
 The width of the window, read in a function of the component
@@ -47,4 +62,6 @@ The width of the window, read while the component is worked out
 Two constants that need each other
 Two handlers, and an `if` that picks one
 `appended` alone on a line
+`navigate` to a page that isn't there
+`redirect` to a page that isn't there
 `with` alone on a line, to change a field

@@ -1,0 +1,324 @@
+What a layout does with the page it's around: it shows it once and always, in a place where it fits.
+
+=== A layout that shows its page twice, for a phone and for a wide screen
+From: all.
+Row: E41.
+--- wrong, routes/layout.lr
+layout Root(Markup children) {
+  <div class="phone">@{children}</div>
+  <div class="wide">@{«children»}</div>
+!! S208.children-twice
+}
+--- corrected
+layout Root(Markup children) {
+  <div class="phone wide">@{children}</div>
+}
+--- lookalike, ui/both-sizes.component.lr
+component BothSizes(Markup children) {
+  <div class="phone">@{children}</div>
+  <div class="wide">@{children}</div>
+}
+
+=== A layout that forgets its page
+Row: E41.
+--- wrong, routes/layout.lr
+layout Root(Markup «children») {
+!! S208.no-children
+  <header>Leaf and Stem</header>
+  <main></main>
+}
+--- corrected
+layout Root(Markup children) {
+  <header>Leaf and Stem</header>
+  <main>@{children}</main>
+}
+--- lookalike, ui/empty.component.lr
+component Empty(Markup children) {
+  <p>Nothing here yet</p>
+}
+
+=== A layout that shows its page only after a click
+From: React, where a layout waits for something first.
+Row: E41.
+--- wrong, routes/layout.lr
+layout Root(Markup children) {
+  local mut boolean grownUp = false
+  if (grownUp) {
+    <main>@{«children»}</main>
+!! S208.children-in-a-branch  branch: an `if`
+  } else {
+    <button on:click=@{() => grownUp = true}>I'm 18</button>
+  }
+}
+--- corrected
+layout Root(Markup children) {
+  local mut boolean grownUp = false
+  if (!grownUp) {
+    <button on:click=@{() => grownUp = true}>I'm 18</button>
+  }
+  <main inert=@{!grownUp}>@{children}</main>
+}
+--- lookalike
+layout Root(Markup children) {
+  local mut boolean seen = false
+  if (!seen) {
+    <aside>
+      We changed our prices.
+      <button on:click=@{() => seen = true}>Got it</button>
+    </aside>
+  }
+  <main>@{children}</main>
+}
+
+=== A layout whose page stands in a component's branch
+Row: E41.
+--- wrong, routes/layout.lr
+import { Panel } from "~/ui/panel.component"
+layout Root(Markup children) {
+  <Panel title="Leaf and Stem">@{«children»}</Panel>
+!! S208.component-hides-children  component: Panel, branch: an `if`, place: ui/panel.component.lr:4
+}
+--- with ui/panel.component.lr
+component Panel(string title, Markup children) {
+  mut boolean open = true
+  <button on:click=@{() => open = !open}>@{title}</button>
+  if (open) { <div>@{children}</div> }
+}
+--- corrected
+import { Panel } from "~/ui/panel.component"
+layout Root(Markup children) {
+  <Panel title="Leaf and Stem">Tea for everyone</Panel>
+  <main>@{children}</main>
+}
+--- lookalike
+import { Panel } from "~/ui/panel.component"
+layout Root(Markup children) {
+  <Panel title="Leaf and Stem">@{children}</Panel>
+}
+--- with ui/panel.component.lr
+component Panel(string title, Markup children) {
+  mut boolean open = true
+  <button on:click=@{() => open = !open}>@{title}</button>
+  if (open) { <p>Tea for everyone</p> }
+  <div>@{children}</div>
+}
+
+=== A layout whose component shows the page twice
+Row: E41.
+--- wrong, routes/layout.lr
+import { BothSizes } from "~/ui/both-sizes.component"
+layout Root(Markup children) {
+  <BothSizes>@{«children»}</BothSizes>
+!! S208.component-repeats-children  component: BothSizes, place: ui/both-sizes.component.lr:3
+}
+--- with ui/both-sizes.component.lr
+component BothSizes(Markup children) {
+  <div class="phone">@{children}</div>
+  <div class="wide">@{children}</div>
+}
+--- corrected
+import { BothSizes } from "~/ui/both-sizes.component"
+layout Root(Markup children) {
+  <BothSizes>Tea for everyone</BothSizes>
+  <main>@{children}</main>
+}
+--- lookalike
+import { BothSizes } from "~/ui/both-sizes.component"
+layout Root(Markup children) {
+  <BothSizes>@{children}</BothSizes>
+}
+--- with ui/both-sizes.component.lr
+component BothSizes(Markup children) {
+  <div class="phone wide">@{children}</div>
+}
+
+=== A layout whose component never shows the page
+Row: E41.
+--- wrong, routes/layout.lr
+import { Frame } from "~/ui/frame.component"
+layout Root(Markup children) {
+  <Frame>@{«children»}</Frame>
+!! S208.component-loses-children  component: Frame
+}
+--- with ui/frame.component.lr
+component Frame(Markup children) {
+  <header>Leaf and Stem</header>
+  <main></main>
+}
+--- corrected
+import { Frame } from "~/ui/frame.component"
+layout Root(Markup children) {
+  <Frame>@{children}</Frame>
+}
+--- with ui/frame.component.lr
+component Frame(Markup children) {
+  <header>Leaf and Stem</header>
+  <main>@{children}</main>
+}
+--- lookalike
+import { Frame } from "~/ui/frame.component"
+layout Root(Markup children) {
+  <Frame>@{children}</Frame>
+}
+--- with ui/frame.component.lr
+import { Page } from "./page.component"
+component Frame(Markup children) {
+  <header>Leaf and Stem</header>
+  <Page>@{children}</Page>
+}
+--- with ui/page.component.lr
+component Page(Markup children) {
+  <main>@{children}</main>
+}
+
+=== A layout that hands its page on as an attribute, to a component's branch
+Row: E41.
+--- wrong, routes/layout.lr
+import { Shell } from "~/ui/shell.component"
+layout Root(Markup children) {
+  <Shell content=@{«children»} />
+!! S208.component-hides-children  component: Shell, branch: an `if`, place: ui/shell.component.lr:3
+}
+--- with ui/shell.component.lr
+component Shell(Markup? content) {
+  if (content is Markup) {
+    <main>@{content}</main>
+  } else {
+    <p>Nothing here yet</p>
+  }
+}
+--- corrected
+import { Shell } from "~/ui/shell.component"
+layout Root(Markup children) {
+  <Shell content=@{children} />
+}
+--- with ui/shell.component.lr
+component Shell(Markup content) {
+  <main>@{content}</main>
+}
+--- lookalike
+import { Shell } from "~/ui/shell.component"
+layout Root(Markup children) {
+  <Shell children=@{children} />
+}
+--- with ui/shell.component.lr
+component Shell(Markup children, Markup? note) {
+  if (note is Markup) { <aside>@{note}</aside> }
+  <main>@{children}</main>
+}
+
+=== A page with a heading, in a layout's paragraph
+Row: E42.
+--- wrong, routes/layout.lr
+layout Root(Markup children) {
+  <header>Leaf and Stem</header>
+  <p class="content">@{«children»}</p>
+!! H003.paragraph-around-a-use  component: Home, paragraph: the `<p>`
+!!   what: The `<h1>` that `Home` starts with
+!!   around: the `<p>` that `Root` puts it in
+}
+--- with routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- corrected
+layout Root(Markup children) {
+  <header>Leaf and Stem</header>
+  <div class="content">@{children}</div>
+}
+--- lookalike
+layout Root(Markup children) {
+  <header>Leaf and Stem</header>
+  <p class="content">@{children}</p>
+}
+--- with routes/page.lr
+page Home() {
+  <strong>Hello</strong>
+}
+
+=== A page with a `<div>`, in the table of its layout
+Row: E42.
+--- wrong, routes/(reports)/layout.lr
+layout Reports(Markup children) {
+  <h1>Reports</h1>
+  <table>
+    <tbody>@{«children»}</tbody>
+!! H003.table  it: `Orders`
+!!   what: The `<div>` that `Orders` starts with
+!!   around: the `<table>` that `Reports` puts it in
+  </table>
+}
+--- with routes/(reports)/orders/page.lr
+page Orders() {
+  <div>No orders yet.</div>
+}
+--- corrected
+layout Reports(Markup children) {
+  <h1>Reports</h1>
+  <table>
+    <tbody>@{children}</tbody>
+  </table>
+}
+--- with routes/(reports)/orders/page.lr
+page Orders() {
+  <tr><td>No orders yet.</td></tr>
+}
+--- corrected
+layout Reports(Markup children) {
+  <h1>Reports</h1>
+  children
+}
+--- lookalike
+layout Reports(Markup children) {
+  <h1>Reports</h1>
+  <table>
+    <tbody><tr><td>@{children}</td></tr></tbody>
+  </table>
+}
+
+=== A form on a page, in a form that a layout above it has around everything
+Row: E42.
+--- wrong, routes/layout.lr
+layout Root(Markup children) {
+  <form>
+    <input type="search" name="q" aria-label="Search" />
+    <main>@{«children»}</main>
+!! H003.one-in-another  does: leaves out its tag
+!!   what: The `<form>` that `Teas` gets from `EmailForm`
+!!   around: the `<form>` that `Root` puts it in
+  </form>
+}
+--- with routes/(shop)/layout.lr
+layout Shop(Markup children) {
+  <nav><a href="/">Teas</a></nav>
+  <section>@{children}</section>
+}
+--- with routes/(shop)/page.lr
+import { EmailForm } from "~/ui/email-form.component"
+page Teas() {
+  <h1>Our teas</h1>
+  <EmailForm />
+}
+--- with ui/email-form.component.lr
+component EmailForm() {
+  <form><input type="email" name="email" aria-label="Email" /></form>
+}
+--- corrected
+layout Root(Markup children) {
+  <form>
+    <input type="search" name="q" aria-label="Search" />
+  </form>
+  <main>@{children}</main>
+}
+--- lookalike
+layout Root(Markup children) {
+  <form>
+    <input type="search" name="q" aria-label="Search" />
+    <main>@{children}</main>
+  </form>
+}
+--- with routes/page.lr
+page Teas() {
+  <h1>Our teas</h1>
+  <input type="email" name="email" aria-label="Email" />
+}

@@ -1,0 +1,323 @@
+Links to an address of the app: each has to lead somewhere, wherever it's written.
+
+=== A link with a typing mistake
+Row: E40.
+--- wrong, routes/page.lr
+page Home() {
+  <a «href»="/abuot">About us</a>
+!! F066.near  address: /abuot, near: /about
+}
+--- with routes/about/page.lr
+page About() {
+  <h1>About us</h1>
+}
+--- corrected
+page Home() {
+  <a href="/about">About us</a>
+}
+--- lookalike
+page Home() {
+  <a href="/about?from=home#team">Our team</a>
+  <a href="#top">Up</a>
+  <a href="?page=2">Next</a>
+  <a href="https://docs.example.com/abuot">Docs</a>
+  <a href="mailto:hi@example.com">Write to us</a>
+  <a href="/sitemap.xml">Every page</a>
+}
+
+=== A link to a page that nobody has written yet
+Row: E40.
+--- wrong, ui/footer.component.lr
+component Footer() {
+  <footer>
+    <a «href»="/contact">Contact</a>
+!! F066.page  address: /contact, file: routes/contact/page.lr
+  </footer>
+}
+--- with routes/layout.lr
+import { Footer } from "~/ui/footer.component"
+layout Root(Markup children) {
+  <main>@{children}</main>
+  <Footer />
+}
+--- with routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- corrected, ui/footer.component.lr
+component Footer() {
+  <footer>
+    <a href="/contact">Contact</a>
+  </footer>
+}
+--- with routes/(info)/contact/page.lr
+page Contact() {
+  <h1>Write to us</h1>
+}
+--- lookalike, ui/footer.component.lr
+component Footer() {
+  <footer>
+    <a href="/">Home</a>
+    <a href="/menu.pdf">The menu</a>
+  </footer>
+}
+--- with routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- with static/menu.pdf
+The menu
+
+=== A link that names the group of its page
+From: people who read `(app)` as a part of the address.
+Row: E40.
+--- wrong, routes/page.lr
+page Home() {
+  <a «href»="/app/todos">Your todos</a>
+!! F066.page  address: /app/todos, file: routes/app/todos/page.lr
+}
+--- with routes/(app)/todos/page.lr
+page Todos() {
+  <h1>Your todos</h1>
+}
+--- corrected
+page Home() {
+  <a href="/todos">Your todos</a>
+}
+--- lookalike, routes/page.lr
+page Home() {
+  <a href="/app/todos">Your todos</a>
+}
+--- with routes/app/todos/page.lr
+page Todos() {
+  <h1>Your todos</h1>
+}
+
+=== A link with a value that the page's folder doesn't take
+Row: E40.
+--- wrong, routes/invoices/page.lr
+record Invoice { number id; string customer }
+
+page Invoices() {
+  List<Invoice> invoices = [Invoice { id: 1, customer: "Asha" }]
+  for (Invoice each of invoices; key each.id) {
+    <a href="/invoices/@{«each.customer»}">@{each.customer}</a>
+!! F066.wrong-value  address: /invoices/[id], param: id, ty: number, found: string
+  }
+}
+--- with routes/invoices/[id]/page.lr
+page InvoicePage(number id) {
+  <h1>Invoice @{id}</h1>
+}
+--- corrected
+record Invoice { number id; string customer }
+
+page Invoices() {
+  List<Invoice> invoices = [Invoice { id: 1, customer: "Asha" }]
+  for (Invoice each of invoices; key each.id) {
+    <a href="/invoices/@{each.id}">@{each.customer}</a>
+  }
+}
+--- lookalike, routes/customers/page.lr
+page Customers() {
+  List<string> customers = ["Asha", "Ravi"]
+  for (string each of customers; key each) {
+    <a href="/customers/@{each}">@{each}</a>
+    <a href="/customers/old-@{each}">What @{each} had before</a>
+  }
+}
+--- with routes/customers/[name]/page.lr
+page Customer(string name) {
+  <h1>@{name}</h1>
+}
+
+=== A link to an address that only takes a `@post`
+Row: E40.
+--- wrong, routes/account/page.lr
+page Account() {
+  <a «href»="/logout">Sign out</a>
+!! F066.other-method  address: /logout, method: POST
+}
+--- with routes/logout/route.server.lr
+@public @post
+function Response logout(Request req) {
+  return Response.redirect("/account")
+}
+--- corrected, routes/account/page.lr
+import { signOut } from "~/lib/account.server"
+page Account() {
+  Action<void, void> leave = action(signOut)
+  <button on:click=@{() => leave.run()}>Sign out</button>
+}
+--- with lib/account.server.lr
+@public
+expose function void signOut() {
+  log.info("signed out")
+}
+--- lookalike, routes/account/page.lr
+page Account() {
+  <a href="/orders.csv">All your orders as a file</a>
+}
+--- with routes/orders.csv/route.server.lr
+@public @get
+function Response orders(Request req) {
+  return Response(200, body: "id,total", type: "text/csv")
+}
+
+=== `navigate` to a page that isn't there
+Row: E40.
+--- wrong, routes/login/page.lr
+page Login() {
+  <button on:click=@{() => navigate(«"/dashbord"»)}>Go on</button>
+!! F066.near  address: /dashbord, near: /dashboard
+}
+--- with routes/dashboard/page.lr
+page Dashboard() {
+  <h1>Your orders</h1>
+}
+--- corrected
+page Login() {
+  <button on:click=@{() => navigate("/dashboard")}>Go on</button>
+}
+--- lookalike
+page Login() {
+  <button on:click=@{() => navigate("https://accounts.example.com/dashbord")}>Go on</button>
+}
+
+=== `redirect` to a page that isn't there
+Row: E40.
+--- wrong, routes/posts/new/page.lr
+import { addPost } from "~/lib/posts.server"
+page NewPost() {
+  Action<void, void> add = action(addPost)
+  <button on:click=@{() => add.run()}>Post it</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => redirect(«"/post"»)
+!! F066.near  address: /post, near: /posts
+    Failed => raise
+  }
+}
+--- with routes/posts/page.lr
+page Posts() {
+  <h1>Every post</h1>
+}
+--- with lib/posts.server.lr
+@public
+expose function void addPost() {
+  log.info("a new post")
+}
+--- corrected
+import { addPost } from "~/lib/posts.server"
+page NewPost() {
+  Action<void, void> add = action(addPost)
+  <button on:click=@{() => add.run()}>Post it</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => redirect("/posts")
+    Failed => raise
+  }
+}
+--- lookalike
+import { addPost } from "~/lib/posts.server"
+page NewPost() {
+  Action<void, void> add = action(addPost)
+  <button on:click=@{() => add.run()}>Post it</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => redirect("https://social.example.com/post")
+    Failed => raise
+  }
+}
+
+=== A list of links in a file of its own, one of them wrong
+Row: E40.
+--- wrong, lib/menu.lr
+record MenuItem { string label; Link to }
+
+List<MenuItem> menu = [
+  MenuItem { label: "Home", to: "/" },
+  MenuItem { label: "Prices", to: «"/prices"» },
+!! F066.page  address: /prices, file: routes/prices/page.lr
+]
+--- with ui/menu.component.lr
+import { MenuItem, menu } from "~/lib/menu"
+component Menu() {
+  <nav>
+    @for (MenuItem item of menu; key item.label) {
+      <a href=@{item.to}>@{item.label}</a>
+    }
+  </nav>
+}
+--- with routes/page.lr
+import { Menu } from "~/ui/menu.component"
+page Home() {
+  <Menu />
+}
+--- with routes/pricing/page.lr
+page Pricing() {
+  <h1>Pricing</h1>
+}
+--- corrected
+record MenuItem { string label; Link to }
+
+List<MenuItem> menu = [
+  MenuItem { label: "Home", to: "/" },
+  MenuItem { label: "Prices", to: "/pricing" },
+]
+--- lookalike
+record MenuItem { string label; string to }
+
+List<MenuItem> menu = [
+  MenuItem { label: "Home", to: "/" },
+  MenuItem { label: "Prices", to: "/prices" },
+]
+--- with routes/page.lr
+import { MenuItem, menu } from "~/lib/menu"
+page Home() {
+  for (MenuItem item of menu; key item.label) { <p>@{item.label}: @{item.to}</p> }
+}
+
+=== The address of the sign-in page in the settings
+Row: E40.
+--- wrong, app.config.lr
+config {
+  auth { login: «"/signin"» }
+!! F066.page  address: /signin, file: routes/signin/page.lr
+}
+--- with routes/login/page.lr
+page Login() {
+  <h1>Sign in</h1>
+}
+--- corrected
+config {
+  auth { login: "/login" }
+}
+--- lookalike
+config {
+  redirects { "/signin": "/login" }
+}
+
+=== A link to an address that a redirect leads away from
+Row: E40.
+--- wrong, ui/post-link.component.lr
+component PostLink(string slug) {
+  <a «href»="/old-blog/@{slug}">Read it</a>
+!! F066.old  address: /old-blog/[slug], target: /blog/[slug], place: app.config.lr:2
+}
+--- with routes/blog/[slug]/page.lr
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}
+--- with app.config.lr
+config {
+  redirects { "/old-blog/[slug]": "/blog/[slug]" }
+}
+--- after the quick fix
+component PostLink(string slug) {
+  <a href="/blog/@{slug}">Read it</a>
+}
+--- lookalike
+component PostLink(string slug) {
+  <a href="/blog/@{slug}">Read it</a>
+}
