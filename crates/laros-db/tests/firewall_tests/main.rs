@@ -31,6 +31,7 @@ mod graphs_after_an_edit;
 mod impl_methods;
 mod inferred_types;
 mod isolation;
+mod keys_of_parts_after_an_edit;
 mod laros_source_only;
 mod layouts_after_an_edit;
 mod lines_and_quotes;

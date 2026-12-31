@@ -16,7 +16,7 @@ use laros_graph::summary::Summary;
 use crate::answers::Block;
 
 /// The declaration `name` of the project.
-fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
+pub(crate) fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
     let files = db.file_list().files(db);
     let mut files = files.iter().filter_map(|file| file.laros(db));
     let key = files.find_map(|file| {
