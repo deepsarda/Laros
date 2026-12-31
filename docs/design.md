@@ -26737,7 +26737,7 @@ So a component is compiled once, however many routes use it, and adding a route 
 
 Rebuilding on save has a target of 50 ms. Of that, the route graphs, copies and answers of 3 open routes are budgeted **4 ms**.
 
-**One step is unproven: placing part skeletons into route graphs.** If it's too slow, the fallback is local: for a component whose props carry nothing that changes in the browser and nothing the copy doesn't cover, read its answers from its summary instead of placing its skeleton.
+**One step is unproven: placing part skeletons into route graphs, with their keys.** Placing alone is measured, and takes 0.15 ms for 3 routes (Compiler → **Keys and the route graph**, under **Queries, and what an edit rebuilds**). If the keys are too slow, the fallback is local: for a component whose props carry nothing that changes in the browser and nothing the copy doesn't cover, read its answers from its summary instead of placing its skeleton.
 
 The target, what it covers and how it's measured are in Compiler → **Incremental builds and the 50 ms target**. How long the editor takes on a component used by 150 routes is unmeasured: see Roadmap and open questions → **Known gaps**.
 
@@ -32895,37 +32895,37 @@ fn route_table(db: &dyn Db) -> Arc<RouteTable>;
 #### What it holds
 
 ```rust
-// mod route_graph
+// mod placed
 pub struct RouteGraph {
-    route: RouteId,
     instances: Vec<Instance>,         // in placing order: the outermost layout first, then depth first in written order
     parts: Vec<PlacedPart>,           // every placed part, in document order
 }
 pub struct Instance {
-    body: PlacedBody,                 // which body's skeleton
+    item: ItemKey,
+    shape: Arc<SkeletonShape>,        // the skeleton of the item
+    root: u32,                        // the part of it that the body starts with: 0 for the item's own block, another one for a function in it
     placed_at: Option<u32>,           // the placed part it's inserted under: a Use, a layout's Children; None for the route's root
-    bindings: Box<[Binding]>,         // one per bound value of the body
-    owner: Owner,                     // the page, or the layout, whose own markup placed it: which .optimistic handlers count
-    gates: SmallVec<[TypeDefId; 2]>,  // every gate on its way from the route's root, its own body's included
-    repeating: SmallVec<[u32; 1]>,    // on the instance a component that renders itself refers back to: every use that refers back
-    writer: Option<u32>,              // for a markup lambda's instance: the instance whose body wrote the lambda
-}
-pub enum PlacedBody { Item(ItemId), MarkupLambda(ItemId, InnerBodyId), Unresolved }
-pub enum Binding {
-    Arg { instance: u32, use_: u32, arg: u32 },  // the caller's argument: its UseArg, resolved in the caller's instance
-    Default,                              // the caller left it out: the prop's default formula, in this instance
-    Markup { instance: u32, part: u32 },  // a Markup value: the root of what the caller wrote, placed here
-    Next { instance: u32 },               // a layout's children: the next layout, or the page
+    written_in: Option<u32>,          // the instance whose code names it: the one with the tag, the layout around a page,
+                                      //   and for a markup lambda the one whose body wrote the lambda, wherever it's called
+    owner: u32,                       // the instance of the page, or of the layout, whose own markup placed it: which .optimistic handlers count
+    repeats: Vec<u32>,                // for a component that renders itself: every placed use that refers back to this instance
 }
 pub struct PlacedPart {
     instance: u32,                    // the instance whose skeleton holds the part: where its key formula is resolved
-                                      //   (for a markup lambda's part: its own parameters there, everything else in the writer)
     part: u32,                        // its index in that skeleton
     parent: Option<u32>,              // the placed part it sits in: across instances, by where it's inserted
-    path: PathId,                     // its steps from the route's root (below, under Node ids)
 }
-pub enum Owner { Page, Layout(ItemId) }
+fn bindings(&self, instance: u32, bound: u32) -> Vec<Binding>;   // what one of its bound values holds on this route
+pub enum Binding {
+    Arg(u32),                                       // what this placed use gives: its UseArg, resolved in the instance of the use
+    Markup { instance: u32, part: u32, prop: Name },   // a Markup value: what the caller wrote for the prop, in that use's tag
+    Function { instance: u32, root: u32 },          // a function that the caller wrote and passed
+    Item { instance: u32, item: ItemKey },          // a function of the project, passed by its name
+    Next { layout: u32 },                           // a layout's children: the next layout, or the page
+}
 ```
+
+**What follows from the rest isn't stored.** What a value is bound to follows from the use that placed the body, a part's path from its parents and their steps, and the gates over an instance from the layouts above its owner. So a placed part is three numbers, and placing takes little time (measured, below under **Queries, and what an edit rebuilds**, at **What it costs**).
 
 Two things here are worth stating plainly:
 
@@ -32939,11 +32939,11 @@ Two things here are worth stating plainly:
 1. **Place the root.** The outermost layout, or the page when no layout is above it, is instance 0, with its root part at path `Body <name>`.
 2. **Walk the instance's skeleton shape in written order.** Each part becomes a placed part, with its parent and its steps after its parent's path.
 3. **At a layout's `children` insertion,** place the next layout, or the page, as a new instance under a `Children` step and a `Body` step naming it. The layout's `children` binding is `Next`.
-4. **At a component use,** resolve the component (it's in the shape, from name resolution) and place it as a new instance under the use's `Use` step, its root under a `Body` step naming the component. Each prop gets a binding: `Arg` to the caller's argument (its `UseArg` in the caller's skeleton), `Default` when the caller left it out, `Markup` for a `Markup` prop or `children`, whose content the caller wrote.
+4. **At a component use,** resolve the component (it's in the shape, from name resolution) and place it as a new instance under the use's `Use` step, its root under a `Body` step naming the component. Each prop is bound to the caller's argument (its `UseArg` in the caller's skeleton, which says too when the caller left it out), and a `Markup` prop or `children` to the content that the caller wrote.
 5. **At an insertion point of a `Markup` value,** place the bound content there: its parts, from the caller's skeleton, under this body's `Insert` step. A `Markup` value the component inserts twice is placed twice, with two paths (rule 3).
-6. **At a call that inserts another body's markup**, `body(v)` for a function prop, or a top-level function that returns `Markup`, called in markup: place that body as an instance, under the call's `Use` step and a `Body` step, with its parameters bound to the call's arguments. **A markup lambda's instance records its `writer`**: the instance whose body wrote the lambda, found through the function prop's binding. Its parts' formulas resolve the lambda's own parameters in this instance, bound to the call; every other element (a read site of the body that wrote it, a value it captures, a prop of that body) resolves in the writer. *For example*, a chart written in a page, passed to `Card` as `body`, reads the page's `p` and its own `v`: `v` resolves at `Card`'s call `body(v)`, and `p` in the page's instance.
+6. **At a call that inserts another body's markup**, `body(v)` for a function prop, or a top-level function that returns `Markup`, called in markup: place that body as an instance, under the call's `Use` step and a `Body` step, with its parameters bound to the call's arguments. **A markup lambda's instance is `written_in` the instance whose body wrote the lambda**, found through the function prop's binding. Its parts' formulas resolve the lambda's own parameters in this instance, bound to the call; every other element (a read site of the body that wrote it, a value it captures, a prop of that body) resolves in the one that wrote it. *For example*, a chart written in a page, passed to `Card` as `body`, reads the page's `p` and its own `v`: `v` resolves at `Card`'s call `body(v)`, and `p` in the page's instance.
 7. **At a store's element,** `<Shop>…</Shop>`, place the store as an instance of its item, like a component, under the element's `Use` step and a `Body` step. A store is rendered like a component (Language specification → **Declarations**, under **Stores**, rule 1), so its skeleton holds its read sites (the `Async` fields of rule 5), its `url` and `local` fields, and its `store_fields`; its one part is its root. The content between its tags is placed under that root, as if inserted once, and without an insertion's step, since a store has no `children`: `u.Shop/b.Shop/u.CartLink`.
-8. **Gates and owners pass down.** An instance's `gates` are its parent instance's, plus its own body's gate when it's a page or a layout. Its `owner` is the page for the page and everything placed under it, and the layout for a layout and everything its own markup places.
+8. **Gates and owners pass down.** An instance's gates are those of its owner and of every layout above that. Its `owner` is the page for the page and everything placed under it, and the layout for a layout and everything its own markup places.
 
 **A store's field, read from below.** An `await` whose operand is a store's field (`derived Cart? c = await Shop.cart`), and an `.optimistic` whose target is one, resolve by walking up the placed parts' parents to the nearest placed `<Shop>` (case 8's walk, below), and taking that instance's field: its `StoreField.read`, the read site its initializer starts. With none above, it's case 8.
 
@@ -32953,27 +32953,29 @@ A component used twice is two instances (The graph → **Nodes and bodies**, und
 
 | The use | What's placed | Why it's safe |
 | --- | --- | --- |
-| **A component that can't be resolved** (`Unknown`) | An `Unresolved` instance with no parts | Name resolution already reported it, and nothing that only follows from it is reported (**Five details**, detail 3) |
+| **A component that can't be resolved** (`Unknown`) | Its `Use` part alone, without what stands between its tags | Name resolution already reported it, and nothing that only follows from it is reported (**Five details**, detail 3) |
 | **Markup the compiler can't follow**: a `Markup` value read out of state, a record, a list, or a package | One placed part, the insertion point, with no parts inside | Its content is made at run time and gets its ids then (rule 6: "an id is built, never looked up"). The plan treats it as one part. Such markup can't need a store from outside (Language specification → **Declarations**, under **A store above every component that uses it**, rule 5), which is checked where it's stored |
 | **A body with an error** | Its skeleton as usual: error nodes are transparent | **Error nodes**, rules 1 and 2 |
-| **A built-in component** | A `Use` step, with the content between its tags placed straight under it, as if inserted once. A `<Boundary>` is the one built-in with steps of its own (above, under **Steps: how each part is named in its body**) | A built-in has no skeleton: the runtime inserts its content, and its props' keys are its use's (**Route keys**, below). **A store's element isn't a built-in**: it's an instance, by step 7, which is what lets its reads, its `url` fields and its `Async` fields reach the route, and lets case 8 find a `<Theme>` above a use |
+| **A built-in component** | A `Use` step, with the content between its tags placed straight under it, as if inserted once. So is a function that it's given: the body of a `<VirtualList>`'s `row` is an instance under its `Use` step. A `<Boundary>` is the one built-in with steps of its own (above, under **Steps: how each part is named in its body**) | A built-in has no skeleton: the runtime inserts its content, and its props' keys are its use's (**Route keys**, below). **A store's element isn't a built-in**: it's an instance, by step 7, which is what lets its reads, its `url` fields and its `Async` fields reach the route, and lets case 8 find a `<Theme>` above a use |
 
 #### Components that render themselves
 
-A comment thread that shows its replies with the same component would place itself for ever. The walk keeps **the stack of items it's inside**. When a use names an item already on the stack, it doesn't place a new instance: it marks that instance **repeating**, and the use's placed part refers back to it. `repeating` holds every use that refers back: a comment that renders its replies and a quoted parent has two. A ring of components (`A` renders `B`, which renders `A`) is caught the same way, at the second `A`. So a component that renders itself appears once, marked repeating (The graph → **Nodes and bodies**, under **From bodies to a route**), and the walk ends: every path is at most as deep as the number of distinct items.
+A comment thread that shows its replies with the same component would place itself for ever. So when a use names an item, the walk looks at **the instances whose code the use stands in**: the one that holds its tag, the one that holds the tag of that one, and so on, by `written_in`. If one of them is of the same item, the walk places nothing new: that instance is **repeating**, and `repeats` holds every use that refers back to it. A comment that renders its replies and a quoted parent has two. A ring of components (`A` renders `B`, which renders `A`) is caught the same way, at the second `A`. So a component that renders itself appears once, marked repeating (The graph → **Nodes and bodies**, under **From bodies to a route**), and the walk ends: each item is at most once among the instances that a use stands in.
 
-At run time each level adds its steps to the path, however deep the data goes (rule 4). The plan's one row for the repeating instance serves every level, by **one folding rule**: in a run-time path, **a repeat is every step after one `Body <item>` step of the repeating item, up to and including the next `Body <item>` step of the same item.** Each repeat is dropped, so the path keeps the first `Body <item>` and goes on with what follows the last. The row keys a dropped repeat held (its `For` steps' keys) are kept aside, for the key's values. *For example*, `Comment` shows its replies with `for (Comment r of c.replies) { <Comment c=@{r} /> }`. A hole three levels down has the run-time path
+**What counts is who wrote the tag, not what's around it on the page.** In `<Card title="Teas"><Card title="Green">…</Card></Card>`, the inner card stands in the outer one, but the page wrote both, so no card renders itself, and both are placed.
+
+At run time each level adds its steps to the path, however deep the data goes (rule 4). The plan's one row for the repeating instance serves every level: **where a path comes to a use that refers back, it goes on at the root of the repeating instance.** The row keys on the way (the keys of its `For` steps) are kept aside, for the key's values. *For example*, `Comment` shows its replies with `for (Comment r of c.replies) { <Comment c=@{r} /> }`. A hole three levels down has the run-time path
 
 ```text
 … › Use Comment#0 › Body Comment
-  › Part for r#0 › For r=a › Use Comment#0 › Body Comment        a repeat
-  › Part for r#0 › For r=b › Use Comment#0 › Body Comment        a repeat
+  › Part for r#0 › For r=a › Use Comment#0 › Body Comment        back to the first Body Comment
+  › Part for r#0 › For r=b › Use Comment#0 › Body Comment        back again
   › Part match likes#0
 ```
 
-Both repeats are dropped, leaving `… › Use Comment#0 › Body Comment › Part match likes#0`, the plan's row, and the key's values still come from the full path: the rows `a` and `b` it passed. A ring of two items folds the same way, by the item first met twice. A server walking a hole's request does the same.
+It leads to `… › Use Comment#0 › Body Comment › Part match likes#0`, the plan's row, and the key's values still come from the full path: the rows `a` and `b` it passed. A ring of two items goes back at the use that closes it. A server walking a hole's request does the same.
 
-**Its keys are solved in rounds**, since the instance's props are bound both from outside and from itself. Its bindings are the union of the outer use's and the back-reference's, and `route_keys` resolves the ring until nothing changes, widening each term that would grow a path to `Any`, by **The fact engine**'s widening rule (under **Why the rounds always end: widening**). A key only grows and terms don't, so it ends, with a key that covers every level.
+**Its keys are solved in rounds**, since the instance's props are bound both from outside and from itself. Its bindings are those of the outer use and of every use that refers back, and `route_keys` resolves the ring until nothing changes, widening each term that would grow a path to `Any`, by **The fact engine**'s widening rule (under **Why the rounds always end: widening**). A key only grows and terms don't, so it ends, with a key that covers every level.
 
 ### Route keys
 
@@ -33041,7 +33043,7 @@ Each `Optimistic` the skeleton records names its target as a read site of its ow
 
 #### A placed part's path
 
-**A placed part's path is its parent's path, then its own steps.** Across instances, the steps join where the walk inserted the instance: the use's `Use` step and the placed body's `Body` step, a layout's `Children` and `Body` steps, an insertion point's `Insert` step. So the cart badge's `match (cart)` on `/product/[id]`:
+**A placed part's path is its parent's path, then its own steps.** Across instances, that joins the steps where the walk inserted the instance: the use's `Use` step and the placed body's `Body` step, a layout's `Children` and `Body` steps, an insertion point's `Insert` step. So the cart badge's `match (cart)` on `/product/[id]`:
 
 ```text
 Body ShopLayout                      the route's outermost layout (step 1 of the walk)
@@ -33050,12 +33052,7 @@ Body ShopLayout                      the route's outermost layout (step 1 of the
   › Part match cart#0                the match on cart, in CartBadge's body
 ```
 
-That's The graph's own example, step for step (The graph → **Nodes and bodies**, under **Node ids**): the shop's layout, the use of `CartBadge`, the body of `CartBadge`, the `match` on `cart`. Paths are interned, one step on top of its parent's path, so a placed part holds a small id, and two routes that share a layout share the paths of its parts:
-
-```rust
-#[salsa::interned]
-pub struct PathId { parent: Option<PathId>, step: Step }   // a keyed step holds no value here: it's the plan's mark
-```
+That's The graph's own example, step for step (The graph → **Nodes and bodies**, under **Node ids**): the shop's layout, the use of `CartBadge`, the body of `CartBadge`, the `match` on `cart`. A placed part holds no path of its own: `path(part)` reads it off the parents, from the steps that the skeletons hold.
 
 **Who builds an id, and when.** An id is built, never looked up (rule 6). The skeleton gives each part its steps relative to its body; the emitted code of both forms holds those steps, and at run time each body's code prefixes them with the path it was rendered under, adding each keyed step's value as it goes. So the server form and the browser form build the same id by the same rule, without the route graph. The route graph's paths are the **same paths with marks in place of key values**: what the plan keys its rows by, and what a server walks when a hole's request names an id (Runtime → **The wire format**, under **A hole's own request**). **How an id is written as text**, its encoding and its alphabet, is the markers' (**The page plan, the schedule, and markers and ids in the HTML**, under **A part's id, as text**; The graph → **Nodes and bodies**, under **Node ids**, rule 2).
 
@@ -33243,10 +33240,10 @@ The plan is everything the compiler decides for a page (The graph → **Words**,
 | **Each read's tags, in terms of the URL** | The `Data` inputs of each read's function part: what the tag graph records for the route (The graph → **Copies over time: validity and freshness**, under **The tag graph**) |
 | **Awaited regions** | The parts of the kind `Await` |
 | **The first-byte sinks, and what decides each** | `RouteKeys.sinks`: the start of the pre-flush set |
-| **Gates** | `Instance.gates` |
+| **Gates** | `RouteGraph::gates`, from an instance's owner and the layouts above it |
 | **Where failures go** | Each placed `<Boundary>`, with its content and its catch arm, by path, and each placed part's parent across instances. A failure shows at the nearest written `<Boundary>` around its unit (The graph → **Failures: where they show**, under **The failure rules**, rule 1), and on a route that can be in another body: a page's raise that its own body doesn't catch goes to a `<Boundary>` around the layout's `children`, which only the route graph places. What each catch arm matches is **Type checking**'s (under **A `@catch`, in two queries of its own**) |
 | **The values each handler reads from the render** | The cut's sources, found in the skeleton (above, under **What the cut adds to a part's key**): the plan decides which fields travel |
-| **Repeating instances** | `Instance.repeating`: one row, every level |
+| **Repeating instances** | `Instance.repeats`: one row, every level |
 
 ### Worked example: the graph's example page
 
@@ -33310,7 +33307,7 @@ instance 3   › Children#0 › Body ProductPage                  owner page
     part   ›   › Arm Done#0 › Part h1#0                       <h1>@{p.name}</h1>
     part   ›   › Arm Done#0 › Await stock                     stock's awaited region: a splice point
     part   ›   ›   › Part p#0                                 <p>@{stock.count} in stock</p>
-  inst 4   ›   › Arm Done#0 › Use AddToCart#0 › Body AddToCart    bindings: product = Arg(instance 3, use AddToCart#0, its argument p)
+  inst 4   ›   › Arm Done#0 › Use AddToCart#0 › Body AddToCart    bindings: product = Arg(3, Use AddToCart#0), whose argument is p
     part   ›   ›   › Part button#0                            the button: ships (its handler)
     part   › Part match recent#0                              a hole
   inst 5   ›   › Arm Done#1 › Use RecentList#0 › Body RecentList  in Done(List<Product> list); Done(null) is Done#0
@@ -33435,7 +33432,7 @@ pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bo
 | **A page added under `routes/`** | `route_table`; a `route_graph` and `route_keys` for it; `optimistic_under` of its layouts | Every other route's graph |
 | **A layout added above a folder** | `route_table`; the graph and keys of every route below it | The routes outside the folder |
 
-**What it costs.** Placing skeletons is the one step of the graph that's unproven against its budget: the route graphs, copies and answers of 3 open routes in **4 ms** (The graph → **Building it, and keeping it current**, under **The cost**). The split above is what keeps most edits out of it: only an edit that changes a body's parts re-places anything, and a body with no markup never has a skeleton. **How long `route_graph` and `route_keys` take on the reference app's largest routes is measured while building**, and so is how often an edit inside a component used by 150 routes re-places all of them.
+**What it costs.** The budget is **4 ms** for the route graphs, copies and answers of 3 open routes (The graph → **Building it, and keeping it current**, under **The cost**). **Placing takes little of it.** After a part was added in the root layout, `route_graph` ran again for 3 routes in **0.15 ms**, and for 150 in **7 ms**, with 216 parts in 72 bodies on each route. With 816 parts in 272 bodies it was 0.44 ms and 27 ms (a release build, one thread of a desktop computer, December 2026). `route_keys`, the copies and the answers aren't measured yet. The split above is what keeps most edits out of it: only an edit that changes a body's parts re-places anything, and a body with no markup never has a skeleton. **How long `route_keys` takes on the reference app's largest routes is measured while building**, and so is how often an edit inside a component used by 150 routes re-places all of them.
 
 **If placing is too slow, the graph's fallback is local** (same place): a component whose props carry nothing that changes in the browser and nothing the copy doesn't cover isn't placed. It stands as one part, whose key takes in its props' arguments (above, under **Route keys**), and whose own parts take their answers from a plan of the component alone, the same on every route. Its parts still get their ids at run time, by the same steps. An `await` inside it still waits at its own region, which is its body's. The checks don't change. **`optimistic_targets` reads each unplaced use's skeleton too**: it's per body, so a qualifying component with its own `.optimistic` (a like button with no props) still names its target, and the parts elsewhere that show that read keep their State input. Case 6 and warnings 2 and 4 read the place of the use, and the `awaits` of its skeleton. Its props bring nothing a server can't settle, which is the fallback's own condition, so case 2 can't arise through them; and what it needs, a store included, reaches its use through its summary (**The fact engine**, under **Needs, and what covers a call**), where cases 7 and 8 are checked. It's off until the measurement says it's needed.
 
@@ -33517,7 +33514,7 @@ The graph defines most of these words for developers (The graph → **Words**). 
 
 1. **The plan reads no body.** It reads route keys, the route graph, skeletons and summaries, and four answers per body made from one: `field_uses`, `catch_report`, the pins in `signature`, and `leading_reads`. Each holds what the plan needs of a body (**Keys and the route graph**, its invariant 1). So an edit inside a body reaches a plan only through one of those answers that changed.
 2. **When the plan can't tell, it takes the answer that costs, never the one that leaks.** A part it can't prove the browser leaves alone ships; a part it can't prove a fill covers is filled on its own; a read it can't prove shareable travels as a `POST`; a response it can't prove shared is `private, no-store`. Each such place is named below. That's The graph's "finer, never coarser" (The graph → **Inputs and keys**, under **A key can come out finer than it needs to be, never coarser**), carried to the plan.
-3. **It never fails.** A route with errors still has a plan: an `Unresolved` instance has no parts, and an element reached only through `Unknown` keeps its bit, so a check that finds only such elements drops its error (**Diagnostics**, under **What stops a flood of follow-on errors**, rule 5). Hover and `laros inspect` show the plan of broken code like any other.
+3. **It never fails.** A route with errors still has a plan: a component that can't be resolved has no parts, and an element reached only through `Unknown` keeps its bit, so a check that finds only such elements drops its error (**Diagnostics**, under **What stops a flood of follow-on errors**, rule 5). Hover and `laros inspect` show the plan of broken code like any other.
 4. **No lowering pass reads it.** The emitted code reads the plan's rows at run time, by the part's place (below, under **How the plan reaches the runtime**). So adding a route recompiles no component (**Lowering and the emitters: the two output forms**, rule 2).
 5. **One row, many readers.** Hover, `laros inspect`, the build report, `laros check --write-manifest` and the build tables all read the same rows. None works an answer out again.
 6. **The schedule reads no route**, and lowering reads it per body. A function has one schedule, whoever calls it.

@@ -5,6 +5,7 @@ pub mod body;
 pub mod calls;
 pub mod checks;
 pub mod facts;
+pub mod placed;
 pub mod providers;
 pub mod routes;
 pub mod signed_out;

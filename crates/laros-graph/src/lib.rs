@@ -19,6 +19,7 @@ pub mod contexts;
 pub mod facts;
 pub mod inputs;
 pub mod links;
+pub mod placed;
 pub mod places;
 pub mod print;
 pub mod routes;
