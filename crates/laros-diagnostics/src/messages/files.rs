@@ -353,6 +353,17 @@ messages! {
                 "If it does, call it from a button, not from a link.",
             ],
         }
+        // `param` is the page's parameter, which is what the folder is called.
+        WrongValue {
+            holes: [address, ty, found, param],
+            text: "The page at `«address»` takes a `«ty»` there, and this is a `«found»`",
+            help: ["Put in what the page calls `«param»`."],
+        }
+        WrongText {
+            holes: [address, ty, text],
+            text: "The page at `«address»` takes a `«ty»` there, and `«text»` isn't one",
+            help: [],
+        }
     }
     F029 {
         Database {

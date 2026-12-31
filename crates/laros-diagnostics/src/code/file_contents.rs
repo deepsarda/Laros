@@ -56,7 +56,7 @@ macro_rules! file_content_codes {
             F066 {
                 meaning: "a link that leads nowhere in the app",
                 severity: Error,
-                explain: "A link that starts with `/` stays in your app, and Laros knows every address of it. So it checks that something is there: a page, a function with `@get`, a file in `static/`, or a file that Laros makes, like `/sitemap.xml`. That's true for each address in quotes, like an `href`, an `src`, `redirect(\"/blog\")` and `navigate(\"/todos\")`. A value in the address, as in `/blog/@{post.slug}`, stands for a folder in brackets, like `blog/[slug]`. What's behind a `?` or a `#` isn't checked, nor is the address of another site.",
+                explain: "A link that starts with `/` stays in your app, and Laros knows every address of it. So it checks that something is there: a page, a function with `@get`, a file in `static/`, or a file that Laros makes, like `/sitemap.xml`. That's true for each address in quotes, like an `href`, an `src`, `redirect(\"/blog\")` and `navigate(\"/todos\")`. A value in the address, as in `/blog/@{post.slug}`, stands for a folder in brackets, like `blog/[slug]`. It has to be of the type that the page takes there. What's behind a `?` or a `#` isn't checked, nor is the address of another site.",
             }
             F067 {
                 meaning: "a constant at the top of a file whose value needs itself",

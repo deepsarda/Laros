@@ -17,7 +17,7 @@ use crate::queries::hir::{
     body, body_resolution, laros_file_at, signature_body, signature_resolution,
 };
 use crate::queries::project::config_file;
-use crate::queries::types::infer;
+use crate::queries::types::{DbDecl, infer};
 
 /// The app's routes and all else that answers an address: from the names of the files under `routes/` and `static/`, and
 /// of the declarations in a route's file, and from the `redirects` of the config. It never reads a body, so nothing runs
@@ -83,5 +83,5 @@ pub fn link_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]>
     if sites.is_empty() {
         return Arc::default();
     }
-    links::link_errors(item.key(db), &sites, &route_table(db)).into()
+    links::link_errors(&DbDecl { db }, item.key(db), &sites, &route_table(db)).into()
 }

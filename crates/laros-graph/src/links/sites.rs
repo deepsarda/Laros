@@ -44,7 +44,7 @@ pub enum LinkSegment {
     /// It's written out: `blog`.
     Text(Name),
     /// It's one value, `@{slug}`, of this type.
-    Value(Ty),
+    Value { ty: Ty, value: ExprId },
     /// It has a value and something beside it, so it's a text that nobody knows yet: `post-@{…}`.
     Mixed(Name),
 }
@@ -65,7 +65,7 @@ impl fmt::Display for LinkSegment {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Text(text) | Self::Mixed(text) => text.as_str(),
-            Self::Value(_) => VALUE,
+            Self::Value { .. } => VALUE,
         })
     }
 }
@@ -230,7 +230,7 @@ fn path_of(parts: &[StrPart], type_of: impl Fn(ExprId) -> Ty) -> Option<Box<[Lin
             StrPart::Text(text) => text,
             StrPart::Interp(value) => {
                 segment.text.push_str(VALUE);
-                segment.values.push(type_of(*value));
+                segment.values.push((type_of(*value), *value));
                 continue;
             }
         };
@@ -250,7 +250,7 @@ fn path_of(parts: &[StrPart], type_of: impl Fn(ExprId) -> Ty) -> Option<Box<[Lin
 #[derive(Default)]
 struct Written {
     text: String,
-    values: Vec<Ty>,
+    values: Vec<(Ty, ExprId)>,
 }
 
 impl Written {
@@ -259,7 +259,7 @@ impl Written {
         match (self.values.pop(), self.text.trim()) {
             (None, "") => None,
             (None, text) => Some(LinkSegment::Text(Name::new(&decoded(text)))),
-            (Some(value), VALUE) => Some(LinkSegment::Value(value)),
+            (Some((ty, value)), VALUE) => Some(LinkSegment::Value { ty, value }),
             (Some(_), text) => Some(LinkSegment::Mixed(Name::new(text))),
         }
     }

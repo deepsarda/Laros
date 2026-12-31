@@ -1,10 +1,12 @@
 //! Whether a link leads somewhere: to a page, a function with `@get`, or a file (Language specification → Markup → Links).
 
 use laros_base::ItemKey;
-use laros_diagnostics::{Anchor, BodyRef, Diagnostic, Message, messages::F066, nearest_name};
-use laros_hir::RouteSegment;
+use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Message, messages::F066, nearest_name};
+use laros_hir::{ExprId, RouteSegment};
+use laros_types::{DeclDb, FitSite, ItemSignatureKind, Ty, fits as fits_type, peel_pii, print_ty};
 
 use super::{LinkPlace, LinkSegment, LinkSite};
+use crate::body_graph::Origin;
 use crate::routes::{Answer, AnswerKind, RouteKind, RouteTable, has_same_shape, written};
 
 /// What Laros answers itself, without a file or a page of the app.
@@ -12,20 +14,30 @@ const MADE_BY_LAROS: [&str; 4] = ["sitemap.xml", "robots.txt", "manifest.webmani
 
 /// The errors of `sites`, the links that `item` writes, in the app whose addresses are in `table`.
 #[must_use]
-pub fn link_errors(item: &ItemKey, sites: &[LinkSite], table: &RouteTable) -> Vec<Diagnostic> {
+pub fn link_errors(
+    db: &dyn DeclDb,
+    item: &ItemKey,
+    sites: &[LinkSite],
+    table: &RouteTable,
+) -> Vec<Diagnostic> {
     let error = |site: &LinkSite| {
         let body = BodyRef {
             item: item.clone(),
             part: site.part,
         };
-        let node = site.origin.anchor();
-        let mistake = mistake(site, &table.answers)?;
+        let (mistake, value) = mistake(db, site, &table.answers)?;
+        let node = value.map_or(site.origin, Origin::Expr).anchor();
         Some(Diagnostic::new(mistake, Anchor::Body { body, node }))
     };
     sites.iter().filter_map(error).collect()
 }
 
-fn mistake(site: &LinkSite, answers: &[Answer]) -> Option<Message> {
+/// What's wrong with the link at `site`, and the value in it that's wrong, if it's that.
+fn mistake(
+    db: &dyn DeclDb,
+    site: &LinkSite,
+    answers: &[Answer],
+) -> Option<(Message, Option<ExprId>)> {
     let path = &*site.path;
     if is_made_by_laros(path) {
         return None;
@@ -37,15 +49,62 @@ fn mistake(site: &LinkSite, answers: &[Answer]) -> Option<Message> {
     };
     // The first one that's tried decides for its address, whatever fits behind it.
     let Some(first) = fitting().find(|it| shows_something(it)) else {
-        return Some(leads_nowhere(path, answers));
+        return Some((leads_nowhere(path, answers), None));
     };
     let mut of_address = fitting().filter(|it| has_same_shape(&it.address, &first.address));
     if site.place == LinkPlace::Other || of_address.any(|it| method(it) == Some("get")) {
-        return None;
+        return misfit(db, path, first);
     }
     let method = method(first)?.to_uppercase();
     let address = written(path);
-    Some(F066::OtherMethod { address, method }.into())
+    Some((F066::OtherMethod { address, method }.into(), None))
+}
+
+/// The first part of `path` that hasn't the type of the parameter which `page` takes from there.
+fn misfit(
+    db: &dyn DeclDb,
+    path: &[LinkSegment],
+    page: &Answer,
+) -> Option<(Message, Option<ExprId>)> {
+    let Anchor::Item { item, .. } = &page.at else {
+        return None;
+    };
+    let signature = db.signature(item);
+    let ItemSignatureKind::Page(page_takes) = &signature.kind else {
+        return None;
+    };
+    path.iter().zip(&page.address).find_map(|(part, segment)| {
+        let RouteSegment::Param(name) = segment else {
+            return None;
+        };
+        let param = page_takes.params.iter().find(|it| it.is_called(name))?;
+        let (address, ty) = (written(&page.address), Arg::Ty(print_ty(&param.ty)));
+        let (found, value) = match part {
+            LinkSegment::Text(text) => {
+                let is_wrong = param.ty == Ty::NUMBER && text.as_str().parse::<f64>().is_err();
+                let error = is_wrong.then(|| F066::WrongText {
+                    address,
+                    ty,
+                    text: text.as_str(),
+                });
+                return error.map(|it| (it.into(), None));
+            }
+            // That a value may be `null` or is personal data has an error of its own.
+            LinkSegment::Value { ty, value } => (peel_pii(ty.behind_null()).0, Some(*value)),
+            LinkSegment::Mixed(_) => (&Ty::STRING, None),
+        };
+        if fits_type(db, found, &param.ty, FitSite::Normal).is_ok() {
+            return None;
+        }
+        let found = Arg::Ty(print_ty(found));
+        let error = F066::WrongValue {
+            address,
+            ty,
+            found,
+            param: name.as_str(),
+        };
+        Some((error.into(), value))
+    })
 }
 
 fn is_made_by_laros(path: &[LinkSegment]) -> bool {
@@ -91,7 +150,7 @@ fn part_fits(part: &LinkSegment, segment: &RouteSegment, kind: &AnswerKind) -> b
         // `/flags/@{code}.svg` leads to a file if there's any that it could be. Only a folder in brackets makes a page
         // for every value.
         (_, RouteSegment::Plain(_)) if *kind != AnswerKind::File => false,
-        (LinkSegment::Value(_), RouteSegment::Plain(_)) => true,
+        (LinkSegment::Value { .. }, RouteSegment::Plain(_)) => true,
         (LinkSegment::Mixed(text), RouteSegment::Plain(name)) => {
             let (start, end) = LinkSegment::around_values(text);
             name.as_str().starts_with(start) && name.as_str().ends_with(end)
@@ -112,7 +171,7 @@ fn leads_nowhere(path: &[LinkSegment], answers: &[Answer]) -> Message {
     let mut params = 0;
     let folders = path.iter().map(|part| match part {
         LinkSegment::Text(name) => format!("{}/", name.as_str()),
-        LinkSegment::Value(_) | LinkSegment::Mixed(_) => {
+        LinkSegment::Value { .. } | LinkSegment::Mixed(_) => {
             params += 1;
             match params {
                 1 => "[id]/".to_owned(),
