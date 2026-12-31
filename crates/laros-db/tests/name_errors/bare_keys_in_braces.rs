@@ -113,7 +113,7 @@ fn component_that_builds(result: &str) -> String {
             "component C() {{\n",
             "  function Tool first() {{ return second() }}\n",
             "  Tool t = «first»()\n",
-            "  mut string mode = \"a\"\n",
+            "  string mode = \"a\"\n",
             "  function Tool second() {{ return {} }}\n",
             "  <p>@{{mode}} @{{t.id}}</p>\n",
             "}}\n",
