@@ -436,7 +436,7 @@ impl<'a> Translator<'a> {
         }
         let promised = promised_by(&it.returns);
         let mut returns = self.ty(promised.unwrap_or(&it.returns), in_scope);
-        if returns == Ty::JsValue {
+        if *returns.behind_null() == Ty::JsValue {
             returns = Ty::Unknown;
         }
         let waits = promised.is_some();

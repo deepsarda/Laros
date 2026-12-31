@@ -28,6 +28,8 @@ pub(in crate::infer) struct OfLambda {
     pub(in crate::infer) ends_waiting: usize,
     /// Whether what's read is an arm of a `match`, whose last line is the value of the `match`.
     pub(in crate::infer) is_in_an_arm: bool,
+    /// Whether a package gets them.
+    pub(in crate::infer) gives_back: bool,
     /// Each `?` that returns an error from the lambda, and that error.
     errors: Vec<(ExprId, Ty)>,
 }
@@ -40,6 +42,7 @@ impl OfLambda {
             waiting: None,
             ends_waiting: 0,
             is_in_an_arm: false,
+            gives_back: false,
             errors: Vec::new(),
         }
     }
@@ -84,6 +87,9 @@ impl InferCtx<'_> {
             param_tys.push(pty);
         }
 
+        let is_called_by_package = expected_fn.as_ref().is_some_and(|it| it.is_foreign());
+        let gives_back = (is_called_by_package || self.passed_on.contains(&expr_id))
+            && expected_ret != Some(Ty::Void);
         let left_by_try = together.is_some().then(|| self.left_by_try());
         let is_around = left_by_try.is_some();
         let (body_ty, mut inner_scope) =
@@ -91,6 +97,10 @@ impl InferCtx<'_> {
                 this.enter(ib_id);
                 this.scope.together = together;
                 this.scope.left_by_try = left_by_try;
+                this.scope.of_lambda.gives_back = gives_back;
+                if gives_back {
+                    this.give_back(&this.body.given_by_block(inner.block));
+                }
                 this.scope.of_lambda.waiting = expected_ret.is_none().then(Vec::new);
                 let last = this.check_block(inner.block, expected_ret.as_ref());
                 this.scope.of_lambda.types.push(last.clone());
@@ -114,6 +124,10 @@ impl InferCtx<'_> {
             }
             self.with_own_label(exp_ret.clone(), &given)
         } else {
+            if gives_back {
+                let unasked = given.iter().flat_map(|&it| self.body.values_of(it));
+                self.unasked.insert(expr_id, unasked.collect());
+            }
             let joined = self.join_with_unify(&inner_scope.of_lambda.types, FitSite::Normal);
             let joined = joined.unwrap_or_else(|(first, second)| {
                 if expected_ret.is_none() {

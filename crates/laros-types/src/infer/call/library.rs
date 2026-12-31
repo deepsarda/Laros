@@ -162,7 +162,7 @@ impl InferCtx<'_> {
         let is_of_package = has_foreign_types(&forms.first()?.function.key.file);
         if is_of_package {
             self.join_args(args);
-            self.pass_on(args);
+            self.pass_on(args.iter().map(|arg| arg.value));
         }
         if name.as_str() == "reduce"
             && on.is_some()
@@ -218,7 +218,7 @@ impl InferCtx<'_> {
         }
         if form.function.marks.leaves {
             self.sent.extend(args.iter().map(|arg| arg.value));
-            self.pass_on(args);
+            self.pass_on(args.iter().map(|arg| arg.value));
         }
         if form.function.marks.is_passed_on {
             self.check_passed_on(expr_id, on.as_ref().map(|on| on.expr));

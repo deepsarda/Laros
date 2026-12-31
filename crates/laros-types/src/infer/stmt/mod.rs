@@ -386,6 +386,9 @@ impl InferCtx<'_> {
                     held.insert(val);
                 }
                 self.scope.of_lambda.returned.push(val);
+                if self.scope.of_lambda.gives_back {
+                    self.give_back(&[val]);
+                }
                 if !self.waits_for_the_others(val, expected.as_ref()) {
                     let vty = self.type_or_check(val, expected.as_ref());
                     if self.scope.is_of_a_lambda() {

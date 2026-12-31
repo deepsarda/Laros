@@ -5,7 +5,7 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Body, CallArg, Expr, ExprId};
+use laros_hir::{Body, Expr, ExprId};
 
 use crate::cases::Union;
 use crate::fits::{
@@ -26,7 +26,9 @@ impl InferCtx<'_> {
     }
 
     fn is_given_away(&self, value: ExprId) -> bool {
-        self.joined.contains(&value) || self.sent.contains(&value)
+        [&self.joined, &self.sent, &self.given_back]
+            .iter()
+            .any(|given| given.contains(&value))
     }
 
     fn is_asked_by_field(&self, value: ExprId) -> bool {
@@ -39,10 +41,50 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Notes that `args` are passed on by a call that may have the text of a `Password`, also in an object that's
+    /// Checks what the function `value`, a `given`, gives back to a package that calls it as an `expected`. Whether it
+    /// has an error: at each value that a lambda gives, and at the name of any other.
+    pub(in crate::infer) fn check_given_back(
+        &mut self,
+        value: ExprId,
+        given: &Ty,
+        expected: &Ty,
+        site: FitSite,
+    ) -> bool {
+        let (Ty::Fn(function), Ty::Fn(called)) = (given.behind_null(), expected.behind_null())
+        else {
+            return false;
+        };
+        if called.ret == Ty::Void || !(called.is_foreign() || self.goes_out(value)) {
+            return false;
+        }
+        let errors_before = self.diagnostics.len();
+        if matches!(self.body.exprs[value], Expr::Lambda(_)) {
+            let mut left = self.unasked.remove(&value).unwrap_or_default();
+            while let Some(value) = left.pop() {
+                let ty = self.types.expr_ty.get(value).cloned();
+                let ty = ty.unwrap_or(Ty::Unknown);
+                // A list of values of several types has none itself.
+                if ty.contains_unknown() {
+                    left.extend(written_parts(self.body, value));
+                } else {
+                    laros_base::maybe_grow(|| {
+                        self.check_fit_and_record(value, &ty, &ty, FitSite::Normal)
+                    });
+                }
+            }
+        } else if let Some(error) = self.password_that_goes_out(value, &function.ret) {
+            self.emit_expr(value, error);
+        } else if fits(self.db, given, expected, site).is_ok() && !self.goes_to_the_database(value)
+        {
+            self.emit_label_that_leaves(value, given, site);
+        }
+        self.diagnostics.len() > errors_before
+    }
+
+    /// Notes that `values` are passed on by a call that may have the text of a `Password`, also in an object that's
     /// written right there (API reference → 4.2 `Password`).
-    pub(in crate::infer) fn pass_on(&mut self, args: &[CallArg]) {
-        let mut left: Vec<ExprId> = args.iter().map(|arg| arg.value).collect();
+    pub(in crate::infer) fn pass_on(&mut self, values: impl Iterator<Item = ExprId>) {
+        let mut left: Vec<ExprId> = values.collect();
         while let Some(value) = left.pop() {
             self.passed_on.insert(value);
             left.extend(written_parts(self.body, value));
@@ -326,7 +368,7 @@ impl InferCtx<'_> {
 }
 
 /// The values in the list or the braces that `value` writes, also in those behind the name of a type.
-fn written_parts(body: &Body, value: ExprId) -> Vec<ExprId> {
+pub(in crate::infer) fn written_parts(body: &Body, value: ExprId) -> Vec<ExprId> {
     if let Expr::Record { fields, .. } = &body.exprs[value] {
         fields.iter().map(|&(_, value)| value).collect()
     } else {

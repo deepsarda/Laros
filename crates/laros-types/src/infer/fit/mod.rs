@@ -19,6 +19,7 @@ use super::InferCtx;
 use super::result::Conversion;
 use super::text::written_as_text;
 
+pub(in crate::infer) use crossing::written_parts;
 pub(in crate::infer) use nearly::step_to;
 
 impl InferCtx<'_> {
@@ -40,6 +41,9 @@ impl InferCtx<'_> {
         }
         let a = self.unifier.resolve_deep(actual);
         let e = self.unifier.resolve_deep(expected);
+        if self.check_given_back(expr_id, &a, &e, site) {
+            return false;
+        }
         if a.contains_unknown()
             || e.contains_unknown()
             || matches!(a, Ty::Var(_))
@@ -85,8 +89,10 @@ impl InferCtx<'_> {
                 Err(why) => misfit = why,
             }
         }
-        // The parameter may be a type that has labels, like the `T` of a function that takes anything.
+        // The parameter may be a type that has labels, like the `T` of a function that takes anything. What a function
+        // gives is asked already.
         if leaves
+            && !matches!(e.behind_null(), Ty::Fn(_))
             && border != Border::IntoDatabase
             && self.emit_label_that_leaves(expr_id, &a, site)
         {

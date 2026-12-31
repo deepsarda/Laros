@@ -22,6 +22,7 @@ use crate::ty::{Ty, TypeDefId};
 use super::InferCtx;
 use super::assign::Code;
 use super::cases_left::CasesLeft;
+use super::fit::written_parts;
 use super::member::written_path;
 
 impl InferCtx<'_> {
@@ -62,26 +63,37 @@ impl InferCtx<'_> {
     /// Notes that `args` are given to a package's call: a call into a package in one of them is a part of its chain
     /// (A package call returns a `Result`, rule 2).
     pub(super) fn join_args(&mut self, args: &[CallArg]) {
-        for arg in args {
-            self.join(arg.value);
-        }
+        let values = args.iter().map(|arg| arg.value);
+        let values = self.with_written_parts(values.collect());
+        self.joined.extend(values);
     }
 
-    fn join(&mut self, value: ExprId) {
-        laros_base::maybe_grow(|| {
-            let body = self.body;
-            if let Expr::List(items) = &body.exprs[value] {
-                items.iter().for_each(|&item| self.join(item));
-            } else if let Expr::Map(entries) = &body.exprs[value] {
-                entries.iter().for_each(|&(_, value)| self.join(value));
-            } else if let Expr::Record { ty, fields } = &body.exprs[value] {
-                let named = self.res.type_resolutions.get(*ty);
-                if !matches!(named, Some(Resolution::Item(_) | Resolution::Std(_))) {
-                    fields.iter().for_each(|&(_, value)| self.join(value));
-                }
+    /// Notes that a function gives `values` back to a package that calls it. They leave the app like the arguments of a
+    /// package's call do.
+    pub(super) fn give_back(&mut self, values: &[ExprId]) {
+        let of_choices = values.iter().flat_map(|&it| self.body.values_of(it));
+        let values: Vec<ExprId> = values.iter().copied().chain(of_choices).collect();
+        self.pass_on(values.iter().copied());
+        let values = self.with_written_parts(values);
+        self.given_back.extend(values);
+    }
+
+    /// The `values` with all that's written right there in them, but not what's in a record of yours.
+    fn with_written_parts(&self, mut values: Vec<ExprId>) -> Vec<ExprId> {
+        let mut at = 0;
+        while let Some(&value) = values.get(at) {
+            at += 1;
+            let is_yours = if let Expr::Record { ty, .. } = self.body.exprs[value] {
+                let named = self.res.type_resolutions.get(ty);
+                matches!(named, Some(Resolution::Item(_) | Resolution::Std(_)))
+            } else {
+                false
+            };
+            if !is_yours {
+                values.extend(written_parts(self.body, value));
             }
-            self.joined.insert(value);
-        });
+        }
+        values
     }
 
     /// Whether `value` is given to a package's call, or is in an object that's built for a package.
@@ -91,7 +103,7 @@ impl InferCtx<'_> {
 
     /// Whether `value` is given to a database's package, which may read a `Pii` (Building a package's object).
     pub(super) fn goes_to_the_database(&self, value: ExprId) -> bool {
-        self.joined.contains(&value) && self.is_in_db()
+        (self.joined.contains(&value) || self.given_back.contains(&value)) && self.is_in_db()
     }
 
     pub(super) fn is_in_db(&self) -> bool {

@@ -68,7 +68,7 @@ pub(super) fn as_value(db: &dyn DeclDb, form: &LibraryFunction, given: usize) ->
     let params = params.filter(|(at, param)| *at < given || !param.has_default);
     let params = params.map(|(_, param)| param.ty.subst_params(&open));
     let mut returns = it.return_ty.subst_params(&open);
-    if form.on_a_value && returns == Ty::JsValue {
+    if form.on_a_value && *returns.behind_null() == Ty::JsValue {
         returns = Ty::Unknown;
     }
     Ty::function(params.collect(), returns, of_a_package(it.runs))

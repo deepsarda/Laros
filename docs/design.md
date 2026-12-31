@@ -16960,7 +16960,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | Braces, where the package takes a `JsValue` | With quoted keys they're a map, `{ "name": user.name }`, which goes in its JSON form like a record. **With bare names they're an error there**, since no type says which fields they are |
 | A named argument, `marked(text: page)` | As in every call: the name is the one that the package's types have for that parameter |
 | A lambda | **A value of a declared type flows into a lambda's body**, so in `.map((Message m) => if (m.by is Asker) ChatCompletionMessageParam.User { content: m.text } else Assistant { content: m.text })` assigned to a `List<ChatCompletionMessageParam>`, each branch builds that union's member. (`User` is written with its union because the example app has a `User` of its own.) |
-| A `Pii` or a `Password` | Needs `reveal` with a reason, except a `Pii` given to a database package or its binding file (chapter 4.1) |
+| A `Pii` or a `Password` | Needs `reveal` with a reason, except a `Pii` given to a database package or its binding file (chapter 4.1). So does one that a callback gives back to the package: `cache.wrap(key, () => user.email.reveal("…"))` |
 
 **Receiving**, wherever a package hands a value back:
 

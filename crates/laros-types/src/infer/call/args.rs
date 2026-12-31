@@ -309,7 +309,7 @@ impl InferCtx<'_> {
     /// Reads the arguments of a call that has an error already, or whose function isn't known: what one
     /// can't say by itself, like a bare case, is no error of its own then. A function's name may be what it takes.
     pub(in crate::infer) fn read_args(&mut self, args: &[CallArg]) {
-        self.pass_on(args);
+        self.pass_on(args.iter().map(|arg| arg.value));
         for arg in args {
             self.takes_a_function(arg.value);
             self.check_value(arg.value, &Ty::Unknown, &BTreeMap::new());
