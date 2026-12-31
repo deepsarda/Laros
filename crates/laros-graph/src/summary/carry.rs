@@ -31,6 +31,7 @@ pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) ->
         return facts;
     }
     facts.runs_on = of.runs_on.clone();
+    facts.does.fails = of.does.fails.clone();
     facts.does.in_request = only(&of.does.in_request, is_left);
     if callee.own_context.is_some() {
         // But whoever calls it waits as long as it does.

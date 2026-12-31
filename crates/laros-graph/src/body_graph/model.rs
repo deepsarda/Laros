@@ -25,6 +25,16 @@ impl ItemGraph {
         let mut bodies = self.bodies.iter();
         bodies.position(|body| body.id.place == BodyPlace::Function(function))
     }
+
+    /// The context that `node` of `body` runs in, as far as this declaration says it. A lambda runs where it's called,
+    /// but one in a server's file does that on the server.
+    #[must_use]
+    pub fn context_of(&self, body: &BodyGraph, node: &Node) -> Option<Context> {
+        match body.regions[node.region as usize] {
+            Region::Fixed(context) => Some(context),
+            Region::Callers => self.bodies.first()?.own_context,
+        }
+    }
 }
 
 /// A body of the project.
@@ -89,6 +99,18 @@ pub struct Node {
     pub region: u32,
     /// The type of its value, `Unknown` too. A part and a step have no value, and an address in quotes needs no type.
     pub ty: Option<Ty>,
+    /// What the code around a call does if the platform fails it, like a database that's down. `None` where nothing says
+    /// it.
+    pub on_failure: Option<OnFailure>,
+}
+
+/// What becomes of a failure of the platform behind the call that has it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum OnFailure {
+    /// The body fails with it too: a `?` stands behind the call's chain, or a `match` on it raises.
+    Passed,
+    /// It ends here: in a `match` on the call, or in the list of an `Async.settled`.
+    Handled,
 }
 
 /// The code that a node or a link comes from.

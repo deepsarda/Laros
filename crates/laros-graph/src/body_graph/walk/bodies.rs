@@ -325,6 +325,7 @@ impl Walk<'_> {
             origin: cause.origin,
             region: 0,
             ty,
+            on_failure: None,
         });
         let to = LinkEnd::Inner(NodeId {
             body: graph.id.clone(),

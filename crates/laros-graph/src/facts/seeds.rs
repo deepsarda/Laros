@@ -13,6 +13,7 @@ use crate::body_graph::{
 };
 use crate::contexts::Context;
 
+use super::fails::fails_by_itself;
 use super::{Elem, ElemSet, Facts, Op, Written};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
@@ -34,7 +35,7 @@ pub fn facts_of(
         let special = Special::of(graph, body);
         let nodes = (0..).zip(&body.nodes);
         nodes
-            .map(|(index, node)| seeds(db, body, &special, (index, node)))
+            .map(|(index, node)| seeds(db, (graph, body), &special, (index, node)))
             .collect()
     });
     let item = graph.bodies.first().map(|block| &block.id.item);
@@ -64,7 +65,7 @@ impl Special {
 
 fn seeds(
     db: &dyn DeclDb,
-    body: &BodyGraph,
+    (graph, body): (&ItemGraph, &BodyGraph),
     special: &Special,
     (index, node): (u32, &Node),
 ) -> Facts {
@@ -73,7 +74,7 @@ fn seeds(
     let does = match &node.kind {
         NodeKind::Call(callee) => {
             let is_mounted = special.mounted.contains(&index);
-            op_of_a_call(db, body, callee, node, is_mounted)
+            op_of_a_call(db, (graph, body), callee, node, is_mounted)
         }
         NodeKind::Step(StepKind::Assign | StepKind::Raise | StepKind::NotFound)
         | NodeKind::Value(_)
@@ -87,6 +88,13 @@ fn seeds(
         .collect();
     let mut facts = Facts::default();
     facts.does.ask(&ops);
+    // Where a call gives a live value, that value holds its failure.
+    if let NodeKind::Call(callee) = &node.kind
+        && !node.ty.as_ref().is_some_and(Ty::is_live)
+    {
+        let fails = fails_by_itself(db, callee, graph.context_of(body, node)).iter();
+        facts.does.fails = fails.map(|&it| (Elem::Own(it), is_unknown)).collect();
+    }
     facts
 }
 
@@ -128,7 +136,7 @@ fn is_of_a_component(node: &NodeId) -> bool {
 /// summaries, so here an exposed one is only something that a server answers.
 fn op_of_a_call(
     db: &dyn DeclDb,
-    body: &BodyGraph,
+    (graph, body): (&ItemGraph, &BodyGraph),
     callee: &Callee,
     node: &Node,
     is_mounted: bool,
@@ -142,7 +150,9 @@ fn op_of_a_call(
         (!is_right).then(|| op.in_a_call(is_kept))
     };
     match callee {
-        Callee::Item(item) if is_exposed(db, item) || runs_elsewhere(db, item, region) => {
+        Callee::Item(item)
+            if is_exposed(db, item) || runs_elsewhere(db, item, graph.context_of(body, node)) =>
+        {
             Some(if node.ty.as_ref()?.is_live() {
                 ContextOp::StartRead
             } else {
@@ -203,16 +213,16 @@ pub(crate) fn is_exposed(db: &dyn DeclDb, item: &ItemKey) -> bool {
     matches!(&signature.kind, ItemSignatureKind::Function(sig) if sig.runs == decl::Runs::Exposed)
 }
 
-/// Whether a call of `item` in `region` runs its code in another place: on the server, or in a worker. Its answer comes
-/// from there, and what it does there is no business of the code around the call.
-pub(crate) fn runs_elsewhere(db: &dyn DeclDb, item: &ItemKey, region: Region) -> bool {
+/// Whether a call of `item` from code in the context `from` runs in another place: on the server, or in a worker. Its
+/// answer comes from there, and what it does there is no business of the code around the call.
+pub(crate) fn runs_elsewhere(db: &dyn DeclDb, item: &ItemKey, from: Option<Context>) -> bool {
     let signature = db.signature(item);
     let ItemSignatureKind::Function(sig) = &signature.kind else {
         return false;
     };
     match sig.runs {
-        decl::Runs::Exposed => !matches!(region, Region::Fixed(Context::Server | Context::Test)),
-        decl::Runs::Worker => !matches!(region, Region::Fixed(Context::Worker | Context::Test)),
+        decl::Runs::Exposed => !matches!(from, Some(Context::Server | Context::Test)),
+        decl::Runs::Worker => !matches!(from, Some(Context::Worker | Context::Test)),
         decl::Runs::Server
         | decl::Runs::Caller
         | decl::Runs::Library

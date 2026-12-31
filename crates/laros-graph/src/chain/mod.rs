@@ -92,7 +92,7 @@ fn inside(
     let called = match &call.kind {
         // What a function in `db/` does stands in front of it, and nothing in its block counts for a caller.
         NodeKind::Call(Callee::Item(item))
-            if !runs_elsewhere(db, item, body.regions[call.region as usize]) && !is_of_db(item) =>
+            if !runs_elsewhere(db, item, of.graph.context_of(body, call)) && !is_of_db(item) =>
         {
             BodyId {
                 item: item.clone(),

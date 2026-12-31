@@ -6,6 +6,7 @@
 
 mod context_check;
 mod does;
+mod fails;
 mod key;
 mod knows;
 mod seeds;

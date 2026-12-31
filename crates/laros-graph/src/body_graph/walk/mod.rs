@@ -5,6 +5,7 @@
 mod blocks;
 mod bodies;
 mod calls;
+mod failures;
 mod handed;
 mod markup;
 mod reads;
@@ -21,9 +22,11 @@ use laros_types::{BodyTypes, DeclDb, ItemSignatureKind, Ty};
 use crate::contexts::Context;
 
 use super::model::{
-    BodyPlace, Branch, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
+    BodyPlace, Branch, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Origin, Region,
+    ValueNode,
 };
 use bodies::{Capture, Draft, Gives, Making, Source, functions_of};
+use failures::on_failure_in;
 use reads::Read;
 
 /// A body with what the front end and type checking found out about it.
@@ -44,6 +47,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         bodies: Vec::new(),
         here: 0,
         functions: functions_of(of),
+        on_failure: on_failure_in(of),
         fixed: BTreeMap::new(),
         declared: ArenaMap::new(),
         locals: ArenaMap::new(),
@@ -117,6 +121,8 @@ struct Walk<'a> {
     here: usize,
     /// Which function each name of one stands for.
     functions: ArenaMap<LocalId, InnerBodyId>,
+    /// What becomes of a failure of each call, by the call, where the code says it.
+    on_failure: ArenaMap<ExprId, OnFailure>,
     /// The context of each function that's handed to something that fixes it.
     fixed: BTreeMap<InnerBodyId, Context>,
     /// The body and the node of each function that's declared in a block.
@@ -204,6 +210,7 @@ impl Walk<'_> {
             origin: cause.origin,
             region,
             ty,
+            on_failure: None,
         });
         if let Some(part) = self.around.part.filter(|_| is_part) {
             self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);

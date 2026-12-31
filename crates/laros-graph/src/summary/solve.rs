@@ -8,7 +8,7 @@ use laros_base::{ItemKey, Name};
 use laros_types::DeclDb;
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Region,
+    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Region,
 };
 use crate::facts::{
     BrowserInput, ElemSet, Facts, Input, ItemFacts, StateRef, Written, runs_elsewhere, travel,
@@ -84,7 +84,7 @@ pub fn own(
             };
             let region = body.regions[node.region as usize];
             if let Callee::Item(item) = callee {
-                let elsewhere = runs_elsewhere(db, item, region);
+                let elsewhere = runs_elsewhere(db, item, graph.context_of(body, node));
                 facts.join(&carried(
                     &summary_of(node, item).filled(),
                     elsewhere,
@@ -191,6 +191,9 @@ fn whole(body: &BodyGraph, nodes: &[Facts]) -> Summary {
         if body.regions[node.region as usize] != Region::Callers {
             // The context there is the one that has to allow them.
             does.ctx_ops = ElemSet::default();
+        }
+        if node.on_failure != Some(OnFailure::Passed) {
+            does.fails = ElemSet::default();
         }
         facts.does.join(&does);
     }

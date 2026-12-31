@@ -9,7 +9,8 @@ use laros_hir::{
 };
 use laros_types::{DeclDb, ItemSignatureKind};
 
-use super::does::Op;
+use super::does::{Failure, Op};
+use super::fails::{OF_A_READ, OF_A_WRITE};
 use super::key::{ConstValue, DataRef, Input, TagRef, Term, TermRoot};
 use super::knows::known_by_clauses;
 use super::set::{Elem, ElemSet};
@@ -25,6 +26,8 @@ pub struct Written {
     fresh: Option<Duration>,
     /// What its clauses say about who is signed in.
     pub knows: ElemSet<Knowing>,
+    /// How a call of a function in `db/` can fail, whatever its block does.
+    fails: ElemSet<Failure>,
 }
 
 impl Written {
@@ -34,6 +37,7 @@ impl Written {
         let marks = Marks::on(db, item);
         let mut ops = Vec::new();
         let mut key = None;
+        let mut fails: &[Failure] = &[];
         if is_of_db(item) {
             let clock = marks.reads_clock.then_some(Input::Ambient(Ambient::Clock));
             let data = marks.reads.iter().cloned().map(Input::Data);
@@ -43,6 +47,11 @@ impl Written {
                 ..Key::default()
             });
             ops.extend(marks.ops());
+            if !marks.writes.is_empty() {
+                fails = OF_A_WRITE;
+            } else if !marks.reads.is_empty() {
+                fails = OF_A_READ;
+            }
         }
         ops.extend(marks.has_rate_limit.then_some(Op::RateLimit));
         Self {
@@ -50,6 +59,7 @@ impl Written {
             key,
             fresh: marks.fresh,
             knows: known_by_clauses(db, item, reads_a_cookie),
+            fails: fails.iter().copied().map(own).collect(),
         }
     }
 
@@ -58,6 +68,7 @@ impl Written {
         facts.does.ops.join(&self.ops);
         facts.does.in_request.join(&self.ops);
         facts.knows.join(&self.knows);
+        facts.does.fails.join(&self.fails);
         if let Some(key) = &self.key {
             facts.key = key.clone();
         }

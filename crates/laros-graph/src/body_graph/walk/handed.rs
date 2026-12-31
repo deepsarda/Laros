@@ -3,10 +3,10 @@
 //! contexts → Functions as values, rule 1).
 
 use laros_base::ItemKey;
-use laros_hir::{Body, CallArg, Expr, ExprId, KeptAs, LibraryFile, Resolution};
+use laros_hir::{BlockId, Body, CallArg, Expr, ExprId, KeptAs, LibraryFile, Resolution};
 use laros_types::{ItemSignatureKind, Ty, is_question};
 
-use super::super::model::{BodyPlace, Callee, Origin};
+use super::super::model::{BodyPlace, Callee, OnFailure, Origin};
 use super::Walk;
 use super::reads::Read;
 use crate::contexts::Context;
@@ -41,6 +41,11 @@ impl Walk<'_> {
                 }
             };
             self.fixed.extend(id.map(|id| (id, context)));
+            if let Expr::Lambda(lambda) = of.body.exprs[function]
+                && context == Context::Task
+            {
+                self.shown_by_an_action(of.body.inner[lambda].block);
+            }
         }
         self.read(value, reads);
         if !named.is_empty() {
@@ -50,6 +55,18 @@ impl Walk<'_> {
                     this.call(function, function, &[], cause, &mut Vec::new());
                 }
             });
+        }
+    }
+
+    /// Notes that an action shows what the block of its function gives, and a failure of that too: `action(() =>
+    /// addTodo(text))` does what `action(addTodo)` does.
+    fn shown_by_an_action(&mut self, block: BlockId) {
+        for value in self.of.body.values_of_block(block) {
+            for link in self.of.body.chain_of(value) {
+                if !self.on_failure.contains(link) {
+                    self.on_failure.insert(link, OnFailure::Passed);
+                }
+            }
         }
     }
 

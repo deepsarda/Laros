@@ -7,7 +7,7 @@ use laros_hir::{
 use laros_types::decl::Runs;
 use laros_types::{ItemSignatureKind, MemberRef, Ty};
 
-use super::super::model::{BodyId, BodyPlace, Callee, LinkEnd, LinkKind, NodeId, NodeKind};
+use super::super::model::{BodyId, BodyPlace, Callee, LinkEnd, LinkKind, NodeId, NodeKind, Origin};
 use super::bodies::Source;
 use super::reads::Read;
 use super::{Cause, Walk};
@@ -82,6 +82,10 @@ impl Walk<'_> {
             | Callee::Unknown => None,
         };
         let node = self.node(NodeKind::Call(called), cause, ty);
+        if let Origin::Expr(call) = cause.origin {
+            let on_failure = self.on_failure.get(call).copied();
+            self.bodies[self.here].graph.nodes[node as usize].on_failure = on_failure;
+        }
         if let Some(body) = body {
             self.link(LinkKind::Calls, node, LinkEnd::Body(body), cause);
         }
