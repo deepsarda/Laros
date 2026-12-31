@@ -134,9 +134,9 @@ fn without_errors(
         (Some(*line), m.code(), text.to_string(), help.to_string())
     });
     if !found.eq(expected) {
-        let lines = errors_of(&db, program).into_iter().map(|e| {
-            let place = e.text.as_deref().unwrap_or("no place");
-            format!("{} at `{place}`: {}", e.code, e.message)
+        let lines = errors.iter().map(|e| {
+            let line = e.range.map_or(0, |range| range.line);
+            format!("    {} in line {line}: {}", e.code, e.message)
         });
         return Err(lines.collect::<Vec<_>>().join("\n"));
     }
