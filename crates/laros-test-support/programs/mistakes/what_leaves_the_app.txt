@@ -1,0 +1,291 @@
+What a person typed as a password, their personal data and the keys of the app each stay out of some places. A label
+or a type says so for the first two, and `@masked` in the config for a key.
+
+=== A sign-in form that keeps the password for another try
+From: React.
+Row: E19.
+--- wrong, ui/sign-in.component.lr
+import { SignIn, signIn } from "~/lib/sign-in.server"
+component SignInForm() {
+  mut «Password?» last = null
+!! T043.kept  field: last, name: last, what: state
+  Form<SignIn, void> f = formFor(signIn)
+  <form action=@{f}>
+    <label>Email <input type="email" field=@{f.email} /></label>
+    <label>Password <input type="password" field=@{f.password} /></label>
+    <button on:click=@{() => last = f.password}>Sign in</button>
+  </form>
+}
+--- with lib/sign-in.server.lr
+record SignIn { @email Pii<string> email; Password password }
+@public
+expose function void signIn(SignIn input) { log.info("signed in", email: input.email) }
+--- corrected
+import { SignIn, signIn } from "~/lib/sign-in.server"
+component SignInForm() {
+  Form<SignIn, void> f = formFor(signIn)
+  <form action=@{f}>
+    <label>Email <input type="email" field=@{f.email} /></label>
+    <label>Password <input type="password" field=@{f.password} /></label>
+    <button>Sign in</button>
+  </form>
+}
+--- lookalike
+import { SignIn, signIn } from "~/lib/sign-in.server"
+component SignInForm() {
+  mut boolean show = false
+  Form<SignIn, void> f = formFor(signIn)
+  <form action=@{f}>
+    <label>Email <input type="email" field=@{f.email} /></label>
+    <label>Password <input type=@{if (show) "text" else "password"} field=@{f.password} /></label>
+    <button type="button" on:click=@{() => show = !show}>Show it</button>
+    <button>Sign in</button>
+  </form>
+}
+
+=== A component that keeps whatever it's given, with a password in it
+Row: E19.
+--- wrong, ui/sign-up.component.lr
+import { SignUp, signUp } from "~/lib/sign-up.server"
+import { Again } from "~/ui/again.component"
+component SignUpForm() {
+  Form<SignUp, void> f = formFor(signUp)
+  <form action=@{f}>
+    <label>Password <input type="password" field=@{f.password} /></label>
+    <«Again» value=@{f.password} />
+!! T043.kept-by-a-tag  component: Again, name: first, param: T, what: a `Password`
+    <button>Sign up</button>
+  </form>
+}
+--- with ui/again.component.lr
+component Again<T>(T value) {
+  mut T first = value
+  mut boolean kept = false
+  <button type="button" on:click=@{() => { first = value; kept = true }}>Keep this one</button>
+  if (kept) { <p>Kept</p> }
+}
+--- with lib/sign-up.server.lr
+record SignUp { Password password }
+@public
+expose function void signUp(SignUp input) { log.info("signed up") }
+--- corrected
+import { SignUp, signUp } from "~/lib/sign-up.server"
+component SignUpForm() {
+  Form<SignUp, void> f = formFor(signUp)
+  <form action=@{f}>
+    <label>Password <input type="password" field=@{f.password} /></label>
+    <button>Sign up</button>
+  </form>
+}
+--- lookalike
+import { Again } from "~/ui/again.component"
+component NameForm(string name) {
+  <Again value=@{name} />
+}
+
+=== A key of the app in what a server function gives back
+Row: E20.
+--- wrong, lib/payments.server.lr
+record Settings { string currency; string key }
+@public
+expose function Settings paymentSettings() {
+  return Settings { currency: "EUR", key: «env.stripeKey» }
+!! L000.open  key: stripeKey, place: an answer
+}
+--- with app.config.lr
+config {
+  env {
+    @masked string stripeKey
+    public string stripePublicKey
+  }
+}
+--- corrected
+record Settings { string currency; string key }
+@public
+expose function Settings paymentSettings() {
+  return Settings { currency: "EUR", key: env.stripePublicKey }
+}
+--- lookalike
+record Settings { string currency; boolean ready }
+@public
+expose function Settings paymentSettings() {
+  return Settings { currency: "EUR", ready: !env.stripeKey.isEmpty }
+}
+
+=== A key of the app in an address that the browser is sent to
+Row: E20.
+--- wrong, routes/map/route.server.lr
+@public @get
+function Response map(Request req) {
+  return Response.redirect(Link("/tiles?key=@{«env.mapKey»}"))
+!! L000.open  key: mapKey, place: an address
+}
+--- with app.config.lr
+config {
+  env { @masked string mapKey }
+}
+--- with routes/tiles/page.lr
+page Tiles() { <h1>Tiles</h1> }
+--- corrected
+@public @get
+function Response map(Request req) {
+  return Response.redirect(Link("/tiles"))
+}
+--- lookalike
+record Tile { string image }
+@reads() @public @get
+function Response map(Request req) {
+  return match (http.get<Tile>("https://tiles.example/first", query: { "key": env.mapKey })) {
+    Ok(tile) => Response(200, body: tile.image)
+    Err => Response(502)
+  }
+}
+
+=== A local field that keeps a member's email
+From: React.
+Row: E20.
+--- wrong, ui/contact.component.lr
+import { Member, me } from "~/lib/members.server"
+component Contact() {
+  local mut Pii<string> email = ""
+  Async<Member> member = me()
+  match (member) {
+    Pending => <p>Loading…</p>
+    Failed(_) => <p>That didn't work.</p>
+    Done(Member m) => <button on:click=@{() => «email» = m.email}>Use @{m.email}</button>
+!! L000.open  name: email, read: me
+  }
+}
+--- with lib/members.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+expose function Member me() requires Viewer { return Member { name: "Asha", email: "asha@example.com" } }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Member, me } from "~/lib/members.server"
+component Contact() {
+  mut Pii<string> email = ""
+  Async<Member> member = me()
+  match (member) {
+    Pending => <p>Loading…</p>
+    Failed(_) => <p>That didn't work.</p>
+    Done(Member m) => <button on:click=@{() => email = m.email}>Use @{m.email}</button>
+  }
+}
+--- lookalike
+import { Member, me } from "~/lib/members.server"
+component Contact() {
+  local mut Pii<string> email = ""
+  Async<Member> member = me()
+  match (member) {
+    Pending => <p>Loading…</p>
+    Failed(_) => <p>That didn't work.</p>
+    Done(Member m) => <button on:click=@{() => email = m.email}>Use @{m.email}</button>
+  }
+}
+--- with lib/members.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+@device @fresh(1h)
+expose function Member me() requires Viewer { return Member { name: "Asha", email: "asha@example.com" } }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A search for a member's email that's kept in the address
+Row: E20.
+--- wrong, ui/member-search.component.lr
+component MemberSearch(Pii<string> email) {
+  url mut string search = ""
+  <input type="search" field=@{search} aria-label="Search" />
+  <button on:click=@{() => search = «email»}>Find this one</button>
+!! T010.label-needs-reveal  inner: string
+}
+--- corrected
+component MemberSearch(Pii<string> email) {
+  mut Pii<string> search = ""
+  <input type="search" field=@{search} aria-label="Search" />
+  <button on:click=@{() => search = email}>Find this one</button>
+}
+--- lookalike
+component MemberSearch(string name) {
+  url mut string search = ""
+  <input type="search" field=@{search} aria-label="Search" />
+  <button on:click=@{() => search = name}>Find this one</button>
+}
+
+=== A method that logs what a basket holds, called on a basket with a label
+Row: E21.
+--- wrong, lib/checkout.server.lr
+import { Basket } from "~/lib/basket"
+record Customer { Pii<Basket> basket }
+function void close(Customer customer) {
+  «customer.basket.remember()»
+!! L000.open  method: remember, ty: Basket, does: writes a line of the log
+}
+--- with lib/basket.lr
+record Basket { List<string> items }
+impl Basket {
+  function void remember() { log.info("a basket", items: self.items) }
+  function number size() { return self.items.length }
+}
+--- corrected
+import { Basket } from "~/lib/basket"
+record Customer { Pii<Basket> basket }
+function void close(Customer customer) {
+  log.info("a basket", basket: customer.basket)
+}
+--- lookalike
+import { Basket } from "~/lib/basket"
+record Customer { Pii<Basket> basket }
+function void close(Customer customer) {
+  log.info("a basket", size: customer.basket.size())
+}
+--- lookalike
+import { Basket } from "~/lib/basket"
+record Customer { Basket basket }
+function void close(Customer customer) {
+  customer.basket.remember()
+}
+
+=== A method that saves an address, called on an address with a label
+Row: E21.
+--- wrong, lib/delivery.server.lr
+import { Address } from "~/lib/address.server"
+record Order { string id; Pii<Address> to }
+function void ship(Order order) {
+  «order.to.save(order.id)»?
+!! L000.open  method: save, ty: Address, does: calls `db.addresses.add`
+}
+--- with lib/address.server.lr
+record Address { string street; string city }
+impl Address {
+  function void save(string order) { db.addresses.add(order, "@{self.street}, @{self.city}")? }
+  function string line() { return "@{self.street}, @{self.city}" }
+}
+--- with db/addresses.lr
+tag Addresses
+@writes(Addresses)
+function void add(string order, Pii<string> address) { }
+--- corrected
+import { Address } from "~/lib/address.server"
+record Order { string id; Pii<Address> to }
+function void ship(Order order) {
+  db.addresses.add(order.id, order.to.line())?
+}
+--- lookalike
+import { Address } from "~/lib/address.server"
+record Order { string id; Address to }
+function void ship(Order order) {
+  order.to.save(order.id)?
+}

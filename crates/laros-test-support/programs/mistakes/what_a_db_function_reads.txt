@@ -1,0 +1,138 @@
+A function in `db/` gets everything through its parameters: the visitor's time zone, and who's signed in. One that's
+marked `@reads` also gets the time and what's picked by chance, so that its answer depends on nothing else.
+
+=== A day in the visitor's time zone, worked out in `db/`
+Row: E57.
+--- wrong, db/bookings.lr
+record Booking { string name; Instant at }
+tag Bookings
+@reads(Bookings)
+function List<Booking> onDay(PlainDate day) {
+  List<Booking> all = [Booking { name: "Asha", at: Instant("2026-12-24T10:00:00Z") }]
+  return all.filter((Booking b) => b.at.in(«time.zone()»).date == day)
+!! E000.open  function: db.bookings.onDay, reads: time.zone()
+}
+--- corrected
+record Booking { string name; Instant at }
+tag Bookings
+@reads(Bookings)
+function List<Booking> onDay(PlainDate day, TimeZone zone) {
+  List<Booking> all = [Booking { name: "Asha", at: Instant("2026-12-24T10:00:00Z") }]
+  return all.filter((Booking b) => b.at.in(zone).date == day)
+}
+--- with lib/bookings.server.lr
+@public
+expose function number bookingsOn(PlainDate day) {
+  return (db.bookings.onDay(day, time.zone())?).length
+}
+--- lookalike
+record Booking { string name; Instant at }
+tag Bookings
+@reads(Bookings)
+function List<Booking> onDay(PlainDate day) {
+  List<Booking> all = [Booking { name: "Asha", at: Instant("2026-12-24T10:00:00Z") }]
+  return all.filter((Booking b) => b.at.in(TimeZone("Asia/Kolkata")).date == day)
+}
+
+=== Posts that are out by now, by the clock of `db/`
+Row: E57.
+--- wrong, db/posts.lr
+record Post { string title; Instant at }
+tag Posts
+@reads(Posts)
+function List<Post> published() {
+  List<Post> all = [Post { title: "Tea", at: Instant("2026-12-24T10:00:00Z") }]
+  return all.filter((Post p) => p.at <= «time.now()»)
+!! E000.open  function: db.posts.published, reads: time.now()
+}
+--- corrected
+record Post { string title; Instant at }
+tag Posts
+@reads(Posts)
+function List<Post> published(Instant now) {
+  List<Post> all = [Post { title: "Tea", at: Instant("2026-12-24T10:00:00Z") }]
+  return all.filter((Post p) => p.at <= now)
+}
+--- with lib/posts.server.lr
+@public
+expose function number postCount() { return (db.posts.published(time.now())?).length }
+--- lookalike
+record Post { string title; Instant at }
+tag Posts
+@writes(Posts)
+function Post add(string title) { return Post { title: title, at: time.now() } }
+
+=== A quote picked by chance in a function of `db/`
+Row: E57.
+--- wrong, db/quotes.lr
+import { pick } from "~/lib/chance"
+tag Quotes
+@reads(Quotes)
+function string any() {
+  List<string> all = ["Tea first", "Then code"]
+  return all[«pick(all.length)»] ?? ""
+!! E000.open  function: db.quotes.any, reads: random.whole, helper: pick
+}
+--- with lib/chance.lr
+function number pick(number count) { return random.whole(0, count - 1) }
+--- corrected
+tag Quotes
+@reads(Quotes)
+function List<string> all() { return ["Tea first", "Then code"] }
+--- with lib/quotes.server.lr
+import { pick } from "~/lib/chance"
+@public
+expose function string quote() {
+  List<string> all = db.quotes.all()?
+  return all[pick(all.length)] ?? ""
+}
+--- with lib/chance.lr
+function number pick(number count) { return random.whole(0, count - 1) }
+--- lookalike
+import { pick } from "~/lib/chance"
+tag Quotes
+@writes(Quotes)
+function number add(string quote) { return pick(quote.length) }
+
+=== A function of `db/` that asks who's signed in
+From: Next.js.
+Row: E57.
+--- wrong, db/todos.lr
+import { currentUser } from "~/lib/identity.server"
+tag Todos
+@reads(Todos)
+function List<string> mine() {
+  string? me = «currentUser()»
+!! E000.open  function: db.todos.mine, reads: Viewer, helper: currentUser
+  return if (me == null) [] else ["Buy tea for @{me}"]
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@public
+expose function string? currentUser() uses Viewer? { return Viewer?.userId.value }
+--- corrected
+tag Todos
+@reads(Todos)
+function List<string> of(string user) { return ["Buy tea for @{user}"] }
+--- with lib/todos.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> listTodos() requires Viewer { return db.todos.of(Viewer.userId.value)? }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+import { shortened } from "~/lib/texts"
+tag Todos
+@reads(Todos)
+function List<string> all() { return [shortened("Buy tea for everybody")] }
+--- with lib/texts.lr
+function string shortened(string text) { return text.take(8) }

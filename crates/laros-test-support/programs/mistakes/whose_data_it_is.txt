@@ -1,0 +1,273 @@
+A tag with an `@owner` takes only an id that belongs to the caller: one of their own, or one that was made owned on
+purpose. `asOwner` makes one where nobody is signed in, and `@actsFor` lets somebody act for others.
+
+=== A list of anybody's todos, by an id from the browser
+Row: E29.
+--- wrong, lib/todos.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todosOf(UserId user) requires Viewer {
+  return db.todos.forUser(«user»)?
+!! A000.open  name: user, tag: Todos, from: the caller
+}
+--- with db/todos.lr
+import { UserId } from "~/lib/identity.server"
+tag Todos(@owner UserId owner)
+@reads(Todos(owner: owner))
+function List<string> forUser(UserId owner) { return ["Buy tea"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todos() requires Viewer {
+  return db.todos.forUser(Viewer.userId)?
+}
+--- lookalike
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todosOf(UserId user) requires Viewer {
+  if (user == Viewer.userId) { return db.todos.forUser(user)? }
+  return []
+}
+
+=== The owner that a row of the database names
+Row: E29.
+--- wrong, lib/todos.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void finish(string id) requires Viewer {
+  UserId? owner = db.todos.ownerOf(id)?
+  if (owner != null) { db.todos.finish(«owner», id)? }
+!! A000.open  name: owner, tag: Todos, from: the database
+}
+--- with db/todos.lr
+import { UserId } from "~/lib/identity.server"
+tag Todos(@owner UserId owner)
+tag Owners
+@reads(Owners)
+function UserId? ownerOf(string id) { return UserId("asha") }
+@writes(Todos(owner: owner))
+function void finish(UserId owner, string id) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void finish(string id) requires Viewer {
+  db.todos.finish(Viewer.userId, id)?
+}
+--- lookalike
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function boolean isMine(string id) requires Viewer {
+  UserId? owner = db.todos.ownerOf(id)?
+  return owner == Viewer.userId
+}
+
+=== A function that passes on an id without saying whose it is
+Row: E29.
+--- wrong, lib/todos.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+function List<string> todosFor(UserId user) {
+  return db.todos.forUser(«user»)?
+!! A000.open  name: user, tag: Todos, function: todosFor
+}
+expose function List<string> todos() requires Viewer {
+  return todosFor(Viewer.userId)?
+}
+--- with db/todos.lr
+import { UserId } from "~/lib/identity.server"
+tag Todos(@owner UserId owner)
+@reads(Todos(owner: owner))
+function List<string> forUser(UserId owner) { return ["Buy tea"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todos() requires Viewer {
+  return db.todos.forUser(Viewer.userId)?
+}
+--- lookalike
+import { UserId, Viewer } from "~/lib/identity.server"
+function string greeting(UserId user) { return "Hi, @{user.value}" }
+expose function string hello() requires Viewer {
+  return greeting(Viewer.userId)
+}
+
+=== An id that the browser sends as one that's owned
+Row: E29.
+--- wrong, lib/todos.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todosOf(«Owned<UserId>» user) requires Viewer {
+!! A000.open  function: todosOf, inner: UserId
+  return db.todos.forUser(user)?
+}
+--- with db/todos.lr
+import { UserId } from "~/lib/identity.server"
+tag Todos(@owner UserId owner)
+@reads(Todos(owner: owner))
+function List<string> forUser(UserId owner) { return ["Buy tea"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+record Admin { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  if (Viewer.userId.value != "asha") { return Err(Forbidden) }
+  return Ok(Admin { userId: Viewer.userId })
+}
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function List<string> todosOf() requires Viewer {
+  return db.todos.forUser(Viewer.userId)?
+}
+--- lookalike
+import { UserId, Admin } from "~/lib/identity.server"
+@actsFor(UserId)
+expose function List<string> todosOf(UserId user) requires Admin {
+  return db.todos.forUser(user)?
+}
+
+=== A comment's author made owned while a reader waits for the answer
+Row: E28.
+--- wrong, lib/comments.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void reply(string comment, string text) requires Viewer {
+  UserId? author = db.comments.authorOf(comment)?
+  if (author != null) {
+    Owned<UserId> owner = «author.asOwner("they get a note about the reply")»
+!! A000.open  function: reply, visitor: Viewer
+    db.notes.add(owner, text)?
+  }
+}
+--- with db/comments.lr
+import { UserId } from "~/lib/identity.server"
+tag Comments
+@reads(Comments)
+function UserId? authorOf(string id) { return UserId("asha") }
+--- with db/notes.lr
+import { UserId } from "~/lib/identity.server"
+tag Notes(@owner UserId owner)
+@writes(Notes(owner: owner))
+function void add(UserId owner, string text) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void reply(string comment, string text) requires Viewer {
+  after response {
+    UserId? author = db.comments.authorOf(comment)?
+    if (author != null) {
+      Owned<UserId> owner = author.asOwner("they get a note about the reply")
+      db.notes.add(owner, text)?
+    }
+  }
+}
+--- lookalike
+import { UserId } from "~/lib/identity.server"
+@schedule("0 9 * * *")
+function void remindFirst() {
+  UserId? author = db.comments.authorOf("first")?
+  if (author != null) { db.notes.add(author.asOwner("the morning's note"), "Good morning")? }
+}
+
+=== A helper with `asOwner`, called by a function that knows who's signed in
+Row: E28.
+--- wrong, lib/comments.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+import { notifyAuthor } from "~/lib/notes.server"
+expose function void reply(UserId author, string text) requires Viewer {
+  «notifyAuthor(author, text)»?
+!! A000.open  function: reply, visitor: Viewer, helper: notifyAuthor
+}
+--- with lib/notes.server.lr
+import { UserId } from "~/lib/identity.server"
+export function void notifyAuthor(UserId author, string text) {
+  db.notes.add(author.asOwner("they get a note about the reply"), text)?
+}
+--- with db/notes.lr
+import { UserId } from "~/lib/identity.server"
+tag Notes(@owner UserId owner)
+@writes(Notes(owner: owner))
+function void add(UserId owner, string text) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+import { notifyAuthor } from "~/lib/notes.server"
+expose function void reply(UserId author, string text) requires Viewer {
+  after response { notifyAuthor(author, text)? }
+}
+--- lookalike
+import { UserId } from "~/lib/identity.server"
+import { notifyAuthor } from "~/lib/notes.server"
+@public
+expose function void suggest(string text) { notifyAuthor(UserId("asha"), text)? }
+
+=== An export for admins that makes the id in its address owned
+Row: E28.
+--- wrong, routes/export/route.server.lr
+import { UserId, Admin } from "~/lib/identity.server"
+@get
+function Response exportTodos(Request req, UserId user) requires Admin {
+  List<string> todos = db.todos.forUser(«user.asOwner("an admin exports them")»)?
+!! A000.open  function: exportTodos, visitor: Admin
+  return Response(200, body: todos.join("\n"), type: "text/plain")
+}
+--- with db/todos.lr
+import { UserId } from "~/lib/identity.server"
+tag Todos(@owner UserId owner)
+@reads(Todos(owner: owner))
+function List<string> forUser(UserId owner) { return ["Buy tea"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+record Admin { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  if (Viewer.userId.value != "asha") { return Err(Forbidden) }
+  return Ok(Admin { userId: Viewer.userId })
+}
+--- corrected
+import { UserId, Admin } from "~/lib/identity.server"
+@get @actsFor(UserId)
+function Response exportTodos(Request req, UserId user) requires Admin {
+  List<string> todos = db.todos.forUser(user)?
+  return Response(200, body: todos.join("\n"), type: "text/plain")
+}
+--- lookalike
+import { UserId } from "~/lib/identity.server"
+@public @get
+function Response exportTodos(Request req, string key) {
+  if (key != "first") { return Response(403) }
+  List<string> todos = db.todos.forUser(UserId("asha").asOwner("the key belongs to Asha"))?
+  return Response(200, body: todos.join("\n"), type: "text/plain")
+}

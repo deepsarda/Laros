@@ -11,24 +11,40 @@ A click that calls a function of another file which waits
 A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
 A click that calls the function of an action
+A comment's author made owned while a reader waits for the answer
 A component that calls a plain function which loads
+A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
+A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
+A function that passes on an id without saying whose it is
+A helper with `asOwner`, called by a function that knows who's signed in
+A key of the app in an address that the browser is sent to
+A key of the app in what a server function gives back
 A lambda that changes state, for a function that calls it inside `.filter`
 A layout that hands its page on as an attribute, to a component's branch
 A layout whose component never shows the page
 A layout whose component shows the page twice
 A layout whose page stands in a component's branch
+A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
+A list of members as JSON for everyone
+A local field that keeps a member's email
 A menu that holds the name of a function which changes state
 A menu whose row holds a function that saves
 A menu whose rows hold functions that change state
+A method that logs what a basket holds, called on a basket with a label
+A method that saves an address, called on an address with a label
 A plain value from a function that calls another one, which reads a store
 A plain value from a function that reads a prop
 A plain value from a function that reads the state
+A post for everyone that has its author's email in it
+A profile for everyone that only marks which one is the visitor's own
+A quote picked by chance in a function of `db/`
 A row's text from a function that counts the rows
 A save that starts in a function which the component's first value needs
+A sign-up that gives the new member back
 A sorted list that nothing uses
 A test for `.filter` that calls a function which changes state
 A test for `.filter` that counts beside it
@@ -36,13 +52,18 @@ A timer that saves
 An `effect` that calls a function which empties the input
 An action's function that calls another one which changes state
 An action's function that empties the input after it saved
+An export for admins that makes the id in its address owned
+An id that the browser sends as one that's owned
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
+Posts that are out by now, by the clock of `db/`
 The address of the page, read in its text
 The browser's language, read on a server
+The owner that a row of the database names
 The page's title, changed by a worker
 The width of the window, read in a function of the component
 The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
+`@reads` copied onto a function that calls the one with the mark
 `appended` alone on a line
 `with` alone on a line, to change a field

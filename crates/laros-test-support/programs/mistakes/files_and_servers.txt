@@ -228,3 +228,32 @@ function string titlesOf(List<string> slugs) {
   log.info("await the titles")
   return slugs.map((string slug) => getPost(slug).title).join(", ")
 }
+
+=== `@reads` copied onto a function that calls the one with the mark
+--- wrong, lib/prices.server.lr
+import { currentRate } from "~/lib/rates.server"
+@public «@reads(rates)»
+!! T035.repeats-a-mark  function: priceIn, mark: reads, called: currentRate, does: reads
+expose function string priceIn(string currency) { return "@{(currentRate(currency)?) * 12} @{currency}" }
+--- with lib/rates.server.lr
+@public @reads(rates)
+expose function number currentRate(string currency) {
+  return http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+}
+--- with app.config.lr
+config {
+  env { @masked string ratesKey }
+  destinations {
+    rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) }
+  }
+}
+--- corrected
+import { currentRate } from "~/lib/rates.server"
+@public
+expose function string priceIn(string currency) { return "@{(currentRate(currency)?) * 12} @{currency}" }
+--- lookalike, db/rates.lr
+tag Rates
+@reads(Rates)
+function List<number> kept() { return [1.12, 1.09] }
+@reads(Rates)
+function number newest() { return kept().first ?? 1 }
