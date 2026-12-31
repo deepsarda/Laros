@@ -125,6 +125,12 @@ fn seeds(
     facts
 }
 
+/// Whether each call of `item` from another file goes to a worker, which only a page can start.
+fn runs_in_a_worker(db: &dyn DeclDb, item: &ItemKey) -> bool {
+    let signature = db.signature(item);
+    matches!(&signature.kind, ItemSignatureKind::Function(sig) if sig.runs == decl::Runs::Worker)
+}
+
 /// Whether `function` is one of the module `http`, which has a sibling for the browser, `http.browser`.
 fn is_of_http(function: &ItemKey) -> bool {
     let owner = LibraryFile::at(&function.file).map(LibraryFile::owner);
@@ -161,10 +167,13 @@ pub(crate) fn tied_to(db: &dyn DeclDb, kind: &NodeKind) -> Option<(PlaceSet, Run
     match callee {
         Callee::Item(item) => {
             let file = classify_file_kind(&item.file).kind;
+            let in_a_browser = PlaceSet::PAGE.or(PlaceSet::WORKER);
             // Whether a worker can run it goes by what it uses.
             if file == FileKind::Client {
-                let places = PlaceSet::PAGE.or(PlaceSet::WORKER);
-                return Some((places, RunsOnSeed::ClientFile));
+                return Some((in_a_browser, RunsOnSeed::ClientFile));
+            }
+            if runs_in_a_worker(db, item) {
+                return Some((in_a_browser, RunsOnSeed::WorkerFile));
             }
             // A call of an exposed function only asks a server for its answer.
             let because = if is_of_db(item) {

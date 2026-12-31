@@ -266,6 +266,15 @@ messages! {
                 "If it needs nothing of the browser, move it to a file without `.client` in its name. Then it runs anywhere.",
             ],
         }
+        // The same of a `.worker.lr` file.
+        WorkerFile {
+            holes: [who, does],
+            text: "`«who»` runs on a server, but it «does», which stands in a `.worker.lr` file and only runs in the browser",
+            help: [
+                "Call it in the component that calls `«who»`, and hand over what comes out.",
+                "If it needs nothing of the browser, move it to a file without `.worker` in its name. Then it runs anywhere.",
+            ],
+        }
         // `html.sanitize`, or a function that needs a server.
         InWorker {
             holes: [who, does],

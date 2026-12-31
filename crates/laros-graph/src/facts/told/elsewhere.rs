@@ -66,13 +66,13 @@ pub(super) fn told(
         RunsOnSeed::Http => E007::Http { who, does }.into(),
         RunsOnSeed::Store => E007::Store { who, does }.into(),
         RunsOnSeed::ClientFile => E007::ClientFile { who, does }.into(),
+        RunsOnSeed::WorkerFile => E007::WorkerFile { who, does }.into(),
         RunsOnSeed::Api(_) => match runs_in {
             hir::Place::Build | hir::Place::Server => E007::OnServer { who, does }.into(),
             hir::Place::BrowserPage => E007::InBrowser { who, does }.into(),
             hir::Place::BrowserWorker => E007::InWorker { who, does }.into(),
         },
         because @ (RunsOnSeed::NodeImport
-        | RunsOnSeed::WorkerFile
         | RunsOnSeed::Dom
         | RunsOnSeed::HttpBrowser
         | RunsOnSeed::Analytics) => unreachable!("no node is seeded with {because:?}"),
