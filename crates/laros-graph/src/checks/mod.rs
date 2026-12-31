@@ -1,6 +1,7 @@
-//! What a function promises, held against what its code does: a file for each group of rules.
+//! What a function promises, held against what its code does: a file for each group of rules, like who may call what.
 
 mod doing;
+mod providers;
 mod writes;
 
 use laros_base::ItemKey;
@@ -9,6 +10,8 @@ use laros_types::DeclDb;
 
 use crate::chain::Known;
 use crate::facts::CodeOf;
+
+pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
 /// What the checks read of the app.
 struct App<'a> {

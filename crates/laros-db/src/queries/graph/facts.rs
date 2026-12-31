@@ -18,6 +18,7 @@ use crate::queries::hir::{body, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
+use super::providers::uncovered_calls;
 use super::signed_out::given_to_everyone;
 use super::summary::summary;
 
@@ -115,6 +116,8 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
             &code_of,
             &known_of,
         ));
+        let at = ItemId::new(db, item.key.clone());
+        out.extend(uncovered_calls(db, at).iter().cloned());
     }
     out.into()
 }

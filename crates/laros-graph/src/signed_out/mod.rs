@@ -6,5 +6,5 @@ mod runs;
 mod told;
 
 pub use gives::{GivenPii, Pii, SignedOut, signed_out};
-pub use runs::{GuestRun, guest_run};
+pub use runs::{GuestRun, guest_run, run_without};
 pub use told::given_to_everyone;

@@ -60,18 +60,29 @@ impl GuestRun {
 /// Follows the block `of` the declaration `item` while nobody is signed in.
 #[must_use]
 pub fn guest_run(db: &dyn DeclDb, item: &ItemKey, of: TypedBody<'_>) -> GuestRun {
+    follow(of, Visitor::of(db, item).names_in(of.body))
+}
+
+/// Follows the block `of` while there's no `value`, which is one of its `uses`: an `Admin` where the caller is none. What
+/// can't run then may count on one.
+#[must_use]
+pub fn run_without(of: TypedBody<'_>, value: &ItemKey) -> GuestRun {
+    follow(of, [PlaceRoot::Item(value.clone())].into())
+}
+
+/// Follows the block `of` while the values of `names` are `null`.
+fn follow(of: TypedBody<'_>, names: BTreeSet<PlaceRoot>) -> GuestRun {
     let body = of.body;
-    let visitor = Visitor::of(db, item);
     let mut walk = Walk {
         of,
         run: GuestRun {
-            fixes: !visitor.is_none(),
+            fixes: !names.is_empty(),
             given: Vec::new(),
             never: HashSet::new(),
             nulls: HashSet::new(),
             constants: HashMap::new(),
         },
-        names: visitor.names_in(body),
+        names,
         runs: true,
         is_inside: false,
     };
