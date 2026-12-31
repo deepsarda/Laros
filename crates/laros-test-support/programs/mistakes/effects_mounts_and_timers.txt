@@ -117,6 +117,48 @@ component Todos() {
   }
 }
 
+=== A `mount` that loads what the page shows
+From: React.
+Row: E10.
+--- wrong, ui/todos.component.lr
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  mount Async<List<string>> todos = «listTodos()»
+!! E002.value  who: A `mount`
+!!   does: calls `listTodos`, which is a server function
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function List<string> listTodos() { return db.todos.all()? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return ["Buy tea"] }
+--- corrected
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  Async<List<string>> todos = listTodos()
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- lookalike, ui/preview.component.lr
+component Preview(Upload file) {
+  mount Async<string, JsError> text = file.text()
+  match (text) {
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody can read this file.</p>
+    Done(all) => <p>@{all.length} characters</p>
+  }
+}
+
 === A `mount` that reads a file and takes its text apart at once
 Row: E8.
 --- wrong, ui/preview.component.lr

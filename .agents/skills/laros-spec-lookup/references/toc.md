@@ -57,43 +57,43 @@ Generated from `docs/design.md` (43739 lines). Use exact line numbers with `read
 - **L14178**: 2. Failures: results, errors, statuses and deadlines
 - **L14451**: 3. The common modules
 - **L14761**: 4. Sensitive data: `Pii`, `Password` and masked keys
-- **L15030**: 5. Server functions, endpoints and raw routes
-- **L15669**: 6. Sign-in, providers and cookies
-- **L16639**: 7. Other services: `http` and npm packages
-- **L17196**: 8. Data: the database, tags and freshness
-- **L17263**: 9. Live values: reads, streams and their states
-- **L17349**: 10. Actions, saves and streams
-- **L18057**: 11. Forms, drafts and uploads
-- **L18465**: 12. Components, state and the browser
-- **L18695**: 13. Pages, navigation, the head, and files
-- **L19171**: 14. Markup, built-in components, bindings and styling
-- **L19385**: 15. The platform: new builds, offline, workers, web push and installing
-- **L19925**: 16. Observability: logs, metrics, traces and browser logs
-- **L20057**: 17. Configuration, setting by setting
-- **L20375**: 18. Hosts, browsers, downloads and the wire
-- **L20767**: 19. Tests
-- **L20956**: 20. Tooling: the `laros` command, diagnostics and translations
-- **L21421**: The names table
+- **L15032**: 5. Server functions, endpoints and raw routes
+- **L15671**: 6. Sign-in, providers and cookies
+- **L16641**: 7. Other services: `http` and npm packages
+- **L17198**: 8. Data: the database, tags and freshness
+- **L17264**: 9. Live values: reads, streams and their states
+- **L17350**: 10. Actions, saves and streams
+- **L18058**: 11. Forms, drafts and uploads
+- **L18466**: 12. Components, state and the browser
+- **L18696**: 13. Pages, navigation, the head, and files
+- **L19172**: 14. Markup, built-in components, bindings and styling
+- **L19386**: 15. The platform: new builds, offline, workers, web push and installing
+- **L19926**: 16. Observability: logs, metrics, traces and browser logs
+- **L20058**: 17. Configuration, setting by setting
+- **L20376**: 18. Hosts, browsers, downloads and the wire
+- **L20768**: 19. Tests
+- **L20957**: 20. Tooling: the `laros` command, diagnostics and translations
+- **L21422**: The names table
 
-## L23028: The graph
-- **L23045**: Sections
-- **L23083**: Related topics in other tabs
-- **L23098**: 1. The idea on one page
-- **L23318**: 2. Words
-- **L23398**: 3. Inputs and keys
-- **L23551**: 4. Pages: copies and the two answers
-- **L24217**: 5. Copies over time: validity and freshness
-- **L24374**: 6. Where code may run: places, client files and packages
-- **L24536**: 7. Reaction speed: the one measure
-- **L24614**: 8. Loading ahead
-- **L24708**: 9. Trips
-- **L24860**: 10. Privacy: nothing of one visitor reaches another
-- **L24950**: 11. Failures: where they show
-- **L25086**: 12. Streams, Stop and built-in components
-- **L25182**: 13. Forms, passwords and drafts
-- **L25300**: 14. Offline, the service worker, push, install and workers
-- **L25431**: 15. Download size, browsers and dates
-- **L25551**: 16. Errors: one rule
+## L23029: The graph
+- **L23046**: Sections
+- **L23084**: Related topics in other tabs
+- **L23099**: 1. The idea on one page
+- **L23319**: 2. Words
+- **L23399**: 3. Inputs and keys
+- **L23552**: 4. Pages: copies and the two answers
+- **L24218**: 5. Copies over time: validity and freshness
+- **L24375**: 6. Where code may run: places, client files and packages
+- **L24537**: 7. Reaction speed: the one measure
+- **L24615**: 8. Loading ahead
+- **L24709**: 9. Trips
+- **L24861**: 10. Privacy: nothing of one visitor reaches another
+- **L24951**: 11. Failures: where they show
+- **L25087**: 12. Streams, Stop and built-in components
+- **L25183**: 13. Forms, passwords and drafts
+- **L25301**: 14. Offline, the service worker, push, install and workers
+- **L25432**: 15. Download size, browsers and dates
+- **L25552**: 16. Errors: one rule
 - **L25709**: 17. Lifecycles
 - **L25851**: 18. Hover, laros inspect and the build report
 - **L26011**: 19. Where the graph sits in the pipeline
