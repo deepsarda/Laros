@@ -1,15 +1,17 @@
-//! What a function changes that may only read, by its `@reads` or by answering a `GET` (Compiler → 13. The fact engine →
-//! Does; Security → What a GET may do).
+//! What a function does that only reads, by its `@reads`, by answering a `GET`, or since nothing in it changes anything
+//! (Compiler → 13. The fact engine → Does; Security → What a GET may do; API reference → 10.5).
 
 use std::collections::BTreeSet;
 
 use laros_base::{ItemKey, ItemKind};
 use laros_diagnostics::messages::E006;
-use laros_diagnostics::{Anchor, Arg, Diagnostic, ItemPart};
-use laros_hir::Item;
+use laros_diagnostics::{Anchor, Arg, BodyPart, BodyRef, Diagnostic, ItemPart};
+use laros_hir::{Item, METHODS, Shared};
 use laros_types::decl::is_marked;
 
-use crate::facts::{DataRef, Knowing, Marks, Op, is_of_db};
+use crate::body_graph::{BodyPlace, Callee, NodeKind, Origin};
+use crate::chain::Known;
+use crate::facts::{DataRef, Elem, Knowing, Marks, Op, is_of_db};
 
 use super::App;
 use super::doing::{Doing, for_sure, name_of};
@@ -21,9 +23,15 @@ pub(super) fn change_in_a_read(app: &App<'_>, item: &ItemKey) -> Option<Diagnost
     }
     let function = &*app.db.item(item)?;
     let reads = is_marked(function, "reads");
-    let marked = reads.then(|| mark_of_a_write(app, function)).flatten();
     let gets = is_marked(function, "get");
-    marked.or_else(|| gets.then(|| write_behind_a_get(app, function)).flatten())
+    if !(reads || gets || function.shared == Shared::Expose) {
+        return None;
+    }
+    let marked = reads.then(|| mark_of_a_write(app, function)).flatten();
+    let answers = || gets.then(|| write_behind_a_get(app, function)).flatten();
+    marked
+        .or_else(answers)
+        .or_else(|| what_only_a_write_has(app, function))
 }
 
 /// The first thing that `function` writes although it's marked `@reads`.
@@ -51,9 +59,65 @@ fn write_behind_a_get(app: &App<'_>, function: &Item) -> Option<Diagnostic> {
     Some(Diagnostic::new(E006::AnswersAGet { name, value, does }, at).with_chain(way))
 }
 
+/// An `Idempotency.key` or an `after response` in a function that changes nothing.
+fn what_only_a_write_has(app: &App<'_>, function: &Item) -> Option<Diagnostic> {
+    let known = (app.known)(&function.key);
+    if says_it_writes(function) || may_change(&known) {
+        return None;
+    }
+    let name = Arg::from(function.name.clone());
+    if let Some(key) = Doing::first(app, &function.key, &|op| *op == Op::IdempotencyKey) {
+        let does = key.does.clone();
+        return Some(key.refused(E006::KeyOfASave { name, does }));
+    }
+    // A function that isn't exposed belongs to whoever calls it, which may be one that saves.
+    if function.shared != Shared::Expose {
+        return None;
+    }
+    let mut places = known.graph.bodies.iter().map(|body| &body.id.place);
+    let block = places.find_map(|place| {
+        if let BodyPlace::AfterResponse(block) = place {
+            Some(*block)
+        } else {
+            None
+        }
+    })?;
+    let body = BodyRef {
+        item: function.key.clone(),
+        part: BodyPart::Block,
+    };
+    let node = Origin::Stmt(block).anchor();
+    let at = Anchor::Body { body, node };
+    Some(Diagnostic::new(E006::AfterResponseInARead { name }, at))
+}
+
+/// Whether `function` is a write by what stands in front of it, whatever its code does. `@get` is the one method for a
+/// function that reads.
+fn says_it_writes(function: &Item) -> bool {
+    let mut methods = METHODS.iter().filter(|&&method| method != "get");
+    is_marked(function, "writes") || methods.any(|method| is_marked(function, method))
+}
+
 /// Whether a function that does `op` is a write (Language specification → Effects and contexts).
 const fn is_a_change(op: &Op) -> bool {
     matches!(op, Op::Write(_) | Op::Session(_) | Op::Cookie(_))
+}
+
+/// Whether the function changes something, or calls code that nobody knows. A package is known: a function that only
+/// calls one that no destination names counts as a read.
+fn may_change(Known { graph, facts }: &Known) -> bool {
+    let nodes = facts.bodies.iter().flat_map(|body| &body.nodes);
+    let mut ops = nodes.flat_map(|facts| facts.does.ops.iter());
+    let mut nodes = graph.bodies.iter().flat_map(|body| &body.nodes);
+    ops.any(|(op, _)| matches!(op, Elem::Own(op) if is_a_change(op)))
+        || nodes.any(|node| {
+            matches!(
+                node.kind,
+                NodeKind::Call(
+                    Callee::Param(_) | Callee::Method { .. } | Callee::Held | Callee::Unknown
+                )
+            )
+        })
 }
 
 /// The `@writes(…)` of a function that has `@reads` now. In `db/` it names the data that the function changes, and

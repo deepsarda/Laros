@@ -2584,6 +2584,14 @@ E005.through: An optimistic change can't read state, but this one «does»
 E006.marked-reads: `«name»` is marked `@reads`, but it «does»
     - If it's meant to change something, mark it `@writes`, for example: `«mark»`. Laros may run a function that only reads again at any time, and each time it would change something.
     - If it should only read, take this out. A function that saves something can call both, one after the other.
+E006.key-of-a-save: `«name»` only reads, but it «does»
+    - Only a save has a key. It keeps the save from being done twice when it's sent again. Asking twice does no harm, so leave it out.
+    - If the call does change something, say so with `@writes` in front of the function that makes it, for example: `@writes(parcels)`.
+E006.after-response-in-a-read: `«name»` only reads, so it can't have an `after response` block
+    - A read's answer may come from a copy, and then neither the function nor its block runs.
+    - If that's fine, as for a line in the log, write it in front of the `return`.
+    - If the block sends something to a service, say so with `@writes` and the service's name in front of the function, for example: `@writes(stripe)`.
+    - What has to run each time goes into a function that saves something.
 E006.answers-a-get: `«name»` answers a `GET` and gets `«value»` from a cookie, but it «does»
     - Any other site can make a visitor's browser send a `GET`, and the cookie goes with it. Write `@post` instead of `@get`, or `@put`, `@patch` or `@delete`.
     - If it has to stay a `@get`, it can only read. Change something in another function, with `@post`.

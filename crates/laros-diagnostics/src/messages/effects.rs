@@ -160,6 +160,24 @@ messages! {
                 "If it should only read, take this out. A function that saves something can call both, one after the other.",
             ],
         }
+        KeyOfASave {
+            holes: [name, does],
+            text: "`«name»` only reads, but it «does»",
+            help: [
+                "Only a save has a key. It keeps the save from being done twice when it's sent again. Asking twice does no harm, so leave it out.",
+                "If the call does change something, say so with `@writes` in front of the function that makes it, for example: `@writes(parcels)`.",
+            ],
+        }
+        AfterResponseInARead {
+            holes: [name],
+            text: "`«name»` only reads, so it can't have an `after response` block",
+            help: [
+                "A read's answer may come from a copy, and then neither the function nor its block runs.",
+                "If that's fine, as for a line in the log, write it in front of the `return`.",
+                "If the block sends something to a service, say so with `@writes` and the service's name in front of the function, for example: `@writes(stripe)`.",
+                "What has to run each time goes into a function that saves something.",
+            ],
+        }
         AnswersAGet {
             holes: [name, value, does],
             text: "`«name»` answers a `GET` and gets `«value»` from a cookie, but it «does»",
