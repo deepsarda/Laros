@@ -14,6 +14,7 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::member::written_path;
 use super::super::near_names::name_in;
+use super::super::unify::vars_of;
 use super::function::Called;
 
 /// A parameter, as one call asks for it.
@@ -194,6 +195,34 @@ impl InferCtx<'_> {
             }
         }
         open
+    }
+
+    /// Does the same for a call whose place asks for nothing. What its result `ret` leaves open is said by what the
+    /// arguments give, and nothing is asked of them for it: the `U` of `users.map((User one) => one.email)`.
+    pub(in crate::infer::call) fn check_args_unasked(
+        &mut self,
+        expr_id: ExprId,
+        called: &Called<'_>,
+        params: &[AskedParam],
+        args: &[CallArg],
+        read: &BTreeMap<ExprId, Ty>,
+        ret: &Ty,
+    ) -> Vec<(ExprId, Ty)> {
+        let open = vars_of(&self.unifier.resolve_deep(ret));
+        let mut unasked = params.to_vec();
+        for param in &mut unasked {
+            let ty = self.unifier.resolve_deep(&param.ty);
+            param.ty = ty.subst_vars(&|var| open.contains(&var).then_some(Ty::Unknown));
+        }
+        let waiting = self.check_args_but_open(expr_id, Ok(called), &unasked, args, read);
+        for (param, arg) in params_of(params, args).into_iter().zip(args) {
+            let given = self.types.expr_ty.get(arg.value).cloned();
+            if let (Some(param), Some(given)) = (param, given) {
+                self.unifier.solve_vars(&given, &params[param].ty);
+            }
+        }
+        self.unifier.give_up_on(ret);
+        waiting
     }
 
     /// Says that the argument `place` of `call` goes by its name. In its order it's for the option `at`, and it could

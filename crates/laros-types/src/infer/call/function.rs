@@ -18,6 +18,7 @@ use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::expr::said_by;
 use super::TypeParams;
 use super::args::{AskedParam, params_of, with_param_types};
 
@@ -231,14 +232,19 @@ impl InferCtx<'_> {
         }
         // The expected type says what they leave open.
         let inside = expected.and_then(|ty| self.expected_inside(expr_id, ty));
-        if let Some(inside) = inside {
+        let is_unasked = inside.is_some_and(Ty::is_unknown);
+        if let Some(inside) = said_by(inside) {
             self.unifier.solve_vars(&ret, inside);
         }
         for param in &mut params {
             param.ty = called.asks_for(&param.name, &param.ty);
         }
         let has_labeled = self.let_labeled_in(called, &mut params, args, &mut read);
-        let waiting = self.check_args_but_open(expr_id, Ok(called), &params, args, &read);
+        let waiting = if is_unasked {
+            self.check_args_unasked(expr_id, called, &params, args, &read, &ret)
+        } else {
+            self.check_args_but_open(expr_id, Ok(called), &params, args, &read)
+        };
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
         let is_open = |ty| self.unifier.resolve_deep(ty).contains_var();
         let open: Vec<bool> = targs.iter().map(is_open).collect();

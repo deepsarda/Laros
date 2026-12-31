@@ -20,9 +20,12 @@ use super::super::member::written_path;
 
 impl InferCtx<'_> {
     /// Whether `value` is given to a package or to another service, which get no label. An object of a package that's
-    /// written right there isn't asked, nor is a list of them: each field is.
+    /// written right there isn't asked, nor is a list of them: each field is. A `null` has the type of what else could
+    /// be there, but nothing of it.
     pub(in crate::infer) fn goes_out(&self, value: ExprId) -> bool {
-        self.is_given_away(value) && !self.is_asked_by_field(value)
+        self.body.exprs[value] != Expr::Null
+            && self.is_given_away(value)
+            && !self.is_asked_by_field(value)
     }
 
     fn is_given_away(&self, value: ExprId) -> bool {
