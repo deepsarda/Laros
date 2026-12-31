@@ -365,8 +365,8 @@ fn it_is_checked_where_the_call_does_not_fit_its_place_or_gives_a_label() {
     )]);
 }
 
-/// "Where nothing could be done about a throw, there's no decision to make" (Guide → npm packages), so these give a value
-/// and no `Result`, or an `Async`.
+/// "Where nothing could be done about a throw, there's no decision to make" (Guide → Modules and npm packages), so these
+/// give a value and no `Result`, or an `Async`.
 #[test]
 fn it_is_checked_in_a_component_too() {
     assert_checked_on_each_way(
