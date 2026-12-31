@@ -49,8 +49,9 @@ Nine points. They were written before the work began, and they don't move. Nothi
 
 It's written apart from the code that makes the plans, and shares no function with `route_keys` and `route_plan`: a mistake in both would hide itself.
 
-- It takes from the compiler only the body graphs with their facts, what each prop is bound to, and the finished plan.
+- It takes from the compiler only the typed code, the body graphs with their facts, what each prop is bound to, and the finished plan.
 - From these it works out for itself what each part and each value of the cut depends on: also through a read's argument, and through the props of a component that isn't placed, like `<Image src=@{…} />`.
+- **What a lambda takes from around it, it reads off the typed code, name by name, and not off the links.** With `body=@{(Row v) => <td>@{p.name}: @{v.count}</td>}`, the `<td>` depends on the page's `p`. If the graph forgot that link, the plan could put the `<td>` into an answer for everybody, and a check that trusts the links would forget it too. The check's own test has this program, with a `p` that belongs to the visitor.
 - It looks each input up in Graph, **What each fill covers**, for the answer that the plan puts the part in.
 - In a signed-out copy it takes as `null` only the `@identity` value and values whose provider `requires` it. `Cart` in the shop isn't one: its provider only uses `Viewer?`, so a guest can have a cart. A copy that says "your cart is empty" to every guest is the mistake that this check is there for.
 
