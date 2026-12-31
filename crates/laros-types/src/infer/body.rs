@@ -51,7 +51,7 @@ pub fn infer_body(
         ItemSignatureKind::Record { .. }
         | ItemSignatureKind::Union { .. }
         | ItemSignatureKind::Newtype
-        | ItemSignatureKind::Interface
+        | ItemSignatureKind::Interface { .. }
         | ItemSignatureKind::Collection
         | ItemSignatureKind::Impl { .. }
         | ItemSignatureKind::Cookie { .. }

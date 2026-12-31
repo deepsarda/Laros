@@ -156,7 +156,9 @@ impl<'a> Translator<'a> {
             it.functions
                 .push(self.function((name, &[]), &[], None, signature));
         }
-        self.sign(name, ItemKind::Interface, ItemSignatureKind::Interface);
+        let type_params = owner.1.to_vec();
+        let signature = ItemSignatureKind::Interface { type_params };
+        self.sign(name, ItemKind::Interface, signature);
         seen.remove(name);
         let extends = seen.into_iter().map(|parent| self.declared(parent));
         it.extends.extend(extends);

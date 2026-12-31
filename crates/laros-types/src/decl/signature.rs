@@ -88,7 +88,10 @@ pub enum ItemSignatureKind {
         type_params: Vec<TypeParamSig>,
     },
     Newtype,
-    Interface,
+    /// Also each type of a package.
+    Interface {
+        type_params: Vec<TypeParamSig>,
+    },
     Collection,
     Tag {
         params: Vec<ParamSig>,
@@ -149,9 +152,9 @@ impl ItemSignature {
             | ItemSignatureKind::Page(sig)
             | ItemSignatureKind::Layout(sig) => &sig.type_params,
             ItemSignatureKind::Record { type_params }
-            | ItemSignatureKind::Union { type_params } => type_params,
+            | ItemSignatureKind::Union { type_params }
+            | ItemSignatureKind::Interface { type_params } => type_params,
             ItemSignatureKind::Newtype
-            | ItemSignatureKind::Interface
             | ItemSignatureKind::Collection
             | ItemSignatureKind::Tag { .. }
             | ItemSignatureKind::Impl { .. }

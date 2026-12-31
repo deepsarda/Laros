@@ -77,7 +77,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
         ItemKind::Record => ItemSignatureKind::Record { type_params },
         ItemKind::Union => ItemSignatureKind::Union { type_params },
         ItemKind::Newtype => ItemSignatureKind::Newtype,
-        ItemKind::Interface => ItemSignatureKind::Interface,
+        ItemKind::Interface => ItemSignatureKind::Interface { type_params },
         ItemKind::Collection => ItemSignatureKind::Collection,
         ItemKind::Tag => ItemSignatureKind::Tag {
             params: lower_params(&item, &mut ctx),

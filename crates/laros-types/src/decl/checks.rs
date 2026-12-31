@@ -101,7 +101,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_inhabited(db, key, &mut out);
             check_type_impl_members(db, key, &mut out);
         }
-        ItemSignatureKind::Interface | ItemSignatureKind::Collection => {
+        ItemSignatureKind::Interface { .. } | ItemSignatureKind::Collection => {
             check_members(db, key, &mut out);
         }
         ItemSignatureKind::Constant { .. }

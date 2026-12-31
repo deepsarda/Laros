@@ -1,5 +1,7 @@
 //! What stands in the `< >` of a written type: how many types, and which ones where not every type goes.
 
+use std::sync::Arc;
+
 use laros_base::{ItemKey, ItemKind};
 use laros_diagnostics::messages::{T001, T002, T010};
 use laros_diagnostics::{Arg, Diagnostic};
@@ -8,10 +10,12 @@ use laros_hir::{Body, BodyResolution, Resolution, StdId, TypeRef, TypeRefId};
 use crate::cases::Union;
 use crate::fits::is_std_named;
 use crate::library::{is_written_with_braces, members_of};
-use crate::ty::{Ty, TypeDefId, print_ty};
+use crate::packages::imported_type;
+use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, resolve_namespace_item};
+use super::signature::TypeParamSig;
 use super::type_decl::TypeDeclKind;
 use super::written::at_type;
 
@@ -173,4 +177,31 @@ pub fn generic_record_of_literal(
     let is_record = key.kind == ItemKind::Record && is_written_with_braces(&def);
     let is_generic = is_record && !db.signature(key).type_params().is_empty();
     (args.is_empty() && is_generic).then_some(def)
+}
+
+/// The type of a package that a literal names without its type arguments, `Column` in `Column { title: "Id" }`, with the
+/// type parameters that this leaves open. One that an alias says isn't: the `Row` of a `RowColumn`.
+pub(crate) fn generic_object_of_literal(
+    db: &dyn DeclDb,
+    body: &Body,
+    resolution: &BodyResolution,
+    ty_id: TypeRefId,
+) -> Option<(Arc<AdtTy>, Vec<TypeParamSig>)> {
+    let TypeRef::Named { path, args } = &body.types[ty_id] else {
+        return None;
+    };
+    let named = resolution.type_resolutions.get(ty_id);
+    let Some(Resolution::External(binding)) = named.filter(|_| args.is_empty()) else {
+        return None;
+    };
+    let Ty::Adt(adt) = imported_type(db, binding, path.segments.get(1..)?)? else {
+        return None;
+    };
+    let mut open = db.signature(adt.def.key()?).type_params().to_vec();
+    open.retain(|param| {
+        let by_default = param.left_open.as_ref();
+        let by_default = by_default.map(|ty| ty.subst_params(&adt.args));
+        by_default.as_ref() == adt.args.get(param.id.0 as usize)
+    });
+    (!open.is_empty()).then_some((adt, open))
 }

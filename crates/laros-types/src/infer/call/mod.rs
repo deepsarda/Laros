@@ -241,7 +241,7 @@ impl InferCtx<'_> {
             ItemSignatureKind::Component(_)
             | ItemSignatureKind::Page(_)
             | ItemSignatureKind::Layout(_)
-            | ItemSignatureKind::Interface
+            | ItemSignatureKind::Interface { .. }
             | ItemSignatureKind::Collection
             | ItemSignatureKind::Tag { .. }
             | ItemSignatureKind::Impl { .. }

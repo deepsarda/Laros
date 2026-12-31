@@ -44,6 +44,7 @@ pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
 };
 pub use store_decl::compute_store_decl;
+pub(crate) use type_args::generic_object_of_literal;
 pub use type_args::generic_record_of_literal;
 pub use type_decl::{
     CaseFieldDecl, FieldDecl, InterfaceMethodDecl, StoreFunctionDecl, StoreValueDecl, TypeDecl,

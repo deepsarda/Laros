@@ -50,7 +50,7 @@ impl InferCtx<'_> {
             | ItemSignatureKind::Layout(_)
             | ItemSignatureKind::Union { .. }
             | ItemSignatureKind::Newtype
-            | ItemSignatureKind::Interface
+            | ItemSignatureKind::Interface { .. }
             | ItemSignatureKind::Collection
             | ItemSignatureKind::Tag { .. }
             | ItemSignatureKind::Impl { .. }

@@ -9,7 +9,10 @@ use laros_diagnostics::{Arg, BodyNode, Message, NoteId};
 use laros_hir::{ExprId, MapKey, Path, TypeRef, TypeRefId};
 
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, generic_record_of_literal, join_segments};
+use crate::decl::{
+    DeclDb, FieldDecl, TypeDeclKind, generic_object_of_literal, generic_record_of_literal,
+    join_segments,
+};
 use crate::fits::{as_list_ty, std_adt_named};
 use crate::library::is_written_with_braces;
 use crate::ty::Ty;
@@ -282,6 +285,9 @@ impl InferCtx<'_> {
             self.check_fields(expr_id, &rec_r, decl_fields, fields, &read, has_lost_part);
             return rec_r;
         }
+        if let Some(object) = self.build_generic(expr_id, ty_ref, fields, expected) {
+            return object;
+        }
         if let Some(object) = self.build_named(expr_id, &rec_r, fields, expected) {
             return object;
         }
@@ -294,6 +300,31 @@ impl InferCtx<'_> {
             let _ = self.type_expr(*value, Some(&Ty::Unknown));
         }
         rec_r
+    }
+
+    /// Builds the object of a package whose type stands in front of its braces without `< >`, like `Column { … }`: its
+    /// fields say what the type arguments are. One that none of them says is what it is by default.
+    fn build_generic(
+        &mut self,
+        expr_id: ExprId,
+        ty_ref: TypeRefId,
+        fields: &[(Name, ExprId)],
+        expected: Option<&Ty>,
+    ) -> Option<Ty> {
+        let (ty, open) = generic_object_of_literal(self.db, self.body, self.res, ty_ref)?;
+        let mut args = ty.args.to_vec();
+        for param in &open {
+            args[param.id.0 as usize] = Ty::Var(self.unifier.fresh());
+        }
+        let object = Ty::adt(ty.def.clone(), args.clone());
+        let object = self.build_named(expr_id, &object, fields, expected);
+        for param in open {
+            let arg = self.unifier.resolve_deep(&args[param.id.0 as usize]);
+            if let (Ty::Var(var), Some(by_default)) = (arg, param.left_open) {
+                self.unifier.bind(var, by_default.subst_params(&args));
+            }
+        }
+        object
     }
 
     /// What's said where the braces behind the name `written` can't make a `ty`: how code makes one.
