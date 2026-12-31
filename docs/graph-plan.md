@@ -169,6 +169,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 - **Computes** the copies and who answers, each part's two answers, templates, what must be known before the first byte, who starts each read and how it travels, and cache headers.
 - **Query:** `route_plan(route, host)`.
 - **Owns:** `laros-graph/src/plan/`. **First piece:** the badge's row (P19), then the 9 parts (P22).
+- **Still missing in the skeletons:** `@client` above a value in a body. Every part that reads the value ships then too (Plan, **Pins**, "`@client` spreads"), and `part_skeleton` doesn't say it yet. A `@client` above a whole declaration is in its `signature`.
 - **For the tester,** the server part, which is a read part that nothing in the browser changes:
   - The badge's `match (cart)` is one on a page without Add to cart, and ships on the product page.
   - `<p>@{p.details}</p>` behind a button in a `Done` arm isn't one, though a read reaches it: it opens without asking a server.
