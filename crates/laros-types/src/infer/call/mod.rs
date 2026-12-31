@@ -222,23 +222,13 @@ impl InferCtx<'_> {
                 self.check_args_simple(expr_id, &name, &[value], args);
                 Ty::adt(TypeDefId::Item(key.clone()), [])
             }
-            // It puts a member's value into its case (Language specification → Types → Using one type where another is
-            // expected).
-            ItemSignatureKind::Union { .. } => {
-                let def = TypeDefId::Item(key.clone());
-                let type_args = self.type_args_of_union(&def, type_args);
-                let union = Ty::adt(def, type_args);
-                if let Some(expected) = said_by(expected) {
-                    self.unifier.solve_vars(&union, expected);
-                }
-                let union = self.unifier.resolve_deep(&union);
-                // A value can't be held against a type parameter that nothing has said yet.
-                let is_open = union.contains_var();
-                let value = if is_open { Ty::Unknown } else { union.clone() };
-                let value = AskedParam::new(Name::new("value"), value, false);
-                self.check_args_simple(expr_id, &name, &[value], args);
-                union
-            }
+            ItemSignatureKind::Union { .. } => self.call_union(
+                expr_id,
+                TypeDefId::Item(key.clone()),
+                type_args,
+                args,
+                expected,
+            ),
             ItemSignatureKind::Function(sig) => {
                 let called = Called::new(sig, &name);
                 self.call_function(expr_id, &called, type_args, args, expected)
@@ -275,6 +265,31 @@ impl InferCtx<'_> {
                 Ty::Unknown
             }
         }
+    }
+
+    /// Calls the union `def` by its name, which puts a member's value into its case (Language specification → Types →
+    /// Using one type where another is expected).
+    pub(in crate::infer::call) fn call_union(
+        &mut self,
+        expr_id: ExprId,
+        def: TypeDefId,
+        type_args: &[TypeRefId],
+        args: &[CallArg],
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let name = def.name().to_owned();
+        let type_args = self.type_args_of_union(&def, type_args);
+        let union = Ty::adt(def, type_args);
+        if let Some(expected) = said_by(expected) {
+            self.unifier.solve_vars(&union, expected);
+        }
+        let union = self.unifier.resolve_deep(&union);
+        // A value can't be held against a type parameter that nothing has said yet.
+        let is_open = union.contains_var();
+        let value = if is_open { Ty::Unknown } else { union.clone() };
+        let value = AskedParam::new(Name::new("value"), value, false);
+        self.check_args_simple(expr_id, &name, &[value], args);
+        union
     }
 
     pub(in crate::infer::call) fn call_fn_value(

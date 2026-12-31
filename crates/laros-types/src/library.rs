@@ -1,7 +1,8 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
 use laros_base::{ItemKind, Name};
-use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId};
+use laros_diagnostics::{Message, messages::S035};
+use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdStatus};
 
 use crate::decl::{DeclDb, TypeDeclKind, is_marked};
 use crate::packages::type_of_browser;
@@ -14,6 +15,16 @@ pub(crate) fn type_params_of(id: StdId) -> Option<&'static [Name]> {
     let key = &LibraryFile::declaration(id)?.key;
     let (signature, _) = LibraryFile::at(&key.file)?.signature(key)?;
     Some(&signature.type_params)
+}
+
+/// The error for the library's name `id`, a type or not, if it ships later.
+pub(crate) fn ships_later(id: StdId) -> Option<Message> {
+    let is_later = id.status() == StdStatus::Later;
+    is_later.then(|| match id.name() {
+        "Component" => S035::Component {}.into(),
+        word @ ("t" | "messages" | "hreflang") => S035::Messages { word }.into(),
+        name => S035::Type { name }.into(),
+    })
 }
 
 /// Whether the library's type `id` is an interface, like `Comparable`.

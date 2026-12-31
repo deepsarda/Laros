@@ -3,16 +3,18 @@
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
-    messages::{L001, S035, T001, T002, T014, T045},
+    messages::{L001, T001, T002, T014, T045},
     nearest_name,
 };
 use laros_hir::{
-    Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, StdStatus,
-    TypeRef, TypeRefId,
+    Body, BodyResolution, CurrencyId, FileBinding, ImportTarget, Resolution, StdId, TypeRef,
+    TypeRefId,
 };
 
 use crate::cases::Union;
-use crate::library::{is_an_interface, left_off, type_of_the_language, type_params_of};
+use crate::library::{
+    is_an_interface, left_off, ships_later, type_of_the_language, type_params_of,
+};
 use crate::packages::{
     is_of_a_package, names_of_types, path_of_binding_file, type_named, type_of_browser,
 };
@@ -312,11 +314,8 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         }
 
-        if std_id.status() == StdStatus::Later {
-            match name {
-                "Component" => self.emit_body(S035::Component {}, ty_id),
-                _ => self.emit_body(S035::Type { name }, ty_id),
-            }
+        if let Some(error) = ships_later(std_id) {
+            self.emit_body(error, ty_id);
             return Ty::Unknown;
         }
 

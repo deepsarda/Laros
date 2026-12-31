@@ -6,9 +6,10 @@ use laros_base::Name;
 use laros_diagnostics::messages::T015;
 use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, StdId, TypeRefId};
 
+use crate::cases::Union;
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, std_adt_named};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
@@ -87,12 +88,13 @@ impl InferCtx<'_> {
             let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
             return ty;
         }
-        // `time()`: nothing can be called by the name of a module.
-        if std_id.is_module() {
-            let _ = self.type_expr(callee, None);
+        // `Currency(Usd)`, as with a union of a project.
+        if Union::of(self.db, &ty).is_some() {
+            return self.call_union(expr_id, TypeDefId::Std(std_id), type_args, args, expected);
         }
-        self.read_args(args);
-        Ty::Unknown
+        // Nothing else can be called: a module, a component, any other type.
+        let ty = self.type_expr(callee, None);
+        self.call_fn_value(expr_id, name.as_str(), &ty, args)
     }
 
     /// Whether the pattern or a flag of a `regex(…)` isn't written right there, where it can be checked, and says so.

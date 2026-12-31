@@ -434,7 +434,7 @@ messages! {
         }
         Type {
             holes: [name],
-            text: "The type `«name»` isn't in this version of Laros yet",
+            text: "`«name»` isn't in this version of Laros yet",
             help: ["Take it out for now. It's planned for a later one."],
         }
     }

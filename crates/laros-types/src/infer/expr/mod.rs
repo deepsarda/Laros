@@ -17,11 +17,14 @@ pub(super) use units::{currency_of, written_number};
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T018};
-use laros_hir::{Expr, ExprId, FileBinding, ImportTarget, Literal, MapKey, Resolution, StrPart};
+use laros_hir::{
+    Expr, ExprId, FileBinding, ImportTarget, LibraryFile, LibraryOwner, Literal, MapKey,
+    Resolution, StrPart,
+};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, std_adt_named, with_labeled_parts};
-use crate::library::{provided_type, type_of_module};
+use crate::library::{provided_type, ships_later, type_of_module};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -295,6 +298,10 @@ impl InferCtx<'_> {
                 self.type_of_place(expr_id, declared)
             }
             Resolution::Std(std_id) => {
+                if let Some(error) = ships_later(std_id) {
+                    self.emit_expr(expr_id, error);
+                    return Ty::Unknown;
+                }
                 if let Some(case) = self.case_named_like(std_id, expected) {
                     return self.type_named_case(expr_id, case);
                 }
@@ -305,14 +312,22 @@ impl InferCtx<'_> {
                 let record = self.library_record(std_id);
                 let ty = record.or_else(|| type_of_module(self.db, std_id));
                 // In front of a `.`, the library's names have errors of their own.
-                if (std_id.is_module() || ty.is_none() && std_id.is_type())
-                    && !expected.is_some_and(Ty::contains_unknown)
-                    && self.name_behind(expr_id).is_none()
+                if expected.is_some_and(Ty::contains_unknown) || self.name_behind(expr_id).is_some()
                 {
+                    return ty.unwrap_or(Ty::Unknown);
+                }
+                if std_id.is_module() || ty.is_none() && std_id.is_type() {
                     let def = TypeDefId::Std(std_id);
                     return self.type_of_a_types_name(expr_id, &def, def.name());
                 }
-                ty.unwrap_or(Ty::Unknown)
+                ty.or_else(|| {
+                    let name = Name::new(std_id.name());
+                    let forms = LibraryFile::forms(LibraryOwner::Everywhere, &name, false);
+                    let (_, ty) = self.type_of_library_function(expr_id, forms, None)?;
+                    Some(ty)
+                })
+                // A component has no other type than its name, nor has `action`, which goes by what it's given.
+                .unwrap_or_else(|| Ty::std_adt(std_id, []))
             }
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }
