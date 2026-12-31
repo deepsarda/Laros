@@ -981,6 +981,9 @@ F007.new-variable-in-an-effect: There's no variable called `«name»` yet
     - To work it out from other values, make it right in the body of the «kind», with `derived`, for example: `derived «type» «name» = «value»`.
     - To use it only here, put its type in front, for example: `«type» «name» = «value»`.
       laros fix writes the type in front, where the value shows it
+F007.new-variable-of-some-type-in-an-effect: There's no variable called `«name»` yet
+    - To work it out from other values, make it right in the body of the «kind», with `derived` and its type in front, for example: `derived number double = count * 2`.
+    - To use it only here, put its type in front, for example: `number double = count * 2`.
 F007.variable-to-change: There's no variable called `«name»` yet
     - Make it «where», with `mut` in front, so that it can change, for example: `mut «type» «name» = «value»`.
 F007.unknown: There's nothing called `«name»` here

@@ -6,7 +6,7 @@ so the advice is a `derived`. What it hands over runs later, as a handler, so th
 component Names(List<string> names) {
   effect {
     «wide» = names.length * 2
-!! F007.new-variable-in-an-effect  name: wide, type: number, value: names.length * 2, kind: component
+!! F007.new-variable-of-some-type-in-an-effect  name: wide, kind: component
   }
   <p>@{names.length} names</p>
 }
@@ -30,21 +30,74 @@ component Names(List<string> names) {
   <p>@{names.length} names, @{wide} wide</p>
 }
 
+=== A new variable with no type in an `effect` that takes another one's text
+--- wrong, ui/hello.component.lr
+component Hello(string name) {
+  effect {
+    «shown» = name
+!! F007.new-variable-of-some-type-in-an-effect  name: shown, kind: component
+  }
+  <p>Hello</p>
+}
+--- corrected
+component Hello(string name) {
+  derived string shown = name
+  <p>Hello @{shown}</p>
+}
+--- corrected
+component Hello(string name) {
+  effect {
+    string shown = name
+    dom.document.title = "Hello @{shown}"
+  }
+  <p>Hello</p>
+}
+--- lookalike
+component Hello(string name) {
+  mut string shown = "you"
+  <button on:click=@{() => { shown = name }}>Say it</button>
+  <p>Hello @{shown}</p>
+}
+
+=== A new variable with no type in an `effect` that holds a part of a list
+From: React.
+--- wrong, ui/names.component.lr
+component Names(List<string> names, string start) {
+  effect {
+    «matches» = names.filter((string name) => name.startsWith(start))
+!! F007.new-variable-of-some-type-in-an-effect  name: matches, kind: component
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names, string start) {
+  derived List<string> matches = names.filter((string name) => name.startsWith(start))
+  <p>@{matches.length} of @{names.length} names</p>
+}
+--- lookalike
+component Names(List<string> names, string start) {
+  effect {
+    List<string> matches = names.filter((string name) => name.startsWith(start))
+    dom.document.title = "@{matches.length} names"
+  }
+  <p>@{names.length} names</p>
+}
+
 === New variables with no type in an `if` of an `effect`, and in a `cleanup`
 --- wrong, ui/names.component.lr
 component Names(List<string> names) {
   effect {
     if (names.length > 3) {
       «wide» = names.length * 2
-!! F007.new-variable-in-an-effect  name: wide, type: number, value: names.length * 2, kind: component
+!! F007.new-variable-of-some-type-in-an-effect  name: wide, kind: component
     }
   } cleanup {
     «wider» = names.length * 3
-!! F007.new-variable-in-an-effect  name: wider, type: number, value: names.length * 3, kind: component
+!! F007.new-variable-of-some-type-in-an-effect  name: wider, kind: component
   }
   mount dom.BroadcastChannel others = dom.BroadcastChannel("names") cleanup {
     «widest» = names.length * 4
-!! F007.new-variable-in-an-effect  name: widest, type: number, value: names.length * 4, kind: component
+!! F007.new-variable-of-some-type-in-an-effect  name: widest, kind: component
     others.close()
   }
   <p>@{names.length} names</p>
@@ -82,7 +135,7 @@ page Names() {
   url mut string q = ""
   effect {
     «wide» = q.length * 2
-!! F007.new-variable-in-an-effect  name: wide, type: number, value: q.length * 2, kind: page
+!! F007.new-variable-of-some-type-in-an-effect  name: wide, kind: page
   }
   <h1>Names with @{q}</h1>
 }
@@ -108,7 +161,7 @@ layout Frame(Markup children) {
   mut number opened = 0
   effect {
     «wide» = opened * 2
-!! F007.new-variable-in-an-effect  name: wide, type: number, value: opened * 2, kind: layout
+!! F007.new-variable-of-some-type-in-an-effect  name: wide, kind: layout
   }
   <button on:click=@{() => opened += 1}>Open</button>
   <main>@{children}</main>
