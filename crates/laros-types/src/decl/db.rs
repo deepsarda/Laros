@@ -8,7 +8,7 @@ use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item};
 use laros_oxc::TsFile;
 
-use crate::packages::PackageExports;
+use crate::packages::{PackageExports, PackagePlaces};
 use crate::ty::TypeDefId;
 
 use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
@@ -49,6 +49,11 @@ pub trait DeclDb {
     /// What the binding file `file` exports, in JavaScript's types as it writes them. `None` where it can't be read.
     fn binding_exports(&self, _file: &FilePath) -> Option<Arc<TsFile>> {
         None
+    }
+
+    /// Where the package whose saved file is `file` can run.
+    fn package_places(&self, _file: &FilePath) -> Arc<PackagePlaces> {
+        Arc::default()
     }
 
     /// Returns the cached `inhabited` DNF antichain for `def`.

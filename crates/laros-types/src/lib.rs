@@ -39,8 +39,9 @@ pub use infer::{
 pub use laros_oxc::{Broken, TsFile, read_typescript};
 pub use match_check::{MatchReport, check_matches};
 pub use packages::{
-    PackageExport, PackageExports, PackageTypes, error_of_import, has_foreign_types,
-    is_binding_file, package_of, saved_file_of, type_declared_in,
+    PackageBuild, PackageExport, PackageExports, PackagePlaces, PackageTypes, error_of_import,
+    has_foreign_types, is_binding_file, package_of, package_saved_in, saved_file_of,
+    type_declared_in,
 };
 pub use ty::{
     AdtTy, CatchId, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, as_written, print_ty,

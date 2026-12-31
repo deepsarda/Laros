@@ -38106,6 +38106,18 @@ struct SavedPackage {
 }
 ```
 
+**`places` has an entry for each place that `laros add` has looked at**: `server`, `browser` (a page) and `worker`. `loads` says whether the package has a build that works there, and `needs` what that build needs and the place doesn't have, the likeliest reason first, as an error names it:
+
+```json
+"places": {
+  "server": { "loads": true },
+  "browser": { "loads": false, "needs": ["node:net"] },
+  "worker": { "loads": false, "needs": ["node:net"] }
+}
+```
+
+Where a build can't be read, `loads` is `false` for the two places in the browser and `needs` is empty: such a package counts as server only (API reference → **7.4 Where a package can run**). **A place with no entry is one that nobody has looked at**, and a call there has no error. `packagePlaces` in the config file comes before all of it.
+
 **It holds JavaScript's types, not Laros's.** So a better translator helps without running `laros add` again, and a new type of Laros's doesn't move the format. What a union's members are called, and the tests that tell them apart, are worked out from `types`.
 
 **Why JSON, and why committed.** The editor and `laros check` read it with no Node and no TypeScript (**What the compiler reads from outside**), and a teammate's `npm install` that moves the version is caught by comparing `version` with the lockfile (`locked_version`, **Incremental builds and the 50 ms target**, under **Queries no other section holds**). A diff of the file in a pull request shows what changed in the package's types, which is why it's text.

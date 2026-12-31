@@ -214,5 +214,19 @@ messages! {
                 "If it needs nothing that only a server has, move it to a file without `.server` in its name. Then it runs anywhere.",
             ],
         }
+        Package {
+            holes: [who, package, needs, does],
+            text: "`«who»` runs in the browser, where `«package»` can't, but it «does»",
+            help: ["`«package»` needs `«needs»`, which only a server has. Call it in a server function, and call that function here."],
+        }
+        // Its files don't tell, or the config file has the last word.
+        PackageByFiles {
+            holes: [who, package, does],
+            text: "`«who»` runs in the browser, where `«package»` can't, but it «does»",
+            help: [
+                "Call it in a server function, and call that function here.",
+                "As far as Laros knows, it only runs on a server. If it runs in the browser too, say so in `app.config.lr`: `packagePlaces { \"«package»\": [Server, Browser] }`.",
+            ],
+        }
     }
 }

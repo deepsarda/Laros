@@ -3,9 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use laros_base::ItemKey;
-use laros_hir::{ContextOp, Place, Runs, classify_file_kind};
-use laros_types::{DeclDb, ItemSignatureKind, Ty, decl};
+use laros_base::{ItemKey, ItemKind, ItemName, Name};
+use laros_hir::{ContextOp, FileBinding, Place, Runs, classify_file_kind};
+use laros_types::{DeclDb, ItemSignatureKind, Ty, decl, package_of, saved_file_of};
 
 use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Named, Node, NodeId, NodeKind,
@@ -117,20 +117,56 @@ fn seeds(
 
 /// What ties a node of the kind `kind` to a server by itself, if anything does.
 pub(crate) fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnSeed> {
-    if let NodeKind::Value(ValueNode::Named(Named::Env { config, name })) = kind {
-        let is_public = db.item(config)?.signature.variable(name)?.is_public;
-        (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()))
-    } else if let NodeKind::Call(Callee::Item(item)) = kind {
-        // A call of an exposed function only asks a server for its answer.
-        let file = classify_file_kind(&item.file).kind;
-        let because = if is_of_db(item) {
-            RunsOnSeed::DbCall
-        } else {
-            RunsOnSeed::ServerFile
-        };
-        (file.is_server_file() && !is_exposed(db, item)).then_some(because)
-    } else {
-        None
+    let callee = match kind {
+        NodeKind::Value(ValueNode::Named(Named::Env { config, name })) => {
+            let is_public = db.item(config)?.signature.variable(name)?.is_public;
+            return (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()));
+        }
+        NodeKind::Call(callee) => callee,
+        NodeKind::Value(_) | NodeKind::Part(_) | NodeKind::Step(_) | NodeKind::Sink(_) => {
+            return None;
+        }
+    };
+    let of_a_package = |function: ItemKey| {
+        let places = db.package_places(&function.file);
+        let because = RunsOnSeed::Package(function);
+        places.is_server_only().then_some(because)
+    };
+    match callee {
+        Callee::Item(item) => {
+            // A call of an exposed function only asks a server for its answer.
+            let file = classify_file_kind(&item.file).kind;
+            let because = if is_of_db(item) {
+                RunsOnSeed::DbCall
+            } else {
+                RunsOnSeed::ServerFile
+            };
+            (file.is_server_file() && !is_exposed(db, item)).then_some(because)
+        }
+        Callee::Package(function) => of_a_package(function.clone()),
+        Callee::Imported(FileBinding::PackageImport {
+            package,
+            export_name,
+        }) => {
+            let name = export_name.clone();
+            let name = name.unwrap_or_else(|| Name::new(package_of(package)));
+            of_a_package(ItemKey {
+                file: saved_file_of(package)?,
+                kind: ItemKind::Function,
+                name: ItemName::Ident(name),
+                nth: 0,
+                container: None,
+            })
+        }
+        Callee::Api(_)
+        | Callee::BuiltIn(_)
+        | Callee::Imported(_)
+        | Callee::Inner(_)
+        | Callee::OfStore(..)
+        | Callee::Param(_)
+        | Callee::Method { .. }
+        | Callee::Held
+        | Callee::Unknown => None,
     }
 }
 

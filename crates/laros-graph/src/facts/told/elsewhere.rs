@@ -3,7 +3,7 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::E007;
 use laros_diagnostics::{Diagnostic, Message};
-use laros_types::DeclDb;
+use laros_types::{DeclDb, package_saved_in};
 
 use crate::body_graph::{Callee, Named, NodeKind, ValueNode};
 use crate::facts::RunsOnSeed;
@@ -43,6 +43,24 @@ pub(super) fn told(
             E007::ServerFunction { who, does }.into()
         }
         RunsOnSeed::ServerFile => E007::ServerValue { who, does }.into(),
+        RunsOnSeed::Package(function) => {
+            let package = package_saved_in(&function.file).unwrap_or_default();
+            let package = Name::new(package);
+            let places = db.package_places(&function.file);
+            let needs = places.browser.as_ref().and_then(|it| it.needs.first());
+            if let Some(needs) = needs {
+                let needs = Name::new(needs);
+                E007::Package {
+                    who,
+                    package,
+                    needs,
+                    does,
+                }
+                .into()
+            } else {
+                E007::PackageByFiles { who, package, does }.into()
+            }
+        }
         RunsOnSeed::NodeImport
         | RunsOnSeed::Http
         | RunsOnSeed::ClientFile
@@ -50,7 +68,6 @@ pub(super) fn told(
         | RunsOnSeed::Dom
         | RunsOnSeed::HttpBrowser
         | RunsOnSeed::Api(_)
-        | RunsOnSeed::Package(_)
         | RunsOnSeed::Analytics => unreachable!("no node is seeded with {because:?}"),
     };
     Diagnostic::new(message, refused.anchor(marked))

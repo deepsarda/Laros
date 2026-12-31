@@ -10,10 +10,10 @@ use laros_hir::{
 };
 use laros_types::{
     Broken, DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, OncePerApp,
-    PackageExports, PackageTypes, Provided, ReadBody, SignedIn, TsFile, TypeDecl, TypeDefId,
-    check_matches, compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
-    compute_store_decl, compute_type_decl, has_foreign_types, infer_body, is_binding_file,
-    read_typescript, saved_file_of, type_declared_in,
+    PackageExports, PackagePlaces, PackageTypes, Provided, ReadBody, SignedIn, TsFile, TypeDecl,
+    TypeDefId, check_matches, compute_decl_checks, compute_impls_of, compute_inhabited,
+    compute_signature, compute_store_decl, compute_type_decl, has_foreign_types, infer_body,
+    is_binding_file, package_saved_in, read_typescript, saved_file_of, type_declared_in,
 };
 
 use crate::Db;
@@ -25,6 +25,7 @@ use super::hir::{
     body, body_kinds, body_resolution, item, kind_of_file, laros_file_at, signature_body,
     signature_resolution,
 };
+use super::project::config_file;
 
 /// Maximum Salsa fixed-point rounds for `inhabited` before conservatively widening to `TRUE`
 /// (well below Salsa's 200-round panic threshold).
@@ -94,6 +95,10 @@ impl DeclDb for DbDecl<'_> {
         binding_exports(self.db, file_at(self.db, FilePathId::new(self.db, file))?).ok()
     }
 
+    fn package_places(&self, file: &FilePath) -> Arc<PackagePlaces> {
+        package_places(self.db, FilePathId::new(self.db, file.clone()))
+    }
+
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
         inhabited(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
@@ -145,6 +150,24 @@ fn browser_type<'db>(db: &'db dyn Db, file: FilePathId<'db>) -> Option<Arc<Packa
 #[salsa::tracked(returns(clone))]
 pub fn package_exports(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageExports>> {
     Some(package_types(db, file)?.exports().clone())
+}
+
+/// Where the package whose saved file is `file` can run: as the config says, or as `laros add` found out.
+///
+/// Firewall: it says nothing of the package's types, so new ones leave every fact alone.
+#[salsa::tracked(returns(clone))]
+pub fn package_places<'db>(db: &'db dyn Db, file: FilePathId<'db>) -> Arc<PackagePlaces> {
+    let in_config = || {
+        let config = laros::file_items(db, config_file(db)?);
+        let config = config
+            .items
+            .iter()
+            .find(|it| it.key.kind == ItemKind::Config)?;
+        let config = body(db, ItemId::new(db, config.key.clone()));
+        PackagePlaces::in_config(&config, package_saved_in(file.path(db))?)
+    };
+    let saved = || PackagePlaces::read(&file_at(db, file)?.text(db)).into();
+    Arc::new(in_config().or_else(saved).unwrap_or_default())
 }
 
 /// The types of the package that declares `key`, or of the browser, if one of them does.

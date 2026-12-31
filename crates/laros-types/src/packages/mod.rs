@@ -10,6 +10,7 @@
 
 mod dom;
 mod parents;
+mod places;
 mod translate;
 mod unions;
 mod written_out;
@@ -30,6 +31,7 @@ pub use dom::type_declared_in;
 pub(crate) use dom::{
     is_list_of_elements, names_of_types, type_of_browser, word_of_browser, written,
 };
+pub use places::{PackageBuild, PackagePlaces};
 pub(crate) use unions::is_unlisted;
 pub use written_out::error_of_import;
 
@@ -66,8 +68,7 @@ impl PackageTypes {
     #[must_use]
     pub fn read(file: &FilePath, text: &str) -> Option<Self> {
         let mut saved: SavedPackage = serde_json::from_str(text).ok()?;
-        let package = file.as_str().strip_prefix(FOLDER);
-        let package = package.and_then(|name| name.strip_suffix(".json"));
+        let package = package_saved_in(file);
         for (entry, exports) in &mut saved.exports {
             // `clsx` exports a function whose type has that name, so the whole package is `npm:clsx`.
             let entry = entry.trim_start_matches('.');
@@ -191,6 +192,12 @@ pub fn package_of(path: &str) -> &str {
     let names = if path.starts_with('@') { 2 } else { 1 };
     let end = path.match_indices('/').nth(names - 1);
     end.map_or(path, |(at, _)| &path[..at])
+}
+
+/// The package whose saved file is `file`.
+#[must_use]
+pub fn package_saved_in(file: &FilePath) -> Option<&str> {
+    file.as_str().strip_prefix(FOLDER)?.strip_suffix(".json")
 }
 
 /// The file with the types of what an import's path names: the saved file of its package, or the binding file itself.
