@@ -3,8 +3,8 @@ Worked example: the graph's example page → Its route graph, with ids and await
 
 - An instance is one body that's placed: in which part, whose markup placed it, which gates are above it, and what its
   props are bound to.
-- A part has its kind, its instance, the part that it stands in, and its path from the route's root. `=*` stands for the
-  key of a row.
+- A part has its kind, its instance, the part that it stands in, and its path from the route's root. `For p keyed` is
+  each row of the loop, by its key.
 - `Done#1` is the second arm written for `Done`, behind `Done(null)`.
 - The arms `Pending` are fixed, and `notFound` is no part.
 - An awaited region is the part that waits for a value of `await`. Only the `<p>` shows `stock`, so the page around it
@@ -43,11 +43,11 @@ parts
   16  use        instance 3  in 15    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0
   17  root       instance 5  in 16    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList
   18  for        instance 5  in 17    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0
-  19  element    instance 5  in 18    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0 › For p=* › Part li#0
+  19  element    instance 5  in 18    Body ShopLayout › Children#0 › Body ProductPage › Part match recent#0 › Arm Done#1 › Use RecentList#0 › Body RecentList › Part for p#0 › For p keyed › Part li#0
   20  match      instance 3  in 8     Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0
   21  use        instance 3  in 20    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0
   22  root       instance 6  in 21    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList
   23  for        instance 6  in 22    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0
-  24  element    instance 6  in 23    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0 › For r=* › Part p#0
+  24  element    instance 6  in 23    Body ShopLayout › Children#0 › Body ProductPage › Part match reviews#0 › Arm Done#0 › Use ReviewList#0 › Body ReviewList › Part for r#0 › For r keyed › Part p#0
 awaited regions
   stock  11

@@ -10,4 +10,6 @@ mod layouts;
 mod left;
 mod links;
 mod routes;
+mod skeletons;
+mod skeletons_with_uses;
 mod summaries;
