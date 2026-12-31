@@ -83,6 +83,7 @@ fn said(op: &Op, from: Anchor) -> Arg {
         | Op::AsOwner
         | Op::IdempotencyKey
         | Op::RateLimit
+        | Op::CountsByAddress
         | Op::Reports(_) => named(NoteId::Uses, Arg::Quote(from)),
     }
 }

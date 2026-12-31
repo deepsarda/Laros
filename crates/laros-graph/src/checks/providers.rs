@@ -5,42 +5,49 @@ use std::collections::BTreeSet;
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::messages::A001;
-use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Diagnostic, Message};
-use laros_hir::{Expr, ExprId, Item};
+use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Diagnostic, Link, Message};
+use laros_hir::{ExprId, Item};
 use laros_types::decl::{Runs, clause_with, is_marked, may_use};
-use laros_types::{DeclDb, ItemSignatureKind, Provided, Ty, TypeDefId};
+use laros_types::{DeclDb, ItemSignatureKind, Ty, TypeDefId};
 
-use crate::body_graph::{Callee, ItemGraph, NodeKind, Origin, TypedBody};
-use crate::facts::{Clauses, come_with, def_of};
+use crate::body_graph::{BodyGraph, Callee, Node, NodeId, NodeKind, Origin, TypedBody};
+use crate::chain::{HandsOn, Known, an_op, way_to};
+use crate::facts::{Clauses, Elem, Facts, Need, Op, come_with, def_of, step};
 use crate::signed_out::{GuestRun, run_without};
+use crate::summary::hands_on_needs;
 
-/// A call in server code of a function that turns away whoever has no `value`.
+use super::App;
+use super::doing::for_sure;
+
+/// A call in server code of a function that turns away whoever has no `value`, or that calls such a one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NeedOfACall {
-    pub(super) call: ExprId,
-    callee: ItemKey,
+    pub(super) node: NodeId,
+    call: ExprId,
     value: TypeDefId,
 }
 
 /// The calls in the function `item` that need something which its own `requires` doesn't make sure of.
 #[must_use]
-pub fn needs_of_calls(db: &dyn DeclDb, item: &Item, graph: &ItemGraph) -> Vec<NeedOfACall> {
-    if !is_server_code(db, item) {
+pub fn needs_of_calls(app: &App<'_>, item: &Item) -> Vec<NeedOfACall> {
+    if !is_server_code(app.db, item) {
         return Vec::new();
     }
-    let signature = db.signature(&item.key);
-    let there = come_with(db, signature.requires_and_uses().0, Clauses::Requires);
-    let needs = calls(graph).filter_map(|(call, callee)| {
-        let signature = db.signature(callee);
-        let mut required = signature.requires_and_uses().0.iter().filter_map(def_of);
-        let value = required.find(|value| {
-            // Where there's always a value, nobody is turned away.
-            db.provided(value) == Some(Provided::OrRefusal) && !there.contains(value)
+    let signature = app.db.signature(&item.key);
+    let there = come_with(app.db, signature.requires_and_uses().0, Clauses::Requires);
+    let known = (app.known)(&item.key);
+    let needs = calls(&known).filter_map(|call| {
+        let value = for_sure(&call.facts.needs).find_map(|need| {
+            if let Need::Provider(value) = need {
+                (!there.contains(value)).then_some(value)
+            } else {
+                None
+            }
         })?;
         Some(NeedOfACall {
-            call,
-            callee: callee.clone(),
             value: value.clone(),
+            call: call.expr,
+            node: call.node,
         })
     });
     needs.collect()
@@ -49,19 +56,19 @@ pub fn needs_of_calls(db: &dyn DeclDb, item: &Item, graph: &ItemGraph) -> Vec<Ne
 /// The errors of those `needs` of `item`, whose block is `of`, that no test around the call covers either.
 #[must_use]
 pub fn uncovered(
-    db: &dyn DeclDb,
+    app: &App<'_>,
     item: &Item,
     of: TypedBody<'_>,
     needs: &[NeedOfACall],
 ) -> Vec<Diagnostic> {
-    let signature = db.signature(&item.key);
+    let signature = app.db.signature(&item.key);
     let (_, uses) = signature.requires_and_uses();
     let may_be_missing = uses.iter().filter(|ty| matches!(ty, Ty::Nullable(_)));
     let tests: Vec<(BTreeSet<TypeDefId>, GuestRun)> = may_be_missing
         .filter_map(|ty| {
             let value = def_of(ty)?.as_item()?;
             Some((
-                come_with(db, [ty], Clauses::Requires),
+                come_with(app.db, [ty], Clauses::Requires),
                 run_without(of, value),
             ))
         })
@@ -73,34 +80,55 @@ pub fn uncovered(
         })
     };
     let open = needs.iter().filter(|need| !is_tested(need));
-    open.map(|need| at_call(&item.key, need.call, message(db, item, uses, need)))
-        .collect()
-}
-
-/// The errors of the calls in the `@schedule` function `item` that count by the address of whoever sent a request.
-#[must_use]
-pub fn limits_without_an_address(
-    db: &dyn DeclDb,
-    item: &Item,
-    graph: &ItemGraph,
-) -> Vec<Diagnostic> {
-    if !is_marked(item, "schedule") {
-        return Vec::new();
-    }
-    let limited = calls(graph).filter(|(_, callee)| is_limited_by_address(db, callee));
-    let errors = limited.map(|(call, callee)| {
-        let error = A001::Limit {
-            function: name_of(&item.key),
-            callee: name_of(callee),
+    let errors = open.map(|need| {
+        let needed = Elem::Own(Need::Provider(need.value.clone()));
+        let hands_on = |body: &BodyGraph, node: &Node, facts: &Facts| {
+            let is_needed = facts.needs.via_unknown(&needed) == Some(false);
+            is_needed && hands_on_needs(body.regions[node.region as usize])
         };
-        at_call(&item.key, call, error.into())
+        let (callee, way) = end_of(app, &need.node, &hands_on);
+        let error = message(app.db, item, uses, callee, need.value.name());
+        at_call(&item.key, need.call, error).with_chain(way)
     });
     errors.collect()
 }
 
-fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], need: &NeedOfACall) -> Message {
-    let (function, callee) = (name_of(&item.key), name_of(&need.callee));
-    let value = need.value.name();
+/// The errors of the calls in the `@schedule` function `item` that count by the address of whoever sent a request.
+#[must_use]
+pub fn limits_without_an_address(app: &App<'_>, item: &Item) -> Vec<Diagnostic> {
+    if !is_marked(item, "schedule") {
+        return Vec::new();
+    }
+    let counts = |op: &Op| *op == Op::CountsByAddress;
+    let known = (app.known)(&item.key);
+    let limited = calls(&known).filter(|call| for_sure(&call.facts.does.ops).any(counts));
+    let errors = limited.map(|call| {
+        let (callee, way) = end_of(app, &call.node, &an_op(counts));
+        let function = name_of(&item.key);
+        let error = A001::Limit { function, callee };
+        at_call(&item.key, call.expr, error.into()).with_chain(way)
+    });
+    errors.collect()
+}
+
+/// The name of the function that the calls from `call` on end in, as long as they `hands_on` what an error is about. And
+/// a line for each of them, the last one first, if `call` isn't the only one.
+fn end_of(app: &App<'_>, call: &NodeId, hands_on: HandsOn<'_>) -> (Name, Vec<Link>) {
+    let way = way_to(app.db, app.known, call, hands_on);
+    let end = way.last().unwrap_or(call);
+    let known = (app.known)(&end.body.item);
+    let mut calls = calls(&known);
+    let called = calls.find(|call| call.node == *end);
+    let lines = way.iter().rev().filter(|_| way.len() > 1);
+    let lines = lines.map(|node| step(node, app.code_of)).collect();
+    (
+        called.map_or_else(Name::missing, |it| name_of(it.callee)),
+        lines,
+    )
+}
+
+fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], callee: Name, value: &str) -> Message {
+    let function = name_of(&item.key);
     if is_marked(item, "schedule") {
         return A001::Schedule {
             function,
@@ -117,7 +145,10 @@ fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], need: &NeedOfACall) -> Mes
         }
         .into();
     }
-    if uses.iter().any(|ty| def_of(ty) == Some(&need.value)) {
+    if uses
+        .iter()
+        .any(|ty| def_of(ty).is_some_and(|it| it.name() == value))
+    {
         return A001::Maybe { callee, value }.into();
     }
     let signature = db.signature_body(&item.key);
@@ -155,31 +186,35 @@ fn is_server_code(db: &dyn DeclDb, item: &Item) -> bool {
     is_server && !is_marked(item, "identity")
 }
 
-/// The calls of the project's own functions in all bodies of `graph`.
-pub(super) fn calls(graph: &ItemGraph) -> impl Iterator<Item = (ExprId, &ItemKey)> {
-    let nodes = graph.bodies.iter().flat_map(|body| &body.nodes);
-    nodes.filter_map(|node| {
-        if let (NodeKind::Call(Callee::Item(callee)), Origin::Expr(call)) =
-            (&node.kind, node.origin)
-        {
-            Some((call, callee))
-        } else {
-            None
-        }
-    })
+/// A call of one of the project's own functions, with what's known of it.
+pub(super) struct Call<'a> {
+    pub(super) node: NodeId,
+    pub(super) expr: ExprId,
+    pub(super) callee: &'a ItemKey,
+    pub(super) facts: &'a Facts,
 }
 
-/// Whether `@rateLimit(…, by: Ip)` stands in front of `item`.
-fn is_limited_by_address(db: &dyn DeclDb, item: &ItemKey) -> bool {
-    let signature = db.signature_body(item);
-    let attributes = signature.signature_entries.attr_args.iter();
-    let limits = attributes.filter(|it| it.attr.as_str() == "rateLimit");
-    let mut args = limits.flat_map(|it| it.args.iter().flatten());
-    args.any(|arg| {
-        let is_address = |name: &Name| name.as_str() == "Ip";
-        let is_named = arg.name.as_ref().is_some_and(|it| it.as_str() == "by");
-        is_named
-            && matches!(&signature.exprs[arg.value], Expr::Path(path) if path.segments.last().is_some_and(is_address))
+/// The calls in all bodies of an item.
+pub(super) fn calls(known: &Known) -> impl Iterator<Item = Call<'_>> {
+    let bodies = known.graph.bodies.iter().zip(&known.facts.bodies);
+    bodies.flat_map(|(body, facts)| {
+        let nodes = (0..).zip(&body.nodes).zip(&facts.nodes);
+        nodes.filter_map(|((index, node), facts)| {
+            let (NodeKind::Call(Callee::Item(callee)), Origin::Expr(expr)) =
+                (&node.kind, node.origin)
+            else {
+                return None;
+            };
+            Some(Call {
+                node: NodeId {
+                    body: body.id.clone(),
+                    index,
+                },
+                expr,
+                callee,
+                facts,
+            })
+        })
     })
 }
 

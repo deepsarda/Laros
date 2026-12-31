@@ -1,14 +1,15 @@
-//! How code learns who its visitor is: by the clauses of the function that it stands in, whatever the block does with
-//! the values (Compiler → 13. The fact engine → Who is signed in: Knows, visitors and the zone).
+//! What the clauses of a function say, whatever its block does with the values: how it learns who its visitor is, and
+//! what its caller has to have (Compiler → 13. The fact engine → Who is signed in: Knows, visitors and the zone; Needs,
+//! and what covers a call).
 
 use std::collections::BTreeSet;
 
 use laros_base::{ItemKey, ItemKind};
-use laros_types::{DeclDb, Ty, TypeDefId};
+use laros_types::{DeclDb, ItemSignatureKind, Provided, Ty, TypeDefId};
 
 use crate::body_graph::{ItemGraph, Named, NodeKind, ValueNode};
 
-use super::{Elem, ElemSet, Knowing};
+use super::{Elem, ElemSet, Knowing, Need};
 
 /// Which clauses to go through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +48,19 @@ pub(super) fn known_by_clauses(
     }
     let known = known.into_iter();
     known.map(|it| (Elem::Own(it), false)).collect()
+}
+
+/// The values that the function `item` requires, and that turn a caller away who has none.
+pub(super) fn needed_by_clauses(db: &dyn DeclDb, item: &ItemKey) -> ElemSet<Need> {
+    let signature = db.signature(item);
+    let ItemSignatureKind::Function(function) = &signature.kind else {
+        return ElemSet::default();
+    };
+    let required = function.requires.iter().filter_map(def_of);
+    let needed = required.filter(|value| db.provided(value) == Some(Provided::OrRefusal));
+    needed
+        .map(|value| (Elem::Own(Need::Provider(value.clone())), false))
+        .collect()
 }
 
 /// The types of `values`, and of everything that their providers name in these `clauses`, through any chain: where

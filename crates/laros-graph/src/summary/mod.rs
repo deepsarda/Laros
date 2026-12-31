@@ -4,6 +4,7 @@
 mod carry;
 mod solve;
 
+pub(crate) use carry::hands_on_needs;
 pub use solve::{Solved, SolvedBody, own, solve};
 
 use laros_base::Name;

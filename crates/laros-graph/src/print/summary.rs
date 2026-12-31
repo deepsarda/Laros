@@ -200,9 +200,12 @@ fn op(op: &Op) -> String {
         Op::Cookie(of) => format!("Cookie({})", of.name()),
         Op::Reports(of) => format!("Reports({})", of.name()),
         Op::InContext(op) => format!("{op:?}"),
-        Op::Session(_) | Op::Outside | Op::AsOwner | Op::IdempotencyKey | Op::RateLimit => {
-            format!("{op:?}")
-        }
+        Op::Session(_)
+        | Op::Outside
+        | Op::AsOwner
+        | Op::IdempotencyKey
+        | Op::RateLimit
+        | Op::CountsByAddress => format!("{op:?}"),
     }
 }
 

@@ -31686,6 +31686,7 @@ pub enum Op {
     StartRead, StartRun, CallWrite,              // a read started; a run started with .run or .submit; a write called directly
     Waits, Dom,                                  // a call that waits on its line; the browser's objects
     AsOwner, IdempotencyKey, RateLimit,          // read by the rules about visitors, keys and limits
+    CountsByAddress,                             // its limit goes by the address of whoever sent the request
     Reports(TypeDefId),                          // a report(status) of this type
     Outside,                                     // does something outside that no other op names, like a log call
 }
@@ -31718,6 +31719,7 @@ pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 | `AsOwner` | `value.asOwner(reason)`, outside an `after response` block | API reference → **5.3 Limits and permissions on an endpoint**, under `value.asOwner(reason)` |
 | `IdempotencyKey` | A read of `Idempotency.key` | The graph → **Facts**, under **Does**, its first rule |
 | `RateLimit` | The root of a function marked `@rateLimit`, from its `written` | API reference → **5.3 Limits and permissions on an endpoint** and **10.2 An action's members** |
+| `CountsByAddress` | The root of a function marked `@rateLimit(…, by: Ip)`, from its `written`, beside its `RateLimit` | API reference → **5.3 Limits and permissions on an endpoint**: a job with `@schedule` has no address to count by |
 | `Reports(T)` | A call of `report(status)`, `T` being its record | Language specification → **Effects and contexts**, under **reports** |
 | `Outside` | Whatever does something that no other op names: a log call, a metric, `send`, a call of a package export that no destination names, a timer, and any other built-in whose row of the names data says that a call of it does something. No context refuses it, and a call alone on a line isn't one that does nothing. In a `db/` file it's never seeded: the function's `@reads` or `@writes` says already what it does | Language specification → **Statements**, under **A value nothing uses**, rule 3 |
 

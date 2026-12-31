@@ -96,7 +96,8 @@ pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<Given> {
 }
 
 /// What a function that gives `returned` gives where nothing goes wrong.
-pub(crate) fn without_failure(returned: &Ty) -> &Ty {
+#[must_use]
+pub fn without_failure(returned: &Ty) -> &Ty {
     as_result_ty(returned).map_or(returned, |(value, _)| value)
 }
 

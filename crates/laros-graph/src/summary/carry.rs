@@ -8,9 +8,9 @@ use crate::facts::{Elem, ElemSet, Facts, Op};
 
 use super::Summary;
 
-/// The facts that a call in `region` gets from `callee`. A function that `runs_elsewhere` only gives its answer: it runs
+/// The facts that a call gets from `callee`. A function that `runs_elsewhere` only gives its answer: it runs
 /// in a request of its own, or in a worker.
-pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) -> Facts {
+pub(super) fn carried(callee: &Summary, runs_elsewhere: bool) -> Facts {
     let of = &callee.facts;
     let mut facts = Facts::default();
     facts.key.direct = of.key.direct.clone();
@@ -18,9 +18,7 @@ pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) ->
     // What a context has to allow, that of the callee has allowed already.
     let is_left = |op: &Op| callee.own_context.is_none() || !matches!(op, Op::InContext(_));
     facts.does.ops = only(&of.does.ops, is_left);
-    if is_shown(region) {
-        facts.needs = of.needs.clone();
-    }
+    facts.needs = of.needs.clone();
     if runs_elsewhere {
         let writes = only(&of.does.ops, |op| {
             matches!(op, Op::Write(_) | Op::Session(_) | Op::Cookie(_))
@@ -43,9 +41,9 @@ pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) ->
     facts
 }
 
-/// Whether code in `region` makes what a page shows, or may be called by such code. Only that hands on what it needs:
+/// Whether code in `region` makes what a page shows, or belongs to whoever calls it. Only that hands on what it needs:
 /// server code has to have it itself, and a handler or an `effect` is refused once it runs.
-fn is_shown(region: Region) -> bool {
+pub(crate) const fn hands_on_needs(region: Region) -> bool {
     matches!(
         region,
         Region::Callers | Region::Fixed(Context::Pure | Context::Initializer)

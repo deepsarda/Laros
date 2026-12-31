@@ -6,6 +6,8 @@ mod knowing;
 mod providers;
 mod writes;
 
+use std::fmt;
+
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_types::DeclDb;
@@ -18,10 +20,16 @@ pub use knowing::{clauses_behind_identity, known_through_calls};
 pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
 /// What the checks read of the app.
-struct App<'a> {
-    db: &'a dyn DeclDb,
-    code_of: &'a dyn Fn(&ItemKey) -> CodeOf,
-    known: &'a dyn Fn(&ItemKey) -> Known,
+pub struct App<'a> {
+    pub db: &'a dyn DeclDb,
+    pub code_of: &'a dyn Fn(&ItemKey) -> CodeOf,
+    pub known: &'a dyn Fn(&ItemKey) -> Known,
+}
+
+impl fmt::Debug for App<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("App").finish_non_exhaustive()
+    }
 }
 
 /// What the declaration `item` breaks of these rules.

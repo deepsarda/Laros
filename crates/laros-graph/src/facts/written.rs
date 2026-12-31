@@ -12,9 +12,9 @@ use laros_types::{DeclDb, ItemSignatureKind};
 use super::does::{Failure, Op};
 use super::fails::{OF_A_READ, OF_A_WRITE};
 use super::key::{ConstValue, DataRef, Input, TagRef, Term, TermRoot};
-use super::knows::known_by_clauses;
+use super::knows::{known_by_clauses, needed_by_clauses};
 use super::set::{Elem, ElemSet};
-use super::{Facts, Key, Knowing};
+use super::{Facts, Key, Knowing, Need};
 
 /// What stands in front of a function and counts for its callers, beside what its block does.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,6 +28,8 @@ pub struct Written {
     pub knows: ElemSet<Knowing>,
     /// How a call of a function in `db/` can fail, whatever its block does.
     fails: ElemSet<Failure>,
+    /// The values behind its `requires` that can turn a caller away.
+    needs: ElemSet<Need>,
 }
 
 impl Written {
@@ -54,12 +56,14 @@ impl Written {
             }
         }
         ops.extend(marks.has_rate_limit.then_some(Op::RateLimit));
+        ops.extend(marks.counts_by_address.then_some(Op::CountsByAddress));
         Self {
             ops: ops.into_iter().map(own).collect(),
             key,
             fresh: marks.fresh,
             knows: known_by_clauses(db, item, reads_a_cookie),
             fails: fails.iter().copied().map(own).collect(),
+            needs: needed_by_clauses(db, item),
         }
     }
 
@@ -69,6 +73,7 @@ impl Written {
         facts.does.in_request.join(&self.ops);
         facts.knows.join(&self.knows);
         facts.does.fails.join(&self.fails);
+        facts.needs.join(&self.needs);
         if let Some(key) = &self.key {
             facts.key = key.clone();
         }
@@ -108,6 +113,7 @@ pub(crate) struct Marks {
     /// Whether `@clock` says that it reads the time.
     reads_clock: bool,
     has_rate_limit: bool,
+    counts_by_address: bool,
 }
 
 impl Marks {
@@ -133,7 +139,14 @@ impl Marks {
                     }
                 }
                 "clock" => written.reads_clock = true,
-                "rateLimit" => written.has_rate_limit = true,
+                "rateLimit" => {
+                    written.has_rate_limit = true;
+                    let mut args = attribute.args.iter().flatten();
+                    written.counts_by_address |= args.any(|arg| {
+                        let name = arg.name.as_ref().map(Name::as_str);
+                        name == Some("by") && is_the_address(&body.exprs[arg.value])
+                    });
+                }
                 _ => {}
             }
         }
@@ -143,6 +156,11 @@ impl Marks {
         }
         written
     }
+}
+
+/// Whether `value` is the `Ip` of `by: Ip`.
+fn is_the_address(value: &Expr) -> bool {
+    matches!(value, Expr::Path(path) if path.segments.last().is_some_and(|it| it.as_str() == "Ip"))
 }
 
 fn tags(

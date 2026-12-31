@@ -15,7 +15,7 @@ use crate::facts::{
 };
 
 use super::Summary;
-use super::carry::{carried, only};
+use super::carry::{carried, hands_on_needs, only};
 
 /// The facts of an item's bodies, in the order of its graph.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -82,19 +82,14 @@ pub fn own(
             let NodeKind::Call(callee) = &node.kind else {
                 continue;
             };
-            let region = body.regions[node.region as usize];
             if let Callee::Item(item) = callee {
                 let elsewhere = runs_elsewhere(db, item, graph.context_of(body, node));
-                facts.join(&carried(
-                    &summary_of(node, item).filled(),
-                    elsewhere,
-                    region,
-                ));
+                facts.join(&carried(&summary_of(node, item).filled(), elsewhere));
             } else if let Callee::OfStore(store, name) = callee {
                 let of_store = summary_of(node, store);
                 let mut functions = of_store.functions.iter();
                 if let Some((_, function)) = functions.find(|(it, _)| it == name) {
-                    facts.join(&carried(&function.filled(), false, region));
+                    facts.join(&carried(&function.filled(), false));
                 }
             }
         }
@@ -166,8 +161,7 @@ impl Solving {
             if let NodeKind::Call(Callee::Inner(function)) = node.kind
                 && let Some(&place) = self.places.get(&BodyPlace::Function(function))
             {
-                let region = body.regions[node.region as usize];
-                let brought = carried(&self.wholes[place], false, region);
+                let brought = carried(&self.wholes[place], false);
                 self.nodes[at][index].join(&brought);
             }
         }
@@ -185,7 +179,9 @@ fn whole(body: &BodyGraph, nodes: &[Facts]) -> Summary {
         // Which answer a read gives is in the answer's own key, and a label crosses a call in the types.
         facts.key.direct.join(&of.key.direct);
         facts.runs_on.join(&of.runs_on);
-        facts.needs.join(&of.needs);
+        if hands_on_needs(body.regions[node.region as usize]) {
+            facts.needs.join(&of.needs);
+        }
         facts.knows.join(&of.knows);
         let mut does = of.does.clone();
         if body.regions[node.region as usize] != Region::Callers {

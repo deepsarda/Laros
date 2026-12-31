@@ -21,6 +21,8 @@ pub enum Op {
     AsOwner,
     IdempotencyKey,
     RateLimit,
+    /// Counts its calls by the address of whoever sent the request: `@rateLimit(5 per 1m, by: Ip)`.
+    CountsByAddress,
     Reports(TypeDefId),
 }
 
@@ -38,6 +40,7 @@ impl Op {
             | Self::AsOwner
             | Self::IdempotencyKey
             | Self::RateLimit
+            | Self::CountsByAddress
             | Self::Reports(_) => self.clone(),
         }
     }
