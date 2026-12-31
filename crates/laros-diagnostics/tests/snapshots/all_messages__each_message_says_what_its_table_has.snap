@@ -920,6 +920,15 @@ S208.no-children: `@{children}` isn't in this layout, so none of its pages would
     - Write it where the page belongs, for example: `<main>@{children}</main>`. The page comes in through the parameter `Markup children`.
 S208.children-twice: This layout has its `children` in another place already, and a page can only show in one
     - Keep the place where the page belongs, and take the other one out.
+S208.component-hides-children: `<«component»>` shows `«prop»` inside «branch», so the page could disappear while its layout stays
+    - Show it outside of every `if`, `match` and `for` there: «place».
+    - Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.
+S208.component-repeats-children: `<«component»>` shows `«prop»` more than once, and a page can only show in one place
+    - Take the second one out: «place».
+    - Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.
+S208.component-loses-children: `<«component»>` never shows its `«prop»`, so none of this layout's pages would show
+    - Write `@{«prop»}` where it belongs in `«component»`.
+    - Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.
 S208.derived-not-needed: `derived` isn't needed inside «word»
     - Take it out. What stands here is worked out again when something changes.
 S208.slot-in-no-component: A `<slot>` only works directly between the tags of a component, where it fills one of its props

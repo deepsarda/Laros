@@ -68,7 +68,6 @@ E31  `push.subscribe()` after a wait, `prompt.show()` outside of a click
 E32  a function that returns a `Stream` sets a cookie
 E34  `notFound`, `raise` or `redirect` where nothing can carry it out
 E35  `@get` outside of `route.server.lr`, a tag named like a destination
-E41  a layout doesn't place `children` exactly once outside of branches
 E44  a status, a `head` or a redirect is decided by something that a server doesn't know
 E45  an `await` that a server can't finish
 E46  an awaited part in a row that `.optimistic` creates

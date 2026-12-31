@@ -24,5 +24,6 @@ pub mod print;
 pub mod routes;
 pub mod signed_out;
 pub mod skeleton;
+pub mod slots;
 pub mod stale;
 pub mod summary;

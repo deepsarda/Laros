@@ -41,11 +41,7 @@ A key of the app in what a server function gives back
 A key of the app read in a component
 A lambda that changes state, for a function that calls it inside `.filter`
 A layout around every page that shows a member's cart
-A layout that hands its page on as an attribute, to a component's branch
 A layout that waits for the number in its header
-A layout whose component never shows the page
-A layout whose component shows the page twice
-A layout whose page stands in a component's branch
 A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
 A link that signs out whoever follows it

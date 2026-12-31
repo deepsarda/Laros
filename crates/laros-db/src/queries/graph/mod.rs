@@ -9,4 +9,5 @@ pub mod providers;
 pub mod routes;
 pub mod signed_out;
 pub mod skeleton;
+mod slots;
 pub mod summary;

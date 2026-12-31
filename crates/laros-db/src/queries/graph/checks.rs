@@ -15,6 +15,7 @@ use crate::queries::types::DbDecl;
 use super::facts::{code_of, known};
 use super::providers::uncovered_calls;
 use super::signed_out::given_to_everyone;
+use super::slots::page_diagnostics;
 
 /// What `item` has wrong as a whole. A new check of this kind gets a line in here.
 ///
@@ -34,5 +35,6 @@ pub fn checks_of<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> {
     out.extend(gone_stale(key, &code_of));
     out.extend(broken_promises(&DbDecl { db }, key, &code_of, &known_of));
     out.extend(uncovered_calls(db, item).iter().cloned());
+    out.extend(page_diagnostics(db, key));
     out.into()
 }

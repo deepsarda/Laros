@@ -468,6 +468,31 @@ messages! {
             text: "This layout has its `children` in another place already, and a page can only show in one",
             help: ["Keep the place where the page belongs, and take the other one out."],
         }
+        // What a component does with the page that a layout hands it. `prop` is what it calls it.
+        ComponentHidesChildren {
+            holes: [component, prop, branch, place],
+            text: "`<«component»>` shows `«prop»` inside «branch», so the page could disappear while its layout stays",
+            help: [
+                "Show it outside of every `if`, `match` and `for` there: «place».",
+                "Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.",
+            ],
+        }
+        ComponentRepeatsChildren {
+            holes: [component, prop, place],
+            text: "`<«component»>` shows `«prop»` more than once, and a page can only show in one place",
+            help: [
+                "Take the second one out: «place».",
+                "Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.",
+            ],
+        }
+        ComponentLosesChildren {
+            holes: [component, prop],
+            text: "`<«component»>` never shows its `«prop»`, so none of this layout's pages would show",
+            help: [
+                "Write `@{«prop»}` where it belongs in `«component»`.",
+                "Or take the page out of `<«component»>`, for example: `<main>@{children}</main>`.",
+            ],
+        }
         DerivedNotNeeded {
             holes: [word],
             text: "`derived` isn't needed inside «word»",
