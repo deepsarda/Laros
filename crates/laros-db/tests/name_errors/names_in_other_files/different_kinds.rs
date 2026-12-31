@@ -142,13 +142,19 @@ fn a_name_that_a_server_or_a_database_file_shares_is_told_where_it_can_be_used()
             Name,
             "total",
             (SERVER, exposed),
-            (PART, "component Basket() { <p>@{«total»()}</p> }\n"),
+            (
+                PART,
+                "component Basket() { derived number n = await «total»(); <p>@{n}</p> }\n",
+            ),
         ),
         (
             Name,
             "total",
             (SERVER, exposed),
-            (PAGE, "page Home() { <p>@{«total»()}</p> }\n"),
+            (
+                PAGE,
+                "page Home() { derived number n = await «total»(); <p>@{n}</p> }\n",
+            ),
         ),
         (
             Name,

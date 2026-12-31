@@ -23,18 +23,31 @@ const OWN: &str = "lib/words.lr";
 /// Two uses of `total`, the first of them marked.
 const USES: &str =
     "function number f() { return «total»() }\nfunction number g() { return total() }\n";
-const USES_IN_A_TAG: &str = "component Basket() {\n  <p>@{«total»()}</p>\n  <p>@{total()}</p>\n}\n";
-const USES_IN_A_PAGE: &str = "page Home() {\n  <p>@{«total»()}</p>\n  <p>@{total()}</p>\n}\n";
+/// The same where a function of the server may start, which it may not in the markup itself.
+const USES_IN_A_COMPONENT: &str = concat!(
+    "component Basket() {\n",
+    "  derived Async<number> a = «total»()\n",
+    "  derived Async<number> b = total()\n",
+    "  <p>@{if (a is Done && b is Done) \"1\" else \"0\"}</p>\n",
+    "}\n",
+);
+const USES_IN_A_PAGE: &str = concat!(
+    "page Home() {\n",
+    "  derived Async<number> a = «total»()\n",
+    "  derived Async<number> b = total()\n",
+    "  <p>@{if (a is Done && b is Done) \"1\" else \"0\"}</p>\n",
+    "}\n",
+);
 const USES_IN_A_TEST: &str = "test \"a\" {\n  assert «total»() == 1\n  assert total() == 1\n}\n";
 
 /// Files whose code runs in the browser, or may.
 const IN_THE_BROWSER: [(&str, &str); 5] = [
-    (PART, USES_IN_A_TAG),
+    (PART, USES_IN_A_COMPONENT),
     (PAGE, USES_IN_A_PAGE),
     ("lib/a.client.lr", USES),
     (
         "lib/a.store.lr",
-        "store S {\n  mut number n = «total»()\n  mut number m = total()\n}\n",
+        "store S {\n  derived Async<number> n = «total»()\n  derived Async<number> m = total()\n}\n",
     ),
     ("lib/a.lr", USES),
 ];
@@ -169,7 +182,7 @@ fn what_no_other_file_can_use_where_it_is_is_told_to_get_a_file_of_its_own() {
             "total",
             OWN,
             (PAGE, page, TOTAL),
-            (PART, USES_IN_A_TAG),
+            (PART, USES_IN_A_COMPONENT),
         ),
         (
             Name,
@@ -287,10 +300,13 @@ const WAYS: [Way; 5] = [
     (".server.lr", TOTAL, ("lib/a.server.lr", USES), |path| {
         vec![NoteId::ExportItThere.with([path])]
     }),
-    (".server.lr", TOTAL, (PART, USES_IN_A_TAG), exposed),
-    (".server.lr", EXPORTED, (PART, USES_IN_A_TAG), |path| {
-        vec![NoteId::CallItOnTheServer.with([path, "total()"])]
-    }),
+    (".server.lr", TOTAL, (PART, USES_IN_A_COMPONENT), exposed),
+    (
+        ".server.lr",
+        EXPORTED,
+        (PART, USES_IN_A_COMPONENT),
+        |path| vec![NoteId::CallItOnTheServer.with([path, "total()"])],
+    ),
     (".client.lr", TOTAL, ("lib/a.server.lr", USES), |path| {
         vec![NoteId::MoveToOwnFile.with([path, OWN])]
     }),
@@ -412,7 +428,7 @@ fn a_name_that_is_shared_for_this_file_has_no_error() {
     let page = format!("page Home() {{ <p>@{{total()}}</p> }}\n{TOTAL}");
     for (path, declared, used_in) in [
         (SERVER, EXPORTED, Some(("lib/a.server.lr", USES))),
-        (SERVER, &*exposed, Some((PART, USES_IN_A_TAG))),
+        (SERVER, &*exposed, Some((PART, USES_IN_A_COMPONENT))),
         (SERVER, &exposed, Some(("lib/a.test.lr", USES_IN_A_TEST))),
         (OWN, TOTAL, Some(("lib/a.client.lr", USES))),
         (SERVER, &in_the_file, None),

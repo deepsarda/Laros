@@ -79,7 +79,8 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
         &[COMPONENT, PAGE],
         &[
             (
-                "match (openNote(\"1\")) {
+                "derived Async<Note, NoteError> opened = openNote(\"1\")
+                 match (opened) {
                    Pending => <p>wait</p>
                    Failed(App(Taken(by))) => <p>@{by}</p>
                    Failed(App(Empty)) => <p>empty</p>
@@ -89,6 +90,7 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                 &[
                     "\"1\": string",
                     "openNote(\"1\"): Async<Note, NoteError>",
+                    "opened: Async<Note, NoteError>",
                     "<p>wait</p>: Markup",
                     "by: string",
                     "<p>@{by}</p>: Markup",
@@ -98,11 +100,12 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                     "note: Note",
                     "note.text: string",
                     "<p>@{note.text}</p>: Markup",
-                    "match (openNote(\"1\")) { Pending => <p>wait</p> Failed(App(Taken(by))) => <p>@{by}</p> Failed(App(Empty)) => <p>empty</p> Failed(e) => raise e Done(note) => <p>@{note.text}</p> }: Markup",
+                    "match (opened) { Pending => <p>wait</p> Failed(App(Taken(by))) => <p>@{by}</p> Failed(App(Empty)) => <p>empty</p> Failed(e) => raise e Done(note) => <p>@{note.text}</p> }: Markup",
                 ],
             ),
             (
-                "match (readAloud(\"1\")) {
+                "derived Stream<string, NoteError> read = readAloud(\"1\")
+                 match (read) {
                    Pending(p) => <p>@{p.partial.join(\" \")}</p>
                    Failed(e, f) => <p>@{f.partial.join(\" \")}</p>
                    Done(words) => <p>@{words.join(\" \")}</p>
@@ -110,6 +113,7 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                 &[
                     "\"1\": string",
                     "readAloud(\"1\"): Stream<string, NoteError>",
+                    "read: Stream<string, NoteError>",
                     "p.partial: List<string>",
                     "\" \": string",
                     "p.partial.join(\" \"): string",
@@ -122,7 +126,7 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                     "\" \": string",
                     "words.join(\" \"): string",
                     "<p>@{words.join(\" \")}</p>: Markup",
-                    "match (readAloud(\"1\")) { Pending(p) => <p>@{p.partial.join(\" \")}</p> Failed(e, f) => <p>@{f.partial.join(\" \")}</p> Done(words) => <p>@{words.join(\" \")}</p> }: Markup",
+                    "match (read) { Pending(p) => <p>@{p.partial.join(\" \")}</p> Failed(e, f) => <p>@{f.partial.join(\" \")}</p> Done(words) => <p>@{words.join(\" \")}</p> }: Markup",
                 ],
             ),
         ],
@@ -134,13 +138,15 @@ fn a_match_on_a_live_value_has_the_progress_that_its_function_reports() {
     assert_types(
         &[COMPONENT, PAGE],
         &[(
-            "match (countWords()) {
+            "derived Async<number, never, Progress> counted = countWords()
+                 match (counted) {
                    Pending(p) => <p>@{p.partial.percent}</p>
                    Failed(e) => raise e
                    Done(n) => <p>@{n}</p>
                  }",
             &[
                 "countWords(): Async<number, never, Progress>",
+                "counted: Async<number, never, Progress>",
                 "p.partial: Progress",
                 "p.partial.percent: number",
                 "<p>@{p.partial.percent}</p>: Markup",
@@ -148,7 +154,7 @@ fn a_match_on_a_live_value_has_the_progress_that_its_function_reports() {
                 "raise e: never",
                 "n: number",
                 "<p>@{n}</p>: Markup",
-                "match (countWords()) { Pending(p) => <p>@{p.partial.percent}</p> Failed(e) => raise e Done(n) => <p>@{n}</p> }: Markup",
+                "match (counted) { Pending(p) => <p>@{p.partial.percent}</p> Failed(e) => raise e Done(n) => <p>@{n}</p> }: Markup",
             ],
         )],
     );

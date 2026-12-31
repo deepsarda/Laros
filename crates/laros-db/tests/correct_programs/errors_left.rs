@@ -21,8 +21,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use laros_db::{
-    DbLocate, LarosDb, diagnostics_in_project, file_diagnostics, front_end_diagnostics, parse,
-    project_and_route_diagnostics, suppress_allowed,
+    DbLocate, LarosDb, diagnostics_in_project, file_diagnostics, front_end_diagnostics,
+    graph::facts::graph_diagnostics_for, parse, project_and_route_diagnostics, suppress_allowed,
 };
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, place_all};
 use laros_test_support::programs::{Project, mistakes, words};
@@ -159,6 +159,7 @@ fn found_in(
             // out, and `laros-syntax` checks the syntax.
             let of_front_end = front_end_diagnostics(&db, file);
             let mut errors = file_diagnostics(&db, file).to_vec();
+            errors.extend(graph_diagnostics_for(&db, file.source()).iter().cloned());
             errors.retain(|error| !of_front_end.contains(error));
             imports.extend(imports_without_types::of_file(&db, file, &program.name));
 

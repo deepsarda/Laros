@@ -89,9 +89,9 @@ fn a_test_says_nothing_about_a_components_state_in_code_that_runs_once() {
             "function void hello() {\n  User? now = user\n  if (now != null) { welcome(now) }\n}",
         ),
         (
-            "effect {\n  if (user != null) { greet(«user.name») }\n}",
+            "effect {\n  if (user != null) { log.info(\"hello\", name: «user.name») }\n}",
             ended("user"),
-            &format!("effect {{\n  {copied}\n}}"),
+            "effect {\n  User? now = user\n  if (now != null) { log.info(\"hello\", name: now.name) }\n}",
         ),
     ]);
 }

@@ -10,7 +10,6 @@ component Game() uses Scores {
   mut Timer? note = null
   mut string message = ""
   ref dom.HTMLCanvasElement canvas
-  source boolean visible = sources.tabVisible()
   derived number points = world.body.length - 2
   derived Duration pace = math.max(60ms, 200ms - points * 5ms)
 
@@ -32,6 +31,11 @@ component Game() uses Scores {
 
   everyFrame (Duration step) {
     if (paused || world.over) { return }
+    <!-- No frame comes while the tab is hidden, so the next one took long. -->
+    if (step > 1s) {
+      paused = true
+      return
+    }
     waited += step
     while (waited >= pace) {
       waited -= pace
@@ -49,8 +53,6 @@ component Game() uses Scores {
     dom.CanvasRenderingContext2D? ctx = canvas.getContext("2d")
     if (ctx is dom.CanvasRenderingContext2D) { draw(ctx, world) }
   }
-
-  effect { if (!visible) { paused = true } }
 
   <Window on:keydown=@{press} />
   <canvas ref=@{canvas} width=@{world.size * cell} height=@{world.size * cell} tabindex="0" aria-label="The field"></canvas>

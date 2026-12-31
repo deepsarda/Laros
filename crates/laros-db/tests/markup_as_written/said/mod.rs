@@ -35,8 +35,20 @@ struct Placed {
     error: Diagnostic,
 }
 
+/// A page for each address that the markup links to, since a link to nothing is an error of its own.
+const PAGES: [(&str, &str); 2] = [
+    ("routes/page.lr", "page Home() { <p>a</p> }\n"),
+    (
+        "routes/[...path]/page.lr",
+        "page Other(List<string> path) { <p>a</p> }\n",
+    ),
+];
+
 fn project(files: &[File<'_>]) -> LarosDb {
     let mut db = LarosDb::default();
+    for (path, text) in PAGES {
+        db.set_file(path_of(path), text);
+    }
     for (path, text) in files {
         db.set_file(path_of(path), text.clone());
     }

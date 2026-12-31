@@ -168,9 +168,9 @@ fn a_value_that_was_tested_around_a_lambda_or_an_effect_may_be_null_again_in_it(
             "if (most != null) { <button on:click=@{() => { n = (most ?? 1) - 1 }}>Most</button> }",
         ),
         (
-            "effect { if (n != null) { greet(\"@{«n»}\") } }",
+            "effect { if (n != null) { log.info(\"more\", next: «n» + 1) } }",
             ended("n"),
-            "effect {\n  number? now = n\n  if (now != null) { greet(\"@{now}\") }\n}",
+            "effect {\n  number? now = n\n  if (now != null) { log.info(\"more\", next: now + 1) }\n}",
         ),
     ]);
     WORK.assert_mistakes(vec![(

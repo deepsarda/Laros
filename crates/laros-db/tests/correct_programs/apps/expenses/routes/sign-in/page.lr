@@ -1,0 +1,6 @@
+<!-- Nobody has an account here. Whoever has the link of a trip may open it. -->
+page SignIn() {
+  head { title: "Open a trip" }
+  <h1>Open your trip</h1>
+  <p>You don't need an account. Open the link that a friend sent you.</p>
+}
