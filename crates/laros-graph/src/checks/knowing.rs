@@ -63,13 +63,14 @@ pub fn known_through_calls(
 /// The errors of the calls in the `@identity` function `item` of a function that names a provided value.
 #[must_use]
 pub fn clauses_behind_identity(db: &dyn DeclDb, item: &Item, graph: &ItemGraph) -> Vec<Diagnostic> {
+    // First, so that no other declaration depends on who is signed in.
+    if !is_marked(item, "identity") {
+        return Vec::new();
+    }
     let signed_in = db.signed_in();
     let Some(viewer) = signed_in.identity.as_ref().and_then(def_of) else {
         return Vec::new();
     };
-    if !is_marked(item, "identity") {
-        return Vec::new();
-    }
     let errors = calls(graph).filter_map(|(call, callee)| {
         let signature = db.signature(callee);
         let (requires, uses) = signature.requires_and_uses();

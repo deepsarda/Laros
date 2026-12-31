@@ -2494,14 +2494,13 @@ A001.public: `«callee»` requires `«value»`, and `«function»` is `@public`,
     - To make this call only when there is one, write `«uses»` in front of the `{`, and put the call behind `if («value» != null) { … }`.
 A001.maybe: `«callee»` requires `«value»`, and there may be no `«value»` here
     - Put the call behind a test, for example: `if («value» != null) { … }`.
-    - To turn callers without one away, write `requires «value»`, and take out `uses «value»?`.
+    - Or write `requires «value»` in place of `uses «value»?`, and take out `@public`.
 A001.helper: `«callee»` requires `«value»`, and a helper function like `«function»` can't require anything
     - Call `«callee»` in the function that calls `«function»`, and pass on what it gives as a parameter.
 A001.schedule: `«callee»` requires `«value»`, and `«function»` runs by itself, so there's never one
     - Put what `«callee»` does into a function without `requires`, and call that here.
 A001.limit: `«callee»` has a limit for each IP address, and `«function»` runs by itself, so there's no address
     - Put what `«callee»` does into a function without a limit, and call that here.
-    - To count all calls together, write `by: Global` at `«callee»`.
 A002.circle: `«function»` needs a `«needs»` first, and there's no `«needs»` without a `«value»`
     - Take one of these clauses out.
     - If both need the same thing, like a header of the `Request`, give that a provider of its own, and name it in both.

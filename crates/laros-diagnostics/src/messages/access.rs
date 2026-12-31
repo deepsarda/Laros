@@ -23,7 +23,7 @@ messages! {
             text: "`«callee»` requires `«value»`, and there may be no `«value»` here",
             help: [
                 "Put the call behind a test, for example: `if («value» != null) { … }`.",
-                "To turn callers without one away, write `requires «value»`, and take out `uses «value»?`.",
+                "Or write `requires «value»` in place of `uses «value»?`, and take out `@public`.",
             ],
         }
         Helper {
@@ -39,10 +39,7 @@ messages! {
         Limit {
             holes: [function, callee],
             text: "`«callee»` has a limit for each IP address, and `«function»` runs by itself, so there's no address",
-            help: [
-                "Put what `«callee»` does into a function without a limit, and call that here.",
-                "To count all calls together, write `by: Global` at `«callee»`.",
-            ],
+            help: ["Put what `«callee»` does into a function without a limit, and call that here."],
         }
     }
     A002 {
