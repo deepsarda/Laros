@@ -37,7 +37,11 @@ pub(crate) fn graph(db: &LarosDb, of: &Block) -> String {
 
 /// What the callers of a declaration know of it.
 pub(crate) fn summaries(db: &LarosDb, of: &Block) -> String {
-    let item = item(db, &of.asked);
+    summary_of(db, &of.asked)
+}
+
+pub(crate) fn summary_of(db: &LarosDb, name: &str) -> String {
+    let item = item(db, name);
     print_summary(item.key(db), &summary(db, item))
 }
 
@@ -118,10 +122,15 @@ fn printed_error(db: &LarosDb, error: &GraphError) -> String {
 
 /// What each value and part depends on that has a line in the answer, named by its code: `product  direct Url(id)`.
 pub(crate) fn keys(db: &LarosDb, of: &Block) -> String {
-    let item = item(db, &of.asked);
+    keys_of(db, &of.asked, &of.answer)
+}
+
+/// The key of each node of `name` that has a line in `wanted`, which begins with the node's code.
+pub(crate) fn keys_of(db: &LarosDb, name: &str, wanted: &str) -> String {
+    let item = item(db, name);
     let (_, graph) = &printed_bodies(db, item)[0];
     let facts = &body_facts(db, item).bodies[0].nodes;
-    let lines = of.answer.lines().map(|line| {
+    let lines = wanted.lines().map(|line| {
         let name = line.split("  ").next().expect("a name");
         let mut nodes = (0..facts.len()).filter(|at| code_of(graph, *at) == Some(name));
         let node = nodes.next().map(|at| &facts[at].key);
