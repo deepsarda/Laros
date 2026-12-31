@@ -1,6 +1,8 @@
 //! Provided values, and the clauses that name them (Language specification → Effects and contexts → Clauses,
 //! Provided values).
 
+use std::collections::BTreeMap;
+
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, messages::T033};
 use laros_hir::{Body, ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
@@ -103,6 +105,66 @@ pub struct SignedIn {
     pub session: Option<Ty>,
     /// What its `@identity` provider gives.
     pub identity: Option<Ty>,
+    /// Each provided value that depends on who's signed in, and what it is for a guest.
+    pub(super) for_a_guest: BTreeMap<TypeDefId, ForAGuest>,
+}
+
+/// What a provided value is where nobody is signed in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ForAGuest {
+    /// One of its own, since its provider runs for a guest too: a `Cart` by `uses Viewer?`.
+    Another,
+    /// `null`: what the `@identity` provider gives, and an `Org` by `requires Viewer`.
+    Null,
+}
+
+/// What a provider names in its clauses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Clauses {
+    /// The type of its value.
+    pub(super) of: TypeDefId,
+    pub(super) requires: Vec<Ty>,
+    pub(super) uses: Vec<Ty>,
+}
+
+impl SignedIn {
+    /// What the provided `value`, a `Viewer` or a `Viewer?`, is where nobody is signed in. `None` if who's signed in
+    /// changes nothing about it.
+    #[must_use]
+    pub fn for_a_guest(&self, value: &Ty) -> Option<ForAGuest> {
+        if let Ty::Adt(value) = value.behind_null() {
+            self.for_a_guest.get(&value.def).copied()
+        } else {
+            None
+        }
+    }
+
+    /// Follows the clauses of the `providers` to what `@identity` gives, through any chain.
+    pub(super) fn follow(&mut self, providers: &[Clauses]) {
+        let mut is_new = true;
+        while is_new {
+            is_new = false;
+            for provider in providers {
+                is_new |= self.learn(provider);
+            }
+        }
+    }
+
+    /// Takes in what the value of `provider` is for a guest, by what's known of the others. Says whether that's new.
+    fn learn(&mut self, provider: &Clauses) -> bool {
+        let of = |named: &[Ty]| named.iter().filter_map(|ty| self.for_a_guest(ty)).max();
+        let (required, used) = (of(&provider.requires), of(&provider.uses));
+        let known = if required == Some(ForAGuest::Null) {
+            required
+        } else {
+            required.or(used).map(|_| ForAGuest::Another)
+        };
+        let is_new = known > self.for_a_guest.get(&provider.of).copied();
+        if let Some(known) = known.filter(|_| is_new) {
+            self.for_a_guest.insert(provider.of.clone(), known);
+        }
+        is_new
+    }
 }
 
 /// What a page, a layout or a component is called. They never read who is signed in.

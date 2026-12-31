@@ -11,7 +11,7 @@ use laros_hir::Item;
 
 use crate::ty::{Ty, TypeDefId};
 
-use super::provided::{Given, Provided, SignedIn, is_marked, provided_by};
+use super::provided::{Clauses, ForAGuest, Given, Provided, SignedIn, is_marked, provided_by};
 use super::{DeclDb, ItemSignatureKind};
 
 /// One thing that an app may have only once.
@@ -34,8 +34,10 @@ pub struct OncePerApp {
     providers: BTreeMap<TypeDefId, Provided>,
     /// Whether there's one whose type isn't known.
     has_unknown_provider: bool,
-    /// Who is signed in.
-    pub signed_in: SignedIn,
+    /// What each provider names in its clauses.
+    clauses: Vec<Clauses>,
+    /// Who is signed in, without what follows from the clauses.
+    signed_in: SignedIn,
     /// The error at each further one.
     pub repeated: Vec<Diagnostic>,
 }
@@ -46,6 +48,14 @@ impl OncePerApp {
     pub fn provided(&self, def: &TypeDefId) -> Option<Provided> {
         let unknown = self.has_unknown_provider.then_some(Provided::Unknown);
         self.providers.get(def).copied().or(unknown)
+    }
+
+    /// Who is signed in, and which provided values depend on it.
+    #[must_use]
+    pub fn signed_in(&self) -> SignedIn {
+        let mut signed_in = self.signed_in.clone();
+        signed_in.follow(&self.clauses);
+        signed_in
     }
 
     /// Takes in the declaration `item` of a server file. Reads the signature of a session and of a provider alone.
@@ -65,6 +75,13 @@ impl OncePerApp {
                 if *of_type != provided {
                     *of_type = Provided::Unknown;
                 }
+                let signature = db.signature(key);
+                let (requires, uses) = signature.requires_and_uses();
+                self.clauses.push(Clauses {
+                    of: def.clone(),
+                    requires: requires.to_vec(),
+                    uses: uses.to_vec(),
+                });
                 Some(def)
             } else {
                 None
@@ -72,6 +89,8 @@ impl OncePerApp {
             let is_identity = is_marked(item, "identity");
             if let (true, Some(def)) = (is_identity, &def) {
                 agree(&mut self.signed_in.identity, Ty::adt(def.clone(), []));
+                let for_a_guest = &mut self.signed_in.for_a_guest;
+                for_a_guest.insert(def.clone(), ForAGuest::Null);
             }
             // A second `@identity` is often of the same type too, and one error is enough.
             if !is_identity || self.count(Once::Identity, key) {

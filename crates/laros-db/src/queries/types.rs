@@ -250,11 +250,11 @@ pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided
     once_per_app(db).provided(def.def(db))
 }
 
-/// The project's session, and what its `@identity` provider gives. Comes out equal when anything else in a
-/// server file changes.
+/// The project's session, what its `@identity` provider gives, and which provided values depend on that. Comes out
+/// equal when anything else in a server file changes.
 #[salsa::tracked(returns(clone))]
 pub fn signed_in(db: &dyn Db) -> Arc<SignedIn> {
-    Arc::new(once_per_app(db).signed_in.clone())
+    Arc::new(once_per_app(db).signed_in())
 }
 
 /// What an app may have only once, like its session and a provider for each type, with the errors at each further one.

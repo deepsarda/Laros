@@ -18,7 +18,7 @@ pub mod ty;
 
 pub use cases::CasePath;
 pub use decl::{
-    CallableSig, CaseFieldDecl, ConstraintSig, DeclDb, FieldDecl, FnSig, ImplBlockInfo,
+    CallableSig, CaseFieldDecl, ConstraintSig, DeclDb, FieldDecl, FnSig, ForAGuest, ImplBlockInfo,
     ImplMethodInfo, ImplsOf, InhabitedFn, InterfaceMethodDecl, ItemSignature, ItemSignatureKind,
     OncePerApp, ParamSig, Provided, SignedIn, StoreFunctionDecl, StoreValueDecl, TypeDecl,
     TypeDeclKind, TypeParamSig, UnionMemberDecl, UnionMemberKind, compute_decl_checks,
