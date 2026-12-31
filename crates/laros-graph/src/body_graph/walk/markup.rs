@@ -2,27 +2,28 @@
 
 use laros_base::Name;
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, BinaryOp, BlockId, BlockRole, Element, ElementId, ElseBranch,
-    Expr, ExprId, LocalId, MarkupChild, MatchArm, MatchArmBody, Resolution, StdId,
+    Attr, AttrPrefix, AttrValue, BinaryOp, BlockId, Element, ElementId, ElseBranch, Expr, ExprId,
+    LocalId, MarkupChild, MatchArm, MatchArmBody, Resolution, StdId,
 };
 
 use super::super::model::{
     BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind,
 };
-use super::bodies::{Making, Source};
+use super::bodies::{Making, Source, is_markup};
 use super::reads::{Read, inserted};
 use super::{Around, Cause, Context, Region, Walk, number};
 
 impl Walk<'_> {
-    /// Walks a value that stands where markup is produced, like a component's last line or an arm without braces.
-    pub(super) fn shown(&mut self, expr: ExprId) {
-        laros_base::maybe_grow(|| self.shown_value(expr));
+    /// Walks a value that stands where markup is produced, like a component's last line or an arm without braces, and adds
+    /// what it's made from to `reads`, for a function that gives it.
+    pub(super) fn shown(&mut self, expr: ExprId, reads: &mut Vec<Read>) {
+        laros_base::maybe_grow(|| self.shown_value(expr, reads));
     }
 
-    fn shown_value(&mut self, expr: ExprId) {
+    fn shown_value(&mut self, expr: ExprId, reads: &mut Vec<Read>) {
         let of = self.of;
         match &of.body.exprs[expr] {
-            Expr::Match { value, arms, .. } => self.shown_match(expr, *value, arms),
+            Expr::Match { value, arms, .. } => self.shown_match(expr, *value, arms, reads),
             &Expr::If {
                 cond,
                 then_expr,
@@ -30,22 +31,19 @@ impl Walk<'_> {
             } => {
                 let cause = self.enter(Origin::Expr(expr));
                 self.part(PartKind::If, cause, |this, part| {
-                    let tested = this.reads(cond);
-                    this.uses(&tested, part);
-                    this.branch(part, Branch::Then, |this| this.shown(then_expr));
-                    this.branch(part, Branch::Else, |this| this.shown(else_expr));
+                    this.shown_by(cond, part, reads);
+                    this.branch(part, Branch::Then, |this| this.shown(then_expr, reads));
+                    this.branch(part, Branch::Else, |this| this.shown(else_expr, reads));
                 });
             }
-            Expr::Block(block) => self.block(*block, &mut Vec::new()),
+            Expr::Block(block) => self.block(*block, true, reads),
             // They show nothing themselves.
             Expr::Element(_)
             | Expr::Raise(_)
             | Expr::NotFound
             | Expr::Nothing
             | Expr::Null
-            | Expr::Missing => {
-                self.reads(expr);
-            }
+            | Expr::Missing => self.read(expr, reads),
             Expr::Refused { .. }
             | Expr::Path(_)
             | Expr::Lit(_)
@@ -80,10 +78,11 @@ impl Walk<'_> {
                     PartKind::Text
                 };
                 self.part(kind, cause, |this, part| {
-                    let reads = this.reads(value);
-                    this.uses(&reads, part);
+                    let shown = this.reads(value);
+                    this.uses(&shown, part);
+                    reads.extend(shown);
                     if let Some(other) = other {
-                        this.branch(part, Branch::Else, |this| this.shown(other));
+                        this.branch(part, Branch::Else, |this| this.shown(other, reads));
                     }
                 });
             }
@@ -121,37 +120,48 @@ impl Walk<'_> {
         then: BlockId,
         other: Option<&ElseBranch>,
         cause: Cause,
+        reads: &mut Vec<Read>,
     ) {
         self.part(PartKind::If, cause, |this, part| {
-            let tested = this.reads(cond);
-            this.uses(&tested, part);
-            this.branch(part, Branch::Then, |this| {
-                this.block(then, &mut Vec::new());
-            });
-            this.branch(part, Branch::Else, |this| {
-                this.other(other, BlockRole::Markup, &mut Vec::new());
-            });
+            this.shown_by(cond, part, reads);
+            this.branch(part, Branch::Then, |this| this.block(then, true, reads));
+            this.branch(part, Branch::Else, |this| this.other(other, true, reads));
         });
+    }
+
+    /// Walks the `value` that picks which branch of the `part` is shown.
+    fn shown_by(&mut self, value: ExprId, part: u32, reads: &mut Vec<Read>) -> Vec<Read> {
+        let by = self.reads(value);
+        self.uses(&by, part);
+        reads.extend(by.iter().map(Read::picking));
+        by
     }
 
     pub(super) fn shown_for(&mut self, local: LocalId, items: ExprId, body: BlockId, cause: Cause) {
         self.part(PartKind::For, cause, |this, part| {
             let list = this.items(local, items);
             this.uses(&list, part);
-            this.branch(part, Branch::Row, |this| this.block(body, &mut Vec::new()));
+            this.branch(part, Branch::Row, |this| {
+                this.block(body, true, &mut Vec::new())
+            });
         });
     }
 
-    fn shown_match(&mut self, expr: ExprId, value: ExprId, arms: &[MatchArm]) {
+    fn shown_match(
+        &mut self,
+        expr: ExprId,
+        value: ExprId,
+        arms: &[MatchArm],
+        reads: &mut Vec<Read>,
+    ) {
         let cause = self.enter(Origin::Expr(expr));
         self.part(PartKind::Match, cause, |this, part| {
-            let matched = this.reads(value);
-            this.uses(&matched, part);
+            let matched = this.shown_by(value, part, reads);
             for (at, arm) in arms.iter().enumerate() {
                 this.bind(arm.pat, &matched);
                 this.branch(part, Branch::Arm(number(at)), |this| match arm.body {
-                    MatchArmBody::Expr(value) => this.shown(value),
-                    MatchArmBody::Block(block) => this.block(block, &mut Vec::new()),
+                    MatchArmBody::Expr(value) => this.shown(value, reads),
+                    MatchArmBody::Block(block) => this.block(block, true, reads),
                 });
             }
         });
@@ -239,11 +249,11 @@ impl Walk<'_> {
                         let reads = self.reads(value);
                         self.uses(&reads, part);
                     }
-                    Some(_) | None => self.shown(value),
+                    Some(_) | None => self.shown(value, &mut Vec::new()),
                 },
                 MarkupChild::Stmt(stmt) => {
                     let mut unused = Vec::new();
-                    laros_base::maybe_grow(|| self.stmt(stmt, BlockRole::Markup, &mut unused));
+                    laros_base::maybe_grow(|| self.stmt(stmt, true, &mut unused));
                 }
                 MarkupChild::Text(_) => {}
             }
@@ -316,6 +326,6 @@ impl Walk<'_> {
 
     fn is_markup(&self, value: ExprId) -> bool {
         let ty = self.of.types.expr_ty.get(value);
-        ty.is_some_and(|ty| laros_types::is_std_named(ty.behind_null(), "Markup"))
+        ty.is_some_and(is_markup)
     }
 }

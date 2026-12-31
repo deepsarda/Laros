@@ -8,24 +8,27 @@ use laros_hir::{
 use super::super::model::{
     BodyPlace, Branch, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, ValueNode,
 };
-use super::bodies::Source;
+use super::bodies::{Gives, Source};
 use super::reads::{Read, waited};
 use super::{Cause, Context, Walk, number};
 
 impl Walk<'_> {
     /// Walks the block of the body itself. Its last line is what the body gives, if it `gives` a value.
-    pub(super) fn body(&mut self, block: BlockId, gives: bool) {
+    pub(super) fn body(&mut self, block: BlockId, gives: Gives) {
+        self.bodies[self.here].gives = gives;
         let last = self.of.body.blocks[block].stmts.last();
         let mut reads = Vec::new();
-        self.block(block, &mut reads);
-        if let Some(&last) = last.filter(|_| gives && !reads.is_empty()) {
+        self.block(block, gives == Gives::Markup, &mut reads);
+        if let Some(&last) = last.filter(|_| gives != Gives::Nothing && !reads.is_empty()) {
             let cause = self.enter(Origin::Stmt(last));
             self.give(&reads, cause);
         }
     }
 
-    /// Walks a block. What its last line gives goes to `reads`, where the block gives a value.
-    pub(super) fn block(&mut self, block: BlockId, reads: &mut Vec<Read>) {
+    /// Walks a block. What its last line gives goes to `reads`, where the block gives a value, and is walked as markup
+    /// if the block `shows` it.
+    pub(super) fn block(&mut self, block: BlockId, shows: bool, reads: &mut Vec<Read>) {
+        let shows = self.is_shown(block, shows);
         let block = &self.of.body.blocks[block];
         let gives = matches!(block.role, BlockRole::Value | BlockRole::Lambda);
         let last = block.stmts.last().filter(|_| gives);
@@ -38,23 +41,30 @@ impl Walk<'_> {
         }
         for stmt in &block.stmts {
             let mut unused = Vec::new();
-            let reads = if last == Some(stmt) {
-                &mut *reads
-            } else {
-                &mut unused
-            };
-            laros_base::maybe_grow(|| self.stmt(*stmt, block.role, reads));
+            let is_last = last == Some(stmt);
+            let reads = if is_last { &mut *reads } else { &mut unused };
+            let shows = shows && (is_last || !gives);
+            laros_base::maybe_grow(|| self.stmt(*stmt, shows, reads));
         }
     }
 
-    pub(super) fn stmt(&mut self, stmt: StmtId, role: BlockRole, reads: &mut Vec<Read>) {
+    /// Whether the lines of `block` are markup, or its last one is. `shows` says so for a block whose value is used.
+    fn is_shown(&self, block: BlockId, shows: bool) -> bool {
+        match self.of.body.blocks[block].role {
+            BlockRole::Markup => true,
+            BlockRole::Value | BlockRole::Lambda => shows,
+            BlockRole::Unused => false,
+        }
+    }
+
+    /// Walks a statement, as markup if it `shows` something.
+    pub(super) fn stmt(&mut self, stmt: StmtId, shows: bool, reads: &mut Vec<Read>) {
         let of = self.of;
-        let is_markup = role == BlockRole::Markup;
         match &of.body.stmts[stmt] {
             &Stmt::Value {
                 kind, local, init, ..
             } => self.value(kind, local, init),
-            &Stmt::Expr(value) if is_markup => self.shown(value),
+            &Stmt::Expr(value) if shows => self.shown(value, reads),
             &Stmt::Expr(value) => self.read(value, reads),
             &Stmt::Assert(value) => {
                 self.reads(value);
@@ -66,21 +76,21 @@ impl Walk<'_> {
                 else_branch,
             } => {
                 let cause = self.enter(Origin::Stmt(stmt));
-                if is_markup {
-                    self.shown_if(*cond, *then_block, else_branch.as_ref(), cause);
+                if self.is_shown(*then_block, shows) {
+                    self.shown_if(*cond, *then_block, else_branch.as_ref(), cause, reads);
                     return;
                 }
                 let tested = self.tested(*cond, reads);
                 self.decided(&tested, Branch::Then, |this| {
-                    this.block(*then_block, reads);
+                    this.block(*then_block, false, reads);
                 });
                 self.decided(&tested, Branch::Else, |this| {
-                    this.other(else_branch.as_ref(), role, reads);
+                    this.other(else_branch.as_ref(), false, reads);
                 });
             }
             &Stmt::For {
                 local, items, body, ..
-            } if is_markup => {
+            } if self.is_shown(body, shows) => {
                 let cause = self.enter(Origin::Stmt(stmt));
                 self.shown_for(local, items, body, cause);
             }
@@ -89,18 +99,25 @@ impl Walk<'_> {
             } => {
                 let list = self.items(local, items);
                 let by = self.nodes_of(&list);
-                self.decided(&by, Branch::Row, |this| this.block(body, &mut Vec::new()));
+                self.decided(&by, Branch::Row, |this| {
+                    this.block(body, false, &mut Vec::new())
+                });
             }
             &Stmt::While { cond, body } => {
                 let tested = self.tested(cond, &mut Vec::new());
                 self.decided(&tested, Branch::Row, |this| {
-                    this.block(body, &mut Vec::new())
+                    this.block(body, false, &mut Vec::new());
                 });
             }
             &Stmt::Return(value) => {
                 let cause = self.enter(Origin::Stmt(stmt));
                 if let Some(value) = value {
-                    let given = self.reads(value);
+                    let mut given = Vec::new();
+                    if self.bodies[self.here].gives == Gives::Markup {
+                        self.shown(value, &mut given);
+                    } else {
+                        self.read(value, &mut given);
+                    }
                     self.give(&given, cause);
                 }
             }
@@ -129,7 +146,7 @@ impl Walk<'_> {
             }
             &Stmt::Effect { block, cleanup } => {
                 self.block_at(BodyPlace::Effect(stmt), Context::Effect, None, |this| {
-                    this.body(block, false);
+                    this.body(block, Gives::Nothing);
                     this.cleanup(stmt, cleanup);
                 });
             }
@@ -139,7 +156,7 @@ impl Walk<'_> {
                     Context::Server,
                     None,
                     |this| {
-                        this.body(block, false);
+                        this.body(block, Gives::Nothing);
                     },
                 );
             }
@@ -158,7 +175,7 @@ impl Walk<'_> {
     fn cleanup(&mut self, of: StmtId, cleanup: Option<BlockId>) {
         if let Some(block) = cleanup {
             self.block_at(BodyPlace::Cleanup(of), Context::Effect, None, |this| {
-                this.body(block, false);
+                this.body(block, Gives::Nothing);
             });
         }
     }
@@ -210,16 +227,11 @@ impl Walk<'_> {
     }
 
     /// Walks the `else` of an `if`.
-    pub(super) fn other(
-        &mut self,
-        other: Option<&ElseBranch>,
-        role: BlockRole,
-        reads: &mut Vec<Read>,
-    ) {
+    pub(super) fn other(&mut self, other: Option<&ElseBranch>, shows: bool, reads: &mut Vec<Read>) {
         match other {
-            Some(&ElseBranch::Block(block)) => self.block(block, reads),
+            Some(&ElseBranch::Block(block)) => self.block(block, shows, reads),
             Some(&ElseBranch::ElseIf(stmt)) => {
-                laros_base::maybe_grow(|| self.stmt(stmt, role, reads));
+                laros_base::maybe_grow(|| self.stmt(stmt, shows, reads));
             }
             None => {}
         }
@@ -253,13 +265,10 @@ impl Walk<'_> {
             self.bind(arm.pat, &matched);
             self.decided(&by, Branch::Arm(number(at)), |this| match arm.body {
                 MatchArmBody::Expr(value) => this.read(value, reads),
-                MatchArmBody::Block(block) => this.block(block, reads),
+                MatchArmBody::Block(block) => this.block(block, false, reads),
             });
         }
-        reads.extend(matched.iter().map(|read| Read {
-            is_condition: true,
-            ..read.closed()
-        }));
+        reads.extend(matched.iter().map(Read::picking));
     }
 
     /// Links what the body gives with its values.

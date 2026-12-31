@@ -12,7 +12,7 @@ use laros_types::{MemberRef, Ty, TypeDefId};
 use super::super::model::{
     BodyPlace, Branch, Callee, LinkEnd, LinkKind, Named, NodeKind, Origin, StepKind, ValueNode,
 };
-use super::bodies::Source;
+use super::bodies::{Gives, Source};
 use super::{Cause, Context, Walk};
 
 /// A node whose value some code reads.
@@ -50,6 +50,14 @@ impl Read {
         Self {
             is_own: false,
             ..self.clone()
+        }
+    }
+
+    /// The same for a value that it only picks.
+    pub(super) fn picking(&self) -> Self {
+        Self {
+            is_condition: true,
+            ..self.closed()
         }
     }
 }
@@ -186,7 +194,7 @@ impl Walk<'_> {
                 self.decided(&tested, Branch::Else, |this| this.read(else_expr, reads));
             }
             Expr::Match { value, arms, .. } => self.arms(*value, arms, reads),
-            &Expr::Block(block) => self.block(block, reads),
+            &Expr::Block(block) => self.block(block, false, reads),
             &Expr::Lambda(lambda) => {
                 let read = self.lambda(expr, lambda, cause);
                 reads.push(read);
@@ -199,7 +207,7 @@ impl Walk<'_> {
                     if let Some((param, _)) = param {
                         this.declare(ValueNode::Param, param, None);
                     }
-                    this.body(block, false);
+                    this.body(block, Gives::Nothing);
                 });
             }
             // The rows of the walk table that aren't built yet.

@@ -14,14 +14,14 @@ use std::sync::Arc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, Item, LocalId, ValueKind};
-use laros_types::{BodyTypes, DeclDb, Ty};
+use laros_types::{BodyTypes, DeclDb, ItemSignatureKind, Ty};
 
 use crate::contexts::Context;
 
 use super::model::{
     BodyPlace, Branch, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
 };
-use bodies::{Capture, Draft, Making, Source, functions_of};
+use bodies::{Capture, Draft, Gives, Making, Source, functions_of};
 use reads::Read;
 
 /// A body with what the front end and type checking found out about it.
@@ -58,7 +58,12 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         for &param in &of.body.params {
             walk.declare(ValueNode::Param, param, None);
         }
-        walk.body(of.body.root, true);
+        let gives = if let ItemSignatureKind::Function(function) = &db.signature(item).kind {
+            Gives::of(&function.return_ty)
+        } else {
+            Gives::Value
+        };
+        walk.body(of.body.root, gives);
     });
     walk.finish()
 }

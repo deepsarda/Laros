@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_hir::{Expr, ExprId, InnerBodyId, InnerBodyOrigin, LocalId, Resolution, Stmt, ValueKind};
+use laros_hir::{Expr, ExprId, InnerBodyId, LocalId, Resolution, Stmt, ValueKind};
 use laros_types::Ty;
 
 use super::super::model::{
@@ -26,6 +26,34 @@ pub(super) struct Making {
     value: Option<u32>,
     /// The node in here for each value of a body around it that it reads.
     captured: BTreeMap<Source, u32>,
+    pub(super) gives: Gives,
+}
+
+/// What a body gives to whoever runs it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Gives {
+    Nothing,
+    Value,
+    /// It's walked as markup, so it makes the parts that it would make in a component.
+    Markup,
+}
+
+impl Gives {
+    /// What a body gives whose value has the type `ty`.
+    pub(super) fn of(ty: &Ty) -> Self {
+        if *ty == Ty::Void {
+            Self::Nothing
+        } else if is_markup(ty) {
+            Self::Markup
+        } else {
+            Self::Value
+        }
+    }
+}
+
+/// Whether a value of the type `ty` is markup, if there is one.
+pub(super) fn is_markup(ty: &Ty) -> bool {
+    laros_types::is_std_named(ty.behind_null(), "Markup")
 }
 
 /// A link before it's known where a function that it comes from is declared, since code may name one in front of it.
@@ -139,6 +167,7 @@ impl Walk<'_> {
             around: around.then_some(outer),
             value,
             captured: BTreeMap::new(),
+            gives: Gives::Nothing,
         });
         let around = Around {
             region: region.map(|region| self.region(region)),
@@ -188,10 +217,10 @@ impl Walk<'_> {
     fn function(&mut self, id: InnerBodyId, cause: Cause, ty: Option<Ty>) -> u32 {
         let of = self.of;
         let inner = &of.body.inner[id];
-        let gives = match (inner.origin, &ty) {
-            (InnerBodyOrigin::NestedFunction { is_void }, _) => !is_void,
-            (InnerBodyOrigin::Lambda, Some(Ty::Fn(function))) => function.ret != Ty::Void,
-            (InnerBodyOrigin::Lambda, _) => true,
+        let gives = if let Some(Ty::Fn(function)) = &ty {
+            Gives::of(&function.ret)
+        } else {
+            Gives::Value
         };
         let node = self.node(NodeKind::Value(ValueNode::Function(id)), cause, ty);
         let region = self
