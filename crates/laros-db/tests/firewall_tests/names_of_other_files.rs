@@ -183,12 +183,14 @@ fn a_project_that_misses_no_name_never_looks_through_its_files() {
         &format!("{CART_SRC}function number more() {{ return 1 }}\n"),
     );
     assert_eq!(project.told(USER), Vec::<String>::new());
-    // The names in the signature of `cart()` are looked up again, since one could be another now. They're the
-    // same, so its types aren't worked out again.
-    let signature = &[
+    // The names in `cart()` are looked up again, since one could be another now: those of its signature, and those of
+    // its block, since what `f` does rests on what `cart` does. They're the same, so nothing past them runs.
+    let looked_up = &[
         "item",
         "lowered_signature_body_pair",
         "signature_resolution",
+        "lowered_body_pair",
+        "body_resolution",
     ];
     project.assert_ran(
         "a new declaration in the file that's imported",
@@ -197,7 +199,7 @@ fn a_project_that_misses_no_name_never_looks_through_its_files() {
             (SHOP, EXPORTS),
             (SHOP, &["file_item_source_map"]),
             (SHOP, &SCOPE[..2]),
-            ("lib/shop.lr cart", signature),
+            ("lib/shop.lr cart", looked_up),
             (USER, &SCOPE[..1]),
         ],
     );
@@ -325,8 +327,9 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 
 /// A component can't call what a server file only `export`s. The word is no part of what an import finds,
 /// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
-/// Only the types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
-/// with them the graph of `f`.
+/// The types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
+/// with them the graph of `f`. So are those in `total`, whose own signature says the word, and its graph, since what's
+/// written in front of a function also says where its code runs. Both come out the same, so nothing past them runs.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -352,7 +355,14 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
             (SERVER, &SCOPE[..1]),
             (
                 "lib/shop.server.lr total",
-                &["item", "lowered_signature_body_pair", "signature"],
+                &[
+                    "item",
+                    "lowered_signature_body_pair",
+                    "signature",
+                    "lowered_body_pair",
+                    "infer",
+                    "body_graph",
+                ],
             ),
             ALL_NAMES,
             OF_TOTAL,
