@@ -3541,13 +3541,13 @@ To decide about a database function's own error yourself, `match` on the call in
 - **Server only.** `db/` functions only run on a server. Other files, including pages, can import a `db/` file's types, but not its functions.
 - **Database packages stay in db/.** Only files in `db/`, and the binding files they import, may call your database packages. List them in the config file, the driver as well as the query builder: `db { packages: ["drizzle-orm", "postgres"] }`. A database package, and a binding file that calls one, takes a `Pii` with no `reveal`; for a package the toolchain doesn't know, say why in `db { databases }`: see API reference → **4.1 `Pii<T>`**.
 - **`db/` holds database calls only.** A call to another service, by `http` or through a package like Stripe's, is written where it's used, in a server function that says `@reads` or `@writes`. See **Call outside services**, below.
-- **Everything comes in as parameters.** A `db/` function can't read a provided value like `Viewer`, and a `@reads` one can't read the clock or a random value, so its result depends only on its parameters and the data (Language specification → **Modules**, under **What a module shares**).
+- **Everything comes in as parameters.** A `db/` function can't read a provided value like `Viewer`, or the visitor's time zone, and a `@reads` one can't read the clock or a random value, so its result depends only on its parameters and the data (Language specification → **Modules**, under **What a module shares**).
 - **Rows come back as your records.** Hold a query's result as a record of yours, and it's decoded field by field, the way JSON from outside is: a row's `string` id becomes your `ProductId`, its field checks run, and its HTML is cleaned. A row that doesn't fit, or that a check refuses, is a bug, logged with the field that failed. **So a check you add later breaks every page that shows an old row it refuses.** What that costs, and how to ship such a check safely, is in Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**; `laros check` stops on one until you acknowledge it.
 - **Migrations stay with your library.** Laros never sees your schema, so keep schema changes **additive** until the previous deploy is gone. Laros runs nothing of your library's: its migrations are your library's tool's, run by you. The starter's library is Drizzle: you change its tables, run its tool, `npx drizzle-kit generate`, to write the change as a migration, and each server runs the new ones at its first query. **A todo app, start to finish** walks through it, under **2. The database code**; the starter's code is in API reference → **6.1 The session**, under **A row per session**.
 
 Breaking one of these rules is a compile error that says what to do, like "add a parameter, and pass `time.now()` from the caller".
 
-> **Why:** Laros works out what a read depends on, and who may share its result, from what the caller passes, so a `db/` read can't look at the session or the clock by itself. A `@writes` function has no result to share, so it may stamp a row with `time.now()`. What your library does inside the query is trusted, like your tags.
+> **Why:** Laros works out what a read depends on, and who may share its result, from what the caller passes, so a `db/` read can't look at the session, the visitor's time zone or the clock by itself. A `@writes` function has no result to share, so it may stamp a row with `time.now()`. What your library does inside the query is trusted, like your tags.
 
 > **Good to know:** a `db/` read whose package reads the clock for you, like a check of a signed link, is marked `@clock`: API reference → **7.3 npm packages and JavaScript**.
 
@@ -11877,7 +11877,7 @@ A path in your app follows these rules:
    - A bracketed folder takes a value of the page's parameter type where the page has one, and any text otherwise: written out, or inserted as a value of any type with a text form.
    - A value inserted as the whole segment must have that type: `"/invoices/@{id}"` needs a `number` for `page Invoice(number id)`, and a nullable value is a compile error.
    - A segment that mixes text and values is a `string`, so `"/blog/post-@{id}"` fits `[slug]` and not `[id]` of a `number` page.
-   - A segment with an inserted value can only match a bracketed folder, because its text isn't known until the page runs.
+   - A segment with an inserted value never matches a plain folder, because its text isn't known until the page runs. It matches a bracketed folder, or a file in `static/`, where the value stands for any text: `<img src="/flags/@{country.code}.svg">` is right where at least one file fits, like `static/flags/in.svg`, and an error where none does.
    - A catch-all takes every segment that's left, at least one, each of them text. With `routes/docs/[...path]/page.lr`, both `"/docs/setup/install"` and `"/docs/@{section}/@{page}"` are fine.
 3. **Everything from `?` or `#` on isn't checked.** Values inserted there are encoded.
 
@@ -12828,7 +12828,7 @@ error: `clean` can only be used in its own file so far.
 3. Everything else in a server file is private to that file.
 4. **A page imports a server file's exposed functions, with one exception.** The function a page names in `@shared(paths: ...)` runs at build and never in the browser, so it needn't be exposed: the page imports it as an `export`ed function.
 5. **Only database files may call the database packages** the config file lists in `db { packages }`. A database file is a plain `.lr` file directly inside `db/`. It holds database calls only: besides those packages it may use the binding files that call them (**Binding files**, below), other `db/` functions, Node modules, `log` and `env`. A call to `http`, or into a package a destination names, is written where it's used, outside `db/`. A package's types import anywhere.
-6. A `db/` function can't read a provided value, itself or through a function it calls. One marked `@reads` also can't read the clock or a random value, so its result depends only on its parameters and the data it reads. Each is a compile error that names what was read. A `db/` function that calls a package function which reads the clock, like a check of a signed link, is marked `@clock`, so a held read can't outlive what it checked. See API reference → **7.3 npm packages and JavaScript**.
+6. A `db/` function can't read a provided value or the visitor's time zone (`time.zone()`), itself or through a function it calls: both come in as parameters. One marked `@reads` also can't read the clock or a random value, so its result depends only on its parameters and the data it reads. Each is a compile error that names what was read. A `db/` function that calls a package function which reads the clock, like a check of a signed link, is marked `@clock`, so a held read can't outlive what it checked. See API reference → **7.3 npm packages and JavaScript**.
 7. **A method isn't a `db/` function**, even when its type is declared in `db/`, like `isOverdue` on `Todo`. A method never carries `@reads` or `@writes`. So it can't call a database package, a service package, or `http.get` and the rest, itself: each of those calls needs the attribute on the function that makes it. To get data, a method calls a `db/` function, as `db.<file>.<function>(...)?`, and has that function's reads, writes and tags.
 8. **A file's top-level constant may be made by a package call that doesn't wait**, like the client a package makes: `Stripe stripe = Stripe(env.stripeKey)`, and a browser or worker file may hold setup statements. See **Declarations**, under **Constants** and **The order of parts**.
 
@@ -14516,7 +14516,7 @@ Her request carried her zone, so **the server writes the time**, and no date cod
 
 | Where the code runs | `time.zone()` gives |
 | --- | --- |
-| A page's or layout's render, an exposed function with no public URL, a raw route that `requires` or `uses` the identity value (a CSV export), an `after response { }` block of one of these, and what they call | **The visitor's zone** (`UTC`, logged once at `Warn`, where a client sent the session without the cookie) |
+| A page's or layout's render, an exposed function with no public URL, a raw route that `requires` or `uses` the identity value (a CSV export), an `after response { }` block of one of these, and what they call, except a `db/` function, which takes the zone as a parameter (Language specification → **Modules**, under **What a module shares**, rule 6) | **The visitor's zone** (`UTC`, logged once at `Warn`, where a client sent the session without the cookie) |
 | The browser, a worker | The device's own zone |
 | **Where the request may not come from a browser**: a function with a public URL (`@get`, `@post` and the rest), a raw route that reads no session (an OAuth callback, a magic link, a webhook), a `@schedule` function, `head { … }` | **Compile error**, reported at the first call inside that body that leads to the read |
 
@@ -17230,10 +17230,12 @@ expose function List<Todo> listTodos() requires Viewer {
 | `@device` | On a read that requires a session, beside `@fresh`: its result may be kept on the device, encrypted, keyed by identity version, **wiped at sign-out**. **A draft over such a read is saved on the device too**, so it survives a closed tab (chapter 11), **keyed by the person (the identity's `user:` field) and by the read's function and arguments**, never by the identity version, so a rename or a new role on another device keeps the edits. **When the session ends without Sign out, the draft stays, sealed, for the same person** (chapter 6.1). | server and browser | The browser's copy lives in IndexedDB, through idb (1.4 kB compressed), encrypted with the browser's Web Crypto; **a draft is sealed with the person's key, which the server holds** (chapter 6.1) | `@device @fresh(1h) expose function List<Note> myNotes() requires Viewer { ... }` | v1 |
 | `string Idempotency.key` | Inside a save: the call key of **the outside call it's written in**, keyed by that call's position, so the same on every run of this save. **It can shift** with the code, or, in a loop with no `key`, with the data: Runtime → **Writes and idempotency**, under **Which keys shift**, with how you're told. Written in an `http` call's arguments, it makes that call keyed (chapter 7.1). **A package's key option takes any string**, and the compiler requires one where a package's options declare it (Stripe's, OpenAI's, Resend's): for a payment, the order's own id, which never shifts; a page that expires, like Stripe's Checkout, adds its attempt (Guide → **The database**, under **A service's own package**). `laros fix` fills the input's one `@uuid` field, else says why. The runtime adds no header to a package's request: the key reaches the service only through that option | server | In a read, a compile error | `http.post<Receipt>(smsUrl, body: SmsRequest { key: Idempotency.key, to: phone, text: msg })` | v1 |
 
-**Rules for `db/`.** A `db/` function calls the packages `db { packages }` lists, **the binding files in `bindings/` that call them** (only `db/` files import those: chapter 7.3), other `db/` functions, Node modules (like `node:sqlite`), `log` and `env`. A call to `http`, or to a package a destination names, is written where it's used, outside `db/`. A `db/` function can't read a provided value; a `@reads` one can't read the clock or `random`. Which of them take a `Pii` with no `reveal` is chapter 4.1. **Storing a `Money`**: chapter 1.9.
+**Rules for `db/`.** A `db/` function calls the packages `db { packages }` lists, **the binding files in `bindings/` that call them** (only `db/` files import those: chapter 7.3), other `db/` functions, Node modules (like `node:sqlite`), `log` and `env`. A call to `http`, or to a package a destination names, is written where it's used, outside `db/`. A `db/` function can't read a provided value or `time.zone()`; a `@reads` one can't read the clock or `random`. Which of them take a `Pii` with no `reveal` is chapter 4.1. **Storing a `Money`**: chapter 1.9.
 
 ```
 error: db.payments.checkoutUrl calls stripe, and db/ holds database calls only. Move the call into the server function that needs it, with @writes(stripe).
+error: db.bookings.onDay reads time.zone(), and a db/ function takes everything it needs as a parameter.
+       Add a parameter `TimeZone zone`, and pass time.zone() where it's called.
 error: checkout calls stripe, and its @writes(...) doesn't name it. Write @writes(stripe).
 error: getQuote is a read, and a read never changes anything, so it has no idempotency key. Remove it.
 error: stripe is already the destination's tag. Rename one.
@@ -21606,6 +21608,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `@cors.headers` | option | server | no |  |  | 5.3 Limits and permissions on an endpoint → `@cors(allow:, headers:)` |
 | `count` | member | both | yes | nothing |  | 1.8 Units |
 | `Counter` | api | both | no | nothing |  | 16.2 Metrics |
+| `Counter.add` | api | server | no |  |  | 16.2 Metrics |
 | `crypto.checkCode` | api | server | no |  |  | 3.6 `crypto` |
 | `crypto.checkPassword` | api | server | no |  |  | 3.6 `crypto` |
 | `crypto.decrypt` | api | server | no |  |  | 3.6 `crypto` |
@@ -21964,6 +21967,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | --- | --- | --- | --- | --- | --- | --- |
 | `gateWiderThanRead` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
 | `Gauge` | api | both | no | nothing |  | 16.2 Metrics |
+| `Gauge.set` | api | server | no |  |  | 16.2 Metrics |
 | `@get` | attribute | server | no |  |  | 5.1 Declaring an endpoint → `@get`, `@post`, `@put`, `@patch`, `@delete` |
 | `GET /_laros/health` | wire | server | no |  |  | 18.4 What's on the wire |
 | `GET /_laros/read/<hash>/<keys>?<input>` | wire | both | no | nothing |  | 18.4 What's on the wire |
@@ -22002,6 +22006,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Header` | value of `credentials` | build | no |  |  | 17.3 Data and services → `Destination` |
 | `High` | value of `PushUrgency` | browser | no | nothing |  | 15.5 Web push → `push.send(to, message, …)` |
 | `Histogram` | api | both | no | nothing |  | 16.2 Metrics |
+| `Histogram.record` | api | server | no |  |  | 16.2 Metrics |
 | `__Host-laros-session` | wire | server | no |  |  | 18.4 What's on the wire |
 | `__Host-laros-session-pair` | wire | server | no |  |  | 18.4 What's on the wire |
 | `__Host-laros-zone` | wire | server | no |  |  | 18.4 What's on the wire |
@@ -22038,12 +22043,12 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `HttpMethod.Patch` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
 | `HttpMethod.Post` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
 | `HttpMethod.Put` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
-| `HttpResponse` | api | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
-| `HttpResponse.bytes` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
-| `HttpResponse.header` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
-| `HttpResponse.json` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
-| `HttpResponse.status` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
-| `HttpResponse.text` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse` | api | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse.bytes` | member | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse.header` | member | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse.json` | member | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse.status` | member | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
+| `HttpResponse.text` | member | both | yes | nothing |  | 7.1 `http` on a server → `HttpResponse` |
 
 ### I
 
@@ -22402,9 +22407,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | --- | --- | --- | --- | --- | --- | --- |
 | `Name` | value of `MoneyDisplay` | both | yes | nothing |  | 3.4 `format` |
 | `name` | option | tooling | no |  |  | 19.1 Writing a test |
-| `name.add` | api | both | no | nothing |  | 16.2 Metrics |
 | `name.clear` | member | server | no |  |  | 6.3 Cookies → `cookie T name` |
-| `name.record` | api | both | no | nothing |  | 16.2 Metrics |
 | `name.set` | member | server | no |  |  | 6.3 Cookies → `cookie T name` |
 | `name.value` | member | server | no |  |  | 6.3 Cookies → `cookie T name` |
 | `<Name>` | component | both | no | nothing |  | 12.2 What a body declares |
@@ -23469,7 +23472,7 @@ A read's own key has the same two halves: its **function part** (everything the 
 
 ### The key rules
 
-1. **By use.** A node depends on every input it reads and on the key of everything it uses, part by part, with the fields it reads.
+1. **By use.** A node depends on every input it reads and on the key of everything it uses, part by part, with the fields it reads. What takes the value of an `if` or a `match` uses its condition too: `<p>@{if (open) "a" else "b"}</p>` depends on `open`.
 2. **By argument.** An argument's whole key joins the read's argument part, and **nothing is converted**. So `await styleFor(theme)`, where `theme` is a `local` field, is refused: `theme` keeps its stand-in, and an `await` can't be corrected later.
 3. **By call.**
    - **A read**: the caller takes the read's own key, with its parameters filled by this call.
@@ -23495,7 +23498,7 @@ A read's own key has the same two halves: its **function part** (everything the 
 - **`Pii` keys nothing.** A `Pii` caches like any value of its read. **Keys come from inputs; labels guard sinks.** See **Privacy: nothing of one visitor reaches another**.
 - **A store field is never keyed by identity.** It goes back to its starting value when **the person at the tab may have changed**. When that is, tab by tab, is in Runtime → **The browser runtime: attaching and updating**, under **Stores**.
 - **A provided value is an input of its own.** Code that reads `Org` is keyed by the value the provider returned, not by what the provider read to work it out. Every member of one organization gets an equal `Org`, so everything keyed by `Org` alone is shared by the whole organization. A provider's held answer is dropped when a save writes the tags of the reads it makes: see API reference → **6.2 Providers**.
-- **`db/` functions keep keys honest.** They take everything they need as parameters, so a read's key is exactly what its caller passes. A `db/` function that reads a provided value is a compile error.
+- **`db/` functions keep keys honest.** They take everything they need as parameters, so a read's key is exactly what its caller passes. A `db/` function that reads a provided value or the visitor's time zone is a compile error.
 
 ### The clock
 
@@ -24196,7 +24199,7 @@ A copy is **valid** while every input it recorded is unchanged. No place can che
 
 *Example first.* A visitor renames a product and goes back to the shop list. Three things keep the old name off their screen:
 
-1. The save's answer carries the tag it wrote, `Product(42)`, and the read that shows it comes back with the same answer.
+1. The save's answer carries the tag it wrote, `Products(42)`, and the read that shows it comes back with the same answer.
 2. The server purges every held value with that tag, and every CDN copy where the host's CDN can purge by tag.
 3. The browser remembers the write. If a copy fetched **before** it turns up anyway, the browser fetches the page again, past every held copy.
 
@@ -24234,27 +24237,27 @@ A **revision** is a marker that changes whenever an input's value changes.
 
 One job needs to know which data a URL shows **without rendering it**: the router's choice to go past a shared copy before it fetches. The build works this out once, in the **tag graph**. The browser reads the same graph to pick the reads that go with a save: see **Lifecycles**, under **Which reads go with a save**.
 
-Take the product page. Say `getProduct(id)` calls a `db/` function declared `@reads(Product(id: id))`, and the page passes its URL parameter `id` straight to `getProduct`. So the build records:
+Take the product page. Say `getProduct(id)` calls a `db/` function declared `@reads(Products(id: id))`, and the page passes its URL parameter `id` straight to `getProduct`. So the build records:
 
 ```text
-getProduct(id)     reads   Product(id)
-/product/[id]      reads   Product([id])
+getProduct(id)     reads   Products(id)
+/product/[id]      reads   Products([id])
 ```
 
-After a save that writes `Product(42)`, the router goes past the shared copy of `/product/42`, and of no other product's page.
+After a save that writes `Products(42)`, the router goes past the shared copy of `/product/42`, and of no other product's page.
 
 The graph holds **patterns, not values**:
 
 1. **For each exposed function**, the tags it reads and the tags it writes, each argument written in terms of the function's own parameters.
 2. **For each route**, the tags of every read the route can render, each argument written in terms of the route's URL parameters.
-3. **The compiler can follow** a parameter, a field of a parameter, a field of a provided value like `Viewer.userId`, and a constant, as they're passed from call to call.
+3. **The compiler can follow** a parameter, a field of a parameter, a field of a provided value like `Viewer.userId`, and a constant, as they're passed from call to call, also under another name: `v.userId` in the arm `Viewer v => …`.
 4. **A field of a provided value is recorded as it is**, as in `Todos(owner: Viewer.userId)`. A server fills it in. The browser holds no provided value, so there such a tag matches by name.
-5. **Anything else is "any value"**, written `Product(_)`. In `db.products.byId(order.productId)`, the id comes out of a database row, so it exists only while the function runs. A save to any product then counts for every URL of that route.
+5. **Anything else is "any value"**, written `Products(_)`. In `db.products.byId(order.productId)`, the id comes out of a database row, so it exists only while the function runs. A save to any product then counts for every URL of that route.
 6. **A route that renders a read of data with no tags** is touched by every save.
 
 **The graph errs toward refreshing too much.** The values themselves are never guessed: when a read or a write runs, the server knows them, so frames and the response's cache-tag header carry exact tags. Which header a host's CDN reads is host data: see API reference → **18.4 What's on the wire**.
 
-**A host's tag limit.** A host's CDN may limit how many cache tags one response carries (Vercel's: API reference → **18.1 Targets**). A response whose tags can pass the limit is a **warning**, never an error, and it still works: one tag's values collapse into that tag with any value, like `Stock(_)`, and every save also purges the collapsed tag. The limit is in API reference → **18.1 Targets**.
+**A host's tag limit.** A host's CDN may limit how many cache tags one response carries (Vercel's: API reference → **18.1 Targets**). A response whose tags can pass the limit is a **warning**, never an error, and it still works: one tag's values collapse into that tag with any value, like `Stocks(_)`, and every save also purges the collapsed tag. The limit is in API reference → **18.1 Targets**.
 
 **A provider's held answer has tags too**: those of the reads it makes, so a save to them drops it for every session, whoever saved. See API reference → **6.2 Providers**, under **`@provides`**.
 
@@ -25773,10 +25776,10 @@ How the request is written on the wire is in Runtime → **The wire format**. Wh
 
 A read is **active** while a part on screen shows it. The browser picks the active reads that go with a save **before** the write runs, so it can't know yet which tags the write will touch. It compares the two things it does know:
 
-- **Each active read's tags.** A read that arrived in a frame brought its tags with it, values included: this read holds product 42. A read that came inside the page's copy has no frame. For that one, the browser takes the route's patterns from the tag graph and fills in the URL's parameters: on `/product/42`, the pattern `Product([id])` is product 42.
+- **Each active read's tags.** A read that arrived in a frame brought its tags with it, values included: this read holds product 42. A read that came inside the page's copy has no frame. For that one, the browser takes the route's patterns from the tag graph and fills in the URL's parameters: on `/product/42`, the pattern `Products([id])` is product 42.
 - **Each write's tag patterns.** The tag graph lists the tags each write can write. A value in a pattern is taken from the write's input, which the browser has, or fixed in the code, or known only on a server, like `Viewer.userId`. The tag graph is in **Copies over time: validity and freshness**.
 
-*Two saves.* A save that renames a product writes `Product(id: id)`, and the browser has the `id`, because it sends it. `setDone(id, done)` writes `Todos(owner: Viewer.userId)`, and the browser can't fill in the owner, because only a server knows who is signed in.
+*Two saves.* A save that renames a product writes `Products(id: id)`, and the browser has the `id`, because it sends it. `setDone(id, done)` writes `Todos(owner: Viewer.userId)`, and the browser can't fill in the owner, because only a server knows who is signed in.
 
 When the write saves data, an active read goes with it if one of these holds:
 
@@ -26216,7 +26219,7 @@ A node's context is decided by where its code sits. The contexts and what each a
 | The rule | What the graph reads to check it |
 | --- | --- |
 | A handler never waits. Waiting goes in an action's browser function | A call that waits, in a `handler` body: error case 4, "run it as an action" |
-| `push.subscribe()` runs only in an action's browser function started from a click, a key press or a submit, **before any other call in that run that waits** | The Calls link from a handler's `.run()` to the action, and the handler's event. Then the **Order** links of the `task` body: no waiting call node before `push.subscribe()` on any path. Either broken is error case 4 |
+| `push.subscribe()` runs only in an action's browser function started from a click, a key press or a submit, **before any other call in that run that waits** | The Writes link from a handler's `.run()` to the action, whose declaration names the function, and the handler's event. Then the **Order** links of the `task` body: no waiting call node before `push.subscribe()` on any path. Either broken is error case 4 |
 | `prompt.show()` runs **directly in a click handler** (it doesn't wait) | The call sits in a `handler` body whose event is a click. Anywhere else is error case 4 |
 
 ### Does
@@ -26373,7 +26376,7 @@ Every declaration Laros asks you to write sets, or bounds, one thing the compile
 | `@eventId` | A webhook's run key | sets |
 | `@field(name, "message")` on an error case | Where that failure shows: on that field's `check` | sets |
 | `offline { … }`, `push { … }`, `app { … }` in the config | What the service worker does beyond what it always does | sets |
-| `onDone:` on an action or a form | A Calls link from the run to a handler body | sets |
+| `onDone:` on an action or a form | A Calls link from the action or the form to a handler body | sets |
 | `waiting: KeepLatest` on an action | Which of this action's waiting runs the outbox replaces | sets |
 | A `*.client.lr` file | Runs on: the browser, never moved | sets |
 | `packagePlaces { … }` in the config | Runs on: a package's places, where the scan can't tell | sets |
@@ -26470,7 +26473,7 @@ Some runtime work comes from no link at all. It's listed after the table, in **R
 | 20 | A handler changes a read with `.optimistic` | **An optimistic layer**, seen by every part that shows that read, on this page and in the layouts above it. On another route, the part refreshes when the run ends. A failed run removes it. **A signed-out visitor's change on a `null` value is applied at once, and removed when the run is refused**: the status shows `Failed(Denied(Unauthenticated))`. **Over a read with no value yet** (the app started offline), **the layer waits**, and applies when the value arrives | live, async |
 | 21 | Server code sends values over time: `send(chunk)`, `report(status)` | **Frames in order**, each queued step going out once the background reads above it have passed | frames |
 | 22 | A part's key holds data, and the page is open: `.poll(d)`, a save to its tags, or the page is shown again past its limit (a navigation, focus, a reconnect). A limit that runs out refreshes nothing by itself | **Refreshed by a frame**, `Done` inside the limit and `Pending` past it, the old content kept on screen either way (**Copies over time: validity and freshness**, under **What the screen keeps**). **One tab polls for every tab**, and only a **visible** tab holds the polling lock. Results go to the other tabs by the tab broadcast | async, identity |
-| 23 | A write's tags meet a read's tags (**Refreshes**) | **The read comes back with the write's answer** when the page shows it, and **held read values and CDN copies with those tags are purged**. A tag whose owner the browser can't know (`Todos(owner: …)`) matches by name. **Past a host's tag limit**, one tag's values collapse into that tag with any value, like `Stock(_)`, and every save also purges the collapsed tag | server, frames |
+| 23 | A write's tags meet a read's tags (**Refreshes**) | **The read comes back with the write's answer** when the page shows it, and **held read values and CDN copies with those tags are purged**. A tag whose owner the browser can't know (`Todos(owner: …)`) matches by name. **Past a host's tag limit**, one tag's values collapse into that tag with any value, like `Stocks(_)`, and every save also purges the collapsed tag | server, frames |
 | 24 | A save writes the tags of the reads a provider makes | **That provider's held answer is dropped for that session**, so renaming yourself updates the header at once | identity, server |
 | 25 | A visitor saved, and a held copy may still hold the old value | **Known revisions**: a copy fetched before a known write is fetched again past shared copies | identity, router |
 | 26 | A part's key holds an Identity input | **A sign-in change**: another pair id than the tab's. A sign-out in another tab arrives by the tab broadcast. Identity-keyed parts go to their `Pending` templates with nothing kept. A gated page leaves for the sign-in page. The old page stays up, inactive, until the new one is ready | identity |
@@ -26905,11 +26908,11 @@ In v1 the list is client code: the search results travel as data, and `HitCard`'
 
 ### Keys that follow ordinary branches
 
-*Later.* In v1, one kind of condition adds to the key of what it decides: **a page gate**. Its admission joins the key of every read under it (key rule 4, in **Inputs and keys**).
+*Later.* In v1, one kind of condition adds to the key of what stands under it: **a page gate**. Its admission joins the key of every read under it (key rule 4, in **Inputs and keys**).
 
 **The design.** The rule widens to every branch: **a node evaluated only when a condition holds depends on that condition's inputs.**
 
-*Example.* A line of text chosen by an `if` on a value from the visitor's account depends on that account, even though both texts are fixed and neither reads anything.
+*Example.* A product's price under an `if` on a value from the visitor's account depends on that account, even though the price itself reads only the product.
 
 | Part of the design | Rule |
 | --- | --- |
@@ -27761,7 +27764,7 @@ In all four, the source map's `names` keeps your name, so a debugger shows `run`
 
 *Why one module per declaration, not per file.* The gate is per declaration: with a module per file, one broken function would hold back its whole file's code, or the module would have to mix new and old versions of its declarations. Per declaration, `laros dev` keeps a broken declaration's last modules and replaces every other one.
 
-**Modules can import each other**, those of one file and those of several: two functions that call each other, two components that show each other, or a top-level constant whose value calls a function that reads another constant. **For functions that's harmless**: an ES module's import is a live binding, and a function is only called after every module has loaded. **For top-level constants it would not be**: the order they're made in would become the bundler's import order, not written order, and a constant reached through a cycle would be read before it's set. So **a top-level constant is made on its first read, not when its module loads**: its module exports `const rate = $once(() => …)`, read as `rate()`, like a render cell (above, under **4. server form: the string builder**). That also keeps Runtime's rule that a module runs nothing when it loads (Runtime → **Tasks, lifetimes and modules**, rule 1). Then the order of modules changes nothing: each constant is made when the first code that needs it runs, after every module has loaded. **The top of an emitted module reads nothing that it imports from another module of the app, except a function**, like the decoder that a stub's descriptor holds. JavaScript has a function ready before any module runs when it's declared with `function`, so the emitters print every one that way, never as a `const`. A top-level constant is pure code (Language specification → **Declarations**, under **Constants**, rule 4), so making it later changes nothing it gives. **A constant whose own value reaches the constant itself**, through the functions it calls, has no value to give in any order, so it's a compile error at the constant, naming the chain (Language specification → **Declarations**, under **Constants**, rule 6), and it never reaches lowering: `$once` never meets a cell that's being made. The check is analysis, not lowering. Each top-level constant's **reach** is the constants read by its own value and by every function that value calls, followed to the end, over each item's `callees` with a constant's read counted as a call of it (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**); a constant in its own reach is the error. So it's a ring of `call_groups` that holds a top-level constant: found where `call_groups` already finds every ring, once per ring, and reported at the ring's first constant in written order, with the chain of the shortest way round, each step a chain line (**Diagnostics**, under **Chains**). It reads every branch of each function, as the code is written, so it never depends on a value only a run would know.
+**Modules can import each other**, those of one file and those of several: two functions that call each other, two components that show each other, or a top-level constant whose value calls a function that reads another constant. **For functions that's harmless**: an ES module's import is a live binding, and a function is only called after every module has loaded. **For top-level constants it would not be**: the order they're made in would become the bundler's import order, not written order, and a constant reached through a cycle would be read before it's set. So **a top-level constant is made on its first read, not when its module loads**: its module exports `const rate = $once(() => …)`, read as `rate()`, like a render cell (above, under **4. server form: the string builder**). That also keeps Runtime's rule that a module runs nothing when it loads (Runtime → **Tasks, lifetimes and modules**, rule 1). Then the order of modules changes nothing: each constant is made when the first code that needs it runs, after every module has loaded. **The top of an emitted module reads nothing that it imports from another module of the app, except a function**, like the decoder that a stub's descriptor holds. JavaScript has a function ready before any module runs when it's declared with `function`, so the emitters print every one that way, never as a `const`. A top-level constant is pure code (Language specification → **Declarations**, under **Constants**, rule 4), so making it later changes nothing it gives. **A constant whose own value reaches the constant itself**, through the functions it calls, has no value to give in any order, so it's a compile error at the constant, naming the chain (Language specification → **Declarations**, under **Constants**, rule 6), and it never reaches lowering: `$once` never meets a cell that's being made. The check is analysis, not lowering. Each top-level constant's **reach** is the constants read by its own value and by every function that value calls, followed to the end, over each item's `callees`, which list the constants that it names too (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**); a constant in its own reach is the error. So it's a ring of `call_groups` that holds a top-level constant: found where `call_groups` already finds every ring, once per ring, and reported at the ring's first constant in written order, with the chain of the shortest way round, each step a chain line (**Diagnostics**, under **Chains**). It reads every branch of each function, as the code is written, so it never depends on a value only a run would know.
 
 ### The four emitters
 
@@ -31335,7 +31338,7 @@ pub struct ItemSourceMap { item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>, item_par
 | `OptimisticAwait` | 6, an awaited part in a row `.optimistic` creates | Awaited | **Keys and the route graph** |
 | `Uncovered` | 7, a need nothing covers, and a page that doesn't repeat its layout's `requires` | Needs; for the layout's gate, none (both ends are the page's root, as below) | **The fact engine** in server code; **Keys and the route graph** per route |
 | `NoStore` | 8, a store read with no store element above it | The uses, from the root of the reading instance's owner down to the read (no fact's links) | **Keys and the route graph**, under **Case 8, a store above every use** |
-| `Contradicts` | 9, a pin or a bound you wrote that the facts break: `@reads` on a function that writes, `Idempotency.key` outside a write, a pin | The fact the bound or pin names: Does for a bound | **The fact engine** for bounds; the plan for pins |
+| `Contradicts` | 9, a pin or a bound you wrote that the facts break: `@reads` on a function that writes, `Idempotency.key` outside a write, a pin; and what a `db/` function reads by itself and has to take as a parameter, like `time.zone()` | The fact the bound or pin names: Does for a bound; Key for a `db/` function | **The fact engine** for bounds; the plan for pins |
 | `Host` | 10, the host or the build can't play a part | Runs on, or the plan's copies | The plan |
 | `AsOwner` | `asOwner` where there's a visitor (API reference → **5.3 Limits and permissions on an endpoint**) | Does | **The fact engine** |
 | `Question` | A `?` needed, or a `?` with nothing to pass on | Does: its `fails` | **The fact engine** |
@@ -31367,7 +31370,7 @@ summary(getMyCart)
   context   server: its own, from its file
   key       Identity(Viewer), and the cart data it reads after narrowing Viewer
   runs on   not in a browser page or a worker: it's in a server file
-  does      reads Carts; can fail with Timeout, Unavailable, Bug
+  does      reads Carts, and waits; can fail with Timeout, Unavailable, Bug
   needs     nothing: `uses` never turns anyone away
   knows     yes: its clause names Viewer, an identity value
 ```
@@ -31394,7 +31397,7 @@ The words this section takes from salsa and the front end (query, input, interne
 | **Call group** | Items whose bodies call each other, directly or round a ring: a strongly connected part of the call graph. A group is solved in **rounds** |
 | **Widening** | What keeps a group's values from growing for ever: inside a group, a value that would grow each round is replaced by one that covers it |
 | **Region** | A stretch of a body whose code runs in one context: a handler's lambda, an `effect` block, code inside markup. Every node sits in one region |
-| **Op** | One thing code does that its context may forbid: writing state, starting a read, starting a run, touching `dom`, waiting |
+| **Op** | One thing code does, like writing state, starting a read, starting a run, touching `dom`, waiting or logging. A context may forbid six of them |
 | **`via_unknown`** | The bit each element carries: set when the element reached its node only through a node of type `Unknown`. Below, under **The `Unknown` bit** |
 | **Start** | Where an error's refused element was seeded: the seed that a walk back from the refused node reaches first, trying links in written order and stepping only where the element is clean (below, under **What the engine hands the error step**) |
 
@@ -31435,7 +31438,7 @@ pub struct ItemGraph { bodies: FxHashMap<InnerBodyId, BodyGraph> }  // the root,
 
 pub struct BodyGraph {
     nodes: Vec<Node>,                 // in written order: the walk visits the body's arenas in order
-    links: Vec<Link>,                 // sorted by their cause's place in written order
+    links: Vec<Link>,                 // sorted by their cause's place in written order; those of one cause, as LinkKind lists them
     params: Vec<u32>,                 // the value node of each parameter, in order
     result: Option<u32>,              // the node every `return` and a value block's last line feed
     regions: Vec<Region>,             // the body's regions, each with its context rule (below)
@@ -31451,9 +31454,16 @@ pub enum NodeKind {
     Sink(SinkKind),       // a response, a url or local field, an href, logs, a metric label, a package or service argument, a cookie…
 }
 pub enum Callee { Item(ItemId), Inner(InnerBodyId), Api(ApiId), Package(PkgExportId), Param(u32), Method(ConstraintIdx, Name), Unknown }
-pub struct Link { kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin }
-pub enum LinkEnd { Node(u32), Body(BodyId) }
-pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Order }
+pub struct Link {
+    kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin,
+    condition: bool,      // a Uses link from what only picks the value, like the condition of an if
+}
+pub enum LinkEnd {
+    Node(u32),            // a node of this body
+    Outer(NodeId),        // a node of a body of the same item around this one: what the code in here writes or steers
+    Body(BodyId),         // a body: the one a call runs, or the inner one that a captured value goes into
+}
+pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Order }
 ```
 
 - **`NodeId` is the node's place in written order** in its body, so it's stable while nothing above it in the body changes, and it's never a position. It's what **Diagnostics** keeps in a `GraphError`'s two ends, and its `origin` gives the anchor (**Diagnostics**, under **Anchors: where a diagnostic points**).
@@ -31466,20 +31476,23 @@ pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Orde
 | --- | --- | --- |
 | A parameter or prop | A `Value` node | None yet: the caller's arguments fill it, through the summary's `Param` slot |
 | A value declaration (`T x = v`, `mut`, `derived`, `url mut`, `local mut`, `source`) | A `Value` node of its kind | `Uses` from each node of `v`; an `await` inside `v` is a `Uses` link marked awaited |
-| A call of an exposed function (a read or a write) | A `Call` node | `Argument` from each argument's node: a value passed to a read decides who starts it (The graph → **Links**, under **Five things about them**) |
-| A call of any other function, an API or a package export, a method included | A `Call` node | `Uses` from each argument's node, recording the fields read |
+| A call of an exposed function (a read or a write) | A `Call` node | `Argument` from each argument's node: a value passed to a read decides who starts it (The graph → **Links**, under **Five things about them**). `Calls`, as below the table |
+| A call of any other function, an API or a package export, a method included | A `Call` node | `Uses` from each argument's node, recording the fields read. `Calls`, as below the table |
+| The name of a top-level constant | A `Call` node, whose callee is the constant | `Calls` to the constant's body: naming it brings what its value brings, as a call of a function without parameters does |
 | A component use | A `Call` node and a `Part` node | `Calls` to the component's root body; `Uses` from each prop's argument to the `Call`, and from `key=` to the `Part`: a prop belongs to the parts of the component that read it, never to the use as a whole; `Inside` from the part around it |
-| A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | `Calls` from wherever it's called; none where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node outside the inner body whose value the body reads, a `Uses` link into the inner body (`LinkEnd::Body`), and one to the function value's node. The first is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
-| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value; `Control` from it to each node its branches hold |
+| A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | None to the body where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node outside the inner body whose value the body reads, a `Uses` link into the inner body (`LinkEnd::Body`), and one to the function value's node. The first is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
+| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
 | A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
-| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold |
-| An assignment | A `Step` node | `Uses` from the value; `Writes` to the assigned place's declaration |
-| `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value, or to the read's declaration for `.optimistic`. It reads nothing (The graph → **Links**, under **Five things about them**) |
+| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `condition`: the `<p>` changes when `open` does |
+| An assignment | A `Step` node | `Uses` from the value; `Writes` to the node of the assigned place's declaration, mostly one of a body around this one (`LinkEnd::Outer`) |
+| `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value's node, for `.optimistic` to that of the read it changes: in a handler, both are the component's (`LinkEnd::Outer`). The read's call names its function, and an action's or a form's declaration the one it runs. It reads nothing, and it has no `Calls` link, not even `.run` and `.submit`: they start a run, and call nothing themselves (The graph → **Links**, under **Five things about them**) |
 | `raise`, `raise e`, `notFound` | A `Step` node | `Raises` to the part around it; `Control` from the arm's match |
 | `return v`, and a value block's last line | Nothing new | `Uses` from `v` to the body's `result` node |
-| A place a value ends up: an `href`, a `redirect`'s link, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie, `head` | A `Sink` node of its kind | `Uses` from the value |
+| A place a value ends up: an `href`, a `redirect`'s link, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie, `head` | A `Sink` node of its kind | `Uses` from the value, also where the element's part has one from it |
 | Two steps in code that runs top to bottom | Nothing new | `Order` from the first to the next |
 | `Expr::Missing`, `Stmt::Missing` | No node | None: an error node is transparent, and what it holds is walked as usual (**Error nodes**, rule 1) |
+
+**Every call of a body of the project makes a `Calls` link**, out of its node and into that body: a read, a write, a helper, a component's use, a function or a lambda of the same body. An API and a package export have no body here, so the callee stands in the node alone.
 
 **Each node's region** is set by the walk too, by where the code sits (Language specification → **Effects and contexts**, under **Contexts**, its rules 1 to 12): an `on:` attribute's lambda, a timer's block and an `onDone:` are a `handler` region; `effect`, `mount` and `cleanup` an `effect` region; code inside markup, a `mut` initializer in a body and a field's default `pure`; a live value's or `derived` initializer `initializer`. A lambda handed to a built-in whose row of the names data fixes a context (an `on:` attribute, a timer, `.filter`) is a region of that context. A lambda handed to a function of yours is a `Callers` region: the call checks it against what that function asks, which its summary says (below, under **Function values, callbacks and calls through an interface**). **A callback handed to a package** takes its context from where it's handed over (rule 12): handed over in a `mount` or a handler, it's a `Fixed(Handler)` region; handed over in an `effect` or on a server, it's `Fixed(Foreign)`. A body whose context isn't fixed by where it's written, like a plain function or a function declared in a component, has one region, **`Callers`**: what it does is checked at each call, in the caller's region.
 
@@ -31488,17 +31501,18 @@ pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Orde
 ```text
 body CartBadge (root)                                  own context: none; every region fixed
   n0  Value(live)  cart            region 0 initializer   ← Uses from n1
-  n1  Call(Item getMyCart)                     region 0
-  n2  Part(match) match (cart)                 region 1 pure        ← Uses from n0; Control to n3, n4
+  n1  Call(Item getMyCart)                     region 0             ← Calls to getMyCart
+  n2  Part(match) match (cart)                 region 1 pure        ← Uses from n0; Control to n3, n4, n5
       (Pending => <span class="badge loading">…: static markup, no node: it's the match's template)
   n3  Step(raise)  raise e                     region 1             ← Control from n2; Raises to n2
       (Done(null) => nothing: static markup, no node)
   n4  Part(element) <a href="/cart" …>         region 1             ← Inside from n2; Control from n2; Uses from n0, field items
-  n5  Sink(href)   href="/cart"                region 1             ← a literal: no Uses
-links, in written order: n1→n0 Uses · n0→n2 Uses · n2→n3 Control · n2→n4 Inside · n2→n4 Control · n0→n4 Uses(items) · …
+  n5  Sink(href)   href="/cart"                region 1             ← Control from n2; a literal: no Uses
+links, in written order: n1→n0 Uses · n1→getMyCart Calls · n0→n2 Uses · n2→n3 Control · n3→n2 Raises ·
+                         n2→n4 Inside · n2→n4 Control · n2→n5 Control · n0→n4 Uses(items)
 ```
 
-`getMyCart()` is a read, so `n1` has no `Argument` link: it takes nothing. The `Pending` arm's `<span>` holds nothing dynamic, so by the walk table it's no part: it's static markup, kept in the `match`'s template. The `<a>` sits in an arm, so it gets both links the table gives a part in markup: `Inside` from the part around it, and `Control` from the `match` that picks the arm. Its `href` is a literal, so its sink node takes nothing, and nothing can be refused there. That it leads to `/cart` is no link of the graph: `link_sites` lists it, and the plan's loading ahead reads that (**Incremental builds and the 50 ms target**).
+`getMyCart()` is a read, so `n1` has no `Argument` link: it takes nothing. The `Pending` arm's `<span>` holds nothing dynamic, so by the walk table it's no part: it's static markup, kept in the `match`'s template. The `<a>` sits in an arm, so it gets both links the table gives a part in markup: `Inside` from the part around it, and `Control` from the `match` that picks the arm. Its `href` is a literal, so its sink node has only that `Control`, and nothing can be refused there. That it leads to `/cart` is no link of the graph: `link_sites` lists it, and the plan's loading ahead reads that (**Incremental builds and the 50 ms target**).
 
 ### Fact values, as data
 
@@ -31532,7 +31546,7 @@ pub struct Facts {                       // one node's, or one body's as a calle
 | **Key** | `Input`, in two sets: direct, and through a read's argument | Each input a node reads by itself | `Uses` keeps both parts; `Argument` puts the whole key into the read's argument part; a call brings the callee's own key | Union | The body's own key, with `Param` terms | Yes: a data input's tag arguments. Widened |
 | **Runs on** | `Exclusion`: a place, and the seed that excludes it | Each seed row of The graph → **Where code may run: places, client files and packages**, under **The seeds** | A call brings the callee's exclusions, except a call of an exposed function, which goes over the wire | Union of exclusions, which is the intersection of places | Yes | No |
 | **Context** | None: each node's region has a rule, and a body has its own context or none | Where code sits | A body with no context of its own passes what it does to each caller, as `ctx_ops` | | `own_context`, `ctx_ops`, and what each parameter's function is called in | No |
-| **Does** | `Op`, `Raised`, `Failure` | Each op by its own seed: below, under **Does**, its seeds table; `raises` and `fails` under **`raises` and `fails`** | Along calls, by union, **never out of code that runs later**; a failure only through a `?`, or a `raise` in a call's `Failed` arm | Union | Yes | Yes: a data operation's tag arguments. Widened |
+| **Does** | `Op`, `Raised`, `Failure` | Each op by its own seed: below, under **Does**, its seeds table; `raises` and `fails` under **`raises` and `fails`** | Along calls, by union, **never out of code that runs later**, and the six ops a context reads never out of a body with a context of its own; a failure only through a `?`, or a `raise` in a call's `Failed` arm | Union | Yes | Yes: a data operation's tag arguments. Widened |
 | **Needs** | `Need`: a provider that can turn a visitor away, or a store | A read whose function requires a provider; a store's name used as a value | Along calls from code a page renders, and up through component uses; in server code, checked at the call instead; never from a handler or an effect | Union | Render code: what it needs. Server code: what its callers must cover, the closure of its `requires` | No |
 | **Knows** | `Knowing` | A clause naming an identity value; a provider that reads a cookie; reading the session | Along calls | Union | Yes | No |
 | **Awaited** | The read node it waits for | An `await` of a read | `Uses`, inside one body | Union | No | No |
@@ -31571,7 +31585,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | Reads a source, a media query, a worker's answer, a picked file | `Browser` |
 | Reads a provider's value | `Identity(T)` for a provider that knows who is signed in, `Provided(T)` for one that doesn't |
 | Sits under a page's or a layout's `requires T`, its gate | `Admission(T)`, added by the route steps to every read under the gate (below, the `Control` row) |
-| Is a `db.` call | `Data`, from its function's `@reads` |
+| Is a `db.` call | `Data`, from its function's `@reads`, and the clock where the function is marked `@clock`. Nothing else that its body reads (below, "What a summary's key is") |
 | Is an `http` call, or a call of a package export that a destination in the config file names | `Data`, one for each tag the enclosing function's own `@reads` names (Language specification → **Effects and contexts**, under **Reads and writes**, "A function that calls another service says so"). A destination's tag has no parameters, so its `DataRef` is that tag with no terms: `@reads(weather)` gives `Data(weather, [])`; a bare `@reads()` gives the untagged one |
 | Reads a server's environment variable | `Environment` |
 | Reads a header, or the clock or randomness in server code outside a read | `Request` |
@@ -31594,6 +31608,8 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 **`Clock`, `Random` and `ZoneRead` are resolved where the place is known**, by The graph → **Inputs and keys**, under **The clock**, and key rule 3. In a call made from server code outside a read they become `Request`, and `ZoneRead` becomes `Zone`; in browser code, `Browser`; inside a read's own body, the clock is the read's own data, and adds nothing. **In render code** (the `pure` and `initializer` regions of a component, a page or a layout), which a server or the browser may fill, as the plan decides per route: the clock and randomness become `Browser` (The graph → **Inputs and keys**, under **The inputs**: "the visitor's clock", "randomness in a component"), and `ZoneRead` becomes `Zone`, so the part is filled by whoever makes the fill around it (same tab, under **The zone: the one input whose answer changes with the request**). A plain function called from another plain function keeps them unresolved in its own summary, for its caller to resolve. **Keys and the route graph** reads them resolved, by this rule.
 
 **What a summary's key is.** Every input any node of the body seeds or brings by its calls: the function part of The graph → **Inputs and keys**, under **A key has two parts**. A parameter's value has no input inside the body, so nothing of the caller's ever gets in. A component's own locals are dropped, since no caller can hold them. Taking every node's inputs, not only those that reach the result, is what keeps a key from coming out coarser than it should: data read only to choose a branch still keys the result, though no `Uses` link carries it there. It can come out finer than it needs to be, which the graph allows (The graph → **Inputs and keys**, under **A key can come out finer than it needs to be, never coarser**).
+
+**A `db/` function's key is what's written on it**: the tags of its `@reads`, and the clock where it's marked `@clock`. What only its body reads isn't in it. Otherwise `Database conn = connect(env.databaseUrl)`, which every query names, would put `Environment` into the key of every read of the app. Nothing of the visitor's is lost: a `db/` function takes a provided value and the time zone as parameters (Language specification → **Modules**, under **What a module shares**, rule 6).
 
 The key of a read as the plan uses it, in two parts, and its second view, the signed-out summary, are built from this fact by the route steps (**Keys and the route graph**, under **The key of a read** and **The signed-out view**).
 
@@ -31624,7 +31640,7 @@ pub enum Context { Pure, Initializer, Handler, Effect, Foreign, Server, Test, Ta
 pub enum Region { Fixed(Context), Callers }
 ```
 
-A node's context is its region's. A body has **its own context** when where it's written fixes one (Language specification → **Effects and contexts**, under **Functions that take their caller's context**): a `@validate` method is `Pure`, a function of a server file or of `db/` is `Server`, a worker file's is `Worker`, an action's browser function is `Task`. Every other body has none, and its root region is `Callers`.
+A node's context is its region's. A body has **its own context** when where it's written fixes one (Language specification → **Effects and contexts**, under **Functions that take their caller's context**): a `@validate` method is `Pure`, a function of a server file or of `db/` is `Server`, a worker file's is `Worker`, an action's browser function is `Task`, a top-level constant's value is `Pure`, or `Worker` in a worker file, where its call may wait. Every other body has none, and its root region is `Callers`.
 
 **A function value's context is the set of contexts it's called from** (The graph → **Facts**, under **Context**). The engine never needs that set to check anything: every call is checked in its caller's region (below, under **The contexts table, and the context check**). Hover and `laros inspect` show it, so it's worked out on demand from `callers_of(item)`, the reverse of every item's callees, and no check reads it.
 
@@ -31646,12 +31662,14 @@ pub enum Op {
     Waits, Dom,                                  // a call that waits on its line; the browser's objects
     AsOwner, IdempotencyKey, RateLimit,          // read by the rules about visitors, keys and limits
     Reports(TypeDefId),                          // a report(status) of this type
+    Outside,                                     // does something outside that no other op names, like a log call
 }
 pub enum Raised { App(TypeDefId), Platform }          // an error union a boundary can receive; a platform failure
 pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 ```
 
 - **`ops` is everything; `ctx_ops` is the part a caller's context must allow.** An op in a region whose context is fixed is checked there, once. An op in a `Callers` region can't be checked until the caller is known, so it's carried up in `ctx_ops`, and each call checks it in the caller's region.
+- **Six ops are read by a context: `State`, `StartRead`, `StartRun`, `CallWrite`, `Waits` and `Dom`.** A call of a body with a context of its own doesn't bring them in: they were checked there, and the call adds what it does itself (below, under **The carry rule: a summary across a call**, steps 4 and 5).
 - **`in_request` is the part of `ops` that runs inside the body's own request.** A call that starts a request of its own (below, under **The carry rule: a summary across a call**, "What crosses a call of an exposed function") adds its callee's ops to `ops` only. Every other op is in both. The entry checks read `in_request` (below, under **Who is signed in: Knows, visitors and the zone**).
 - **Data operations carry their tags**, as `DataRef`s with terms, so a save's tags and a read's key come from the same elements. A function with `@reads()` or `@writes()` and nothing inside has the untagged tag (Language specification → **Effects and contexts**, under **No data, data with no tags, and tags**).
 - **What makes a function a write** is read off `ops`: a `Write`, a `Session` change or a `Cookie` (Language specification → **Effects and contexts**, under **Reads and writes**).
@@ -31665,18 +31683,19 @@ pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 | `Read(r)`, `Write(r)` | A call of a `db/` function, from its `@reads` or `@writes`: each tag, its arguments as terms. An `http` call, or a call of a package export that a destination names, from the **enclosing function's own** `@reads` or `@writes`: each a destination's tag, with no terms (above, under **Key**, its seeds) | Language specification → **Effects and contexts**, under **Reads and writes** and **No data, data with no tags, and tags** |
 | `Session(op)` | A call of `session.start(…)`, `session.update(…)` or `session.clear()` | Same place, the table "A server function writes when it" |
 | `Cookie(T)` | Setting a cookie declared with `cookie T` | Same table |
-| `State` | An assignment to state: a `mut`, `url mut` or `local mut` declared straight in the body of a component, page, layout or store, or a field of a form or a draft declared there; a call of a method that changes such a value in place, like a list's `append`, or of a setter; a call of a `void` function prop. A `mut` that a function or a test declares for itself seeds nothing. Whose state it is needs no fact: an assignment to anything the code doesn't own is an error of its own (Language specification → **Statements**, under **Assignment**, rule 4) | Language specification → **Effects and contexts**, under **Contexts**, the table's state column |
-| `StartRead` | A call of a read function from a body with a lifetime, where it gives an `Async` | Language specification → **Expressions**, under **Calls**, rule 6 |
-| `StartRun` | `.run(…)` on an action, `.submit()` on a form | API reference → **10.2 An action's members** |
+| `State` | An assignment to state: a `mut`, `url mut` or `local mut` declared straight in the body of a component, page, layout or store, or a field of a form or a draft declared there; a call of a method that changes such a value in place, like a list's `append`, or of a setter; a call of a `void` function prop; a call that only a handler may make, by its row of the names data, like `todos.refresh()`, `asking.cancel()` or `navigate("/")`. A `mut` that a function or a test declares for itself seeds nothing. Whose state it is needs no fact: an assignment to anything the code doesn't own is an error of its own (Language specification → **Statements**, under **Assignment**, rule 4) | Language specification → **Effects and contexts**, under **Contexts**, the table's state column |
+| `StartRead` | A call of a read function from a body with a lifetime, where it gives an `Async`; a call of a built-in that takes time, whose `Async` an initializer keeps. As the value of a `mount` such a call starts one too, and adds no op, since a `mount` may do that | Language specification → **Expressions**, under **Calls**, rules 6 and 8 |
+| `StartRun` | `.run(…)` on an action, `.submit()` on a form. An `.optimistic(…)` on the run adds no op | API reference → **10.2 An action's members** |
 | `CallWrite` | A call of a write made directly, not through an action or a form: the callee's summary says it writes | Language specification → **Effects and contexts**, under **Reads and writes**, rule 1 |
-| `Waits` | A call that waits on its line: a server function called where calls are waited for, a package or `dom` call that returns a promise, `sleep`, and any built-in whose row of the names data says it waits, like `upload.text()` | Language specification → **Expressions**, under **Calls**, rules 8 and 9 |
+| `Waits` | A call that waits on its line: a server function called where calls are waited for, a package or `dom` call that returns a promise, and any built-in whose row of the names data says it takes time, like `sleep(1s)`, `upload.text()` or `http.browser.get(…)`. **Not where its value is an `Async` that somebody keeps**, in an initializer or as the value of a `mount`: there it's a read that starts. So a handler refuses `upload.text()`, and a call of your own server function there only starts a read | Language specification → **Expressions**, under **Calls**, rules 8 and 9 |
 | `Dom` | A use of a `dom` value, a call into `dom`, or a call of a package export whose row needs the browser's objects | Language specification → **Effects and contexts**, under **Contexts**, rule 1 |
 | `AsOwner` | `value.asOwner(reason)`, outside an `after response` block | API reference → **5.3 Limits and permissions on an endpoint**, under `value.asOwner(reason)` |
 | `IdempotencyKey` | A read of `Idempotency.key` | The graph → **Facts**, under **Does**, its first rule |
 | `RateLimit` | The root of a function marked `@rateLimit`, from its `written` | API reference → **5.3 Limits and permissions on an endpoint** and **10.2 An action's members** |
 | `Reports(T)` | A call of `report(status)`, `T` being its record | Language specification → **Effects and contexts**, under **reports** |
+| `Outside` | Whatever does something that no other op names: a log call, a metric, `send`, a call of a package export that no destination names, a timer, and any other built-in whose row of the names data says that a call of it does something. No context refuses it, and a call alone on a line isn't one that does nothing. In a `db/` file it's never seeded: the function's `@reads` or `@writes` says already what it does | Language specification → **Statements**, under **A value nothing uses**, rule 3 |
 
-Each op then travels along calls like any other element, so a function that calls one that waits holds `Waits` at that call (Calls, rule 9: "itself or through a function it calls").
+Each op then travels along calls like any other element, except the six that a context reads, which don't leave a body with a context of its own. So a function that calls one that waits holds `Waits` at that call either way: brought in from a plain function, and added by the call itself for a server function (Calls, rule 9: "itself or through a function it calls").
 
 **What you write bounds Does** (The graph → **Facts**, under **What you write sets or bounds a fact**): a `@reads` function whose `ops` hold a `Write`, or a function that reaches `Idempotency.key` without being a write, is refused where the op is, with its chain.
 
@@ -31712,7 +31731,7 @@ An element is the node of an awaited read in the same body: the call under `deri
 pub enum Label { Pii, Masked(EnvName), TypeParam }
 ```
 
-**A `Pii` is in the type.** Type checking already gives a value built from a `Pii` a `Pii` type (**Type checking**, under **What else the walk checks**, its row **Labels**), so the engine seeds `Pii` on every node whose type holds one, at any depth: an `Order` whose `email` field is a `Pii<string>` holds the label as a whole. **A masked key** is seeded where a `@masked` variable is read, and travels along `Uses` inside the body, through every built-in that builds text from its parts (The graph → **Facts**, under **Labels**). **A value of a type parameter** holds `TypeParam`, since `T` could stand for a labeled type (The graph → **Facts**, under **Labels stop where the compiler can't follow**, rule 2). **No label follows a branch**: `Control` carries none. Labels never enter a summary: a `Pii` crosses calls in types, which the caller already has, and a masked key doesn't cross at all.
+**A `Pii` is in the type.** Type checking already gives a value built from a `Pii` a `Pii` type (**Type checking**, under **What else the walk checks**, its row **Labels**), so the engine seeds `Pii` on every node whose type holds one, at any depth: an `Order` whose `email` field is a `Pii<string>` holds the label as a whole. **A masked key** is seeded where a `@masked` variable is read, and travels along `Uses` inside the body, through every built-in that builds text from its parts (The graph → **Facts**, under **Labels**). **A value of a type parameter** holds `TypeParam`, since `T` could stand for a labeled type (The graph → **Facts**, under **Labels stop where the compiler can't follow**, rule 2). **No label follows a branch**: `Control` carries none, and neither does a `Uses` link marked `condition`. Labels never enter a summary: a `Pii` crosses calls in types, which the caller already has, and a masked key doesn't cross at all.
 
 ### Solving one item
 
@@ -31721,7 +31740,7 @@ pub enum Label { Pii, Masked(EnvName), TypeParam }
 1. **Seed.** Each node gets the elements it adds by itself, by the seed rows above. A node of type `Unknown` seeds every element with its bit set.
 2. **Bring in each call.** For each `Call` node, the callee's summary crosses the call by the carry rule (below): the call node gets the callee's elements, and the call's obligations are recorded. A callee that is an inner body of the same item is solved here too, so its facts are read from this pass, not from a summary.
 3. **Travel.** A work list of nodes, started in written order. Taking a node, the engine moves each fact's elements along the node's outgoing links, by that fact's rule above. A node whose value grows goes back on the list. Values only grow, and each node's possible elements are finite once terms are bounded, so the list empties. Loops inside the body (a `mut` a loop assigns, two functions of one component that call each other, a nested function that calls itself) are settled the same way, inside this one query. **Terms are bounded there by the same widening rule as in a call group**: a call between two bodies of this item that call each other, where the callee's body can reach the caller's through calls inside the item, fills its terms as a call inside a group does (below, under **Why the rounds always end: widening**, with the nested `walk` as its second example). Without it, a nested function that passes a field of its parameter to itself would grow a term each time round the list, and the list would never empty.
-4. **Assemble each body's own value.** A body's Does, Needs and Knows are the union over its nodes; its key, the union of its nodes' direct inputs (above, under **Key**); its `ctx_ops`, the union of the ops of the nodes in its `Callers` regions.
+4. **Assemble each body's own value.** A body's Does, Needs and Knows are the union over its nodes; its key, the union of its nodes' direct inputs, and for a `db/` function what's written on it (above, under **Key**); its `ctx_ops`, the union of the ops of the nodes in its `Callers` regions.
 5. **Check what one body settles**, and record the refusals (below, under **What the engine checks, and what it leaves to the route steps**).
 
 **Code that runs later adds nothing to the part around it, except through the cut** (The graph → **Facts**, under **One rule for three facts**), **and the links the walk never makes are what keep it out.** A handler's lambda, an `effect`'s block and a `mount`'s cleanup are bodies of their own, and nothing in the body around them **calls** them: the runtime does. So there's no `Calls` link from the component to its handlers, and their Does and Needs never join the component's. What a handler reads that a server's render computed reaches the handler's body by a capture link, a `Uses` link from the component's node into that body (the walk table's lambda row): facts flow into the handler, never out. **Which part the cut adds it to** is the route steps': they take each node with such a link into a handler's body and join its key to the part that holds the `on:` attribute (**Keys and the route graph**, under **What the cut adds to a part's key**; The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**). What a handler steers is a `Writes` link, which carries no fact.
@@ -31766,7 +31785,7 @@ pub struct MethodUse { constraint: ConstraintIdx, method: Name, calls: SmallVec<
 `Summary::empty(item)` is the bottom of every part: no element, and **one bottom `ParamUse` per parameter**, read from `signature(item)` (with a bottom `MarkupUse` for a `Markup` prop), and no `MethodUse` yet. So a caller in round 1 always finds a `ParamUse` at `params[i]`, and an obligation it makes from a bottom asks the least: none from `under_question` or `kept`, none from an empty `calls`. Later rounds can only add obligations.
 
 - **What a slot holds in a summary.** Where the body calls a function it was given as parameter `i`, every fact the body would take from that call is the element `Slot::Callback(i)`: the summary can't know what the function does, and the caller can. The same for a method called through a constraint (`Slot::Method`), and for markup passed as a `Markup` prop (`Slot::Markup`).
-- **Which bodies get one.** Every item's root body: functions, methods of an `impl`, components, pages, layouts, stores, providers. An inner body (a lambda, a nested function) is only ever called from inside its item, or passed out as a function value, so its facts live in its item's body facts, where its item's carry rule reads them.
+- **Which bodies get one.** Every item's root body: functions, methods of an `impl`, components, pages, layouts, stores, providers, top-level constants. An inner body (a lambda, a nested function) is only ever called from inside its item, or passed out as a function value, so its facts live in its item's body facts, where its item's carry rule reads them.
 - **`summary(item)` is `body_facts(item)` joined with each `catch_facts(item, block)`**: a fallback's Key, Runs on, Does, Needs and Knows join the item's like any body's. Its `raises` joins only for a boundary that sits under no other boundary in the body: an inner fallback's raises go to the boundary around it, where `catch_report` lists them (above, under **The body graph, as data**). This join is the one place a fallback's facts reach the item, so `body_facts` stays free of them.
 - **`written` comes from `signature(item)`**, not from the body, so an edit inside the body never changes it, and an edit to an attribute changes nothing else.
 
@@ -31777,7 +31796,7 @@ summary(getProduct)
   own_context  Server
   key          Data(Products, [Param(0)], fresh 10m)
   runs_on      excludes BrowserPage, BrowserWorker: ServerFile
-  does.ops     Read(Products, [Param(0)])
+  does.ops     Read(Products, [Param(0)]), Waits
   does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug        through the `?` on db.products.byId
   needs        none                                              (@public)
   knows        none
@@ -31804,9 +31823,11 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
    | Argument `i` is | `Param(i)`, with its path `p`, becomes | Example |
    | --- | --- | --- |
    | The caller's parameter `j`, possibly with fields `q` | `Param(j)` with path `q` then `p` | `forUser(owner)` inside a function of `owner`: `Param(0)` |
-   | A provided value, with fields | `Provided(T)` with those fields, then `p` | `forUser(Viewer.userId)`: `Provided(Viewer).[userId]` |
+   | A provided value, possibly with fields | `Provided(T)` with those fields, then `p` | `forUser(Viewer.userId)`: `Provided(Viewer).[userId]` |
    | A literal, or a top-level constant that is one | `Const(value)` | `byId("p9")`: `Const("p9")` |
    | Anything else: a local computed in the body, a field of a read's result, a call's value | `Any` | `archive(child.id)`, with `child` from a loop over rows |
+
+   **A name for one of the first three is that one**: the name that a pattern gives the whole value, and a constant that holds it, also behind a test for `null`. So `v.userId` in `match (Viewer) { Viewer v => … }` is `Provided(Viewer).[userId]`, and so is `me.userId` after `Viewer me = Viewer`. A `mut` is never such a name, since it can change.
 
    **Inside the caller's own call group, an argument that would make a path longer is widened**: below, under **Recursion: bodies that call each other, solved in rounds**.
 3. **Fill the slots.** `Slot::Callback(i)` is replaced by the facts of the function passed as argument `i`:
@@ -31816,12 +31837,12 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
    | A lambda, or a constant of the body set to one | Its inner body's, from this pass |
    | A function's name | That function's summary, its own `Param` terms set to `Any`: it's called with values only the callee knows |
    | The caller's own function parameter `j` | `Slot::Callback(j)`: it's the caller's caller's to fill |
-   | A function value read out of a record, a list, state or a call | No op and no raise: a function that was kept is pure (Language specification → **Effects and contexts**, under **Functions as values**, rule 2). **Its key isn't lost**: what its body reads from around it reached the function value by its capture links (the walk table's lambda row), and the value it was read from holds those keys, so they reach this call by that value's `Uses` link, like any argument's key |
+   | A function value read out of a record, a list, state or a call | `Outside` and no other op, and no raise: a function that was kept is pure, and pure code may log (Language specification → **Effects and contexts**, under **Functions as values**, rule 2). **Its key isn't lost**: what its body reads from around it reached the function value by its capture links (the walk table's lambda row), and the value it was read from holds those keys, so they reach this call by that value's `Uses` link, like any argument's key |
    | Of type `Unknown` | Nothing |
 
    `Slot::Method(c, m)` is replaced by the summary of method `m` of the `impl` the call's instantiation chose for constraint `c` (**Type checking**, under **Generic calls, and inference**, step 6), its terms set to `Any`; where the type is the caller's own type parameter, by the caller's own `Slot::Method`. `Slot::Markup(i)` is replaced by what the markup passed as prop `i` needs and raises, and its raises are dropped when the callee's `MarkupUse` says every insertion is inside a boundary.
-4. **Add what crosses to the call node**, fact by fact, by the rules above: the key (a read's into the direct part; a plain function's and an API's too, while the arguments' keys arrive by their own `Uses` links); the exclusions, unless the callee is exposed; the ops; the raises, for a call from render code; the fails, only when the call carries a `?` or is the subject of a `match` whose `Failed` arm raises; the needs, by where the call is; Knows. An element the summary holds with its bit set keeps it; an element that a `Param` term filled from an argument of type `Unknown` gets it.
-5. **Add `ctx_ops`.** When the callee has no context of its own, its `ctx_ops` join the call node's, to be checked in the call's region. When it has one, its body was checked against it already, and the call adds only what the call itself does in the caller's region: `StartRead` for a read, `CallWrite` for a write called directly, `Waits` when the call waits on its line (Language specification → **Expressions**, under **Calls**).
+4. **Add what crosses to the call node**, fact by fact, by the rules above: the key (a read's into the direct part; a plain function's and an API's too, while the arguments' keys arrive by their own `Uses` links); the exclusions, unless the callee is exposed; the ops, but of a callee with a context of its own not the six that only a context reads (`State`, `StartRead`, `StartRun`, `CallWrite`, `Waits`, `Dom`); the raises, for a call from render code; the fails, only when the call carries a `?` or is the subject of a `match` whose `Failed` arm raises; the needs, by where the call is; Knows. An element the summary holds with its bit set keeps it; an element that a `Param` term filled from an argument of type `Unknown` gets it.
+5. **Add `ctx_ops`.** When the callee has no context of its own, its `ctx_ops` join the call node's, to be checked in the call's region. When it has one, its body was checked against it already, and the call adds only what the call itself does in the caller's region: `StartRead` for a read that gives an `Async`, `CallWrite` for a write called directly, `Waits` when the call waits on its line (Language specification → **Expressions**, under **Calls**).
 6. **Record the obligations**, one for each demand the callee's `params` and `methods` make on what this call passes:
 
    | The callee's demand | The obligation, on the function passed |
@@ -31829,18 +31850,18 @@ pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's
    | `calls` holds `Fixed(c)` | Its `ctx_ops` are allowed in context `c`. One obligation per region it's called from |
    | `calls` holds `Callers` | None here: its `ctx_ops` join the call node's, so they're checked in the caller's region (step 5) |
    | `under_question` is false | Its `fails` is empty: the call promises the function can't fail (Language specification → **Effects and contexts**, under **Functions as values**, "Failures") |
-   | `kept` | It's pure: no op and no raise at all |
+   | `kept` | It's pure: no op but `Outside`, and no raise at all |
 
 An obligation that fails is an error at this call, whose chain runs through the function passed into what it does. Each is checked once the caller's pass has the function's facts.
 
-**What crosses a call of an exposed function.** A call made from render code or browser code (a read started, a run started) goes over the wire: **it's a request of its own**, and its callee is checked as its own entry point. A call of an exposed function from server code runs in process, inside the caller's request (Runtime → **Failures and retries**, under **When a destination fails inside a server function**: "an in-process call isn't a destination"), so it crosses like a call of any other function. For a request of its own, fact by fact:
+**What crosses a call of an exposed function.** A call made from render code or browser code (a read started, or a call in an action's browser function) goes over the wire: **it's a request of its own**, and its callee is checked as its own entry point. A call of an exposed function from server code runs in process, inside the caller's request (Runtime → **Failures and retries**, under **When a destination fails inside a server function**: "an in-process call isn't a destination"), so it crosses like a call of any other function. **A `.run(…)` or a `.submit()` is no such call**: it holds `StartRun` and brings nothing else, and what the run does is checked as an entry point of its own. For a request of its own, fact by fact:
 
 | Fact | What reaches the call node | By |
 | --- | --- | --- |
 | **Key** | The read's own key, its terms filled, into the **direct** part | Key rule 3, above under **Key** |
 | **Runs on** | Nothing: it goes over the wire | Above, under **Runs on** |
-| **Context** | `StartRead` or `StartRun`, checked in the call's region; nothing of the callee's own, which its own context checked | Step 5 |
-| **Does** | The callee's `ops`, into `ops` only, never `in_request`: hover shows them, and a component that starts `getMyCart()` reads the cart's data. `raises` and `fails`, by **`raises` and `fails`** below | The graph → **Facts**, under **The eight at a glance**: Does travels along Calls, by union |
+| **Context** | `StartRead`, `CallWrite` or `Waits`, checked in the call's region; nothing of the callee's own, which its own context checked | Step 5 |
+| **Does** | The callee's `ops`, less the six of step 4, into `ops` only, never `in_request`: hover shows them, and a component that starts `getMyCart()` reads the cart's data. `raises` and `fails`, by **`raises` and `fails`** below | The graph → **Facts**, under **The eight at a glance**: Does travels along Calls, by union |
 | **Needs** | By where the call is: below, under **Needs, and what covers a call** | |
 | **Knows** | The callee's, by union: a page that starts a read that knows has a visitor | The graph → **Facts**, under **Knows** |
 
@@ -31850,14 +31871,14 @@ An obligation that fails is an error at this call, whose chain runs through the 
 
 ```text
 call   db.todos.forUser(Viewer.userId)?        in listTodos, region Fixed(Server)
-1  summary(forUser): own_context Server; key Data(Todos, [Param(0)]); ops Read(Todos, [Param(0)]);
+1  summary(forUser): own_context Server; key Data(Todos, [Param(0)]); ops Read(Todos, [Param(0)]), Waits;
                      fails Timeout, Unavailable, Bug; runs_on excludes BrowserPage, BrowserWorker (DbCall)
 2  Param(0) := Viewer.userId                    → Provided(Viewer).[userId]
 3  no slots
 4  key   direct += Data(Todos, [Viewer.userId])   (the node also reads Viewer: Identity(Viewer), its own seed)
    ops   += Read(Todos, [Viewer.userId])          fails += Timeout, Unavailable, Bug   (the call carries a `?`)
    runs_on += excludes BrowserPage, BrowserWorker (DbCall)
-5  forUser has its own context: the call adds StartRead in a Server region, which Server allows
+5  forUser has its own context, so its Waits stays there: the call adds its own, in a Server region, which Server allows
 6  no demands
 ```
 
@@ -31882,7 +31903,7 @@ So `listTodos`'s summary says it reads the todos of the signed-in user, can fail
 ```text
 summary(pick).params[1]   calls [Fixed(Pure)], under_question false, kept false
 the lambda's facts        ctx_ops: State   from `count += 1`
-obligation                State(…) allowed in Pure? No: Pure writes no state
+obligation                State allowed in Pure? No: Pure writes no state
 error                     at the call of pick, refusing the lambda's State op; its start is `count += 1`
 ```
 
@@ -31925,7 +31946,7 @@ function void archiveChildren(TodoList l) {
 
 #### Call groups
 
-**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `call_groups()` finds the groups over the whole app with Tarjan's algorithm, and `group_of(item)` hands each item its group's id, so an item reads only its own group's answer. Adding a call changes one item's `callees`, `call_groups` runs again, and `group_of` comes out equal for every item whose group didn't change.
+**A call group is a strongly connected part of the call graph**: items each of which can reach every other by following calls. `callees(item)` lists, for each item, every item its bodies call, render as a component, name as a top-level constant, pass as a named function, or reach through an instantiation's chosen `impl` or the one that `<` uses, and every record they build without a field whose default isn't a literal, since that runs the default: everything whose summary its facts read. `call_groups()` finds the groups over the whole app with Tarjan's algorithm, and `group_of(item)` hands each item its group's id, so an item reads only its own group's answer. Adding a call changes one item's `callees`, `call_groups` runs again, and `group_of` comes out equal for every item whose group didn't change.
 
 A group of one item that doesn't call itself isn't recursive, and nothing below applies to it.
 
@@ -32014,7 +32035,7 @@ Say an exposed function calls `archiveList`, so `summary(archiveList)` is asked 
 | 2 | `archiveList(child)` now brings its write and its read, and `child` is a row the loop read, not a parameter, so each term is `Any`: `Write(Lists, [Any])`, `Read(Lists, [Any])` | Brings those two in through `archiveChildren(l)` | No: two elements more |
 | 3 | The same as round 2 | The same as round 2 | **Yes** |
 
-Both summaries end with the same facts: they read and write lists, their own and others, can fail with `GaveUp(Timeout)`, `GaveUp(Unavailable)`, `GaveUp(Unknown)` (a write's lost connection) and `Bug` through their `?`s, run only on a server, and know nothing of who is signed in. Most of their `fails` is there in round 1, since each has a `db.` call of its own; `archiveChildren` gets `GaveUp(Unknown)` in round 2, from `archiveList`'s write.
+**`archiveChildren` never gets `Write(Lists, [Param(0).id])`**: it archives the children, and not the list it's given. The rest is the same in both: they read the list they're given, read and write any list, wait, can fail with `GaveUp(Timeout)`, `GaveUp(Unavailable)`, `GaveUp(Unknown)` (a write's lost connection) and `Bug` through their `?`s, run only on a server, and know nothing of who is signed in. Most of their `fails` is there in round 1, since each has a `db.` call of its own; `archiveChildren` gets `GaveUp(Unknown)` in round 2, from `archiveList`'s write.
 
 ### The contexts table, and the context check
 
@@ -32047,7 +32068,7 @@ pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is t
 **Three rules the graph checks with links it already has** (The graph → **Facts**, under **Context**, its click rules), each carried out in one body:
 
 - **A handler never waits**: a `Waits` op in a `handler` region, by the table above.
-- **`push.subscribe()` runs before any call that waits, in a task started from a click, a key press or a submit.** The region of each `on:` handler keeps the event it handles. The engine follows the `Calls` link from the handler's `.run()` to the action's task, checks the event, then walks the task body's `Order` links from its start: no node that holds `Waits` may come before the `push.subscribe()` call on any path.
+- **`push.subscribe()` runs before any call that waits, in a task started from a click, a key press or a submit.** The region of each `on:` handler keeps the event it handles. The engine follows the `Writes` link from the handler's `.run()` to the action's declaration, which names the task, checks the event, then walks the task body's `Order` links from its start: no node that holds `Waits` may come before the `push.subscribe()` call on any path.
 - **`prompt.show()` runs directly in a click handler**: its call node's region is `handler`, with a click event.
 
 *In the example*, `CartBadge`'s regions are all fixed (`initializer` for `cart`, `pure` for the `match`). The one op the check tests there is `StartRead`, from `getMyCart()`, in the `initializer` region, which allows reads. The call also brings `getMyCart`'s `Read` of the cart's data into `ops` (above, under **The carry rule: a summary across a call**, "What crosses a call of an exposed function"), but that's `getMyCart`'s own op, checked once in its own `Server` context, never in the badge's.
@@ -32168,6 +32189,7 @@ Every error of the graph is a link whose facts need a mechanism the language doe
 | **Case 7**, a page that doesn't require what it renders | Needs | Per route | **Keys and the route graph**, under **Case 7, on every route** |
 | `asOwner` where there's a visitor | Does, Knows | Per entry point | Here |
 | A bound you wrote that the facts break: `@reads` on a function that writes, `Idempotency.key` outside a write | Does | Per body | Here |
+| What a `db/` function takes as a parameter and reads by itself, also through a function it calls: a provided value, the visitor's time zone, and under `@reads` the clock or a random value (Language specification → **Modules**, under **What a module shares**, rule 6) | Key, at the nodes of its body | Per body | Here; a provided value, which no clause can name there, **Type checking** |
 | `?` needed, and a `?` with nothing to pass on; a call standing alone that does nothing (Language specification → **Statements**, under **A value nothing uses**, rule 3: its callee's `ops` are empty) | Does | Per body | Here |
 | **Cases 1, 6, 8, 9 and 10**, and every warning of The graph → **Errors: one rule**, under **The warnings** | Every fact, with the route graph, the whole app and the host | Per route, or over the app | **Keys and the route graph** for cases 6 and 8 and warnings 1, 2 and 4; **The page plan, the schedule, and markers and ids in the HTML**, under **Pins: when, against which facts, and the error when one can't hold** and **The other checks that read the plan**, for the rest |
 
@@ -32206,8 +32228,8 @@ The product page of The graph → **The idea on one page**, with its layout, `Ca
 
 | Summary | Context | Key | Runs on | Does | Needs | Knows |
 | --- | --- | --- | --- | --- | --- | --- |
-| `getProduct(id)` | `Server` | `Data(Products, [Param(0)])`, held 10 minutes | Excludes the browser page and worker (`ServerFile`) | Reads `Products`; fails `Timeout`, `Unavailable`, `Bug` | None: `@public` | None |
-| `getStock(id)` | `Server` | Its data, held 30 seconds | The same | Reads its data; fails the same | None | None |
+| `getProduct(id)` | `Server` | `Data(Products, [Param(0)])`, held 10 minutes | Excludes the browser page and worker (`ServerFile`) | Reads `Products`, and waits; fails `Timeout`, `Unavailable`, `Bug` | None: `@public` | None |
+| `getStock(id)` | `Server` | Its data, held 30 seconds | The same | Reads its data, and waits; fails the same | None | None |
 | `getReviews(id)` | `Server` | Its data, with no limit: never held | The same | The same | None | None |
 | `recentlyViewed()` | `Server` | `Identity(Viewer)`; its data, reached after narrowing `Viewer` | The same | The same | None: `uses` | `Identity(Viewer)`, `CookieVia(Viewer)`, `Session` |
 | `getMyCart()` | `Server` | `Identity(Viewer)`; the cart's data | The same | The same | None | The same |
@@ -32235,7 +32257,7 @@ The rest of each key is the route's: the presence the copies split by, the admis
 
 | Body | `ops` | `in_request` | `raises` | Why |
 | --- | --- | --- | --- | --- |
-| `CartBadge` | `StartRead`; `Read` of the cart's data | `StartRead` | `Platform` | The read is a request of its own, so `getMyCart`'s `Read` joins `ops` only. `Failed(e) => raise e` on an `Async<Cart?>`, whose `E` is `never` |
+| `CartBadge` | `StartRead`; `Read` of the cart's data | `StartRead` | `Platform` | The read is a request of its own, so `getMyCart`'s `Read` joins `ops` only, and its `Waits` stays there. `Failed(e) => raise e` on an `Async<Cart?>`, whose `E` is `never` |
 | `ShopLayout` | `StartRead`; `Read` of the cart's data, through `CartBadge` | `StartRead` | `Platform` | The component use brings `CartBadge`'s summary: a component renders in its caller's request, so its `in_request` joins the layout's |
 | `ProductPage` | `StartRead`; `Read` of `Products`, of the stock's, the reviews' and the recently viewed data, and of the cart's, through `AddToCart` | `StartRead` | `App(ProductError)`, `Platform` | `Failed(e) => raise e` on `product`; the awaited `stock`, at its region; `raise e` on `recent` and `reviews` add `Platform` again. `Failed(App(NotFound)) => notFound` raises nothing |
 | `AddToCart`'s handler | `StartRun` | `StartRun` | | It stays in its own body: `AddToCart`'s summary doesn't get it |
@@ -32273,13 +32295,15 @@ page Todos() requires Viewer {
 }
 ```
 
-**1. The body graphs.** `clear` is an inner body with no context of its own, so its one region is `Callers`. The `effect` block is an inner body whose region is `Fixed(Effect)`.
+**1. The body graphs.** `clear` is an inner body with no context of its own, so its one region is `Callers`. The `effect` block is an inner body whose region is `Fixed(Effect)`. `title` is the page's own node, `Todos n0`.
 
 ```text
-body Todos/clear       region 0 Callers
-  n0  Step(assign) title = ""       ← Uses from the literal; Writes to the declaration of title
-body Todos/effect 0    region 0 Fixed(Effect)
-  n0  Call(Inner clear)  clear()
+body Todos/clear                                       own context: none
+  n0  Step(assign)       title = ""            region 0 callers     ← Writes to Todos n0; a literal: no Uses
+links, in written order: n0→Todos n0 Writes
+body Todos/effect 0                                    own context: none; every region fixed
+  n0  Call(Inner clear)  clear()               region 0 effect      ← Calls to Todos/clear
+links, in written order: n0→Todos/clear Calls
 ```
 
 **2. The facts.** `title = ""` seeds `State`: `title` is the page's state. It sits in a `Callers` region, so it's in `clear`'s `ctx_ops`. At `clear()`, the carry rule's step 5 adds those `ctx_ops` to the call node, since `clear` has no context of its own.
@@ -32461,6 +32485,8 @@ A data input names its tag's arguments as **terms** (**The fact engine**, under 
 | A provided value, with fields | `Provided(T)` with those fields, then `p` | Rare in markup, since markup never reads an identity value |
 | A literal, or a top-level constant that is one | `Const(value)` | `<Stock id=@{"p9"} />` |
 | Anything else: a local the caller computed, a field of a read's result, a row of a loop | `Any` | `<Stock id=@{row.id} />`, inside `@for` |
+
+A name for one of the first three is that one, as at a call (**The fact engine**, under **The carry rule: a summary across a call**, step 2).
 
 **A page's `Param(i)` is the route's URL parameter `i`**, since a page's parameters are its path parameters (API reference → **13.3 Files, folders and routes**). That's where the filling stops: a term left as `Param(i)` at the page names the URL, which is what the tag graph records per route (The graph → **Copies over time: validity and freshness**, under **The tag graph**, rule 2).
 
@@ -33431,11 +33457,11 @@ pub static INPUTS: [InputProps; 13] = [ /* the graph's table, row by row */ ];
 fn props(i: &RouteInput) -> &InputProps;   // OptimisticState reads as State; LocalState as State
 ```
 
-**What each fill covers** is the second table, held the same way: for each kind of fill, and each input kind, whether that fill fixes the input for every visitor it serves, for as long as it's kept. It's The graph's table, cell by cell, with the two cells that depend on the host read from the place properties (the `Data` row: covered where the CDN serves the copy, not where a server answers):
+**What each fill covers** is the second table, held the same way: for each kind of fill, and each input kind, whether that fill fixes the input for every visitor it serves, for as long as it's kept. It's The graph's table, cell by cell. An ordinary copy has two columns, since what it covers of `Data` and `Environment` depends on who answers the route, and not on the host: a copy that a server answers with leaves them out, and one that a CDN answers with alone holds them:
 
 ```rust
-pub enum FillKind { Copy(CopyKind), HoleGet, HolePost, Server, Shell, Prebuilt, Browser }
-fn covers(fill: FillKind, input: &RouteInput, host: &PlaceProps) -> Coverage;  // Yes, No, StartOnly (State, Saved)
+pub enum FillKind { ServerCopy, CdnCopy, HoleGet, HolePost, Server, Shell, Prebuilt, Browser }   // a copy's: by answered_by
+fn covers(fill: FillKind, input: &RouteInput) -> Coverage;  // Yes, No, StartOnly (State, Saved)
 ```
 
 `StartOnly` is the cells "yes: its start" and "yes: the stand-in": the fill covers the input's first value, and the browser takes it from there.
@@ -33451,7 +33477,7 @@ fn covers(fill: FillKind, input: &RouteInput, host: &PlaceProps) -> Coverage;  /
 1. **The pre-flush set, in each view** (below, under **The pre-flush set**). It's worked out first because it depends on nothing else here, and the next two steps read it.
 2. **Does the page split by presence?** Copy rule 1 says a route has a signed-out and a signed-in copy "only where the two would differ". The plan tests it directly: **it splits when a signed-out copy would hold something a signed-in copy can't**, which is either of:
    - **a gate on the route**: some instance's `gates` isn't empty (**Keys and the route graph**, under **The placement walk**, step 8). The signed-out version is then the held redirect (The graph → **Pages: copies and the two answers**, under **Behind a gate**);
-   - **a part whose signed-out key holds `Presence` and is otherwise covered by a signed-out copy**: every other input of both halves is one `covers(Copy(SignedOut), …)` answers yes or start-only for. That part's answer is then part of the signed-out copy, and differs from the signed-in one. On the product page, the badge's `match (cart)`, whose signed-out key is `Presence` and `OptimisticState(getMyCart)`, is such a part.
+   - **a part whose signed-out key holds `Presence` and is otherwise covered by a signed-out copy**: every other input of both halves is one `covers(fill, …)` answers yes or start-only for, where `fill` is `CdnCopy` on a host with a CDN and `ServerCopy` on any other, since who answers is only step 3's. That part's answer is then part of the signed-out copy, and differs from the signed-in one. On the product page, the badge's `match (cart)`, whose signed-out key is `Presence` and `OptimisticState(getMyCart)`, is such a part.
 
    A part whose signed-out key holds `Presence` beside an input the copy doesn't cover (a guest cart's `Provided(GuestCart)`) is filled per visitor in either copy, so it splits nothing (copy rule 1, third bullet).
 3. **Who answers**, by copy rule 3 and the host's place properties:
@@ -33473,7 +33499,7 @@ fn covers(fill: FillKind, input: &RouteInput, host: &PlaceProps) -> Coverage;  /
 4. **The copies.** `One`, or `SignedOut` and `SignedIn`. A `@shared(paths: …)` page adds a `Prebuilt` copy for each listed URL, served as a file of the build; any URL not listed follows the rows above. Where offline use is on, a `Shell` per presence the page splits by, or one (The graph → **Offline, the service worker, push, install and workers**, under **Shells**).
 5. **How long each is held** (`held_for`): a copy a server answers from lives until the store drops it; a copy the CDN serves as stored bytes holds the shareable reads of its parts too (`holds_reads`) and lives for the shortest limit among them (copy rule 2; API reference → **18.2 Place properties**, its last paragraph).
 
-**Two hosts, one route.** The plan is per host because steps 3 and 5 read the host. `laros build`, `laros check` and hover compute it for the host in `target`; `laros check --target <host>` and `laros inspect` compute it for each host they print (The graph → **Errors: one rule**, its paragraph on `--target`). Everything else in the plan reads only `answered_by` and `covers`, so the rest of this section is written once for every host.
+**Two hosts, one route.** The plan is per host because steps 2, 3 and 5 read the host. `laros build`, `laros check` and hover compute it for the host in `target`; `laros check --target <host>` and `laros inspect` compute it for each host they print (The graph → **Errors: one rule**, its paragraph on `--target`). Everything else in the plan reads only `answered_by` and `covers`, so the rest of this section is written once for every host.
 
 ### The two answers, part by part
 
@@ -34201,7 +34227,7 @@ Asha is signed in. Her cart is ready within the wait threshold, so the badge goe
 <template><!--x:te b.ShopLayout/c/b.ProductPage/p.match.product/a.Failed:1--></template>
 <template><!--x:te b.ShopLayout/c/b.ProductPage/p.match.recent/a.Failed--></template>
 <template><!--x:te b.ShopLayout/c/b.ProductPage/p.match.reviews/a.Failed--></template>
-<template><script type="application/json">{"hole":"b.ShopLayout/c/b.ProductPage/p.match.reviews","meta":{"build":"b91","idv":"9c2e@1763632931","session":{"id":"7Yq2…","left":540},"tags":["Review:p9"]}}</script>…ReviewList's HTML…</template>
+<template><script type="application/json">{"hole":"b.ShopLayout/c/b.ProductPage/p.match.reviews","meta":{"build":"b91","idv":"9c2e@1763632931","session":{"id":"7Yq2…","left":540},"tags":["Reviews:p9"]}}</script>…ReviewList's HTML…</template>
 <script nonce="4f9a2c">(self.$laros||=[]).push(document.currentScript)</script>
 </body>
 </html>
@@ -35530,7 +35556,7 @@ The place that makes a page's signed-out copy runs the reads the plan marked `da
 | **A read's held value** | The build, the function's hash, the hash of its input's hashed form, and the values of the inputs its row's `held_per` names | The result in its type's one JSON form (a value, or the function's own `Err`, like a `NotFound`), the tag revisions it saw, when it was made | Its `@fresh` limit, counted from when the read ran (The graph → **5. Copies over time: validity and freshness**, under **Freshness limits**) |
 | **A copy record** | The build, the route, the copy's kind, and the hash of the URL inputs | Below, under **Keeping a copy as its first response ends** | Until the next deploy, or the store's limit for a copy (API reference → **17.3 Data and services**) |
 | **A provider's held answer** | The build, the provider's hash, the session's id | The answer, the tag revisions it saw, its identity-version time | Its `@fresh` limit |
-| **A tag revision** | The tag's text on the wire (`Product:p9`), with no build | The server time of its last write | Below |
+| **A tag revision** | The tag's text on the wire (`Products:p9`), with no build | The server time of its last write | Below |
 
 **Every key starts with the build id but a tag revision's.** So a deploy starts every held answer fresh, and old entries run out on their own (The graph → **5. Copies over time: validity and freshness**, under **Revisions**). A tag revision has no build because the data has none: a save on `b91` must make `b90`'s held values stale during a roll.
 
@@ -35540,7 +35566,7 @@ The place that makes a page's signed-out copy runs the reads the plan marked `da
 
 **Every held value and every held provider answer records the revision of each tag it read, and is used only while every one of them is unchanged.** A save doesn't look for entries to delete: it moves the revisions of the tags it wrote, and every entry that recorded the old revision is stale from that moment, on every instance that shares the store.
 
-1. **Making an entry**: as the read runs, **each `db/` call it makes reads the current revisions of the tags it's about to read before it queries**, and the entry keeps, per tag value (`Product:p9`), the earliest revision any of its calls saw (below, under **Database calls, and the starter's connection**). **The other tags are read at fixed moments too**: the two `*` tags (rule 4) and the function's declared tags as the run starts, and a destination's tag (`@reads(rates)` on an `http` call: API reference → **8. Data: the database, tags and freshness**, a destination's name as a tag) just before that call. Reading them before the query is what makes a race safe: a save that commits while the read runs moves the revision after its commit, so an entry made from rows read before the commit has recorded an older revision, and is stale at once. **An entry never records an absent revision.** When a tag it reads has none (the usual case: revisions expire, rule 6), the same atomic step that reads it creates one, set to the server's time (`SET NX` in the same script on Redis; the same in the map under `Memory`), and the entry records that value. So absence always means "evicted or expired after the entry was made", which rule 5 treats as a miss.
+1. **Making an entry**: as the read runs, **each `db/` call it makes reads the current revisions of the tags it's about to read before it queries**, and the entry keeps, per tag value (`Products:p9`), the earliest revision any of its calls saw (below, under **Database calls, and the starter's connection**). **The other tags are read at fixed moments too**: the two `*` tags (rule 4) and the function's declared tags as the run starts, and a destination's tag (`@reads(rates)` on an `http` call: API reference → **8. Data: the database, tags and freshness**, a destination's name as a tag) just before that call. Reading them before the query is what makes a race safe: a save that commits while the read runs moves the revision after its commit, so an entry made from rows read before the commit has recorded an older revision, and is stale at once. **An entry never records an absent revision.** When a tag it reads has none (the usual case: revisions expire, rule 6), the same atomic step that reads it creates one, set to the server's time (`SET NX` in the same script on Redis; the same in the map under `Memory`), and the entry records that value. So absence always means "evicted or expired after the entry was made", which rule 5 treats as a miss.
 2. **Using an entry**: one round trip gets the entry and the current revision of each tag it recorded, and it's used only when every one is equal. On Redis that's one script; under `Memory`, two map lookups.
 3. **A save**: for each tag value it wrote, **once the `db/` call that wrote it has returned**, the revision becomes **the larger of the server's time in milliseconds and the old revision, plus one**, a missing revision counting as zero, in one atomic step (one script on Redis). So a new revision is always later than the old one and than any time an entry could have recorded: two writes in the same millisecond, or a write just after an eviction, can't leave an entry made before them looking fresh.
 4. **Two tags of their own** cover data with no tags (Runtime → **The wire format**, under **Tags on the wire**, rule 4). **`*`, read**: every held value whose function reads data with no tags records it, and every save that writes data moves it. **`*`, written**: every held value records it, and only a save that writes data with no tags moves it. So `@reads()` is refreshed by every save, and `@writes()` refreshes every read, and the common case pays one extra revision per entry.
@@ -35551,7 +35577,7 @@ The place that makes a page's signed-out copy runs the reads the plan marked `da
 
 **A purge `storage` can't take** (it's down, or refuses the write) is kept by the instance: a list of tag values whose revisions it owes, retried with the retry policy's backoff, and, until it goes through, **every entry that recorded one of them is a miss on this instance**. Other instances serve the old entry until then, and a restart before then loses the purge (Runtime → **The server process**, under **When a store can't be reached**).
 
-**The CDN's copies are purged too**, where the host's CDN purges by tag: the same tag values, sent to the host's purge call after the save's answer has gone (on `Vercel`, the purge of its cache by `Vercel-Cache-Tag`; the call and its limits are checked against Vercel's documentation while building). A save whose tags pass the host's tag limit also purges the collapsed tag (`Stock(_)`), as Runtime → **The wire format** says under **Tags on the wire**.
+**The CDN's copies are purged too**, where the host's CDN purges by tag: the same tag values, sent to the host's purge call after the save's answer has gone (on `Vercel`, the purge of its cache by `Vercel-Cache-Tag`; the call and its limits are checked against Vercel's documentation while building). A save whose tags pass the host's tag limit also purges the collapsed tag (`Stocks(_)`), as Runtime → **The wire format** says under **Tags on the wire**.
 
 #### One run per missing entry
 
@@ -36091,7 +36117,7 @@ function fail(r: Render, part: PartRef, f: Failure) {
 | A part's HTML | A string | none | `{"hole":"…/p.match.reviews","patch":"<ul>…</ul>","meta":{…}}` |
 | A value: a call's result, a part's value | The value in its type's one JSON form | none | `{"hole":"s2","patch":{"items":[…]},"meta":{…}}` |
 | A stream's next chunk | The chunk | `append` | `{"hole":"s4","patch":"The answer is","meta":{"kind":"append",…}}` |
-| A stream's close | `null` | `done`, with the tags its write refreshed | `{"hole":"s4","patch":null,"meta":{"kind":"done","tags":["Chat:u_17"],…}}` |
+| A stream's close | `null` | `done`, with the tags its write refreshed | `{"hole":"s4","patch":null,"meta":{"kind":"done","tags":["Chats:u_17"],…}}` |
 | A run's progress | The whole record | `progress` | `{"hole":"s5","patch":{"done":3,"total":10},"meta":{"kind":"progress",…}}` |
 | A value to drop and load again | `null` | `stale` | `{"hole":"b.ShopLayout/c","patch":null,"meta":{"kind":"stale",…}}` |
 | A failure | The failure, in the failure types' one JSON form | `failed` | `{"hole":"s1","patch":{"$":"Denied","d":{"$":"Limited","retryIn":"PT40S"}},"meta":{"kind":"failed",…}}` |
@@ -36430,9 +36456,9 @@ Asha is signed in. Nobody has asked for `/product/p9` since the deploy, so `stor
 | 0 | **Let in.** The deadline is 10 s; the wait threshold, 150 ms. Her two cookies open: `session` is `open`, with 540 s left before the idle end, and no renewal is due |
 | 0 | **The plan module** for `/product/[id]` says two copies. She has the pair cookie, so the copy is `SignedIn`, index 1. **The copy record's lookup misses**: the renderer starts on the whole page, and this request will make the record |
 | 1 | **The renderer runs ahead.** `ShopLayout`'s server form writes the document's start; `$use` reaches `CartBadge`, whose `$read` starts `getMyCart()` (its row: a server, in this copy), which needs `Viewer`: `$provide` finds the provider's held answer for her session, its tags unchanged. The badge's `$part` reads its row (a hole that ships, a frontier) and makes a **hole fill**. `$children` reaches `ProductPage`: four `$read`s start `getProduct("p9")`, `getStock("p9")`, `recentlyViewed()` and `getReviews("p9")`. `match (product)` is a hole with `pre_flush`; `match (recent)` and `match (reviews)` are holes. Each `$armTemplate` the rows say travels adds to the copy fill's `tail`: `match (recent)`'s `Pending` arm, and the four raise and go-again templates |
-| 1 | **Held values**: `getProduct` and `getStock` have `@fresh`, so `heldOrRun` looks each up: both miss, and each runs. `db.products.byId` reads the revision of `Product:p9` (absent) before it queries |
-| 7 | `getStock` settles: `{ count: 14 }`, held for 30 s with `Stock:p9` |
-| 9 | `getProduct` settles, held for 10 minutes with `Product:p9`. **The product's fill renders**: the heading, the stock count's **await fill** (its read is settled, so it's ready at once), and Add to cart's button, a frontier with its own data block, `[{"id":"p9"}]`, its `product.id` written by `getProduct`'s browser encoder |
+| 1 | **Held values**: `getProduct` and `getStock` have `@fresh`, so `heldOrRun` looks each up: both miss, and each runs. `db.products.byId` reads the revision of `Products:p9` (absent) before it queries |
+| 7 | `getStock` settles: `{ count: 14 }`, held for 30 s with `Stocks:p9` |
+| 9 | `getProduct` settles, held for 10 minutes with `Products:p9`. **The product's fill renders**: the heading, the stock count's **await fill** (its read is settled, so it's ready at once), and Add to cart's button, a frontier with its own data block, `[{"id":"p9"}]`, its `product.id` written by `getProduct`'s browser encoder |
 | 9 | **The first byte.** The pre-flush set (`getProduct`'s fill) is ready, the copy fill is rendered, and the `head`'s title is settled (**The page plan, the schedule, and markers and ids in the HTML**, under **The bytes, for Asha**, shows `<title>Trail shoe</title>`: The graph doesn't print the page's `head`, so this example takes one whose `title` reads the product). Outcome: `200`. The reviews' hole isn't filled, so the response may need a frame: `Cache-Control: private, no-store, no-transform` (the plan's own value for this page, too), a nonce, `Content-Encoding: br`. Sent: the doctype, `<html lang="en">`, the `head`, `<body>`, the header up to the badge. **The badge's hole isn't ready, and the threshold hasn't passed: the sender flushes, and waits** |
 | 27 | `getMyCart()` settles: her cart. The badge's fill renders (`select1` gives arm 3); the sender writes its data block, the `hc` marker, the link and the closing marker. Then `</header><main>`, the `n` marker, and **the product's hole, filled**, with the stock count spliced in |
 | 31 | `recentlyViewed()` settles; the sender, waiting at that hole, writes it filled |
@@ -36468,7 +36494,7 @@ Ravi is signed in too: the same copy.
 | 0 | Let in; his cookies open; copy `SignedIn` |
 | 1 | **The record's lookup hits.** Four slots, so four fills, each made with `$part` from the body's `parts` export and its kept environment. The reads start at once: `getMyCart()` for him, `getProduct("p9")` and `getStock("p9")` by `heldOrRun`, `recentlyViewed()`, `getReviews("p9")` |
 | 1 | **The head**, per request: the runtime descends to `ProductPage`, whose `head` reads the product (the `head` this example takes, above), through the same read handle the product's slot made |
-| 2 | **`getProduct`'s held value hits**: `Product:p9`'s revision is unchanged. **`getStock`'s has run out**: it was made at 7 ms of Asha's request, 31 seconds ago, past its 30-second limit, so it runs again (6 ms) |
+| 2 | **`getProduct`'s held value hits**: `Products:p9`'s revision is unchanged. **`getStock`'s has run out**: it was made at 7 ms of Asha's request, 31 seconds ago, past its 30-second limit, so it runs again (6 ms) |
 | 2 | **The first byte**: the product's fill is ready, so the record's first piece goes out as bytes, down to the badge's slot |
 | 20 | His cart; then the product, the stock, his Recently viewed, the reviews' `Pending` arm at 150 ms, its frame at 380 ms |
 
@@ -37734,7 +37760,7 @@ Times are from the first byte, on a fast connection; they show the order, not a 
 | 0 | `<head>`: the page's revisions, `{"build":"b91","idv":["9c2e@1763632931"],"session":{"id":"7Yq2…","left":540},…}`; the shared lines; the bootstrap; the loader script | The shared lines register `/sw.js`. The bootstrap adds its listeners. The loader hands it the route's event types (`click`) and no `local` field, adds two `modulepreload` hints (the badge's part file and Add to cart's), and starts both imports |
 | 5 | The body: the header with the badge's data block and its `x:hc` marker; the product's `x:h`, the stock's `x:s`, Add to cart's data block and `x:c`; the reviews' `x:h` at their `Pending` arm; the templates | Nothing runs: the parser builds the DOM. A click now would be recorded by the bootstrap |
 | 400 | The reviews' frame and its short script, at the body's end | The short script pushes its element into `self.$laros`, which is still an array |
-| 420 | The badge's part file arrives | **`start`**: the reporter; the revisions read (the end time is now plus 540 s, kept under `7Yq2…`); **the marker index built**, over the whole body, which has ended; **then the queue drained**: the reviews' frame fits build `b91`, names session `7Yq2…`, passes the adoption check (its tag `Review:p9` has no known write), finds its hole in the index, and the morph replaces `<p>Loading reviews…</p>` with the reviews' HTML; the router starts |
+| 420 | The badge's part file arrives | **`start`**: the reporter; the revisions read (the end time is now plus 540 s, kept under `7Yq2…`); **the marker index built**, over the whole body, which has ended; **then the queue drained**: the reviews' frame fits build `b91`, names session `7Yq2…`, passes the adoption check (its tag `Reviews:p9` has no known write), finds its hole in the index, and the morph replaces `<p>Loading reviews…</p>` with the reviews' HTML; the router starts |
 | 421 | | **The badge attaches.** Its `c` marker's id ends in `b.CartBadge/p.match.cart`. Its own block holds `[{"items":[{"product":"p3","quantity":2}]}]`: input 0 is the read it shows, so a read entry for `getMyCart`'s key is made with that value, `Done`, and the page's revisions. `setup` runs `s.cart = $read(getMyCart, [])`, which finds that entry. `mount` in claim mode: `$switch` asks `select1`, which gives arm 3; `part2` claims the `<a>` after checking it's an `a`, and `$text` claims its text node and subscribes. **Nothing is rendered** |
 | 430 | Add to cart's part file arrives | **The button attaches.** Its block holds `[{"id":"p9"}]`, the one cut value. `setup` makes `s.cart`, **the same entry as the badge's**, and `s.add`, an action over `addToCart`'s stub. `mount` claims the `<button>`, and `$on` registers its `click` handler with the dispatcher; the handler's function isn't made yet |
 
@@ -37745,14 +37771,14 @@ At 2 s, Asha clicks **Add to cart**.
 1. **The dispatcher** gets the `click` at the document. The button names `click` in its events attribute, so the dispatcher makes the handler's function now, marks the turn as a person's, and runs it in one batch.
 2. **`add.run(CartAdd { productId: "p9" })`**: no run of the group `ProductId:p9` is on its way, so it checks the input (`CartAdd`'s decoder; no validators), and makes a run with a new key, say `k-81f`, `person: true`, group `ProductId:p9` (the `by:` value's text form, with its type's name). It's a write, so it goes to the outbox; it's first in its group, and the pair cookie still reads `7Yq2…`, so it's sent this turn.
 3. **`.optimistic(cart, …)`** adds a layer to `getMyCart`'s entry. The batch ends: the entry's view, laid with `withItem`, changes (her cart held one line, two of `p3`, and now holds a second, `p9`), so the badge's one text node is written: `2`. **Nothing else on the page is touched.**
-4. **Which reads go with it.** Before it leaves, the outbox asks which active reads the write may change. In this example's tags, `addToCart`'s stub says it writes `Cart(owner: Viewer.userId)`, whose owner the browser can't know; `getMyCart`'s entry came in the page, so its tags are the route table's pattern, `Cart(owner: Viewer.userId)`. Same name, nothing known that differs: it goes. `getReviews` reads `Review(p9)`, `getProduct` reads `Product(p9)`: neither goes.
+4. **Which reads go with it.** Before it leaves, the outbox asks which active reads the write may change. In this example's tags, `addToCart`'s stub says it writes `Carts(owner: Viewer.userId)`, whose owner the browser can't know; `getMyCart`'s entry came in the page, so its tags are the route table's pattern, `Carts(owner: Viewer.userId)`. Same name, nothing known that differs: it goes. `getReviews` reads `Reviews(p9)`, `getProduct` reads `Products(p9)`: neither goes.
 5. **The flush**, at the end of the turn: one `POST /_laros/call` with two sub-calls, `addToCart` with its key, and `getMyCart` `after` it (Runtime → **Calls and the envelope**, under **Calls and sub-calls**, prints this request), with `laros-tab-session: 7Yq2… person`, `laros-build: b91`, `laros-deadline: 60000` and a new `traceparent`.
 
 #### 3. The frames applied
 
 The answer streams back as two JSON lines.
 
-1. **`s1`'s frame**: a value, `addToCart`'s `Cart`, with `meta.tags` `["Cart:42"]` and the server time. It fits the build and the session; `runtime/identity` records `Cart:42` at that time in known revisions and broadcasts it to Asha's other tabs. The run's status turns `Done`; the run leaves the outbox.
+1. **`s1`'s frame**: a value, `addToCart`'s `Cart`, with `meta.tags` `["Carts:42"]` and the server time. It fits the build and the session; `runtime/identity` records `Carts:42` at that time in known revisions and broadcasts it to Asha's other tabs. The run's status turns `Done`; the run leaves the outbox.
 2. **`s2`'s frame**: `getMyCart()`'s new value, fetched after the write, so its server time is later than the write's: it passes the adoption check, and becomes the entry's base. **Every read that went with the save is adopted, so the run's layer is confirmed and drops.** The view's value is now the server's cart, which `withItem` had already shown, so the text node is written again only if the two differ.
 
 Had `addToCart` travelled alone (as in the example app's shop, where it can set a guest's cart cookie), the same two would have gone to `POST /_laros/call/<hash>`, `getMyCart` riding in its request.
@@ -39929,7 +39955,7 @@ The reference lists the envelope's headers by name. This is what each one carrie
 
 ```
 {"hole":"a3f:me","patch":"<p>Hi, Asha</p>","meta":{"build":"b91","idv":"9c2e@1763632931","session":{"id":"7Yq2…","left":540},"tags":[]}}
-{"hole":"c19:cart","patch":{"items":[…]},"meta":{"build":"b91","idv":"9c2e@1763632931","session":{"id":"7Yq2…","left":540},"tags":["Cart:42"]}}
+{"hole":"c19:cart","patch":{"items":[…]},"meta":{"build":"b91","idv":"9c2e@1763632931","session":{"id":"7Yq2…","left":540},"tags":["Carts:42"]}}
 ```
 
 **Streamed into a page**, the same two frames are inert HTML, each followed by a short script:
@@ -39972,7 +39998,7 @@ A tag travels as text, in a frame's `tags` and in the `cache-tag` header:
 | In code | On the wire |
 | --- | --- |
 | `rates`, a destination's name, which is a tag with no parameters | `rates` |
-| `Product(id: "42")` | `Product:42` |
+| `Products(id: "42")` | `Products:42` |
 | `Todos(owner: Viewer.userId)`, for the user `u_17` | `Todos:u_17` |
 | Data with no tags | `*` |
 
@@ -39984,7 +40010,7 @@ A tag travels as text, in a frame's `tags` and in the `cache-tag` header:
 
 A tag's name is unique in an app, so the text always names one tag.
 
-**Past a host's tag limit, one tag's values collapse.** A host can limit how many cache tags one response carries: on Vercel, 128. In a response that would carry more, one tag's values collapse into that tag with any value: `Stock(_)` stands for every `Stock(id: …)`. That's a build warning, never an error. Every save to that tag then also purges the collapsed tag, so nothing stays stale: the cost is that one save purges more. The limits are in API reference → **18.1 Targets**.
+**Past a host's tag limit, one tag's values collapse.** A host can limit how many cache tags one response carries: on Vercel, 128. In a response that would carry more, one tag's values collapse into that tag with any value: `Stocks(_)` stands for every `Stocks(product: …)`. That's a build warning, never an error. Every save to that tag then also purges the collapsed tag, so nothing stays stale: the cost is that one save purges more. The limits are in API reference → **18.1 Targets**.
 
 ### A hole's own request
 
@@ -40151,7 +40177,7 @@ Here is the hole in the header of the product page, as the server's HTML marks i
 ```
 
 - `a3f:me` is an **HTML hole**, so its patch is HTML. It's keyed by who is signed in, so a change of the identity version makes it stale.
-- `c19:cart` is the **cart badge**, a part that ships, so its patch is a value. Its tags let a save to `Cart:42` refresh it.
+- `c19:cart` is the **cart badge**, a part that ships, so its patch is a value. Its tags let a save to `Carts:42` refresh it.
 
 The marker is a pair of HTML comments, and the first carries the id, with each key in it encoded. How markers work is in **The browser runtime: attaching and updating**. The ids here are shortened for reading.
 
@@ -41927,7 +41953,7 @@ Type checking can follow a label only through Laros code. **A `Pii` or a `Passwo
 | `reveal("reason")` | API reference → **4.1 `Pii<T>`** |
 | What a `Password` does to saved forms, Back and `f.input`, and what a validator may send back | API reference → **4.2 `Password`**, and The graph → **13. Forms, passwords and drafts** |
 | What a `Pii` means for a copy visitors share | The graph → **10. Privacy: nothing of one visitor reaches another** |
-| A value chosen by a branch on a personal value | *Later*: The graph → **26. The items marked later**, under **Keys that follow ordinary branches** |
+| What stands under a branch on a personal value | *Later*: The graph → **26. The items marked later**, under **Keys that follow ordinary branches** |
 
 ### The guarantee
 
@@ -42264,7 +42290,7 @@ Each is listed in Roadmap and open questions → **Known gaps**.
 | **Code and markup behind a gate** | Public, like any static file: anyone can get a gated page's own text, with or without the pair cookie. Only what reads return is protected, each by its function's own `requires`. See **Page gates** |
 | **A personal value with no `Pii` type**, in a link, a GET read's input or a log | Without the type, the compiler can't tell an invoice's id from an email address, so it lets both through. Give personal data a `Pii` type: see **Sensitive data** |
 | **A personal value with no `Pii` type, across calls** | Nothing follows an unmarked value from one function into another, or through a store's field. A `Pii` type crosses every call |
-| **A value chosen by a branch on a personal value** | No label follows a branch: a text chosen by an `if` on a `Pii` carries no label. Only a page gate's admission joins the keys under it. Keys that follow every branch are *later*: see The graph → **26. The items marked later** |
+| **A value chosen by a branch on a personal value** | No label follows a branch: a text chosen by an `if` on a `Pii` carries no label. What takes that text does depend on what the condition reads. What only stands in a branch doesn't: only a page gate's admission joins the keys under it. Keys that follow every branch are *later*: see The graph → **26. The items marked later** |
 | **A masked key returned by a helper, or sent as a person's text through a package**, like an email's subject or an SMS | The check is inside the body that reads the variable, and isn't followed past it: API reference → **4.3 `@masked` on an environment variable**. A `Pii` there is still refused, since every package argument refuses one |
 | **What a package does past what `laros add` records** | Its own requests reach hosts no allowlist checks. State it keeps at module level is shared between visitors on a server, and is outside the run-time check behind a page's signed-out copy, a backstop and not a proof. What it does with a value you revealed is Trusted |
 | **HTML a server sanitized is parsed again by each reader's browser** | A new way two parsers disagree would reach every reader, and HTML already stored stays as the sanitizer of its day left it. DOMPurify's own tests on the pinned jsdom are the defence; on a host with a server the page's policy still stops script |
@@ -43412,7 +43438,7 @@ Every unmarked section is v1. This table names what each area holds, so the line
 | Later item | In one line | Its design |
 | --- | --- | --- |
 | **A gate on part of a page** | `@admitted (T) { … } else { … }` switches part of a page on whether the visitor has a `T`. In v1, match on a read that `uses Viewer?`, or use two URLs | API reference → **13.3 Files, folders and routes**; Guide → **Sign-in and access** |
-| **Keys that follow ordinary branches** | Everything evaluated only when a condition holds takes the key of that condition's inputs. In v1 only a page gate adds to the key of what it decides | The graph → **26. The items marked later**, under **Keys that follow ordinary branches** |
+| **Keys that follow ordinary branches** | Everything evaluated only when a condition holds takes the key of that condition's inputs. In v1 only a page gate adds to the key of what stands under it | The graph → **26. The items marked later**, under **Keys that follow ordinary branches** |
 | **Lists the browser only reorders** | A list whose order depends on browser state keeps its rows as HTML, and the browser moves them by key. In v1 such a list ships its rows' code | The graph → **26. The items marked later**, under **Lists the browser only reorders** |
 | **Copies keyed by code revision** | A deploy drops only the copies whose code changed. In v1 a copy lives at most until the next deploy | The graph → **26. The items marked later**, under **Copies keyed by code revision** |
 | **Confidential code** | `@confidential` serves a route's code only to visitors its gate admits | Security → **What isn't covered yet**, under **Confidential code** |
