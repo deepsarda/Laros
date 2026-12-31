@@ -24,3 +24,4 @@ mod skeletons_with_uses;
 mod summaries;
 mod what_calls_are_given;
 mod what_calls_do;
+mod what_components_are_given;

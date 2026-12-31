@@ -47,7 +47,7 @@ fn keys(db: &LarosDb, name: &str) -> String {
 
 /// Checks the keys of the component `It`, whose project has no error.
 #[track_caller]
-fn check(shown: &str, wanted: &[&str]) {
+pub(crate) fn check(shown: &str, wanted: &[&str]) {
     let text =
         format!("import {{ listTeas, nameOf, stockOf }} from \"~/shop/shop.server\"\n{shown}");
     let db = project(&[&SERVER[..], &[("ui/it.component.lr", &text)]].concat());
