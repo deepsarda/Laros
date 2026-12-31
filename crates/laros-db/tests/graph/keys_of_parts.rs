@@ -246,7 +246,7 @@ component It(List<string> all, boolean open, string? word, string tea) {
 /// "`Uses` … from `key=` to the `Part`: a prop belongs to the parts of the component that read it, never to the use as a
 /// whole" (13. The fact engine → The body graph, as data).
 #[test]
-fn what_is_passed_to_a_component_is_not_in_the_key_of_its_tag() {
+fn what_a_component_gets_stands_below_its_tag_and_is_not_in_the_key_of_the_tag() {
     check(
         "\
 component It(string tea, string word) {
@@ -258,7 +258,9 @@ component Shown(string text) { <p>@{text}</p> }
         &[
             "key 0 Body It none",
             "key 1 Use Shown#0 none",
+            "gives 1.0 Bound(0 tea) as Param(0) (to a handler: Cut(0 tea))",
             "key 2 Use Shown#1 keyed Bound(1 word)",
+            "gives 2.0 Bound(0 tea) as Param(0) (to a handler: Cut(0 tea))",
         ],
     );
 }
@@ -328,7 +330,9 @@ component It(string tea, string word, string other) {
             "key 0 Body It none",
             "key 1 Await stock (a read) Read(0 stockOf); via_arg Bound(0 tea)",
             "key 2 Use foot#0 Read(0 stockOf), Bound(1 word); via_arg Bound(0 tea)",
+            "gives 2.0 Bound(1 word) as Param(1) (to a handler: Cut(1 word))",
             "key 3 Use fixed#0 Bound(1 word)",
+            "gives 3.0 Bound(1 word) as Param(1) (to a handler: Cut(1 word))",
             "key 4 Part p#0 Bound(2 other)",
             "key 5 Body foot none",
             "key 6 Part i#0 Bound(3 text)",
