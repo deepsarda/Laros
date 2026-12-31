@@ -237,5 +237,26 @@ messages! {
             text: "«who» runs by itself, and a browser only shows this prompt right after a click",
             help: ["Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`."],
         }
+        // `event` is one like `on:change`.
+        PromptInAnotherEvent {
+            holes: [event],
+            text: "A browser only shows this prompt right after a click, and `«event»` isn't one",
+            help: ["Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`."],
+        }
+        // `action` is run there, and its function calls `push.subscribe()`.
+        NotAClick {
+            holes: [action, event],
+            text: "A browser only asks this right after a click, and `«event»` isn't one",
+            help: ["Start it from a button, for example: `<button on:click=@{() => «action».run()}>Turn on</button>`."],
+        }
+        // `before` is what's called in front of `push.subscribe()`.
+        AfterWaiting {
+            holes: [before],
+            text: "A browser only asks this right after a click, and `«before»` takes time first",
+            help: [
+                "Call `push.subscribe()` first, and do the rest after it.",
+                "Or load the rest with the page, for example: `derived Settings settings = await loadSettings()`.",
+            ],
+        }
     }
 }

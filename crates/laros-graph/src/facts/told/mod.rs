@@ -56,6 +56,15 @@ pub(crate) fn called_in(node: &NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> 
     Some(Arg::Quote(of.anchor(BodyNode::Expr(called.into_raw()))))
 }
 
+/// The value that the function is called on, if `node` is such a call: `turnOn` in `turnOn.run()`.
+pub(crate) fn called_on(node: &NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Option<Arg> {
+    let of = Place::of(node, code_of);
+    let Expr::Field { base, .. } = of.code.body.exprs[of.callee()?] else {
+        return None;
+    };
+    Some(Arg::Quote(of.anchor(BodyNode::Expr(base.into_raw()))))
+}
+
 /// The error without the way between its two ends.
 fn with_its_ends(
     db: &dyn DeclDb,

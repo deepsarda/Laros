@@ -34,6 +34,12 @@ pub fn is_browser_event(name: &str) -> bool {
     EVENTS.binary_search(&name).is_ok()
 }
 
+/// Whether the event `name` comes with a click, a key press or a submit.
+#[must_use]
+pub fn comes_with_a_click(name: &str) -> bool {
+    BY_A_CLICK.binary_search(&name).is_ok()
+}
+
 /// Whether `name` is the attribute in which HTML writes the code of an event, like `onclick`.
 #[must_use]
 pub fn is_handler_attribute(name: &str) -> bool {
@@ -78,6 +84,14 @@ const MATH: &[&str] = &[
     "mo", "mover", "mpadded", "mphantom", "mprescripts", "mroot", "mrow", "ms", "mspace", "msqrt",
     "mstyle", "msub", "msubsup", "msup", "mtable", "mtd", "mtext", "mtr", "munder", "munderover",
     "none", "semantics",
+];
+
+/// The events of a click, a key press or a submit, sorted: a browser lets the code that one of them runs ask the visitor
+/// something.
+#[rustfmt::skip]
+const BY_A_CLICK: &[&str] = &[
+    "auxclick", "click", "dblclick", "keydown", "keypress", "keyup", "mousedown", "mouseup",
+    "pointerdown", "pointerup", "submit", "touchend",
 ];
 
 /// The events of a browser's elements, of its window and of its document, sorted. A script may send others.

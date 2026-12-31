@@ -54,7 +54,6 @@ A nightly mail with the time in the visitor's zone
 A number in a header that's simply gone when its read fails
 A page for everyone that shows a list for members
 A page of a member's area that doesn't say so itself
-A permission for messages that's asked for after the settings have loaded
 A permission for messages that's asked for as a box is ticked
 A provider that counts its calls with a limited function
 A provider that saves when a member was last here

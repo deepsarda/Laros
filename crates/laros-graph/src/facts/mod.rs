@@ -29,7 +29,7 @@ pub use seeds::{ItemFacts, facts_of};
 pub(crate) use seeds::{is_exposed, needs_a_server, runs_elsewhere};
 pub use set::{Elem, ElemSet, Slot};
 pub use told::{CodeOf, told};
-pub(crate) use told::{called_in, step};
+pub(crate) use told::{called_in, called_on, step};
 pub use travel::{Travels, travel};
 pub use written::Written;
 pub(crate) use written::{Marks, is_of_db};

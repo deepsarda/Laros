@@ -1,6 +1,7 @@
 //! What the rules refuse: a file for each group of them. `places` asks what the code of one body needs (The graph →
 //! Errors: one check), and the others hold what a function promises against what its code does, like who may call what.
 
+mod clicks;
 mod doing;
 mod fails;
 mod knowing;
@@ -66,5 +67,7 @@ pub fn broken_promises(
     known: &dyn Fn(&ItemKey) -> Known,
 ) -> Vec<Diagnostic> {
     let app = App { db, code_of, known };
-    writes::change_in_a_read(&app, item).into_iter().collect()
+    let mut errors = clicks::asked_without_a_click(&app, item);
+    errors.extend(writes::change_in_a_read(&app, item));
+    errors
 }
