@@ -25,7 +25,7 @@ config {
         "\
 function string paymentKey() { return env.paymentKey }
 @reads(rates)
-function void load() { log.info(\"rates\") }
+function Result<string, HttpError> load() { return Ok(http.get<string>(\"https://rates.example/latest\")?) }
 function number one() { return 1 }
 ",
     ),

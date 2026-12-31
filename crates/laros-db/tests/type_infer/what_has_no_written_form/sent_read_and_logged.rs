@@ -23,7 +23,8 @@ record Sketch { string name; Shape shape }
 function void show(
   Request req, string text, Line line, Tree tree, SignIn signIn, Attempt attempt, Rule rule, Clip clip, Upload photo,
   Bytes seal, Contact contact, Regex pattern, () => void act, List<RegexMatch> matches,
-) {",
+) {
+  http.post<void>(\"https://a.example\").orBug(\"It's up\")",
     after: "}\n",
     beside: &[("lib/types.lr", TYPES)],
     without_a_type: &[],

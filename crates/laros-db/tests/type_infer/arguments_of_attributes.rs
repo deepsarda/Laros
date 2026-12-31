@@ -286,7 +286,7 @@ fn a_schedule_takes_its_times_and_then_a_zone_that_there_is() {
     let nightly = InProject {
         item: "remind",
         before: "",
-        after: "@writes()\nfunction void remind() { log.info(\"sent\") }\n",
+        after: "function void remind() { log.info(\"sent\") }\n",
         ..EXPOSED
     };
     let right = "@schedule(\"0 9 * * *\", zone: \"Asia/Kolkata\")";

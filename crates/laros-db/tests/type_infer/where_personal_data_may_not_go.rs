@@ -34,7 +34,6 @@ metric Histogram<void, number> took
 @maxAge(30d)
 cookie CartId cartId
 function Result<User, NoUser> load(string name) { return Err(NoUser { why: name }) }
-@writes()
 function void send(Database db, Invoice invoice, User user, User? maybe, Group group, Contact contact, Message message, Folder folder, Login login, List<User> users, List<string> names, Pii<string> email, Pii<string>? phone, Pii<number> age, Password password, Pii<Link> link) {",
     after: "}\n",
     beside: &[TYPES_OF_THE_PACKAGE],
@@ -299,6 +298,18 @@ fn a_database_package_takes_personal_data_in_a_db_file() {
     ]);
 }
 
+/// Checks rows that call another service, so the function around them says that it writes.
+#[track_caller]
+fn assert_mistakes_in_requests(rows: Vec<(&str, Says, &str)>) {
+    let writes = "@writes()\nfunction void send(";
+    let before = SEND.before.replace("function void send(", writes);
+    let around = InProject {
+        before: &before,
+        ..SEND
+    };
+    around.assert_mistakes(rows);
+}
+
 /// A call of `http`, whose answer is a text.
 fn http(call: &str) -> String {
     format!("Result<string, HttpError> got = http.{call}")
@@ -318,7 +329,7 @@ fn a_request_to_another_service_holds_no_personal_data_in_its_address_and_its_op
             "get<string>(\"https://a.example/bills/@{{{path}}}\")"
         ))
     };
-    SEND.assert_mistakes(vec![
+    assert_mistakes_in_requests(vec![
         (
             &get("query: { \"for\": «email» }"),
             labeled("string"),
@@ -374,7 +385,7 @@ fn a_request_to_another_service_holds_no_personal_data_in_its_body() {
         .unzip();
     let rows = texts.iter().zip(says);
     let rows = rows.map(|((mistake, right), says)| (mistake.as_str(), says, right.as_str()));
-    SEND.assert_mistakes(rows.collect());
+    assert_mistakes_in_requests(rows.collect());
 }
 
 /// The caller knows whether a `T` has a label.

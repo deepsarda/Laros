@@ -82,7 +82,7 @@ record Sender { string name }
         ),
         (
             "lib/places.server.lr",
-            "@public\n@reads()\nexpose function number placeOf(number at) { return at }\n",
+            "@public\nexpose function number placeOf(number at) { return at }\n",
         ),
     ],
     without_a_type: &[],

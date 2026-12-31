@@ -31,8 +31,6 @@ const IN_CODE: Around = Around {
     item: "show",
     before: "\
 record Note { string text }
-tag Mails(string address)
-@reads(Mails(address: \"a\"))
 function number unread(string address) { return address.length }
 function string show(Pii<string> email, string name, boolean isOpen, string text = \"To\") {
   ",
@@ -299,30 +297,35 @@ fn a_plain_place_in_a_signature_takes_no_text_with_personal_data() {
     let around = Around {
         path: "lib/a.server.lr",
         item: "show",
-        before: "tag Mails(string address)\n",
+        before: "",
         after: "\n",
     };
     assert_rows(
         around,
-        &[
-            (
-                "function void show(Pii<string> email, Pii<string> text = \"To @{email}\") {}",
-                &[],
-            ),
-            (
-                "@reads(Mails(address: \"user-@{id}\"))\nfunction void show(number id) {}",
-                &[],
-            ),
-        ],
-        vec![
-            (
-                "function void show(Pii<string> email, string text = «\"To @{email}\"») {}",
-                labeled(),
-            ),
-            (
-                "@reads(Mails(address: «\"user-@{email}\"»))\nfunction void show(Pii<string> email) {}",
-                labeled(),
-            ),
-        ],
+        &[(
+            "function void show(Pii<string> email, Pii<string> text = \"To @{email}\") {}",
+            &[],
+        )],
+        vec![(
+            "function void show(Pii<string> email, string text = «\"To @{email}\"») {}",
+            labeled(),
+        )],
+    );
+    // In `db/`, each function has a mark.
+    let in_db = Around {
+        path: "db/mails.lr",
+        before: "tag Mails(string address)\n",
+        ..around
+    };
+    assert_rows(
+        in_db,
+        &[(
+            "@reads(Mails(address: \"user-@{id}\"))\nfunction void show(number id) {}",
+            &[],
+        )],
+        vec![(
+            "@reads(Mails(address: «\"user-@{email}\"»))\nfunction void show(Pii<string> email) {}",
+            labeled(),
+        )],
     );
 }

@@ -27,7 +27,8 @@ record Reset { string name; Password? code }
 function void keep(Password password) { log.info(\"kept\", password: password) }
 function string trimmed(string text) { return text.trim() }
 @writes()
-function void send(Database db, Login login, Account account, Reset reset, List<Login> logins, List<Member> members, Password password, Password confirm) {",
+function void send(Database db, Login login, Account account, Reset reset, List<Login> logins, List<Member> members, Password password, Password confirm) {
+  http.post<void>(\"https://a.example\").orBug(\"It's up\")",
     after: "}\n",
     beside: &[TYPES_OF_THE_PACKAGE],
     without_a_type: &[],

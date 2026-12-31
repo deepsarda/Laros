@@ -87,6 +87,5 @@ The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
 Two providers that need each other
 `@get` on a function outside of the routes
-`@reads` copied onto a function that calls the one with the mark
 `appended` alone on a line
 `with` alone on a line, to change a field

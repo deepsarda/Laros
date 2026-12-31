@@ -222,8 +222,18 @@ import { SessionData } from \"./types\"
 fn a_second_tag_of_one_name_is_an_error() {
     let name = "Todos";
     let files = [
-        "\ntag «Todos»\n\n@writes(Todos) function void saveAll() { }\n",
-        "tag «Todos»(string id)\n\n@writes(Todos(\"1\")) function void save() { }\n",
+        "
+tag «Todos»
+
+@writes(Todos)
+function Result<void, HttpError> saveAll() { return http.put<void>(\"https://todos.example/all\") }
+",
+        "\
+tag «Todos»(string id)
+
+@writes(Todos(\"1\"))
+function Result<void, HttpError> save() { return http.put<void>(\"https://todos.example/1\") }
+",
     ];
     let reader = ("", vec![]);
     Twice { files, reader }.assert_second_is_refused(|_, place| T046::Tag { name, place }.into());
