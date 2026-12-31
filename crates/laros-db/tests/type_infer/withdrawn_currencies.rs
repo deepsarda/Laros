@@ -10,7 +10,7 @@ use crate::programs::{assert_no_row_is_wrong, unmarked};
 use crate::{fp, make_db, render_diags};
 
 /// Checks whole files: one message for each `«…»` in a file, in their order, once every `@allow` has silenced its own.
-fn assert_files(rows: Vec<(&str, &str, Vec<Message>)>) {
+pub(crate) fn assert_files(rows: Vec<(&str, &str, Vec<Message>)>) {
     let count = rows.len();
     let mut wrong = Vec::new();
     for (path, marked, says) in rows {

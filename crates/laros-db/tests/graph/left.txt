@@ -89,8 +89,6 @@ N4   `missingAuthorizationCheck`
 N5   `claimIntoSession`
 N6   `missingOwner`
 N7   `callKeyedByTurn`
-N8   `keyInSource`
-N9   `groupReferenceInText`
 N10  `gateWiderThanRead`
 N11  `piiByTypeFallback`
 N12  `noUpdateNotice`

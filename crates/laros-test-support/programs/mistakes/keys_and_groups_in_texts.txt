@@ -1,0 +1,54 @@
+Texts that are more than they seem, or less: a live key of a service in the source, and a `$1` that Laros puts in as it's
+written. `@allow` with a reason takes each warning away. No key in here is one: a real one is much longer.
+
+=== The key of a payment service, typed into the code of the server
+Row: N8.
+From: all.
+--- wrong, lib/payments.server.lr
+export function string authorization() { return «"Bearer sk_live_aaaaaaaa"» }
+!! L003  key: a live Stripe key
+--- corrected
+export function string authorization() { return "Bearer @{env.stripeKey}" }
+--- with app.config.lr
+config {
+  env { @masked string stripeKey }
+}
+--- lookalike
+export function string address(string id) { return "https://pay.example/task_live_aaaaaaaa/@{id}" }
+--- lookalike
+@allow(keyInSource, "the example of the service's own documentation")
+export string exampleKey = "sk_live_aaaaaaaa"
+
+=== A replacement with `$1`, as in JavaScript
+Row: N9.
+From: JavaScript.
+--- wrong
+function string tagged(string text) {
+  return text.replaceAll(regex("(\\d+)"), with: «"#$1"»)
+!! T047  group: $1
+}
+--- corrected
+function string tagged(string text) {
+  return text.replaceAll(regex("(\\d+)"), with: (RegexMatch m) => "#@{m.groups[0] ?? ""}")
+}
+--- lookalike
+function string priced(string text) {
+  return text.replaceAll(regex("(\\d+) dollars"), with: "$ 5")
+}
+
+=== A replacement with the name of a group, as in JavaScript
+Row: N9.
+From: JavaScript.
+--- wrong
+function string yearOf(string date) {
+  return date.replaceFirst(regex("(?<year>\\d+)-.*"), with: «"$<year>"»)
+!! T047  group: $<year>
+}
+--- corrected
+function string yearOf(string date) {
+  return date.replaceFirst(regex("(?<year>\\d+)-.*"), with: (RegexMatch m) => m.named["year"] ?? "")
+}
+--- lookalike
+function string markedYear(string date) {
+  return date.replaceFirst(regex("(?<year>\\d+)-.*"), with: "<year>")
+}
