@@ -1,7 +1,7 @@
-//! The routes of an app: each page with its address and its layouts, from the names of the folders under `routes/`
-//! (Compiler → 14. Keys and the route graph → Routes; API reference → 13.3 Files, folders and routes).
+//! The routes of an app: each page with its address and its layouts, from the names of the folders under `routes/`, and
+//! what else answers an address (Compiler → 14. Keys and the route graph → Routes; API reference → 13.3 Files, folders and routes).
 
-mod same_address;
+mod answers;
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{FileKind, RouteSegment, classify_file_kind};
+
+pub use answers::{Answer, AnswerKind};
 
 /// A page that an address shows, or that Laros shows in place of one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,13 +39,16 @@ pub enum RouteKind {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RouteTable {
     pub routes: Box<[Route]>,
+    /// All that answers an address, the pages of `routes` too, in the same order.
+    pub answers: Box<[Answer]>,
     pub diagnostics: Box<[Diagnostic]>,
 }
 
 impl RouteTable {
-    /// The table of the pages and layouts in `declared`: the one of each file under `routes/`, sorted by path.
+    /// The table of the pages and layouts in `declared`: the one of each file under `routes/`, sorted by path. `others`
+    /// is what else answers an address, those of one kind in the order in which they're found.
     #[must_use]
-    pub fn new(declared: &[ItemKey]) -> Self {
+    pub fn new(declared: &[ItemKey], others: Vec<Answer>) -> Self {
         let of_kind = |kind| declared.iter().filter(move |it| it.kind == kind);
         let folder = |it: &ItemKey| it.file.parent().unwrap_or_default().to_owned();
         let layouts = of_kind(ItemKind::Layout)
@@ -61,9 +66,15 @@ impl RouteTable {
             .collect();
         // The sort keeps two of one address in the order of their paths.
         routes.sort_by(|a, b| by_shape(&a.address, &b.address).then(a.kind.cmp(&b.kind)));
+        let mut answers = others;
+        answers.extend(routes.iter().map(Answer::of_page));
+        answers.sort_by(|a, b| {
+            by_shape(&a.address, &b.address).then(a.kind.rank().cmp(&b.kind.rank()))
+        });
         Self {
-            diagnostics: same_address::errors(&routes).into(),
+            diagnostics: answers::errors(&answers).into(),
             routes: routes.into(),
+            answers: answers.into(),
         }
     }
 }
@@ -103,6 +114,11 @@ fn layouts_of(file: &FilePath, layouts: &BTreeMap<String, &ItemKey>) -> Box<[Ite
 /// brackets, and that before `[...path]`. What's in the brackets doesn't count.
 fn by_shape(a: &[RouteSegment], b: &[RouteSegment]) -> Ordering {
     a.iter().map(shape).cmp(b.iter().map(shape))
+}
+
+/// Whether every request that fits `a` fits `b` too, and the other way round.
+fn has_same_shape(a: &[RouteSegment], b: &[RouteSegment]) -> bool {
+    by_shape(a, b) == Ordering::Equal
 }
 
 /// What of `segment` counts when two addresses are compared.

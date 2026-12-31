@@ -65,7 +65,7 @@ pub fn destination_names(db: &dyn Db) -> Option<Arc<BTreeSet<Name>>> {
 /// The project's config file. The whole file list is read only when no file has its exact name,
 /// to find one in another letter case, which the compiler checks as the config file until it's
 /// renamed (Language specification → Modules → Imports, "Where a file is found").
-fn config_file(db: &dyn Db) -> Option<LarosFile> {
+pub(super) fn config_file(db: &dyn Db) -> Option<LarosFile> {
     let exact = FilePath::new(ProjectModules::CONFIG_FILE).expect("a normalized path");
     laros_file_at(db, &exact).or_else(|| {
         let files = db.file_list().files(db);

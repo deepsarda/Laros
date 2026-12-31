@@ -2,37 +2,47 @@
 
 use std::sync::Arc;
 
-use laros_base::{FilePath, ItemKey, ItemKind};
-use laros_graph::routes::RouteTable;
-use laros_hir::classify_file_kind;
+use laros_base::{FilePath, ItemKind};
+use laros_graph::routes::{Answer, RouteTable};
+use laros_hir::{FileKind, ProjectModules, classify_file_kind};
 
 use crate::Db;
-use crate::inputs::{FilePathId, FolderPathId};
-use crate::queries::files::{file_at, files_in};
-use crate::queries::hir::file_items;
+use crate::inputs::FolderPathId;
+use crate::laros_file as laros;
+use crate::queries::files::files_in;
+use crate::queries::hir::laros_file_at;
+use crate::queries::project::config_file;
 
-/// The app's routes, from the names of the files under `routes/` and of the page or the layout in each. It never reads
-/// a body, so nothing runs again when the text of a page changes.
+/// The app's routes and all else that answers an address: from the names of the files under `routes/` and `static/`, and
+/// of the declarations in a route's file, and from the `redirects` of the config. It never reads a body, so nothing runs
+/// again when the text of a page changes.
 #[salsa::tracked(returns(clone))]
 pub fn route_table(db: &dyn Db) -> Arc<RouteTable> {
-    let folder = FilePath::new("routes").expect("a normalized path");
-    let files = files_in(db, FolderPathId::new(db, folder));
-    let declared: Vec<ItemKey> = files
-        .iter()
-        .filter_map(|it| page_or_layout(db, it))
-        .collect();
-    Arc::new(RouteTable::new(&declared))
-}
-
-/// The page or the layout in the file `path`, if it's a file for one. A second one in it has an error (`F058`).
-fn page_or_layout(db: &dyn Db, path: &FilePath) -> Option<ItemKey> {
-    let kind = classify_file_kind(path).kind;
-    if !kind.is_route_file() || kind.is_server_file() {
-        return None;
+    let files = |folder| {
+        let folder = FilePath::new(folder).expect("a normalized path");
+        files_in(db, FolderPathId::new(db, folder))
+    };
+    let mut declared = Vec::new();
+    let mut others: Vec<Answer> = files("static").iter().map(Answer::of_static_file).collect();
+    for path in files("routes").iter() {
+        let kind = classify_file_kind(path).kind;
+        let Some(file) = laros_file_at(db, path).filter(|_| kind.is_route_file()) else {
+            continue;
+        };
+        let tree = laros::file_items(db, file);
+        if kind == FileKind::RouteServer {
+            others.extend(tree.items.iter().flat_map(Answer::of_function));
+            continue;
+        }
+        // A second one in the file has an error (`F058`).
+        let mut items = tree.items.iter();
+        let first = items.find(|it| matches!(it.kind(), ItemKind::Page | ItemKind::Layout));
+        declared.extend(first.map(|it| it.key.clone()));
     }
-    let file = file_at(db, FilePathId::new(db, path.clone()))?;
-    let tree = file_items(db, file);
-    let mut items = tree.items.iter();
-    let first = items.find(|it| matches!(it.kind(), ItemKind::Page | ItemKind::Layout))?;
-    Some(first.key.clone())
+    if let Some(file) = config_file(db) {
+        let config = laros::file_items(db, file);
+        let redirects = ProjectModules::redirects(&config).into_iter();
+        others.extend(redirects.map(|(address, at)| Answer::of_redirect(address, at)));
+    }
+    Arc::new(RouteTable::new(&declared, others))
 }

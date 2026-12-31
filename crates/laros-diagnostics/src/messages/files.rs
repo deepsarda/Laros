@@ -276,7 +276,7 @@ messages! {
             help: ["Mend that line first. Your editor shows what it is when you open the file."],
         }
     }
-    // `address` is the one of both, like `/blog/[slug]`, and `place` the page that has it already.
+    // `address` is the one of both, like `/blog/[slug]`, and `place` what has it already.
     F064 {
         Page {
             holes: [address, place],
@@ -300,6 +300,23 @@ messages! {
             holes: [address, file, place],
             text: "`«address»` already has a `«file»`, in `«place»`",
             help: ["Take one of them out. A folder in parentheses, like `(app)`, isn't part of the address, so both are for the same pages."],
+        }
+        // `what` is what has the address already: "a file".
+        AnythingElse {
+            holes: [address, what, place],
+            text: "`«address»` already has «what», in `«place»`",
+            help: ["Move one of them to another address, or take it out."],
+        }
+        Function {
+            holes: [method, address, other, place],
+            text: "`«method» «address»` already goes to `«other»`, in `«place»`",
+            help: ["An address has one function for each method. Put this one in another folder, or take one of them out."],
+        }
+        // `address` is `/_laros` or `/sw.js`.
+        Laros {
+            holes: [address],
+            text: "Laros needs `«address»` for itself, for the pages' own code and data",
+            help: ["Give what's here another address."],
         }
     }
     F029 {

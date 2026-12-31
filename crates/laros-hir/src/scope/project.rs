@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 
-use laros_base::{FilePath, Name};
+use laros_base::{FilePath, Name, maybe_grow};
+use laros_diagnostics::{Anchor, ItemPart};
 
 use crate::database_name::{database_name, is_plain_name, reached_as, starts_name};
 use crate::file_kind::{FileKind, classify_file_kind};
@@ -114,6 +115,29 @@ impl ProjectModules {
             }
         }
         Some(names)
+    }
+
+    /// The addresses in the `redirects` of the config file `config`, each with its place. One that's written twice, which
+    /// is an error (`F048`), is in here once.
+    #[must_use]
+    pub fn redirects(config: &ItemTree) -> Vec<(&str, Anchor)> {
+        let mut out = BTreeMap::new();
+        for item in &config.items {
+            let Signature::Config { items } = &item.signature else {
+                continue;
+            };
+            let blocks = numbered(items, 0).filter(|(_, it)| it.key.text() == Some("redirects"));
+            for (n, redirect) in blocks.flat_map(|(n, block)| numbered(&block.items, n + 1)) {
+                let Some(address) = redirect.key.text() else {
+                    continue;
+                };
+                out.entry(address).or_insert_with(|| Anchor::Item {
+                    item: item.key.clone(),
+                    part: ItemPart::Setting(n),
+                });
+            }
+        }
+        out.into_iter().collect()
     }
 
     /// The project's modules, from its database and content files, sorted by path, each with its
@@ -229,6 +253,22 @@ fn settings(items: &[ConfigItem]) -> impl Iterator<Item = &Setting> {
         ConfigItem::Setting(setting) => Some(setting),
         ConfigItem::Env(_) | ConfigItem::StrayEnv(_) => None,
     })
+}
+
+/// The settings among `items`, each with its number in the config, as [`ItemPart::Setting`] counts them. The first one
+/// has the number `first`.
+fn numbered(items: &[ConfigItem], first: u32) -> impl Iterator<Item = (u32, &Setting)> {
+    let mut next = first;
+    settings(items).map(move |setting| {
+        let n = next;
+        next += count(setting);
+        (n, setting)
+    })
+}
+
+/// How many settings `setting` is, those that are nested in it included.
+fn count(setting: &Setting) -> u32 {
+    maybe_grow(|| 1 + settings(&setting.items).map(count).sum::<u32>())
 }
 
 /// The declarations of `kind` at the top of `tree`, each the first of its name.

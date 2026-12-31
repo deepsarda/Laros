@@ -82,6 +82,10 @@ macro_rules! file_and_name_notes {
 
             /// A function.
             AFunction => "a function",
+            /// A file in `static/`, by what answers an address.
+            AFile => "a file",
+            /// A redirect of the config, by what answers an address.
+            ARedirect => "a redirect",
             /// A component.
             AComponent => "a component",
             /// A page.

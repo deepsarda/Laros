@@ -46,7 +46,7 @@ macro_rules! file_content_codes {
             F064 {
                 meaning: "an address that something else answers already",
                 severity: Error,
-                explain: "Each address of your app has one answer, and Laros knows it when it builds. The folders under `routes/` make the address, but two kinds of folder don't tell addresses apart. One in parentheses, like `(app)`, only groups pages, so `(app)/pricing` and `(marketing)/pricing` are both `/pricing`. And what's in brackets is a name for you: `blog/[id]` and `blog/[slug]` both answer `/blog/hello`. A plain name does count, so `blog/new` beside `blog/[slug]` is fine, and `/blog/new` goes to the first.",
+                explain: "Each address of your app has one answer, and Laros knows it when it builds. The folders under `routes/` make the address, but two kinds of folder don't tell addresses apart. One in parentheses, like `(app)`, only groups pages, so `(app)/pricing` and `(marketing)/pricing` are both `/pricing`. And what's in brackets is a name for you: `blog/[id]` and `blog/[slug]` both answer `/blog/hello`. A plain name does count, so `blog/new` beside `blog/[slug]` is fine, and `/blog/new` goes to the first. A file in `static/`, a redirect of `app.config.lr` and a function like one with `@get` answer addresses too. A page is a `GET`, so a function with `@post` can share its address.",
             }
         }
     };

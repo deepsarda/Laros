@@ -21,22 +21,27 @@ impl RouteSegment {
     #[must_use]
     pub fn of_file(file: &FilePath) -> Vec<Self> {
         let folders = file.parent().unwrap_or_default().split('/').skip(1);
-        folders.filter_map(Self::of_folder).collect()
+        let is_group = |it: &&str| it.starts_with('(') && it.ends_with(')');
+        folders.filter(|it| !is_group(it)).map(Self::new).collect()
     }
 
-    /// What `folder` adds to an address, or `None` for a group.
-    fn of_folder(folder: &str) -> Option<Self> {
-        let between = |start, end| folder.strip_prefix(start)?.strip_suffix(end);
-        if between('(', ')').is_some() {
-            return None;
-        }
-        let Some(name) = between('[', ']') else {
-            return Some(Self::Plain(Name::new(folder)));
+    /// The parts of `address`, which is written like `/old-blog/[slug]`.
+    #[must_use]
+    pub fn of_address(address: &str) -> Vec<Self> {
+        let parts = address.split('/').filter(|it| !it.is_empty());
+        parts.map(Self::new).collect()
+    }
+
+    /// The part that's written as `text`: `[slug]`.
+    fn new(text: &str) -> Self {
+        let in_brackets = text.strip_prefix('[').and_then(|it| it.strip_suffix(']'));
+        let Some(name) = in_brackets else {
+            return Self::Plain(Name::new(text));
         };
-        Some(match name.strip_prefix("...") {
+        match name.strip_prefix("...") {
             Some(name) => Self::TheRest(Name::new(name)),
             None => Self::Param(Name::new(name)),
-        })
+        }
     }
 
     /// The name of the parameter that it fills, for a folder in brackets.
