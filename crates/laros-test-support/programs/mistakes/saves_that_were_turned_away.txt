@@ -1,0 +1,142 @@
+What a page shows of a save that was turned away: somebody isn't signed in, or tried too often. A `match` on the status
+says so, since only the page knows what they should do then.
+
+=== A status that doesn't say what a guest sees who may not post
+Row: E18.
+--- wrong, routes/page.lr
+import { postComment } from "~/lib/comments.server"
+page Article() {
+  Action<string, void> post = action(postComment)
+  <button on:click=@{() => post.run("Nice")}>Post it</button>
+  match (post.status) {
+    null | Pending | Done => nothing
+    «Failed» => raise
+!! T025.open  cases: Failed(Denied(Unauthenticated)), callee: postComment, needs: Viewer, page: Article
+  }
+}
+--- with lib/comments.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function void postComment(string text) requires Viewer { log.info("posted", by: Viewer.userId, text: text) }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { postComment } from "~/lib/comments.server"
+page Article() {
+  Action<string, void> post = action(postComment)
+  <button on:click=@{() => post.run("Nice")}>Post it</button>
+  match (post.status) {
+    null | Pending | Done => nothing
+    Failed(Denied(Unauthenticated)) => <p>Sign in to comment.</p>
+    Failed => raise
+  }
+}
+--- lookalike
+import { postComment } from "~/lib/comments.server"
+import { Viewer } from "~/lib/identity.server"
+page Article() requires Viewer {
+  Action<string, void> post = action(postComment)
+  <button on:click=@{() => post.run("Nice")}>Post it</button>
+  match (post.status) {
+    null | Pending | Done => nothing
+    Failed => raise
+  }
+}
+
+=== A status that doesn't name the limit of the function it runs
+Row: E18.
+--- wrong, routes/page.lr
+import { subscribe } from "~/lib/news.server"
+page News() {
+  Action<string, void> join = action(subscribe)
+  <button on:click=@{() => join.run("asha@example.com")}>Send me news</button>
+  match (join.status) {
+    null | Pending => nothing
+    Done => <p>Thank you!</p>
+    «Failed» => <p>That didn't work.</p>
+!! T025.open  cases: Failed(Denied(Limited)), callee: subscribe
+  }
+}
+--- with lib/news.server.lr
+@public @rateLimit(5 per 1m, by: Ip)
+expose function void subscribe(string email) { log.info("subscribed") }
+--- corrected
+import { subscribe } from "~/lib/news.server"
+page News() {
+  Action<string, void> join = action(subscribe)
+  <button on:click=@{() => join.run("asha@example.com")}>Send me news</button>
+  match (join.status) {
+    null | Pending => nothing
+    Done => <p>Thank you!</p>
+    Failed(Denied(Limited(Duration wait))) => <p>Try again in @{format.duration(wait)}.</p>
+    Failed => <p>That didn't work.</p>
+  }
+}
+--- lookalike
+import { subscribe } from "~/lib/news.server"
+page News() {
+  Action<string, void> join = action(subscribe)
+  <button on:click=@{() => join.run("asha@example.com")}>Send me news</button>
+  match (join.status) {
+    null | Pending => nothing
+    Done => <p>Thank you!</p>
+    Failed => <p>That didn't work.</p>
+  }
+}
+--- with lib/news.server.lr
+@public
+expose function void subscribe(string email) { log.info("subscribed") }
+
+=== A limit deep in the server's code that the status doesn't name
+Row: E18.
+--- wrong, routes/page.lr
+import { invite } from "~/lib/teams.server"
+page Team() {
+  Action<string, void> send = action(invite)
+  <button on:click=@{() => send.run("Ravi")}>Invite Ravi</button>
+  match (send.status) {
+    null | Pending | Done => nothing
+    «Failed» => raise
+!! T025.open  cases: Failed(Denied(Limited)), callee: invite, limited: sendMail
+  }
+}
+--- with lib/teams.server.lr
+import { sendMail } from "~/lib/mail.server"
+@public
+expose function void invite(string name) { sendMail(name)? }
+--- with lib/mail.server.lr
+@public @rateLimit(20 per 1h, by: Global)
+expose function void sendMail(string to) { log.info("sent") }
+--- corrected
+import { invite } from "~/lib/teams.server"
+page Team() {
+  Action<string, void> send = action(invite)
+  <button on:click=@{() => send.run("Ravi")}>Invite Ravi</button>
+  match (send.status) {
+    null | Pending | Done => nothing
+    Failed(Denied(Limited(Duration wait))) => <p>Try again in @{format.duration(wait)}.</p>
+    Failed => raise
+  }
+}
+--- lookalike
+import { invite } from "~/lib/teams.server"
+page Team() {
+  Action<string, void> send = action(invite)
+  <button on:click=@{() => send.run("Ravi")}>Invite Ravi</button>
+  match (send.status) {
+    null | Pending | Done => nothing
+    Failed => raise
+  }
+}
+--- with lib/teams.server.lr
+import { write } from "~/lib/mail.server"
+@public
+expose function void invite(string name) { write(name) }
+--- with lib/mail.server.lr
+@public @rateLimit(20 per 1h, by: Global)
+expose function void sendMail(string to) { write(to) }
+export function void write(string to) { log.info("sent") }
