@@ -2619,11 +2619,11 @@ E006.answers-a-get: `«name»` answers a `GET` and gets `«value»` from a cooki
     - Any other site can make a visitor's browser send a `GET`, and the cookie goes with it. Write `@post` instead of `@get`, or `@put`, `@patch` or `@delete`.
     - If it has to stay a `@get`, it can only read. Change something in another function, with `@post`.
 E007.env: `«who»` can't read what only the server knows, but it «does»
-    - It runs in the browser, where anybody could read it. If that's fine, write `public` in front of `«name»` in `app.config.lr`.
+    - It runs in the browser, where anybody could read it. If that's fine, write `public` at the start of its line in `app.config.lr`, for example: `public string «name»`.
     - To keep it secret, use it in a server function, and call that function here. Give back what the page needs, and not the key itself.
 E007.masked-env: `«who»` can't read what only the server knows, but it «does»
     - Use it in a server function, and call that function here. Give back what the page needs, and not the key itself.
-    - Some keys are made for the browser, like the one of a map. For such a key, write `public` in front of `«name»` in `app.config.lr`, in place of `@masked`.
+    - Some keys are made for the browser, like the one of a map. For such a key, write `public string «name»` in `app.config.lr`, in place of `@masked`.
 E007.database: `«who»` can't use the database, but it «does»
     - Only a server has the database. Read it in a server function, and call that function here, for example: `derived Async<List<Todo>> todos = listTodos()`.
 E007.database-save: `«who»` can't use the database, but it «does»
