@@ -1,17 +1,21 @@
 //! What's shown: elements, and the values, branches and arms that produce markup.
 
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, BlockId, BlockRole, Element, ElementId, ElseBranch, Expr, ExprId,
-    LocalId, MarkupChild, MatchArm, MatchArmBody,
+    Attr, AttrPrefix, AttrValue, BinaryOp, BlockId, BlockRole, Element, ElementId, ElseBranch,
+    Expr, ExprId, LocalId, MarkupChild, MatchArm, MatchArmBody, Resolution, StdId,
 };
 
-use super::super::model::{BodyPlace, Branch, NodeKind, Origin, PartKind, SinkKind};
-use super::reads::inserted;
+use super::super::model::{BodyPlace, Branch, Callee, NodeKind, Origin, PartKind, SinkKind};
+use super::reads::{Read, inserted};
 use super::{Around, Cause, Context, Region, Walk, number};
 
 impl Walk<'_> {
     /// Walks a value that stands where markup is produced, like a component's last line or an arm without braces.
     pub(super) fn shown(&mut self, expr: ExprId) {
+        laros_base::maybe_grow(|| self.shown_value(expr));
+    }
+
+    fn shown_value(&mut self, expr: ExprId) {
         let of = self.of;
         match &of.body.exprs[expr] {
             Expr::Match { value, arms, .. } => self.shown_match(expr, *value, arms),
@@ -57,15 +61,26 @@ impl Walk<'_> {
             | Expr::Str { .. }
             | Expr::Timer { .. }
             | Expr::SelfValue => {
-                let cause = self.enter(Origin::Expr(expr));
-                let kind = if self.is_markup(expr) {
+                let mut value = expr;
+                let mut other = None;
+                if let Expr::Binary { op, lhs, rhs } = of.body.exprs[expr]
+                    && op == BinaryOp::Nullish
+                    && self.is_markup(expr)
+                {
+                    (value, other) = (lhs, Some(rhs));
+                }
+                let cause = self.enter(Origin::Expr(value));
+                let kind = if self.is_markup(value) {
                     PartKind::Insertion
                 } else {
                     PartKind::Text
                 };
-                self.part(kind, cause, |this, text| {
-                    let reads = this.reads(expr);
-                    this.uses(&reads, text);
+                self.part(kind, cause, |this, part| {
+                    let reads = this.reads(value);
+                    this.uses(&reads, part);
+                    if let Some(other) = other {
+                        this.branch(part, Branch::Else, |this| this.shown(other));
+                    }
                 });
             }
         }
@@ -131,19 +146,22 @@ impl Walk<'_> {
             for (at, arm) in arms.iter().enumerate() {
                 this.bind(arm.pat, &matched);
                 this.branch(part, Branch::Arm(number(at)), |this| match arm.body {
-                    MatchArmBody::Expr(value) => laros_base::maybe_grow(|| this.shown(value)),
+                    MatchArmBody::Expr(value) => this.shown(value),
                     MatchArmBody::Block(block) => this.block(block, &mut Vec::new()),
                 });
             }
         });
     }
 
-    /// An element is a part of its own where something in it isn't fixed. Any other belongs to the part around it.
+    /// An element is a part of its own where something in it isn't fixed. Any other belongs to the part around it, and so
+    /// does a `<slot>`, which only names the prop that it fills.
     pub(super) fn element(&mut self, id: ElementId) {
         let of = self.of;
         let element = &of.body.elements[id];
         let cause = self.enter(Origin::Element(id));
-        if self.isnt_fixed(element) {
+        if element.is_component {
+            self.component(id, element, cause);
+        } else if element.tag.as_str() != "slot" && self.isnt_fixed(element) {
             self.part(PartKind::Element, cause, |this, part| {
                 for (at, attr) in (0..).zip(&element.attrs) {
                     this.attribute((id, at), attr, element.tag.as_str(), part);
@@ -155,18 +173,47 @@ impl Walk<'_> {
         }
     }
 
-    /// Walks what stands between the tags of `element`, which is the part `part` where it's one.
+    /// The tag of a component is a part, and a call that gets the props. What stands between the tags is inside the part:
+    /// where it shows is up to the component.
+    fn component(&mut self, id: ElementId, element: &Element, cause: Cause) {
+        let names = self.of.names;
+        let boundary = Resolution::Std(StdId::BOUNDARY);
+        let is_boundary = names.element_resolutions.get(id) == Some(&boundary);
+        let kind = if is_boundary {
+            PartKind::Boundary
+        } else {
+            PartKind::Use
+        };
+        self.part(kind, cause, |this, part| {
+            let called = match laros_types::component_of(names, id) {
+                Some(key) if key.file.in_library().is_some() => Callee::Api(key),
+                Some(key) if key.kind.has_component_body() => Callee::Item(key),
+                Some(_) | None => Callee::Unknown,
+            };
+            // What the library's components call to show something, like the `row=` of a `<VirtualList>`, shows markup.
+            let shows = matches!(called, Callee::Api(_)).then_some(Context::Pure);
+            let call = (!is_boundary).then(|| this.call_node(called, cause, None));
+            for (at, attr) in (0..).zip(&element.attrs) {
+                let is_key = attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key";
+                let reads = this.reads_of((id, at), attr, shows);
+                this.uses(&reads, call.filter(|_| !is_key).unwrap_or(part));
+            }
+            this.children(element, None);
+        });
+    }
+
+    /// Walks what stands between the tags of `element`. If it's the part `part`, that one shows the texts in there.
     fn children(&mut self, element: &Element, part: Option<u32>) {
         for child in &element.children {
             match *child {
                 MarkupChild::Element(child) => laros_base::maybe_grow(|| self.element(child)),
-                MarkupChild::Insertion(value) if self.is_markup(value) => self.shown(value),
-                MarkupChild::Insertion(value) => {
-                    let reads = self.reads(value);
-                    if let Some(part) = part {
+                MarkupChild::Insertion(value) => match part {
+                    Some(part) if !self.is_markup(value) => {
+                        let reads = self.reads(value);
                         self.uses(&reads, part);
                     }
-                }
+                    Some(_) | None => self.shown(value),
+                },
                 MarkupChild::Stmt(stmt) => {
                     let mut unused = Vec::new();
                     laros_base::maybe_grow(|| self.stmt(stmt, BlockRole::Markup, &mut unused));
@@ -177,38 +224,48 @@ impl Walk<'_> {
     }
 
     fn attribute(&mut self, at: (ElementId, u32), attr: &Attr, tag: &str, part: u32) {
-        let cause = self.enter(Origin::Attr(at.0, at.1));
-        if attr.prefix == AttrPrefix::On
-            && let AttrValue::Value(value) = attr.value
-        {
-            let mut reads = Vec::new();
-            let place = BodyPlace::Event(at.0, at.1);
-            self.read_handed(value, place, Context::Handler, &mut reads);
-            // The part doesn't show the function, and depends only on what picks it.
-            reads.retain(|read| read.is_condition);
-            self.uses(&reads, part);
-            return;
-        }
-        let ty = match attr.value {
-            AttrValue::Value(value) => self.of.types.expr_ty.get(value).cloned(),
-            AttrValue::Bare
-            | AttrValue::Text(_)
-            | AttrValue::TextWithHoles(_)
-            | AttrValue::Missing => None,
-        };
         let is_address = attr.prefix == AttrPrefix::Plain
             && laros_types::takes_an_address(tag, attr.name.as_str());
-        let sink = is_address.then(|| self.node(NodeKind::Sink(SinkKind::Href), cause, ty));
-        let reads = match &attr.value {
-            AttrValue::Value(value) => self.reads(*value),
-            AttrValue::TextWithHoles(parts) => inserted(parts)
-                .flat_map(|value| self.reads(value))
-                .collect(),
-            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => Vec::new(),
-        };
+        let sink = is_address.then(|| {
+            let ty = match attr.value {
+                AttrValue::Value(value) => self.of.types.expr_ty.get(value).cloned(),
+                AttrValue::Bare
+                | AttrValue::Text(_)
+                | AttrValue::TextWithHoles(_)
+                | AttrValue::Missing => None,
+            };
+            let cause = self.enter(Origin::Attr(at.0, at.1));
+            self.node(NodeKind::Sink(SinkKind::Href), cause, ty)
+        });
+        let mut reads = self.reads_of(at, attr, None);
+        if attr.prefix == AttrPrefix::On {
+            // The part doesn't show the function, and depends only on what picks it.
+            reads.retain(|read| read.is_condition);
+        }
         for node in [part].into_iter().chain(sink) {
             self.uses(&reads, node);
         }
+    }
+
+    /// Walks the value of an attribute. A function in an `on:` runs when its event comes. Any other runs in the context
+    /// `shows`, if that's known.
+    fn reads_of(&mut self, at: (ElementId, u32), attr: &Attr, shows: Option<Context>) -> Vec<Read> {
+        let mut reads = Vec::new();
+        match &attr.value {
+            &AttrValue::Value(value) => {
+                if attr.prefix == AttrPrefix::On {
+                    let place = BodyPlace::Event(at.0, at.1);
+                    self.read_handed(value, place, Context::Handler, &mut reads);
+                } else if let Some(context) = shows {
+                    self.read_handed(value, BodyPlace::Handed(value), context, &mut reads);
+                } else {
+                    self.read(value, &mut reads);
+                }
+            }
+            AttrValue::TextWithHoles(parts) => self.made_from(inserted(parts), &mut reads),
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
+        }
+        reads
     }
 
     /// Whether something in the opening tag of `element` is code, or a text between its tags. Markup that's inserted there

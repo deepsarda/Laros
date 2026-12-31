@@ -181,8 +181,13 @@ pub enum PartKind {
     Match,
     /// A value that's shown where no element holds it, as in `Done(Cart c) => @{c.name}`.
     Text,
-    /// A `Markup` value that's shown, like `@{children}`.
+    /// A `Markup` value that's shown, like `@{children}`. What stands behind a `??` after it, or after a text, is in the
+    /// part's [`Branch::Else`].
     Insertion,
+    /// The tag of a component. The node after it is the call of that component, which gets the props.
+    Use,
+    /// A `<Boundary>`. It has no call.
+    Boundary,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

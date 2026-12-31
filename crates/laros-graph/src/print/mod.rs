@@ -263,6 +263,8 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                 PartKind::Match => "match",
                 PartKind::Text => "text",
                 PartKind::Insertion => "insertion",
+                PartKind::Use => "use",
+                PartKind::Boundary => "boundary",
             };
             format!("Part({part})")
         }

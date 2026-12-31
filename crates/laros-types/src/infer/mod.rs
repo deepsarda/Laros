@@ -61,7 +61,7 @@ pub use body::{ReadBody, infer_body};
 pub use cases_left::{CasesLeft, Narrowed};
 pub(crate) use cases_left::{NULL, VALUE};
 pub use db::InferDb;
-pub use markup::{takes_an_address, takes_one_address};
+pub use markup::{component_of, takes_an_address, takes_one_address};
 pub use narrow::{Narrowing, Place, PlaceRoot};
 pub use result::{
     BodyTypes, CatchBlockInfo, Conversion, FieldStands, InferenceResult, Instantiation, MemberRef,

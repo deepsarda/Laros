@@ -23,7 +23,7 @@ impl Step {
 pub(super) fn of_part(body: &Body, kind: PartKind, origin: Origin) -> Step {
     let word = match kind {
         PartKind::Insertion => return Step::new(StepKind::Insert, shown(body, origin)),
-        PartKind::Element => tag(body, origin),
+        PartKind::Element | PartKind::Use | PartKind::Boundary => tag(body, origin),
         PartKind::If => Name::new("if"),
         PartKind::For => Name::new("for"),
         PartKind::Match => Name::new("match"),

@@ -156,6 +156,8 @@ impl StdId {
     pub const PLAIN_DATE: Self = Self::must("PlainDate");
     pub const PLAIN_TIME: Self = Self::must("PlainTime");
     pub const PLAIN_DATE_TIME: Self = Self::must("PlainDateTime");
+    /// The component `<Boundary>`, which shows its `@catch` where something in it fails.
+    pub const BOUNDARY: Self = Self::must("Boundary");
     /// The record `FieldError`, whose `field:` and `itemField:` take a field's name.
     pub const FIELD_ERROR: Self = Self::must("FieldError");
 

@@ -53,6 +53,8 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
             SkeletonKind::Part(PartKind::Match) => "match",
             SkeletonKind::Part(PartKind::Text) => "text",
             SkeletonKind::Part(PartKind::Insertion) => "insertion",
+            SkeletonKind::Part(PartKind::Use) => "use",
+            SkeletonKind::Part(PartKind::Boundary) => "boundary",
         };
         let parent = part
             .parent

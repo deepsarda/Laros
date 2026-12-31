@@ -14,8 +14,8 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T023, T029};
 use laros_hir::{
-    AssetKind, AttrPrefix, AttrValue, BlockRole, Element, ElementId, Expr, ExprId, FileBinding,
-    LibraryFile, MarkupChild, Resolution, Stmt, ValueKind,
+    AssetKind, AttrPrefix, AttrValue, BlockRole, BodyResolution, Element, ElementId, Expr, ExprId,
+    FileBinding, LibraryFile, MarkupChild, Resolution, Stmt, ValueKind,
 };
 
 use crate::decl::{
@@ -40,6 +40,29 @@ struct Read {
     values: BTreeMap<ExprId, Ty>,
     /// Those without `@{ }`, like `first="a"` and `open`, by where they stand.
     without_code: BTreeMap<usize, Ty>,
+}
+
+/// The declaration that the tag `element` of a component names. The built-in ones and what an imported SVG gives have
+/// theirs in the library.
+#[must_use]
+pub fn component_of(names: &BodyResolution, element: ElementId) -> Option<ItemKey> {
+    let item = match names.element_resolutions.get(element)? {
+        Resolution::Item(key) => return Some(key.clone()),
+        Resolution::Std(id) => LibraryFile::component(id.name()),
+        Resolution::External(FileBinding::Asset {
+            kind: AssetKind::Svg,
+            ..
+        }) => LibraryFile::component("Drawing"),
+        Resolution::Local(_)
+        | Resolution::TypeParam(_)
+        | Resolution::SelfType
+        | Resolution::External(_)
+        | Resolution::Currency(_)
+        | Resolution::CaseWaiting
+        | Resolution::FieldWaiting
+        | Resolution::Unknown => None,
+    };
+    Some(item?.key.clone())
 }
 
 impl InferCtx<'_> {
@@ -73,7 +96,7 @@ impl InferCtx<'_> {
 
     /// Checks what the tag `elem` of a component passes, and that it leaves out nothing it has to pass.
     fn check_component(&mut self, id: ElementId, elem: &mut Element) {
-        let key = self.component_of(id);
+        let key = component_of(self.res, id);
         let sig = (key.as_ref()).and_then(|key| self.signature_of_tag(id, &elem.tag, key));
         let Some((key, sig)) = key.zip(sig) else {
             for at in At::each(id, elem) {
@@ -264,28 +287,6 @@ impl InferCtx<'_> {
                 }
             }
         }
-    }
-
-    /// The declaration that the tag `elem` of a component names. The built-in ones and what an imported SVG gives have
-    /// theirs in the library.
-    fn component_of(&self, elem: ElementId) -> Option<ItemKey> {
-        let item = match self.res.element_resolutions.get(elem)? {
-            Resolution::Item(key) => return Some(key.clone()),
-            Resolution::Std(id) => LibraryFile::component(id.name()),
-            Resolution::External(FileBinding::Asset {
-                kind: AssetKind::Svg,
-                ..
-            }) => LibraryFile::component("Drawing"),
-            Resolution::Local(_)
-            | Resolution::TypeParam(_)
-            | Resolution::SelfType
-            | Resolution::External(_)
-            | Resolution::Currency(_)
-            | Resolution::CaseWaiting
-            | Resolution::FieldWaiting
-            | Resolution::Unknown => None,
-        };
-        Some(item?.key.clone())
     }
 
     /// What `<Theme mode="dark">` may give the store `key`: the first value of each plain `mut` (Language
