@@ -229,7 +229,7 @@ impl Walk<'_> {
 
     /// The node of `expr`, if it reads a value that isn't the declaration's own by its name: `Viewer`, `Theme.mode`,
     /// `env.apiKey`, a constant of the project or the library. The name of a type or a module that only stands in front of a function has no type.
-    fn outside(&self, expr: ExprId) -> Option<NodeKind> {
+    pub(super) fn outside(&self, expr: ExprId) -> Option<NodeKind> {
         let of = self.of;
         let ty = of.types.expr_ty.get(expr)?;
         let of_item = |item: &ItemKey| {

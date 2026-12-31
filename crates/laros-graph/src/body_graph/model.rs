@@ -169,6 +169,17 @@ pub enum NodeKind {
     Sink(SinkKind),
 }
 
+impl NodeKind {
+    /// The function that the code calls, if it's written as a call.
+    #[must_use]
+    pub const fn callee(&self) -> Option<&Callee> {
+        match self {
+            Self::Call(callee) | Self::Step(StepKind::Steer(callee)) => Some(callee),
+            Self::Value(_) | Self::Part(_) | Self::Step(_) | Self::Sink(_) => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueNode {
     /// A parameter or a prop. The parameters are a body's first nodes, in their order.
@@ -260,9 +271,12 @@ pub enum PartKind {
     Boundary,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StepKind {
     Assign,
+    /// A call of this function of the library that only changes live values, like `add.run(id)` and `cart.refresh()`. It
+    /// has a `Writes` link to each of them, and doesn't read them.
+    Steer(Callee),
     Raise,
     NotFound,
 }

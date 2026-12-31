@@ -281,6 +281,9 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
             format!("Part({part})")
         }
         NodeKind::Step(StepKind::Assign) => "Step(assign)".to_owned(),
+        NodeKind::Step(StepKind::Steer(callee)) => {
+            format!("Step({})", callee_name(callee, names, body))
+        }
         NodeKind::Step(StepKind::Raise) => "Step(raise)".to_owned(),
         NodeKind::Step(StepKind::NotFound) => "Step(notFound)".to_owned(),
         NodeKind::Sink(SinkKind::Href) => "Sink(href)".to_owned(),

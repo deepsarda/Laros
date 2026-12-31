@@ -6,7 +6,7 @@ use laros_hir::{
 };
 
 use super::super::model::{
-    BodyPlace, Branch, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, ValueNode,
+    BodyPlace, Branch, LinkEnd, LinkKind, Named, NodeId, NodeKind, Origin, StepKind, ValueNode,
 };
 use super::bodies::{Gives, Source};
 use super::reads::{Read, waited};
@@ -202,11 +202,20 @@ impl Walk<'_> {
         self.writes(step, target, cause);
     }
 
-    /// Links the node with the variable that it changes, or changes a part of.
+    /// Links the node with the variable that it changes, or changes a part of. One in a store, like the live value
+    /// `Shop.cart`, has a node of its own at each place that names it.
     pub(super) fn writes(&mut self, node: u32, target: ExprId, cause: Cause) {
         let of = self.of;
         let mut at = target;
         while let &(Expr::Field { base, .. } | Expr::Index { base, .. }) = &of.body.exprs[at] {
+            if let Some(kind @ NodeKind::Value(ValueNode::Named(Named::StoreField(..)))) =
+                self.outside(at)
+            {
+                let ty = of.types.expr_ty.get(at).cloned();
+                let to = self.node(kind, cause, ty);
+                self.link(LinkKind::Writes, node, LinkEnd::Node(to), cause);
+                return;
+            }
             at = base;
         }
         let Some(&Resolution::Local(local)) = of.names.expr_resolutions.get(at) else {

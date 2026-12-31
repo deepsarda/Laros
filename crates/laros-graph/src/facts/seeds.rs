@@ -69,18 +69,13 @@ fn seeds(
     special: &Special,
     (index, node): (u32, &Node),
 ) -> Facts {
-    let changes = special.changing.contains(&index);
+    let is_mounted = special.mounted.contains(&index);
+    // What steering a live value takes stands in the library's table: `add.run(id)` starts a run.
+    let steers = matches!(node.kind, NodeKind::Step(StepKind::Steer(_)));
+    let changes = !steers && special.changing.contains(&index);
     let changes = changes.then_some(ContextOp::State);
-    let does = match &node.kind {
-        NodeKind::Call(callee) => {
-            let is_mounted = special.mounted.contains(&index);
-            op_of_a_call(db, (graph, body), callee, node, is_mounted)
-        }
-        NodeKind::Step(StepKind::Assign | StepKind::Raise | StepKind::NotFound)
-        | NodeKind::Value(_)
-        | NodeKind::Part(_)
-        | NodeKind::Sink(_) => None,
-    };
+    let callee = node.kind.callee();
+    let does = callee.and_then(|callee| op_of_a_call(db, (graph, body), callee, node, is_mounted));
     let is_unknown = node.ty == Some(Ty::Unknown);
     let ops = changes.into_iter().chain(does);
     let ops: ElemSet<Op> = ops

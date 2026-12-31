@@ -5,9 +5,7 @@ use laros_diagnostics::{Arg, NoteId};
 use laros_hir::visit::{BodyVisitor, walk_expr};
 use laros_hir::{Body, CallArg, Expr, ExprId, KeptAs, StdId, Stmt, ValueKind};
 
-use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, LinkEnd, LinkKind, NodeId, NodeKind, Origin, ValueNode,
-};
+use crate::body_graph::{BodyPlace, Callee, Node, NodeId, Origin};
 use crate::contexts::Context;
 
 use super::CodeOf;
@@ -92,33 +90,21 @@ impl<'a> Given<'a> {
     fn of(code: &'a CodeOf, place: BodyPlace) -> Option<Self> {
         let CodeOf { body, graph } = code;
         let mut bodies = graph.bodies.iter();
-        let (around, call, value) = bodies.find_map(|around| {
-            if let BodyPlace::Handed(value) = place {
-                let mut nodes = 0..around.nodes.len() as u32;
-                let call = nodes.find(|&node| {
-                    let args = call_at(body, around, node).map(|(_, args)| args);
-                    args.is_some_and(|args| args.iter().any(|arg| arg.value == value))
-                });
-                return Some((around, call?, value));
-            }
-            let BodyPlace::Function(function) = place else {
-                return None;
-            };
-            let function = NodeKind::Value(ValueNode::Function(function));
-            around.links.iter().find_map(|link| {
-                let (LinkEnd::Node(to), Origin::Expr(value)) = (&link.to, link.cause) else {
-                    return None;
+        let (callee, called, arg) = bodies.find_map(|around| {
+            around.nodes.iter().find_map(|node| {
+                let (called, args) = call_at(body, node)?;
+                let at = if let BodyPlace::Handed(value) = place {
+                    args.iter().position(|arg| arg.value == value)
+                } else if let BodyPlace::Function(function) = place {
+                    let function = Callee::Inner(function);
+                    let mut given = node.given.iter();
+                    given.position(|given| given.functions.contains(&function))
+                } else {
+                    None
                 };
-                let is_given = link.kind == LinkKind::Uses
-                    && around.nodes[link.from as usize].kind == function
-                    && call_at(body, around, *to).is_some();
-                is_given.then_some((around, *to, value))
+                Some((node.kind.callee()?, called, args.get(at?)?))
             })
         })?;
-        let (called, args) = call_at(body, around, call)?;
-        let NodeKind::Call(callee) = &around.nodes[call as usize].kind else {
-            return None;
-        };
         let name = if let Expr::Field { name, .. } = &body.exprs[called] {
             name
         } else if let Expr::Path(path) = &body.exprs[called] {
@@ -126,14 +112,10 @@ impl<'a> Given<'a> {
         } else {
             return None;
         };
-        let mut args = args.iter();
-        let arg =
-            args.find(|arg| arg.value == value || body.values_of(arg.value).contains(&value))?;
-        let param = arg.name.as_ref();
         Some(Self {
             callee,
             name,
-            param,
+            param: arg.name.as_ref(),
         })
     }
 
@@ -155,10 +137,10 @@ impl<'a> Given<'a> {
     }
 }
 
-/// What the node `at` of `graph` calls, and with which arguments, if it's written as a call.
-fn call_at<'a>(body: &'a Body, graph: &BodyGraph, at: u32) -> Option<(ExprId, &'a [CallArg])> {
-    let node = &graph.nodes[at as usize];
-    if let (NodeKind::Call(_), Origin::Expr(call)) = (&node.kind, node.origin)
+/// What `node` calls, and with which arguments, if it's written as a call.
+fn call_at<'a>(body: &'a Body, node: &Node) -> Option<(ExprId, &'a [CallArg])> {
+    if let Origin::Expr(call) = node.origin
+        && node.kind.callee().is_some()
         && let Expr::Call { callee, args, .. } = &body.exprs[call]
     {
         Some((*callee, args))

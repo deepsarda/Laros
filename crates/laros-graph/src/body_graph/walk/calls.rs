@@ -1,16 +1,17 @@
 //! Calls: which function each one calls, and what it's given.
 
-use laros_base::{ItemKey, ItemKind};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::{
     CallArg, Expr, ExprId, LibraryFile, LocalId, LocalOrigin, ProjectMember, Resolution,
 };
 use laros_types::decl::Runs;
-use laros_types::{ItemSignatureKind, MemberRef, Ty};
+use laros_types::{ItemSignatureKind, MemberRef, Ty, TypeDefId};
 
 use super::super::model::{
-    BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin,
+    BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind,
 };
 use super::bodies::Source;
+use super::handed::is_name;
 use super::reads::Read;
 use super::{Cause, Walk};
 
@@ -48,24 +49,56 @@ impl Walk<'_> {
         );
         let ty = of.types.expr_ty.get(expr).cloned();
         let passed = self.passed_to(&called, receiver, args);
-        let node = self.call_node(called.clone(), passed.given.into(), cause, ty);
+        let steered = self.steered(&called, receiver, args);
+        let node = if steered.is_empty() {
+            self.call_node(called.clone(), passed.given.into(), cause, ty)
+        } else {
+            let step = NodeKind::Step(StepKind::Steer(called.clone()));
+            let node = self.node(step, cause, ty);
+            self.bodies[self.here].graph.nodes[node as usize].given = passed.given.into();
+            node
+        };
         let kind = if is_exposed {
             LinkKind::Argument
         } else {
             LinkKind::Uses
         };
-        if let Some(value) = held_in.or(receiver) {
+        // A live value that's steered by its name isn't read.
+        let isnt_read = |value: ExprId| steered.contains(&value) && is_name(of.body, value);
+        if let Some(value) = held_in.or(receiver).filter(|it| !isnt_read(*it)) {
             let reads = self.reads(value);
             self.take(kind, &reads, node, passed.receiver);
         }
-        let read = self.read_args(&called, receiver.is_some(), args);
+        let read = self.read_args(&called, receiver.is_some(), args, isnt_read);
         for (reads, param) in read.iter().zip(passed.args) {
             self.take(kind, reads, node, param);
         }
-        if let Some(changed) = receiver.filter(|_| updates) {
+        for changed in receiver.filter(|_| updates).into_iter().chain(steered) {
             self.writes(node, changed, cause);
         }
         reads.push(self.read_of(node, cause));
+    }
+
+    /// The live values that a call of `called` changes, if it's a function of the library on a value: the one before the
+    /// dot where it steers that, as `add.run(id)` does, and each one that it's handed, like the `cart` of
+    /// `add.run(id).optimistic(cart, …)`.
+    fn steered(&self, called: &Callee, receiver: Option<ExprId>, args: &[CallArg]) -> Vec<ExprId> {
+        let ty_of = |value: ExprId| self.of.types.expr_ty.get(value).map(Ty::behind_null);
+        let (Callee::Api(function), Some(value)) = (called, receiver) else {
+            return Vec::new();
+        };
+        let Some(ty) = ty_of(value) else {
+            return Vec::new();
+        };
+        let name = function.name.ident().map_or("", Name::as_str);
+        let steers = matches!(ty, Ty::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_steered_by(name)));
+        let handed = args.iter().map(|arg| arg.value);
+        let handed = handed.filter(|it| ty_of(*it).is_some_and(Ty::is_live));
+        receiver
+            .filter(|_| steers)
+            .into_iter()
+            .chain(handed)
+            .collect()
     }
 
     /// Makes the node of a call. One of the project's code has a link to the body that runs.

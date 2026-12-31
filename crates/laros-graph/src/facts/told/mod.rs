@@ -176,6 +176,7 @@ impl<'a> Place<'a> {
         let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == self.id.index);
         if op == ContextOp::State
             && writes
+            && matches!(self.node().kind, NodeKind::Call(_))
             && let Some(callee) = callee
             && let Expr::Field { base, .. } = body.exprs[callee]
         {

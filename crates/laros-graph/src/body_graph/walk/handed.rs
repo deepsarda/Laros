@@ -70,12 +70,14 @@ impl Walk<'_> {
         }
     }
 
-    /// Walks the arguments `args` of a call of `called`, and gives what each one is made from.
+    /// Walks the arguments `args` of a call of `called`, and gives what each one is made from. Those that `isnt_read` says
+    /// yes to are made from nothing.
     pub(super) fn read_args(
         &mut self,
         called: &Callee,
         on_a_value: bool,
         args: &[CallArg],
+        isnt_read: impl Fn(ExprId) -> bool,
     ) -> Vec<Vec<Read>> {
         let contexts = if let Callee::Api(called) = called {
             self.contexts_fixed(called, on_a_value, args)
@@ -87,6 +89,7 @@ impl Walk<'_> {
         let read = args.map(|(arg, context)| {
             let mut reads = Vec::new();
             match context {
+                _ if isnt_read(arg.value) => {}
                 Some(context) => {
                     let place = BodyPlace::Handed(arg.value);
                     self.read_handed(arg.value, place, context, &mut reads);
@@ -131,7 +134,7 @@ impl Walk<'_> {
 
 /// Whether `value` only names something, like `props.onPick`. A function that a call gives was kept, so it's `pure`
 /// whoever calls it.
-fn is_name(body: &Body, mut value: ExprId) -> bool {
+pub(super) fn is_name(body: &Body, mut value: ExprId) -> bool {
     while let Expr::Field { base, .. } = body.exprs[value] {
         value = base;
     }
