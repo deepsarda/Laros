@@ -396,6 +396,15 @@ expose function List<string> labels(List<string> ids) {
   return ids.map((string id) => labelOf(id))
 }
 function string labelOf(string id) { return "Item @{id}" }
+--- lookalike
+@public
+expose function List<string> labels(List<string> ids) {
+  return Async.all(ids, (string id) => labelOf(id)?)
+}
+function string labelOf(string id) {
+  number price = db.prices.of(id)?
+  return "@{id}: @{price}"
+}
 
 === A helper that starts a call for each item of a list with `Async.all`, called without a `?`
 Row: E15.

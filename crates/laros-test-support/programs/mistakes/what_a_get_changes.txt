@@ -197,7 +197,8 @@ Row: E23.
 import { Viewer } from "~/lib/identity.server"
 @get
 function Response «logout»(Request req) requires Viewer {
-!! E000.open  function: logout, clause: requires Viewer, cookie: the session, callee: session.clear
+!! E006.answers-a-get  name: logout, value: Viewer
+!!   does: calls `session.clear`, which ends the session
   session.clear()
   return Response.redirect("/")
 }

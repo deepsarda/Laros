@@ -56,7 +56,6 @@ E18  a `match` on a status doesn't name `Limited`, or a refusal that the page do
 E20  a `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag, a push or a package
 E21  a method of an own `impl` on a labeled value logs, saves or sends
 E22  `@reads` that writes, `@writes()` that writes nothing, `Idempotency.key` outside of a write
-E23  a `@get` function writes
 E26  a provider reaches a `@rateLimit`
 E28  `asOwner` where there's a visitor
 E29  an `expose` function takes an `Owned`, and the owner checks
