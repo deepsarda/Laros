@@ -181,6 +181,8 @@ pub enum PartKind {
     Match,
     /// A value that's shown where no element holds it, as in `Done(Cart c) => @{c.name}`.
     Text,
+    /// A `Markup` value that's shown, like `@{children}`.
+    Insertion,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -229,8 +231,8 @@ pub enum LinkEnd {
 pub enum LinkKind {
     /// The second part stands in the first.
     Inside,
-    /// The first decides whether the second runs.
-    Control,
+    /// The first decides whether the second runs, which stands in this branch of it.
+    Control(Branch),
     /// The second is made from the first's value.
     Uses,
     /// The first is passed to a read or a write, which the second is.
@@ -241,6 +243,17 @@ pub enum LinkKind {
     Raises,
     /// The first changes the second.
     Writes,
+}
+
+/// Which code a condition, a list or the value of a `match` decides about. An `else if` is another `if` in the `else`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Branch {
+    Then,
+    Else,
+    /// What a loop repeats.
+    Row,
+    /// An arm of a `match`, by its place among those that are written.
+    Arm(u32),
 }
 
 /// What decides the context of a piece of the body.

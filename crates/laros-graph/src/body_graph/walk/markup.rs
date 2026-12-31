@@ -5,9 +5,9 @@ use laros_hir::{
     LocalId, MarkupChild, MatchArm, MatchArmBody,
 };
 
-use super::super::model::{BodyPlace, NodeKind, Origin, PartKind, SinkKind};
+use super::super::model::{BodyPlace, Branch, NodeKind, Origin, PartKind, SinkKind};
 use super::reads::inserted;
-use super::{Around, Cause, Context, Region, Walk};
+use super::{Around, Cause, Context, Region, Walk, number};
 
 impl Walk<'_> {
     /// Walks a value that stands where markup is produced, like a component's last line or an arm without braces.
@@ -24,10 +24,8 @@ impl Walk<'_> {
                 self.part(PartKind::If, cause, |this, part| {
                     let tested = this.reads(cond);
                     this.uses(&tested, part);
-                    this.branches(part, |this| {
-                        this.shown(then_expr);
-                        this.shown(else_expr);
-                    });
+                    this.branch(part, Branch::Then, |this| this.shown(then_expr));
+                    this.branch(part, Branch::Else, |this| this.shown(else_expr));
                 });
             }
             Expr::Block(block) => self.block(*block, &mut Vec::new()),
@@ -60,7 +58,12 @@ impl Walk<'_> {
             | Expr::Timer { .. }
             | Expr::SelfValue => {
                 let cause = self.enter(Origin::Expr(expr));
-                self.part(PartKind::Text, cause, |this, text| {
+                let kind = if self.is_markup(expr) {
+                    PartKind::Insertion
+                } else {
+                    PartKind::Text
+                };
+                self.part(kind, cause, |this, text| {
                     let reads = this.reads(expr);
                     this.uses(&reads, text);
                 });
@@ -84,13 +87,13 @@ impl Walk<'_> {
         self.within(around, |this| walk(this, part));
     }
 
-    /// Walks the branches of a part. It decides alone about what they hold, since the code around decides about it.
-    fn branches(&mut self, part: u32, walk: impl FnOnce(&mut Self)) {
+    /// Walks a branch of a part. The part decides alone about what's in there, since the code around decides about it.
+    fn branch(&mut self, part: u32, branch: Branch, walk: impl FnOnce(&mut Self)) {
         let around = Around {
             decided_from: self.deciding.len(),
             ..self.around
         };
-        self.within(around, |this| this.decided([part], walk));
+        self.within(around, |this| this.decided(&[part], branch, walk));
     }
 
     pub(super) fn shown_if(
@@ -103,8 +106,10 @@ impl Walk<'_> {
         self.part(PartKind::If, cause, |this, part| {
             let tested = this.reads(cond);
             this.uses(&tested, part);
-            this.branches(part, |this| {
+            this.branch(part, Branch::Then, |this| {
                 this.block(then, &mut Vec::new());
+            });
+            this.branch(part, Branch::Else, |this| {
                 this.other(other, BlockRole::Markup, &mut Vec::new());
             });
         });
@@ -114,7 +119,7 @@ impl Walk<'_> {
         self.part(PartKind::For, cause, |this, part| {
             let list = this.items(local, items);
             this.uses(&list, part);
-            this.branches(part, |this| this.block(body, &mut Vec::new()));
+            this.branch(part, Branch::Row, |this| this.block(body, &mut Vec::new()));
         });
     }
 
@@ -123,17 +128,13 @@ impl Walk<'_> {
         self.part(PartKind::Match, cause, |this, part| {
             let matched = this.reads(value);
             this.uses(&matched, part);
-            this.branches(part, |this| {
-                for arm in arms {
-                    this.bind(arm.pat, &matched);
-                    match arm.body {
-                        MatchArmBody::Expr(value) => {
-                            laros_base::maybe_grow(|| this.shown(value));
-                        }
-                        MatchArmBody::Block(block) => this.block(block, &mut Vec::new()),
-                    }
-                }
-            });
+            for (at, arm) in arms.iter().enumerate() {
+                this.bind(arm.pat, &matched);
+                this.branch(part, Branch::Arm(number(at)), |this| match arm.body {
+                    MatchArmBody::Expr(value) => laros_base::maybe_grow(|| this.shown(value)),
+                    MatchArmBody::Block(block) => this.block(block, &mut Vec::new()),
+                });
+            }
         });
     }
 
@@ -142,7 +143,7 @@ impl Walk<'_> {
         let of = self.of;
         let element = &of.body.elements[id];
         let cause = self.enter(Origin::Element(id));
-        if isnt_fixed(element) {
+        if self.isnt_fixed(element) {
             self.part(PartKind::Element, cause, |this, part| {
                 for (at, attr) in (0..).zip(&element.attrs) {
                     this.attribute((id, at), attr, element.tag.as_str(), part);
@@ -159,6 +160,7 @@ impl Walk<'_> {
         for child in &element.children {
             match *child {
                 MarkupChild::Element(child) => laros_base::maybe_grow(|| self.element(child)),
+                MarkupChild::Insertion(value) if self.is_markup(value) => self.shown(value),
                 MarkupChild::Insertion(value) => {
                     let reads = self.reads(value);
                     if let Some(part) = part {
@@ -208,15 +210,21 @@ impl Walk<'_> {
             self.uses(&reads, node);
         }
     }
-}
 
-/// Whether something in the opening tag of `element` is code, or a value stands straight between its tags.
-fn isnt_fixed(element: &Element) -> bool {
-    let is_code = |attr: &Attr| match &attr.value {
-        AttrValue::Value(_) => true,
-        AttrValue::TextWithHoles(parts) => inserted(parts).next().is_some(),
-        AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => false,
-    };
-    let is_value = |child: &MarkupChild| matches!(child, MarkupChild::Insertion(_));
-    element.attrs.iter().any(is_code) || element.children.iter().any(is_value)
+    /// Whether something in the opening tag of `element` is code, or a text between its tags. Markup that's inserted there
+    /// is a part of its own, or has some.
+    fn isnt_fixed(&self, element: &Element) -> bool {
+        let is_code = |attr: &Attr| match &attr.value {
+            AttrValue::Value(_) => true,
+            AttrValue::TextWithHoles(parts) => inserted(parts).next().is_some(),
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => false,
+        };
+        let is_text = |child: &MarkupChild| matches!(child, MarkupChild::Insertion(value) if !self.is_markup(*value));
+        element.attrs.iter().any(is_code) || element.children.iter().any(is_text)
+    }
+
+    fn is_markup(&self, value: ExprId) -> bool {
+        let ty = self.of.types.expr_ty.get(value);
+        ty.is_some_and(|ty| laros_types::is_std_named(ty.behind_null(), "Markup"))
+    }
 }

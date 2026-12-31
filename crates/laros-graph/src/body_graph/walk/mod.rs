@@ -18,7 +18,7 @@ use laros_types::{BodyTypes, DeclDb, Ty};
 use crate::contexts::Context;
 
 use super::model::{
-    BodyPlace, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
+    BodyPlace, Branch, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
 };
 use bodies::{Capture, Draft, Making, Source, functions_of};
 use reads::Read;
@@ -103,7 +103,7 @@ struct Walk<'a> {
     homes: ArenaMap<LocalId, usize>,
     captures: Vec<Capture>,
     /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
-    deciding: Vec<u32>,
+    deciding: Vec<(u32, Branch)>,
     /// How many pieces of code the walk has gone into.
     entered: u32,
     around: Around,
@@ -143,12 +143,13 @@ impl Walk<'_> {
         result
     }
 
-    /// Walks code that runs or doesn't, and the nodes `by` decide which.
-    fn decided(&mut self, by: impl IntoIterator<Item = u32>, walk: impl FnOnce(&mut Self)) {
+    /// Walks the code in the branch `branch` of what the nodes `by` decide.
+    fn decided(&mut self, by: &[u32], branch: Branch, walk: impl FnOnce(&mut Self)) {
         let outer = self.deciding.len();
-        for node in by {
-            if !self.deciding[self.around.decided_from..].contains(&node) {
-                self.deciding.push(node);
+        for &node in by {
+            let decides = (node, branch);
+            if !self.deciding[self.around.decided_from..].contains(&decides) {
+                self.deciding.push(decides);
             }
         }
         walk(self);
@@ -184,12 +185,8 @@ impl Walk<'_> {
             self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);
         }
         for at in self.around.decided_from..self.deciding.len() {
-            self.link(
-                LinkKind::Control,
-                self.deciding[at],
-                LinkEnd::Node(node),
-                cause,
-            );
+            let (by, branch) = self.deciding[at];
+            self.link(LinkKind::Control(branch), by, LinkEnd::Node(node), cause);
         }
         node
     }
@@ -290,5 +287,5 @@ impl Walk<'_> {
 }
 
 fn number(at: usize) -> u32 {
-    u32::try_from(at).expect("a body has fewer than 2^32 nodes")
+    u32::try_from(at).expect("a body has fewer than 2^32 nodes, and a `match` fewer arms")
 }

@@ -25621,15 +25621,6 @@ error: getPost can hand a Pii to a visitor who isn't signed in.
        Leave email out of what getPost returns, or reveal it on purpose.
 ```
 
-When the read takes the signed-in user as a nullable value and its test is on something made from that value, not on the value itself (**Facts**, under **The signed-out summary**, rule 2: "after narrowing the value to non-null"), the fix line says to test the value itself:
-
-```
-error: getMe can hand a Pii to a visitor who isn't signed in.
-         getMe            @public, uses Viewer?
-           → User.email   Pii<string>
-       Test Viewer itself, not id, which is made from it: match (Viewer) { null => null  Viewer v => … }.
-```
-
 ```
 error: this match doesn't name Denied(Unauthenticated): postComment requires Viewer, and ArticlePage doesn't.
          <button on:click> → post.run(...)   starts postComment from a handler
@@ -26053,7 +26044,7 @@ The whole pipeline, with its diagram, is in Compiler → **The pipeline**. Each 
 | --- | --- | --- |
 | **Value** | A name bound in a body: a parameter or prop, a constant, a `mut`, a `derived`, a `url` or `local` field, a `source`, a `ref`, a `mount` value, a live value (a read, an action, a form, a draft) and each form field, a store field, a boundary's `ctx`. A function value too | `product`, `title`, `form.email`, the lambda in `on:click` |
 | **Call** | One call that leaves the body: a read, a write, a `db.` or `http` call, an npm function, a plain function, a provider called directly, a worker function, a client file's function, an API of the standard library (`name.trim()`, `format.money(m)`, `time.zone()`) | `getProduct(id)`, `db.todos.toggle(...)`, `parseCsv(text)`, `seal(text, key)` |
-| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where an answer may have to leave it to the browser: it reads a value no server knows, the visitor's zone or the URL | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
+| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, inserted markup like `@{children}`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where an answer may have to leave it to the browser: it reads a value no server knows, the visitor's zone or the URL | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
 | **Step** | A statement with an effect you can observe, in code that runs top to bottom | `title = ""`, `log.info(...)`, `send(piece)`, `notFound` |
 | **Sink** | A place a value ends up that can refuse it: a response, a shared copy, a form's saved input, the device store, a URL, logs, metric labels, an npm package or outside service. And the four **first-byte sinks**: the status, `head`, a redirect and a cookie | `status`, a `url` field, an `href`, `mailer.send(to: …)` |
 
@@ -31470,7 +31461,7 @@ pub enum Origin { Expr(ExprId), Pat(PatId), Element(ElementId), Stmt(StmtId), Pa
 pub enum NodeKind {
     Value(ValueKind),     // a parameter or prop, a value captured from around the body, a use of `dom` or of a ref, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
     Call(Callee),         // a call that leaves the body, a component use included
-    Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a text with no element of its own, a component use, a <Boundary>
+    Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a text with no element of its own, inserted markup, a component use, a <Boundary>
     Step(StepKind),       // an assignment, a log call, send, report, notFound, raise, a session or cookie change
     Sink(SinkKind),       // a response, a url or local field, an href, logs, a metric label, a package or service argument, a cookie…
 }
@@ -31497,7 +31488,8 @@ pub enum LinkEnd {
     Inner(NodeId),        // a node of a body right inside this one: the one it has for a value captured from here
     Body(BodyId),         // the body that a call runs
 }
-pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Order }
+pub enum LinkKind { Inside, Control(Branch), Uses, Argument, Calls, Raises, Writes, Order }
+pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm: by its place among the arms; an `else if` is another `if` in the Else
 ```
 
 - **`NodeId` is the node's place in written order** in its body, so it's stable while nothing above it in the body changes, and it's never a position. It's what **Diagnostics** keeps in a `GraphError`'s two ends, and its `origin` gives the anchor (**Diagnostics**, under **Anchors: where a diagnostic points**).
@@ -31518,9 +31510,10 @@ pub enum LinkKind { Inside, Control, Uses, Argument, Calls, Raises, Writes, Orde
 | The name of a top-level constant | A `Call` node, whose callee is the constant | `Calls` to the constant's body: naming it brings what its value brings, as a call of a function without parameters does |
 | A component use | A `Call` node and a `Part` node | `Calls` to the component's root body; `Uses` from each prop's argument to the `Call`, and from `key=` to the `Part`: a prop belongs to the parts of the component that read it, never to the use as a whole; `Inside` from the part around it |
 | A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | None to the body where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node around the inner body whose value the body reads, a `Uses` link to the inner body's own node for it (`LinkEnd::Inner`), and one to the function value's node. The first has no fields, since the links that go out of the captured node have them; the second has them, one link for each path that's read. The first carries the value's facts to each place in there that uses it, and is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
-| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node. **Inserted markup isn't something dynamic of the element around it**: `<main>@{children}</main>` has nothing of its own to fill, so it's no part, and what's inserted stands in the part around | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold |
+| An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node. **Inserted markup isn't something dynamic of the element around it**: `<main>@{children}</main>` has nothing of its own to fill, so it's no part (next row) | `Inside` from the part around it; `Uses` from its condition, list or matched value, and from each attribute's value, except an `on:` handler's function: what that reads reaches the part by the cut; `Control` from it to each node its branches hold, with the branch |
+| Markup that's inserted: `@{children}`, `@{row(item)}`, an arm like `Done(p) => children` | A `Part` node of its own, wherever it stands, so that a class more on the element around it moves nothing inside | `Inside` from the part around it; `Uses` from the value |
 | A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
-| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
+| An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold, with the branch. Where its value goes somewhere, as in `<p>@{if (open) "a" else "b"}</p>`, also a `Uses` link from the condition to whatever takes the value, marked `is_condition`: the `<p>` changes when `open` does |
 | `dom`, or a `ref` read in code | A `Value` node of the kind `Dom` at each use, since `dom.window.innerWidth` holds no call. It seeds the op `Dom` and the exclusions of `dom` | As for any other value |
 | An assignment | A `Step` node | `Uses` from the value; `Writes` to the node of the assigned place's declaration, mostly one of a body around this one (`LinkEnd::Outer`) |
 | `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value's node, for `.optimistic` to that of the read it changes: in a handler, both are the component's (`LinkEnd::Outer`). The read's call names its function, and an action's or a form's declaration the one it runs. It reads nothing, and it has no `Calls` link, not even `.run` and `.submit`: they start a run, and call nothing themselves (The graph → **Links**, under **Five things about them**) |
@@ -31546,8 +31539,8 @@ body CartBadge (root)                                  own context: none; every 
       (Done(null) => nothing: static markup, no node)
   n4  Part(element) <a href="/cart" …>         region 1             ← Inside from n2; Control from n2; Uses from n0, field items
   n5  Sink(href)   href="/cart"                region 1             ← Control from n2; a literal: no Uses
-links, in written order: n1→n0 Uses · n1→getMyCart Calls · n0→n2 Uses · n2→n3 Control · n3→n2 Raises ·
-                         n2→n4 Inside · n2→n4 Control · n2→n5 Control · n0→n4 Uses(items)
+links, in written order: n1→n0 Uses · n1→getMyCart Calls · n0→n2 Uses · n2→n3 Control(arm 1) · n3→n2 Raises ·
+                         n2→n4 Inside · n2→n4 Control(arm 3) · n2→n5 Control(arm 3) · n0→n4 Uses(items)
 ```
 
 `getMyCart()` is a read, so `n1` has no `Argument` link: it takes nothing. The `Pending` arm's `<span>` holds nothing dynamic, so by the walk table it's no part: it's static markup, kept in the `match`'s template. The `<a>` sits in an arm, so it gets both links the table gives a part in markup: `Inside` from the part around it, and `Control` from the `match` that picks the arm. Its `href` is a literal, so its sink node has only that `Control`, and nothing can be refused there. That it leads to `/cart` is no link of the graph: `link_sites` lists it, and the plan's loading ahead reads that (**Incremental builds and the 50 ms target**).
@@ -32587,9 +32580,9 @@ Three inputs depend on where a part is placed, never on its body:
 | The code after an `if` or a `match` | None of its branches gets to its end, a missing `else` included: each one always leaves (a `return`, `raise`, `notFound`, `break`, `continue` or a panic) or can't run. `if (v == null) { return null }` ends the function when `v` is `null`, so nothing after it runs. That's the type checker's own rule, the last place of Language specification → **Expressions**, under **is**, rule 3 |
 | Anything inside code that can't run | Its lambdas and nested functions included |
 
-**Nothing else narrows, here or in the type checker.** A `??` whose right side leaves (`v ?? notFound`) and `v.orError(e)?` narrow nothing for the code after them (rule 3's list of places has no such entry), so the walk keeps that code, as it keeps code after a test on a computed value (below). The cure is the same: put the code that needs someone signed in inside the arm or the branch that tests the value, as `viewsFor` does below with its `Viewer u` arm.
+**Nothing else narrows, here or in the type checker.** A `??` whose right side leaves (`v ?? notFound`) and `v.orError(e)?` narrow nothing for the code after them (rule 3's list of places has no such entry), so the walk keeps that code. The cure is the same: put the code that needs someone signed in inside the arm or the branch that tests the value, as `viewsFor` does below with its `Viewer u` arm.
 
-**"The value" is the value, wherever it's held.** A test on the `uses T?` value itself, on a parameter it's passed to, or on a constant that holds it unchanged (`Viewer? me = Viewer`) is a test on the value. A test on something computed from it (`UserId? id = Viewer?.userId`, then `if (id != null)`) isn't: the narrowing is of `id`, so the walk keeps both sides. That's The graph's rule 2 as written, "after narrowing the value to non-null". **For the key it can only make the view finer. For two other answers it costs something a user sees**: code kept because its test was on a computed value can keep a `db.` return that can't run with nobody signed in, so `returns_pii` is set and a correct function gets case 5 (below, under **What reads it**), and `data_free` turns false, so the signed-out copy leaves open a part it could have held. `getMe()` written as `UserId? id = Viewer?.userId`, then `if (id == null) { return null }`, then `return db.users.byId(id)?`, with a `Pii` email on `User`, is refused that way; written `if (Viewer == null) { return null }`, or with a `match` on `Viewer` and a `Viewer v` arm, a test on the value itself, it passes. **So that the message says so**, the walk records, with the return that can hold a `Pii`, the test that would have dropped it had it been on the value: a test that guards the return and narrows a local whose initializer reads the identity value (`id` above). When there is one, case 5's message takes its second fix line, "Test Viewer itself", printed in The graph → **Errors: one rule**, under **What every message is made of**.
+**The value is `null` wherever it's held**: in the `uses T?` value itself, in a parameter it's passed to, in a constant that holds it (`Viewer? me = Viewer`), and in a constant that can only be `null` when it is: `UserId? id = Viewer?.userId`, since `?.` on `null` gives `null`. So a test on any of them drops the code that needs someone signed in. `getMe()`, which gives back a `User` with a `Pii` email, passes with `if (Viewer == null) { return null }`, with a `match` on `Viewer` and a `Viewer v` arm, and with `if (id == null) { return null }`, then `return db.users.byId(id)?`. **A `boolean` that holds a test isn't followed**, as in the type checker: after `boolean isIn = Viewer != null`, then `if (!isIn) { return null }`, the walk keeps both sides, and `Viewer` may still be `null` in the code behind it.
 
 Then the view is assembled from **the body graph's nodes that can still run** (a node can run when the code of its `origin` can), by **The fact engine**'s own rule for a summary's key (its section, under **Key**, "What a summary's key is": every input any node seeds or brings by its calls):
 
@@ -32608,8 +32601,7 @@ pub struct SignedOut {
     data_free: bool,                 // no Data, Environment or Request input in `key`
     returns_pii: Option<PiiReturn>,  // a value that can hold a Pii reaches a return that can run
 }
-pub struct PiiReturn { at: NodeId, ty: Ty, made_from: Option<NodeId> }  // the first such return in written order, its value's type,
-                                                                 //   and a guarding test on a value made from the identity value
+pub struct PiiReturn { at: NodeId, ty: Ty }  // the first such return in written order, and its value's type
 ```
 
 - **Functions that call each other** take their signed-out views from each other, so `signed_out` can sit on a cycle like `summary`, and declares the same two functions (**The fact engine**, under **Rounds, by salsa's fixed point**). Its bottom is an empty key, `data_free: true` and no `Pii`; a round only adds inputs, turns `data_free` false and finds a `Pii`, never the reverse, and terms are widened inside a call group by the same rule (same section, under **Why the rounds always end: widening**). So the rounds end.
@@ -32707,7 +32699,7 @@ pub struct Use { part: u32, callee: UseCallee, args: Box<[UseArg]>, keyed: bool 
 pub enum UseCallee { Component(ItemId), MarkupFunction(ItemId), FunctionProp(u32), Unknown }
 pub struct UseArg { bound: u32, term: Term, key: KeyFormula, browser_made: bool }
     // bound: which of the callee's bound values it fills; term: by the carry rule's table; browser_made: a live value or state
-pub struct Insert { part: u32, value: Inserted }
+pub struct Insert { part: u32, value: Inserted }   // part: the insertion's own
 pub enum Inserted { Bound(u32), Opaque }     // a Markup prop or children; markup the compiler can't follow
 pub struct FirstByteSink { part: u32, kind: SinkKind, decided_by: KeyFormula }   // SinkKind: Status, Head, Redirect
 pub struct Optimistic { target: OptimisticTarget, creates: bool }
@@ -32717,7 +32709,7 @@ pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
 
 **The skeleton holds node indices** (each `SkelPart` and each site knows its `NodeId` through `skeleton_anchors`, below), so errors can be anchored. **Its shape holds none**: `skeleton_shape(item)` is the same data without anchors or key formulas, which is all the route graph reads. That split is what lets an edit that moves nodes around but keeps the shape stop before placement (below, under **Queries, and what an edit rebuilds**).
 
-**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, a component use, a `<Boundary>`. **The skeleton adds one kind that needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
+**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds one kind that needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
 
 #### A part's key formula
 
@@ -33287,7 +33279,7 @@ scope:     Route(/inbox)
 Three neighbours of the same lines:
 
 - **`if (lastOpened != null)` narrows a `local` field in markup**, which lasts there (**Type checking**, under **Narrowing**), so the binding passes an `EmailId`, and there's no type error. The placement error is the only one.
-- **`match` instead of `await`**: `Async<Email> email = getEmail(id)`, with a `Pending` arm. Now no `await` reads the key, so nothing is refused. On a server the part goes out at its `Pending` arm, and the browser starts the read with the saved id (The graph → **Pages: copies and the two answers**, under **Reads**, its weather-card example).
+- **`match` instead of `await`**: `derived Async<Email> email = getEmail(id)`, with a `Pending` arm. Now no `await` reads the key, so nothing is refused. On a server the part goes out at its `Pending` arm, and the browser starts the read with the saved id (The graph → **Pages: copies and the two answers**, under **Reads**, its weather-card example).
 - **The same component on `/mail/[id]`**, passed the page's `id`: the argument part is `Url(id)`, which a server knows, and that route compiles. The error is on `/inbox` only, because it depends on what the route binds, which is why it's a route check.
 
 ### Queries, and what an edit rebuilds

@@ -6,11 +6,11 @@ use laros_hir::{
 };
 
 use super::super::model::{
-    BodyPlace, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, ValueNode,
+    BodyPlace, Branch, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind, ValueNode,
 };
 use super::bodies::Source;
 use super::reads::{Read, waited};
-use super::{Cause, Context, Walk};
+use super::{Cause, Context, Walk, number};
 
 impl Walk<'_> {
     /// Walks the block of the body itself. Its last line is what the body gives, if it `gives` a value.
@@ -71,8 +71,10 @@ impl Walk<'_> {
                     return;
                 }
                 let tested = self.tested(*cond, reads);
-                self.decided(tested, |this| {
+                self.decided(&tested, Branch::Then, |this| {
                     this.block(*then_block, reads);
+                });
+                self.decided(&tested, Branch::Else, |this| {
                     this.other(else_branch.as_ref(), role, reads);
                 });
             }
@@ -87,11 +89,13 @@ impl Walk<'_> {
             } => {
                 let list = self.items(local, items);
                 let by = self.nodes_of(&list);
-                self.decided(by, |this| this.block(body, &mut Vec::new()));
+                self.decided(&by, Branch::Row, |this| this.block(body, &mut Vec::new()));
             }
             &Stmt::While { cond, body } => {
                 let tested = self.tested(cond, &mut Vec::new());
-                self.decided(tested, |this| this.block(body, &mut Vec::new()));
+                self.decided(&tested, Branch::Row, |this| {
+                    this.block(body, &mut Vec::new())
+                });
             }
             &Stmt::Return(value) => {
                 let cause = self.enter(Origin::Stmt(stmt));
@@ -245,9 +249,9 @@ impl Walk<'_> {
     pub(super) fn arms(&mut self, value: ExprId, arms: &[MatchArm], reads: &mut Vec<Read>) {
         let matched = self.reads(value);
         let by = self.nodes_of(&matched);
-        for arm in arms {
+        for (at, arm) in arms.iter().enumerate() {
             self.bind(arm.pat, &matched);
-            self.decided(by.iter().copied(), |this| match arm.body {
+            self.decided(&by, Branch::Arm(number(at)), |this| match arm.body {
                 MatchArmBody::Expr(value) => this.read(value, reads),
                 MatchArmBody::Block(block) => this.block(block, reads),
             });

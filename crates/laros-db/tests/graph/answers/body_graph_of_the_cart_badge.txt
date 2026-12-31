@@ -17,9 +17,9 @@ links, in written order:
   n1→n0  Uses         getMyCart()
   n1→getMyCart  Calls  getMyCart()
   n0→n2  Uses         cart
-  n2→n3  Control      raise e
+  n2→n3  Control(arm 1)  raise e
   n3→n2  Raises       raise e
   n2→n4  Inside       <a href="/cart" …>
-  n2→n4  Control      <a href="/cart" …>
-  n2→n5  Control      href="/cart"
+  n2→n4  Control(arm 3)  <a href="/cart" …>
+  n2→n5  Control(arm 3)  href="/cart"
   n0→n4  Uses(items)  c.items.length

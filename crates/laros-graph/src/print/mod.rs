@@ -9,8 +9,8 @@ use laros_base::{Container, ItemKey, ItemName, Name};
 use laros_hir::{FileBinding, InnerBodyId};
 
 use crate::body_graph::{
-    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, Origin,
-    PartKind, Region, SinkKind, StepKind, ValueNode,
+    BodyGraph, BodyId, BodyPlace, Branch, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind,
+    Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -153,6 +153,14 @@ fn print_body(
             if !link.fields.is_empty() {
                 let _ = write!(name, "({})", joined(&link.fields));
             }
+            if let LinkKind::Control(branch) = link.kind {
+                let _ = match branch {
+                    Branch::Then => write!(name, "(then)"),
+                    Branch::Else => write!(name, "(else)"),
+                    Branch::Row => write!(name, "(row)"),
+                    Branch::Arm(at) => write!(name, "(arm {at})"),
+                };
+            }
             name.push_str(marks_of(link));
             [
                 format!("n{}→{}", link.from, names.end(&link.to)),
@@ -166,23 +174,13 @@ fn print_body(
 
 /// What its `links` say about the node `at`: first those that reach it, then those that go out from it.
 fn said_of(at: u32, links: &[&Link], names: &Names<'_>) -> String {
-    const IN: [LinkKind; 4] = [
-        LinkKind::Inside,
-        LinkKind::Control,
-        LinkKind::Uses,
-        LinkKind::Argument,
-    ];
-    const OUT: [LinkKind; 4] = [
-        LinkKind::Control,
-        LinkKind::Calls,
-        LinkKind::Raises,
-        LinkKind::Writes,
-    ];
+    const IN: [&str; 4] = ["Inside", "Control", "Uses", "Argument"];
+    const OUT: [&str; 4] = ["Control", "Calls", "Raises", "Writes"];
     let mut said: Vec<String> = Vec::new();
-    let sides = IN.map(|kind| (kind, "from"));
-    for (kind, side) in sides.into_iter().chain(OUT.map(|kind| (kind, "to"))) {
+    let sides = IN.map(|name| (name, "from"));
+    for (name, side) in sides.into_iter().chain(OUT.map(|name| (name, "to"))) {
         let mut nodes: Vec<String> = Vec::new();
-        for link in links.iter().filter(|link| link.kind == kind) {
+        for link in links.iter().filter(|link| link_name(link.kind) == name) {
             let (is_said, mut node) = match side {
                 "from" => (link.to == LinkEnd::Node(at), format!("n{}", link.from)),
                 _ => (link.from == at, names.end(&link.to)),
@@ -196,8 +194,7 @@ fn said_of(at: u32, links: &[&Link], names: &Names<'_>) -> String {
             }
         }
         if !nodes.is_empty() {
-            let name = link_name(kind);
-            let reads_fields = matches!(kind, LinkKind::Uses | LinkKind::Argument);
+            let reads_fields = matches!(name, "Uses" | "Argument");
             let between = if reads_fields {
                 format!("; {name} from ")
             } else {
@@ -265,6 +262,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                 PartKind::For => "for",
                 PartKind::Match => "match",
                 PartKind::Text => "text",
+                PartKind::Insertion => "insertion",
             };
             format!("Part({part})")
         }
@@ -325,7 +323,7 @@ fn name_of(item: &ItemKey) -> String {
 const fn link_name(kind: LinkKind) -> &'static str {
     match kind {
         LinkKind::Inside => "Inside",
-        LinkKind::Control => "Control",
+        LinkKind::Control(_) => "Control",
         LinkKind::Uses => "Uses",
         LinkKind::Argument => "Argument",
         LinkKind::Calls => "Calls",

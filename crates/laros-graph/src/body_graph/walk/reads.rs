@@ -7,7 +7,7 @@ use laros_hir::{
 use laros_types::{MemberRef, TypeDefId};
 
 use super::super::model::{
-    BodyPlace, Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind, ValueNode,
+    BodyPlace, Branch, Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind, ValueNode,
 };
 use super::bodies::Source;
 use super::{Cause, Context, Walk};
@@ -167,10 +167,8 @@ impl Walk<'_> {
                 else_expr,
             } => {
                 let tested = self.tested(cond, reads);
-                self.decided(tested, |this| {
-                    this.read(then_expr, reads);
-                    this.read(else_expr, reads);
-                });
+                self.decided(&tested, Branch::Then, |this| this.read(then_expr, reads));
+                self.decided(&tested, Branch::Else, |this| this.read(else_expr, reads));
             }
             Expr::Match { value, arms, .. } => self.arms(*value, arms, reads),
             &Expr::Block(block) => self.block(block, reads),
