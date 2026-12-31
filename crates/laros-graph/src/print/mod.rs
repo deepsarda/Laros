@@ -3,10 +3,11 @@
 use std::fmt::Write as _;
 
 use laros_base::{Container, ItemKey, ItemName, Name};
+use laros_hir::FileBinding;
 
 use crate::body_graph::{
-    BodyGraph, BodyId, Callee, ItemGraph, Link, LinkKind, NodeKind, Origin, PartKind, Region,
-    SinkKind, StepKind, ValueNode,
+    BodyGraph, BodyId, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, Origin, PartKind,
+    Region, SinkKind, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -40,10 +41,10 @@ fn print_body(
     let _ = writeln!(out, "body {name}  own context: {own}{fixed}");
     let mut links_of = vec![Vec::new(); body.nodes.len()];
     for link in &body.links {
-        links_of[link.to as usize].push(link);
-        if link.kind != LinkKind::Uses {
-            links_of[link.from as usize].push(link);
+        if let LinkEnd::Node(to) = link.to {
+            links_of[to as usize].push(link);
         }
+        links_of[link.from as usize].push(link);
     }
     let mut regions = (0..).zip(&body.regions).peekable();
     let nodes = (0..).zip(&body.nodes).map(|(at, node)| {
@@ -67,15 +68,16 @@ fn print_body(
     if !body.links.is_empty() {
         out.push_str("links, in written order:\n");
         let links = body.links.iter().map(|link| {
-            let fields = joined(&link.fields);
-            let of = if fields.is_empty() {
-                fields
-            } else {
-                format!("({fields})")
-            };
+            let mut name = link_name(link.kind).to_owned();
+            if !link.fields.is_empty() {
+                let _ = write!(name, "({})", joined(&link.fields));
+            }
+            if link.is_awaited {
+                name.push_str(", awaited");
+            }
             [
-                format!("n{}→n{}", link.from, link.to),
-                format!("{}{of}", link_name(link.kind)),
+                format!("n{}→{}", link.from, end_name(&link.to)),
+                name,
                 code(link.cause),
             ]
         });
@@ -85,41 +87,51 @@ fn print_body(
 
 /// What its `links` say about the node `at`: first those that reach it, then those that go out from it.
 fn said_of(at: u32, links: &[&Link]) -> String {
-    const IN: [LinkKind; 3] = [LinkKind::Inside, LinkKind::Control, LinkKind::Uses];
-    const OUT: [LinkKind; 2] = [LinkKind::Control, LinkKind::Raises];
+    const IN: [LinkKind; 4] = [
+        LinkKind::Inside,
+        LinkKind::Control,
+        LinkKind::Uses,
+        LinkKind::Argument,
+    ];
+    const OUT: [LinkKind; 3] = [LinkKind::Control, LinkKind::Calls, LinkKind::Raises];
     let mut said: Vec<String> = Vec::new();
     let sides = IN.map(|kind| (kind, "from"));
     for (kind, side) in sides.into_iter().chain(OUT.map(|kind| (kind, "to"))) {
         let mut nodes: Vec<String> = Vec::new();
         for link in links.iter().filter(|link| link.kind == kind) {
-            let (this, other) = match side {
-                "from" => (link.to, link.from),
-                _ => (link.from, link.to),
+            let (is_said, mut node) = match side {
+                "from" => (link.to == LinkEnd::Node(at), format!("n{}", link.from)),
+                _ => (link.from == at, end_name(&link.to)),
             };
-            let fields = joined(&link.fields);
-            let node = if fields.is_empty() {
-                format!("n{other}")
-            } else {
-                format!("n{other}, field {fields}")
-            };
-            if this == at && !nodes.contains(&node) {
+            if !link.fields.is_empty() {
+                let _ = write!(node, ", field {}", joined(&link.fields));
+            }
+            if link.is_awaited {
+                node.push_str(", awaited");
+            }
+            if is_said && !nodes.contains(&node) {
                 nodes.push(node);
             }
         }
         if !nodes.is_empty() {
-            let between = if kind == LinkKind::Uses {
-                "; Uses from "
+            let name = link_name(kind);
+            let reads_fields = matches!(kind, LinkKind::Uses | LinkKind::Argument);
+            let between = if reads_fields {
+                format!("; {name} from ")
             } else {
-                ", "
+                ", ".to_owned()
             };
-            said.push(format!(
-                "{} {side} {}",
-                link_name(kind),
-                nodes.join(between)
-            ));
+            said.push(format!("{name} {side} {}", nodes.join(&between)));
         }
     }
     said.join("; ")
+}
+
+fn end_name(end: &LinkEnd) -> String {
+    match end {
+        LinkEnd::Node(node) => format!("n{node}"),
+        LinkEnd::Item(item) => name_of(item),
+    }
 }
 
 fn joined(fields: &[Name]) -> String {
@@ -145,6 +157,7 @@ fn kind(kind: &NodeKind) -> String {
     match kind {
         NodeKind::Value(value) => {
             let value = match value {
+                ValueNode::Param => "param",
                 ValueNode::Live => "live",
                 ValueNode::Const => "const",
                 ValueNode::Mut => "mut",
@@ -155,8 +168,7 @@ fn kind(kind: &NodeKind) -> String {
             };
             format!("Value({value})")
         }
-        NodeKind::Call(Callee::Item(item)) => format!("Call(Item {})", name_of(item)),
-        NodeKind::Call(Callee::Unknown) => "Call(Unknown)".to_owned(),
+        NodeKind::Call(callee) => format!("Call({})", callee_name(callee)),
         NodeKind::Part(part) => {
             let part = match part {
                 PartKind::Element => "element",
@@ -166,7 +178,38 @@ fn kind(kind: &NodeKind) -> String {
             format!("Part({part})")
         }
         NodeKind::Step(StepKind::Raise) => "Step(raise)".to_owned(),
+        NodeKind::Step(StepKind::NotFound) => "Step(notFound)".to_owned(),
         NodeKind::Sink(SinkKind::Href) => "Sink(href)".to_owned(),
+    }
+}
+
+fn callee_name(callee: &Callee) -> String {
+    match callee {
+        Callee::Item(item) => format!("Item {}", name_of(item)),
+        Callee::Api(function) => format!("Api {}", name_of(function)),
+        Callee::BuiltIn(function) => format!("Api {}", function.name()),
+        Callee::Imported(binding) => format!("Package {}", import_name(binding)),
+        Callee::Package(function) => format!("Package {}", name_of(function)),
+        Callee::Param(place) => format!("Param {place}"),
+        Callee::Method { method, .. } => format!("Method {}", name_of(method)),
+        Callee::Held => "Held".to_owned(),
+        Callee::Unknown => "Unknown".to_owned(),
+    }
+}
+
+/// The name of what an import brings: the one it's shared by, and for a package's default the package's.
+fn import_name(binding: &FileBinding) -> &str {
+    match binding {
+        FileBinding::BindingFileExport { export_name, .. } => export_name.as_str(),
+        FileBinding::PackageImport {
+            package,
+            export_name,
+        } => export_name.as_ref().map_or(package, Name::as_str),
+        FileBinding::LocalItem(_)
+        | FileBinding::ImportedItem(_)
+        | FileBinding::ImportedNamespace { .. }
+        | FileBinding::Asset { .. }
+        | FileBinding::ImportError => "",
     }
 }
 
@@ -190,6 +233,8 @@ const fn link_name(kind: LinkKind) -> &'static str {
         LinkKind::Inside => "Inside",
         LinkKind::Control => "Control",
         LinkKind::Uses => "Uses",
+        LinkKind::Argument => "Argument",
+        LinkKind::Calls => "Calls",
         LinkKind::Raises => "Raises",
     }
 }

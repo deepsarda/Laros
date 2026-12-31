@@ -12,7 +12,7 @@ use crate::Db;
 use crate::inputs::ItemId;
 use crate::laros_file as laros;
 use crate::queries::hir::{body, body_resolution, body_source_map, kind_of_file, laros_file_at};
-use crate::queries::types::infer;
+use crate::queries::types::{DbDecl, infer};
 
 /// How much of a node's code its graph shows.
 const MOST_CODE: usize = 50;
@@ -28,7 +28,7 @@ pub fn body_graph<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemGraph> {
         names: &body_resolution(db, item),
         types: &infer(db, item).block,
     };
-    Arc::new(graph_of(key.kind, kind_of_file(db, key), of))
+    Arc::new(graph_of(&DbDecl { db }, key, kind_of_file(db, key), of))
 }
 
 /// The graph of `item` as text, with the code of each node and link.

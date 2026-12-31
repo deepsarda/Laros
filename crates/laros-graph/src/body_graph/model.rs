@@ -3,7 +3,7 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::BodyNode;
-use laros_hir::{ElementId, ExprId, LocalId};
+use laros_hir::{ElementId, ExprId, FileBinding, LocalId, StdId};
 use laros_types::Ty;
 
 use crate::contexts::Context;
@@ -88,6 +88,8 @@ pub enum NodeKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ValueNode {
+    /// A parameter or a prop. The parameters are a body's first nodes, in their order.
+    Param,
     /// It changes by itself, as an `Async` does.
     Live,
     Const,
@@ -100,8 +102,27 @@ pub enum ValueNode {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Callee {
-    /// A declaration of the project.
+    /// A function of the project, a method of an `impl` too, or a constant of a file: what its value brings, naming it
+    /// brings.
     Item(ItemKey),
+    /// A function of the standard library, by its key in the library's files.
+    Api(ItemKey),
+    /// One that no file of the library declares.
+    BuiltIn(StdId),
+    /// A function that a package or a binding file shares, by its name in the import.
+    Imported(FileBinding),
+    /// A function on a value of a package.
+    Package(ItemKey),
+    /// The function that the body is given as this parameter, counted from `0`.
+    Param(u32),
+    /// The function `method` of an interface, which the body's `where` promises: its `constraint`, counted from `0`,
+    /// with those of the functions around it first.
+    Method {
+        constraint: usize,
+        method: ItemKey,
+    },
+    /// A function that a value holds, like a record's field.
+    Held,
     Unknown,
 }
 
@@ -117,6 +138,7 @@ pub enum PartKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum StepKind {
     Raise,
+    NotFound,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -130,10 +152,21 @@ pub enum SinkKind {
 pub struct Link {
     pub kind: LinkKind,
     pub from: u32,
-    pub to: u32,
-    /// Which fields a `Uses` reads, outermost first: `items` for `cart.items.length`. Without one, it's all of it.
+    pub to: LinkEnd,
+    /// Which fields a `Uses` or an `Argument` reads, outermost first: `items` for `cart.items.length`. Without one, it's all of it.
     pub fields: Box<[Name]>,
+    /// Whether an `await` waits for the value.
+    pub is_awaited: bool,
     pub cause: Origin,
+}
+
+/// What a link reaches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkEnd {
+    /// A node of the same body.
+    Node(u32),
+    /// The body of another declaration.
+    Item(ItemKey),
 }
 
 /// What a link means (The graph → Links → The nine kinds). Links with one cause stand in this order.
@@ -145,6 +178,10 @@ pub enum LinkKind {
     Control,
     /// The second is made from the first's value.
     Uses,
+    /// The first is passed to a read or a write, which the second is.
+    Argument,
+    /// The second is a body, and its code runs for the first.
+    Calls,
     /// The first fails into the second.
     Raises,
 }

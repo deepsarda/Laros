@@ -1,20 +1,22 @@
 //! The walk over a typed body that makes its graph. It goes through the code as it's written, and each row of the
 //! design's walk table is a branch in here, for a statement, or in one of the modules below: `reads` for a value,
-//! `markup` for what's shown.
+//! `calls` for a call and `markup` for what's shown.
 
+mod calls;
 mod markup;
 mod reads;
 
-use laros_base::{ArenaMap, ItemKind};
+use laros_base::{ArenaMap, ItemKey};
 use laros_hir::{
     BlockId, BlockRole, Body, BodyResolution, ExprId, FileKind, LocalId, Stmt, StmtId, ValueKind,
 };
-use laros_types::{BodyTypes, Ty};
+use laros_types::{BodyTypes, DeclDb, Ty};
 
 use crate::contexts::Context;
 
 use super::model::{
-    BodyGraph, BodyId, ItemGraph, Link, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
+    BodyGraph, BodyId, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeKind, Origin, Region,
+    ValueNode,
 };
 use reads::Read;
 
@@ -26,11 +28,12 @@ pub struct TypedBody<'a> {
     pub types: &'a BodyTypes,
 }
 
-/// The graph of the block of a declaration of the kind `item`, in a file of the kind `file`.
+/// The graph of the block of the declaration `item`, in a file of the kind `file`.
 #[must_use]
-pub fn graph_of(item: ItemKind, file: FileKind, of: TypedBody<'_>) -> ItemGraph {
+pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'_>) -> ItemGraph {
     let own_context = own_context(file);
     let mut walk = Walk {
+        db,
         of,
         graph: BodyGraph {
             id: BodyId::Root,
@@ -44,9 +47,12 @@ pub fn graph_of(item: ItemKind, file: FileKind, of: TypedBody<'_>) -> ItemGraph 
         entered: 0,
         around: Around::default(),
     };
-    if !item.has_component_body() {
+    if !item.kind.has_component_body() {
         let region = own_context.map_or(Region::Callers, Region::Fixed);
         walk.around.region = Some(walk.region(region));
+    }
+    for &param in &of.body.params {
+        walk.declare(ValueNode::Param, param, None);
     }
     walk.block(of.body.root);
     ItemGraph {
@@ -76,6 +82,7 @@ fn own_context(file: FileKind) -> Option<Context> {
 }
 
 struct Walk<'a> {
+    db: &'a dyn DeclDb,
     of: TypedBody<'a>,
     graph: BodyGraph,
     /// The links so far, each with the place of its cause.
@@ -151,20 +158,21 @@ impl Walk<'_> {
             ty,
         });
         if let Some(part) = self.around.part.filter(|_| is_part) {
-            self.link(LinkKind::Inside, part, node, cause);
+            self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);
         }
         if let Some(condition) = self.around.decided_by {
-            self.link(LinkKind::Control, condition, node, cause);
+            self.link(LinkKind::Control, condition, LinkEnd::Node(node), cause);
         }
         node
     }
 
-    fn link(&mut self, kind: LinkKind, from: u32, to: u32, cause: Cause) {
+    fn link(&mut self, kind: LinkKind, from: u32, to: LinkEnd, cause: Cause) {
         let link = Link {
             kind,
             from,
             to,
             fields: Box::default(),
+            is_awaited: false,
             cause: cause.origin,
         };
         self.links.push((cause.place, link));
@@ -172,12 +180,17 @@ impl Walk<'_> {
 
     /// Links the node to each value that it's made from.
     fn uses(&mut self, reads: &[Read], node: u32) {
+        self.take(LinkKind::Uses, reads, node);
+    }
+
+    fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32) {
         for read in reads {
             let link = Link {
-                kind: LinkKind::Uses,
+                kind,
                 from: read.node,
-                to: node,
+                to: LinkEnd::Node(node),
                 fields: read.fields.clone().into_boxed_slice(),
+                is_awaited: read.is_awaited,
                 cause: read.cause.origin,
             };
             self.links.push((read.cause.place, link));
@@ -250,15 +263,19 @@ impl Walk<'_> {
             region: Some(region),
             ..self.around
         };
-        self.within(around, |this| {
-            let cause = this.enter(Origin::Local(local));
-            let node = this.node(NodeKind::Value(kind), cause, ty.cloned());
-            if let Some(init) = init {
-                let reads = this.reads(init);
-                this.uses(&reads, node);
-            }
-            this.locals.insert(local, vec![Read::whole(node, cause)]);
-        });
+        self.within(around, |this| this.declare(kind, local, init));
+    }
+
+    /// Makes the node of a name that's bound to a value of its own.
+    fn declare(&mut self, kind: ValueNode, local: LocalId, init: Option<ExprId>) {
+        let cause = self.enter(Origin::Local(local));
+        let ty = self.of.types.local_ty.get(local).cloned();
+        let node = self.node(NodeKind::Value(kind), cause, ty);
+        if let Some(init) = init {
+            let reads = self.reads(init);
+            self.uses(&reads, node);
+        }
+        self.locals.insert(local, vec![Read::whole(node, cause)]);
     }
 }
 

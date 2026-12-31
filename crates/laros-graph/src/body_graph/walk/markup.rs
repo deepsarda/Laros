@@ -2,10 +2,11 @@
 
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, MatchArm,
-    MatchArmBody, StrPart,
+    MatchArmBody,
 };
 
 use super::super::model::{NodeKind, Origin, PartKind, SinkKind};
+use super::reads::inserted;
 use super::{Around, BlockRole, Cause, Context, Region, Walk};
 
 impl Walk<'_> {
@@ -161,11 +162,4 @@ fn isnt_fixed(element: &Element) -> bool {
     };
     let is_value = |child: &MarkupChild| matches!(child, MarkupChild::Insertion(_));
     element.attrs.iter().any(is_code) || element.children.iter().any(is_value)
-}
-
-fn inserted(parts: &[StrPart]) -> impl Iterator<Item = ExprId> {
-    parts.iter().filter_map(|part| match part {
-        StrPart::Interp(value) => Some(*value),
-        StrPart::Text(_) => None,
-    })
 }

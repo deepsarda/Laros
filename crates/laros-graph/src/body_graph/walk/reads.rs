@@ -1,10 +1,10 @@
 //! What a value is made from: the nodes that its code reads, and the nodes that it makes itself.
 
-use laros_base::Name;
-use laros_hir::{Expr, ExprId, Pat, PatId, Resolution};
+use laros_base::{ItemKind, Name};
+use laros_hir::{BinaryOp, Expr, ExprId, MapKey, Pat, PatId, Resolution, StrPart, UnaryOp};
 use laros_types::{MemberRef, TypeDefId};
 
-use super::super::model::{Callee, LinkKind, NodeKind, Origin, StepKind};
+use super::super::model::{Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind};
 use super::{Cause, Walk};
 
 /// A node whose value some code reads.
@@ -17,6 +17,7 @@ pub(super) struct Read {
     /// Whether it's still the node's own value, or a part of it, and nothing that's made from it. A field that's read
     /// next is then another part of the node's value.
     is_own: bool,
+    pub(super) is_awaited: bool,
 }
 
 impl Read {
@@ -26,6 +27,7 @@ impl Read {
             fields: Vec::new(),
             cause,
             is_own: true,
+            is_awaited: false,
         }
     }
 }
@@ -38,7 +40,7 @@ impl Walk<'_> {
         reads
     }
 
-    fn read(&mut self, expr: ExprId, reads: &mut Vec<Read>) {
+    pub(super) fn read(&mut self, expr: ExprId, reads: &mut Vec<Read>) {
         laros_base::maybe_grow(|| self.read_code(expr, reads));
     }
 
@@ -47,15 +49,21 @@ impl Walk<'_> {
         let cause = self.enter(Origin::Expr(expr));
         let ty = || of.types.expr_ty.get(expr).cloned();
         match &of.body.exprs[expr] {
-            Expr::Path(_) => {
-                if let Some(&Resolution::Local(local)) = of.names.expr_resolutions.get(expr) {
+            Expr::Path(_) => match of.names.expr_resolutions.get(expr) {
+                Some(&Resolution::Local(local)) => {
                     let read = self.locals.get(local).into_iter().flatten();
                     reads.extend(read.map(|read| Read {
                         cause,
                         ..read.clone()
                     }));
                 }
-            }
+                // What a constant of a file brings, it brings as a function without parameters does.
+                Some(Resolution::Item(item)) if item.kind == ItemKind::Constant => {
+                    let node = self.call_node(Callee::Item(item.clone()), cause, ty());
+                    reads.push(Read::whole(node, cause));
+                }
+                _ => {}
+            },
             Expr::Field { base, name, .. } => {
                 let from = reads.len();
                 self.read(*base, reads);
@@ -69,57 +77,89 @@ impl Walk<'_> {
                     }
                 }
             }
-            Expr::Call { callee, args, .. } => {
-                let called = self.callee(*callee);
-                let node = self.node(NodeKind::Call(called), cause, ty());
-                let mut given = Vec::new();
-                if let Expr::Field { base, .. } = of.body.exprs[*callee] {
-                    self.read(base, &mut given);
+            Expr::Call { callee, args, .. } => self.call(expr, *callee, args, cause, reads),
+            // What a `Result` holds is its own, like the data of a live value.
+            &(Expr::Try(value) | Expr::ChainEnd(value)) => self.read(value, reads),
+            &Expr::Unary {
+                op: UnaryOp::Await,
+                operand,
+            } => {
+                let from = reads.len();
+                self.read(operand, reads);
+                for read in &mut reads[from..] {
+                    read.is_awaited = true;
                 }
-                for arg in args {
-                    self.read(arg.value, &mut given);
+            }
+            &Expr::Binary {
+                op: BinaryOp::Nullish,
+                lhs,
+                rhs,
+            } => {
+                self.read(lhs, reads);
+                self.read(rhs, reads);
+            }
+            &Expr::Unary { operand, .. } => self.made_from([operand], reads),
+            &Expr::Binary { lhs, rhs, .. } => self.made_from([lhs, rhs], reads),
+            &(Expr::Is { value, .. } | Expr::Refused { value, .. }) => {
+                self.made_from([value], reads);
+            }
+            &Expr::Index { base, index } => self.made_from([base, index], reads),
+            Expr::List(items) => self.made_from(items.iter().copied(), reads),
+            Expr::Map(entries) => {
+                for (key, value) in entries {
+                    let key = if let MapKey::Value(key) = key {
+                        Some(*key)
+                    } else {
+                        None
+                    };
+                    self.made_from(key.into_iter().chain([*value]), reads);
                 }
-                self.uses(&given, node);
-                reads.push(Read::whole(node, cause));
+            }
+            Expr::Record { fields, .. } => {
+                self.made_from(fields.iter().map(|&(_, value)| value), reads);
+            }
+            Expr::Str { parts, tag, .. } => {
+                self.made_from(tag.iter().copied().chain(inserted(parts)), reads);
             }
             Expr::Raise(value) => {
-                let node = self.node(NodeKind::Step(StepKind::Raise), cause, None);
-                if let Some(part) = self.around.part {
-                    self.link(LinkKind::Raises, node, part, cause);
-                }
+                self.raise(StepKind::Raise, cause);
                 if let Some(value) = value {
                     self.reads(*value);
                 }
             }
+            Expr::NotFound => self.raise(StepKind::NotFound, cause),
             &Expr::Element(element) => self.element(element),
             // The rows of the walk table that aren't built yet.
-            Expr::Refused { .. }
-            | Expr::Index { .. }
-            | Expr::ChainEnd(_)
-            | Expr::Unary { .. }
-            | Expr::Binary { .. }
-            | Expr::Is { .. }
-            | Expr::Try(_)
-            | Expr::If { .. }
+            Expr::If { .. }
             | Expr::Match { .. }
             | Expr::Lambda(_)
             | Expr::Block(_)
-            | Expr::List(_)
-            | Expr::Map(_)
-            | Expr::Record { .. }
-            | Expr::Str { .. }
             | Expr::Timer { .. }
-            | Expr::NotFound
             | Expr::SelfValue => {}
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
     }
 
-    fn callee(&self, callee: ExprId) -> Callee {
-        if let Some(Resolution::Item(item)) = self.of.names.expr_resolutions.get(callee) {
-            Callee::Item(item.clone())
-        } else {
-            Callee::Unknown
+    /// Walks the `parts` of a value that's something else than each of them, like a sum or a list.
+    pub(super) fn made_from(
+        &mut self,
+        parts: impl IntoIterator<Item = ExprId>,
+        reads: &mut Vec<Read>,
+    ) {
+        let from = reads.len();
+        for part in parts {
+            self.read(part, reads);
+        }
+        for read in &mut reads[from..] {
+            read.is_own = false;
+        }
+    }
+
+    /// Ends the part around it with a failure, or the page.
+    fn raise(&mut self, step: StepKind, cause: Cause) {
+        let node = self.node(NodeKind::Step(step), cause, None);
+        if let Some(part) = self.around.part {
+            self.link(LinkKind::Raises, node, LinkEnd::Node(part), cause);
         }
     }
 
@@ -128,7 +168,12 @@ impl Walk<'_> {
         let of = self.of;
         let bound = match &of.body.pats[pat] {
             Pat::Bind(local) | Pat::Typed { local, .. } => {
-                self.locals.insert(*local, matched.to_vec());
+                // Whoever matched the value has waited for it.
+                let waited = matched.iter().map(|read| Read {
+                    is_awaited: false,
+                    ..read.clone()
+                });
+                self.locals.insert(*local, waited.collect());
                 return;
             }
             // What a state holds is the live value's data. What another case holds is a part of the value that no
@@ -175,4 +220,12 @@ fn is_a_field(member: &MemberRef) -> bool {
         | MemberRef::ProjectMember
         | MemberRef::Unknown => false,
     }
+}
+
+/// The values that stand in a text.
+pub(super) fn inserted(parts: &[StrPart]) -> impl Iterator<Item = ExprId> {
+    parts.iter().filter_map(|part| match part {
+        StrPart::Interp(value) => Some(*value),
+        StrPart::Text(_) => None,
+    })
 }

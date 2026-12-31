@@ -6,7 +6,6 @@ What the graph doesn't give yet, of the printed answers (`P`) and of the errors,
 `LAROS_UPDATE_RECORDS=1` takes out what's right, for a row once the tests of `wrong_programs` took it off theirs.
 
 P1   summary(getMyCart)
-P2   the body graph of CartBadge
 P3   summary(getProduct)
 P4   listTodos, a summary across a call
 P5   pick, which gets a function
