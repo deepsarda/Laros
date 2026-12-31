@@ -7,10 +7,11 @@ use laros_base::{Container, FilePath, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, Message, NoteId};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileKind, FileScope,
-    ImportTarget, Item, ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules,
-    ProjectNames, ProjectView, Signature, StyleCss, classify_file_kind, compute_body_kinds,
-    compute_file_exports, docs_for_item, lower_body, lower_item_tree, lower_signature_body,
-    mark_lost_parts, resolve_body, resolve_file_scope, resolve_signature_body,
+    ImportTarget, Item, ItemKey, ItemSourceMap, ItemTree, LibraryFile, NamesToOffer,
+    ProjectModules, ProjectNames, ProjectView, Signature, StyleCss, classify_file_kind,
+    compute_body_kinds, compute_file_exports, docs_for_item, lower_body, lower_item_tree,
+    lower_signature_body, mark_lost_parts, resolve_body, resolve_file_scope,
+    resolve_signature_body,
 };
 use laros_types::{error_of_import, package_of, saved_file_of};
 
@@ -32,7 +33,13 @@ fn source_of(db: &dyn Db, key: &ItemKey) -> Option<LarosFile> {
 /// The kind of the file an item's key names. It comes from the path alone, so a stale item's is still
 /// its file's.
 pub(super) fn kind_of_file(db: &dyn Db, key: &ItemKey) -> FileKind {
-    source_of(db, key).map_or_else(
+    // A file of the standard library is in no project, so it isn't looked for in one: a lookup
+    // that finds nothing runs again whenever any file comes or goes.
+    let in_project = match LibraryFile::at(&key.file) {
+        Some(_) => None,
+        None => source_of(db, key),
+    };
+    in_project.map_or_else(
         || classify_file_kind(&key.file).kind,
         |file| file_kind(db, file.source()).kind,
     )
