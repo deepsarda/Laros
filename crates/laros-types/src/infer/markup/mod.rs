@@ -31,6 +31,7 @@ use super::text::{mistake_in_text, text_of, type_of_text};
 
 pub(super) use attribute::AddressOf;
 use attribute::{At, is_plain};
+pub use kinds::takes_an_address;
 use left_out::Props;
 
 /// The attributes of a component's tag that were read for its type parameters.

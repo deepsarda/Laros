@@ -91,6 +91,12 @@ const KINDS: &[(&str, Kind)] = &[
     ("xlink:href", Kind::Address(Address::Other)),
 ];
 
+/// Whether the attribute `name` of a `<tag>` takes an address, as `href` does.
+#[must_use]
+pub fn takes_an_address(tag: &str, name: &str) -> bool {
+    matches!(Kind::of(tag, name), Kind::Address(_))
+}
+
 impl Kind {
     /// The kind of the attribute `name` on a `<tag>`. Letter case doesn't count, as in HTML.
     pub(super) fn of(tag: &str, name: &str) -> Self {
