@@ -85,9 +85,6 @@ W6   too many tags for the host
 W7   a validator that never runs
 W8   a deadline longer than the host's limit
 
-N1   `failedArmDoesNothing`
-N2   `failedArmRaisesGaveUp`
-N3   `runInFailedArm`
 N4   `missingAuthorizationCheck`
 N5   `claimIntoSession`
 N6   `missingOwner`

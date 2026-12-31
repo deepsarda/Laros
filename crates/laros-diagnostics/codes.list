@@ -356,3 +356,6 @@ E009  a question to the visitor that no click has led to, like `prompt.show()` i
 # R — Failures: calls that can fail, `?` and `match`
 R001  call that can fail, without a `?` or a `match`, like `db.todos.all()`
 R002  `?` behind a call that can't fail, like `withTax(price)?`
+R003  arm for `Failed` that shows nothing, so a failure goes unseen
+R004  `raise` of a save that could just be tried again, after the network or a server gave up
+R005  `run` with the failed input again, where `retry` was meant

@@ -39,4 +39,41 @@ messages! {
             quick_fix: 0 => "takes it out",
         }
     }
+    R003 {
+        Read {
+            holes: [],
+            text: "If this fails, nobody sees it",
+            help: [
+                "Show something in this arm, or pass it on with `raise`.",
+                "If that's meant, say why: `@allow(failedArmDoesNothing, \"reason\")`.",
+            ],
+        }
+        // `retry` is the call that sends it again: `add.retry()`.
+        Save {
+            holes: [retry],
+            text: "If this fails, nobody sees it",
+            help: [
+                "Offer to try again, for example: `Failed(GaveUp) => <button on:click=@{() => «retry»}>Try again</button>`.",
+                "Or show something in this arm, or pass it on with `raise`.",
+                "If that's meant, say why: `@allow(failedArmDoesNothing, \"reason\")`.",
+            ],
+        }
+    }
+    R004 {
+        holes: [retry],
+        text: "When the network is gone, this `raise` replaces the content, although trying again could be enough",
+        help: [
+            "Add an arm above it: `Failed(GaveUp) => <button on:click=@{() => «retry»}>Try again</button>`.",
+            "If that's meant, say why: `@allow(failedArmRaisesGaveUp, \"reason\")`.",
+        ],
+    }
+    R005 {
+        holes: [run, retry],
+        text: "`«run»` starts a new save",
+        help: [
+            "`«retry»` sends the failed one again.",
+            "If a new save is meant, say why: `@allow(runInFailedArm, \"reason\")`.",
+        ],
+        quick_fix: 0 => "writes it",
+    }
 }

@@ -352,12 +352,17 @@ pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
 #[salsa::tracked(returns(clone))]
 pub fn match_report<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<MatchReport> {
     let inferred = infer(db, item);
-    let check = |part, body: &Body| {
-        check_matches(&DbDecl { db }, item.key(db), part, body, inferred.of(part))
+    let check = |part, body: &Body, res: &BodyResolution| {
+        let decl = DbDecl { db };
+        check_matches(&decl, item.key(db), part, body, res, inferred.of(part))
     };
-    let mut report = check(BodyPart::Block, &body(db, item));
+    let mut report = check(BodyPart::Block, &body(db, item), &body_resolution(db, item));
     if !inferred.signature.expr_ty.is_empty() {
-        let of_signature = check(BodyPart::Signature, &signature_body(db, item));
+        let of_signature = check(
+            BodyPart::Signature,
+            &signature_body(db, item),
+            &signature_resolution(db, item),
+        );
         report.diagnostics.extend(of_signature.diagnostics);
     }
     Arc::new(report)

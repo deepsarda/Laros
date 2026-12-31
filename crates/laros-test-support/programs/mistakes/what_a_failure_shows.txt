@@ -12,7 +12,7 @@ page Home() {
     null | Pending => nothing
     Done => <p>It's on your list.</p>
     «Failed» => nothing
-!! R000.open  lint: failedArmDoesNothing, value: add.status
+!! R003.save  retry: add.retry()
   }
 }
 --- with lib/todos.server.lr
@@ -56,7 +56,7 @@ component StockBadge() {
   match (count) {
     Pending => <span>…</span>
     «Failed» => nothing
-!! R000.open  lint: failedArmDoesNothing, value: count
+!! R003.read
     Done(n) => <span>@{n}</span>
   }
 }
@@ -94,8 +94,8 @@ page Home() {
   match (add.status) {
     null | Pending => nothing
     Done => <p>It's on your list.</p>
-    «Failed» => raise
-!! R000.open  lint: failedArmRaisesGaveUp, action: add
+    Failed => «raise»
+!! R004  retry: add.retry()
   }
 }
 --- with lib/todos.server.lr
@@ -162,7 +162,7 @@ page Home() {
     null | Pending => nothing
     Done => <p>It's on your list.</p>
     Failed(GaveUp, f) => <button on:click=@{() => «add.run(f.input)»}>Try again</button>
-!! R000.open  lint: runInFailedArm, action: add
+!! R005  run: add.run(f.input), retry: add.retry()
     Failed => raise
   }
 }

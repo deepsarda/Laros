@@ -2690,3 +2690,17 @@ R001.gives-a-result: `«call»` can also fail in a way that its `Result` doesn't
 R002.nothing-to-pass-on: `«call»` can't fail, so this `?` has nothing to pass on
     - Take the `?` out.
       laros fix takes it out
+R003.read: If this fails, nobody sees it
+    - Show something in this arm, or pass it on with `raise`.
+    - If that's meant, say why: `@allow(failedArmDoesNothing, "reason")`.
+R003.save: If this fails, nobody sees it
+    - Offer to try again, for example: `Failed(GaveUp) => <button on:click=@{() => «retry»}>Try again</button>`.
+    - Or show something in this arm, or pass it on with `raise`.
+    - If that's meant, say why: `@allow(failedArmDoesNothing, "reason")`.
+R004: When the network is gone, this `raise` replaces the content, although trying again could be enough
+    - Add an arm above it: `Failed(GaveUp) => <button on:click=@{() => «retry»}>Try again</button>`.
+    - If that's meant, say why: `@allow(failedArmRaisesGaveUp, "reason")`.
+R005: `«run»` starts a new save
+    - `«retry»` sends the failed one again.
+      laros fix writes it
+    - If a new save is meant, say why: `@allow(runInFailedArm, "reason")`.
