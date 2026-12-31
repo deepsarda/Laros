@@ -28432,7 +28432,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 27 | `match_report`, `catch_report`, `catch_infer` | item; item and block | `infer`; `covered_everywhere`; for a boundary, its content's `summary` | Every arm's verdict is the same | **Type checking** |
 | 28 | `binding_types`, `boundary_decoder` | binding file; pair | `binding_exports`, `package_exports`; the declared type's `type_decl` | The crossing types and the decoder's plan are the same | **Type checking** |
 | | **The fact engine** | | | | |
-| 29 | `body_graph`, `catch_graph` | item; item and block | `body`, `body_resolution`, `body_kinds`, `infer`; its `item` (for the words in front of it, like `@validate`); the `signature` of what it calls | The typed form changed in nothing a node or a link holds: a literal that's no tag argument, a renamed local, markup text | **The fact engine** |
+| 29 | `body_graph`, `catch_graph` | item; item and block | `body`, `body_resolution`, `body_kinds`, `infer`; its `item` (for the words in front of it, like `@validate`); the `signature` of what it calls | The typed form changed in nothing a node or a link holds: a literal that no call and no component is given, a renamed local, markup text | **The fact engine** |
 | 30 | `callees`, `call_groups`, `group_of` | item; none; item | The item's two bodies, their names and `infer`, and what declares the `impl`s and the records that it uses; every item's `callees`; `call_groups` | No call came or went; no ring closed or opened | **The fact engine** |
 | 31 | `body_facts`, `catch_facts` | item; item and block | `body_graph`; its own `signature_body` and that one's resolution (for `@reads`, `@writes`, `@fresh` and `@clock`); the `summary` of every callee; `package_places` for a package call's place | Every node's facts are the same | **The fact engine** |
 | 32 | `summary` | item | `body_facts`, `catch_facts` | The facts a caller reads are the same | **The fact engine** |
@@ -28610,7 +28610,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 - **Runs again:** `body(item)` and `body_resolution(item)`; `infer(item)`, with its `match_report`; `body_graph(item)`; and from there, only as far as each answer changes.
 - **The firewalls, in order:**
   1. **`infer`** comes out equal when no type, conversion or narrowing changed: a changed number, a renamed local, a reworded string.
-  2. **`body_graph`** comes out equal when no node or link changed: a literal that's no tag argument.
+  2. **`body_graph`** comes out equal when no node or link changed: a literal that no call and no component is given.
   3. **`summary`** comes out equal when nothing a caller reads changed, which is most edits inside a body. **No caller runs again.**
   4. For an item that renders markup, **`skeleton_shape`** and **`part_skeleton`** come out equal when no part, step, formula or reason changed, so **no route step runs**. For server code, **`schedule`** comes out equal unless a node was added above a call (**The page plan, the schedule, and markers and ids in the HTML**, firewall 4). For a body whose fields travel, **`field_uses`** comes out equal unless a field read changed.
 - **Lowering:** `lowerable_on(item, route)` is verified for each open route (`laros build` asks `lowerable(item)` instead); `core_item(item)` runs again and changes; its two forms run, and `module_text` runs for each of the item's modules. **Only the modules whose text changed are sent.** A handler's edit changes the part module that holds the handler, and usually leaves the server form's text equal, since a handler never runs on a server.
@@ -31448,7 +31448,8 @@ pub struct BodyGraph {
     regions: Vec<Region>,             // the body's regions, each with its context rule (below)
     own_context: Option<Context>,     // fixed by where the body is written, or None: taken from each call
 }
-pub struct Node { kind: NodeKind, origin: Origin, region: u32, ty: Ty }    // ty: from infer, Unknown included
+pub struct Node { kind: NodeKind, origin: Origin, region: u32, ty: Ty, given: Box<[Given]> }    // ty: from infer, Unknown included
+pub struct Given { term: Term, functions: Box<[Callee]> }    // what a call gives one parameter (below)
 pub enum Origin { Expr(ExprId), Pat(PatId), Element(ElementId), Stmt(StmtId), Param(u32) }  // the anchor
 pub enum NodeKind {
     Value(ValueKind),     // a parameter or prop, a value captured from around the body, a use of `dom` or of a ref, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
@@ -31473,6 +31474,7 @@ pub struct Link {
     kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin,
     is_awaited: bool,     // an `await` waits for the value
     is_condition: bool,   // a Uses link from what only picks the value, like the condition of an if
+    param: Option<u32>,   // into a call: the parameter that gets the value, by its place in the node's `given`
 }
 pub enum LinkEnd {
     Node(u32),            // a node of this body
@@ -31488,6 +31490,7 @@ pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm
 - **A body has a node of its own for each value that it captures**: a `Value` of the kind `Captured`, made where the code first reads it, one for each value however often it's read. Links go out from it as from a parameter, with the fields that are read. So a link always starts at a node of its own body, and every place that uses the value is found. *Why a link to the body as a whole isn't enough:* with `body=@{(Row v) => <td>@{p.name}: @{v.count}</td>}`, the `<td>` depends on the page's `p`. If only the body had that link, the key of the `<td>` wouldn't hold `p`, **the plan could put it into an answer for everybody, and nobody would notice**. In the same way `log.info(o.email)` in a handler would get past the check of labels.
 - **A lambda in a lambda captures from the body right around it.** Where the inner one reads something from further out, the one between has a captured node for it too, so such a link crosses one border at a time. A `Writes` link names the declaration's own node, however far out it is. A provided value, a store and a top-level constant aren't captured: each has a seed or a callee of its own.
 - **A call of a function of the item by its name needs no captured node, but the lambda around the call takes on what that function holds**: a `Uses` link from the function's value node to the lambda's. With `Label { text: () => describe() }`, where `describe` reads `p.name`, the lambda sits in a record, and a later call of it only knows what the function value holds. Without the link, `p` would be missing there. In a lambda inside a lambda, the outer one gets a captured node for `describe`, by the same rule of one border at a time. An `effect`, a timer's block and an event's have no function value, so they have no such link.
+- **A call says what it gives each parameter.** Its node's `given` has one entry for each parameter or prop, in the order of the declaration: which value it is, as a term (**The carry rule: a summary across a call**, step 2), and if it's a function, what a call of it calls. **The `self` of a method stands behind the parameters**, so each of the others keeps the place that its `Param` node has. Where nothing in the project declares the callee, there's one for each argument as it's written. **So a literal that a call is given is in the graph**: `byId("p9")` reads other data than `byId("p8")`. No other literal is.
 - **Refreshes is the one kind of link not built here.** It joins a save and a read by their tags, over the whole app, so the plan builds it from summaries' tags (**The page plan, the schedule, and markers and ids in the HTML**, under **Refreshes: the tag graph**).
 - **A `@catch` block gets a graph of its own**, `catch_graph(item, block)`, built from `catch_infer`'s types (**Type checking**, under **A `@catch`, in two queries of its own**), and facts of its own, `catch_facts(item, block)`. The block's types wait for `catch_report`, which reads the boundary lists of `body_facts(item)`, and the awaited regions, which come from the graph without the `@catch` blocks. So **`body_facts` never reads a fallback's facts**, and the fallback's facts join the item only in `summary(item)` (below, under **Summaries**), which nothing on that path reads. Read that way, a component with a boundary and a fallback has no cycle. Two cases still close one, and both are solved in rounds (below, under **Rounds, by salsa's fixed point**): **a component that renders itself inside its own boundary**, whose content's list then holds its own summary, fallback included; and **a boundary nested inside another in one body**, whose fallback raises to the outer boundary, so the outer list in `catch_report(item)` needs `catch_facts` of the inner fallback, which waits for `catch_infer` of that block, which waits for `catch_report(item)`. The lists only grow, so the rounds end.
 
@@ -32401,12 +32404,12 @@ pub struct BodyFacts {
 
 **Where each fact's answers live:** every fact's node values in `body_facts`; every fact's summary value in `summary`; the context table and the names data as fixed data beside them. `graph_errors` for a body's scope (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `body_facts(item).refusals` and keeps that body's.
 
-**The firewalls, in order**: `body_graph` comes out equal when the typed form changed in nothing a node or a link holds (a literal that's no tag argument, a renamed local, markup text); `summary` comes out equal when the body's facts changed in nothing a caller reads; `group_of` comes out equal when a new call closes no ring.
+**The firewalls, in order**: `body_graph` comes out equal when the typed form changed in nothing a node or a link holds (a literal that no call and no component is given, a renamed local, markup text); `summary` comes out equal when the body's facts changed in nothing a caller reads; `group_of` comes out equal when a new call closes no ring.
 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
 | **A comment, or a blank line**, anywhere | `parse` and the source maps | `body`, so nothing here runs |
-| **A number changed inside `addTodo`** | `infer(addTodo)`, `body_graph(addTodo)`, `callees(addTodo)` | `body_graph`: a literal makes no element unless it's a tag argument. `callees`: it calls nothing new. Nothing further |
+| **A number changed inside `addTodo`** | `infer(addTodo)`, `body_graph(addTodo)`, `callees(addTodo)` | `body_graph`: a literal is in no node, unless a call or a component is given it. Then `body_facts(addTodo)` runs too, and comes out equal unless a tag gets the number. `callees`: it calls nothing new. Nothing further |
 | **`"Not saved. Try again"` reworded** in `TodoItem` | `infer(TodoItem)`, `body_graph(TodoItem)`, `callees(TodoItem)` | `body_graph`: static markup text makes no node. `callees` |
 | **A handler added to an element** in a component | `body_graph`, `body_facts` of the component | `summary`: the handler's ops stay in its own body. What changes, whether the part ships, is read by the route steps from the body facts |
 | **A `db.` call added to a helper** | Its `body_graph`, `body_facts`, `summary`; `callees`, `call_groups`; each caller's `body_facts` and `summary`, up the calls | `group_of`, unless a ring closed; each caller whose summary already held those elements, which stops the climb |

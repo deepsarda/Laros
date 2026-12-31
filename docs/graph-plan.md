@@ -99,7 +99,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 
 ### S1. The body graph · ~1,900 lines
 - **Computes** the nodes, links, regions and own context of one body, by the walk table in Facts, **The body graph, as data**. It reads `body`, `body_resolution`, `body_kinds` and `infer`.
-- **Queries:** `body_graph(item)`, `catch_graph(item, block)`. A comment, a literal and static text leave it equal.
+- **Queries:** `body_graph(item)`, `catch_graph(item, block)`. A comment, static text and a literal that no call is given leave it equal.
 - **Watch:** `callees` needs the `impl` that `<` uses, and computed defaults. A timer inside a task has no entry in `body_kinds` yet. A body with an error still gets a graph: what's `Unknown` makes a node without facts.
 - **Owns:** `laros-graph/src/body_graph/`. **First piece:** the graph of `CartBadge` as text (P2).
 - **Beside it:** S7, the rest of S0.
