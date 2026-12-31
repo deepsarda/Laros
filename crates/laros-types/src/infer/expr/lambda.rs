@@ -24,6 +24,8 @@ pub(in crate::infer) struct OfLambda {
     pub(in crate::infer) returned: Vec<ExprId>,
     /// The values that can't say their own type, with what holds where each stands. `None` where none has to wait.
     waiting: Option<Vec<(ExprId, NarrowEnv)>>,
+    /// How many of them were on the last line of a block, and not in a `return`.
+    pub(in crate::infer) ends_waiting: usize,
     /// Whether what's read is an arm of a `match`, whose last line is the value of the `match`.
     pub(in crate::infer) is_in_an_arm: bool,
     /// Each `?` that returns an error from the lambda, and that error.
@@ -36,6 +38,7 @@ impl OfLambda {
             types: Vec::new(),
             returned: Vec::new(),
             waiting: None,
+            ends_waiting: 0,
             is_in_an_arm: false,
             errors: Vec::new(),
         }

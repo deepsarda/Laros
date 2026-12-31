@@ -24,6 +24,7 @@ impl InferCtx<'_> {
         let block = self.body.blocks[block_id].clone();
         let len = block.stmts.len();
         let mut last_ty = Ty::Void;
+        let ends_waiting = self.scope.of_lambda.ends_waiting;
 
         self.declare_names(&block.stmts);
         for (idx, stmt_id) in block.stmts.into_iter().enumerate() {
@@ -46,7 +47,8 @@ impl InferCtx<'_> {
             }
         }
 
-        if last_ty == Ty::Never {
+        // A value that waits for its type has none so far, and code gets to it.
+        if last_ty == Ty::Never && self.scope.of_lambda.ends_waiting == ends_waiting {
             self.types.blocks_that_leave.insert(block_id);
         }
         // Markup that ends in `notFound` gives none, and nothing after it runs.
@@ -215,6 +217,7 @@ impl InferCtx<'_> {
                         && !self.scope.of_lambda.is_in_an_arm
                         && self.waits_for_the_others(expr_id, expected) =>
                 {
+                    self.scope.of_lambda.ends_waiting += 1;
                     Ty::Never
                 }
                 Stmt::Expr(expr_id) if is_used => self.type_expr(expr_id, expected),
