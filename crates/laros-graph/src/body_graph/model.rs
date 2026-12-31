@@ -3,7 +3,7 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::BodyNode;
-use laros_hir::{ElementId, ExprId, FileBinding, LocalId, StdId, StmtId};
+use laros_hir::{ElementId, ExprId, FileBinding, InnerBodyId, LocalId, StdId, StmtId};
 use laros_types::Ty;
 
 use crate::contexts::Context;
@@ -14,11 +14,28 @@ pub struct ItemGraph {
     pub bodies: Vec<BodyGraph>,
 }
 
-/// Which of a declaration's bodies it is.
+/// A body of the project.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BodyId {
+    pub item: ItemKey,
+    pub place: BodyPlace,
+}
+
+/// Which of a declaration's bodies it is. Code that runs at a time of its own has a body of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BodyId {
+pub enum BodyPlace {
     /// The declaration's own block.
     Root,
+    /// A lambda, or a function that's declared in the block.
+    Function(InnerBodyId),
+}
+
+/// A node of the project.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct NodeId {
+    pub body: BodyId,
+    /// Its place among the nodes of the body.
+    pub index: u32,
 }
 
 /// One body's nodes, and the links between them.
@@ -102,6 +119,8 @@ pub enum ValueNode {
     Source,
     UrlMut,
     LocalMut,
+    /// A lambda or a function that's declared in the block, as a value: the body is what runs when it's called.
+    Function(InnerBodyId),
     /// What the body gives: each `return`, and the last line of a block that gives a value.
     Result,
 }
@@ -119,8 +138,10 @@ pub enum Callee {
     Imported(FileBinding),
     /// A function on a value of a package.
     Package(ItemKey),
-    /// The function that the body is given as this parameter, counted from `0`.
-    Param(u32),
+    /// A lambda or a function that's declared in the same body, or in one around it.
+    Inner(InnerBodyId),
+    /// The function that a body is given as a parameter, by the parameter's node: that of this body or of one around it.
+    Param(NodeId),
     /// The function `method` of an interface, which the body's `where` promises: its `constraint`, counted from `0`,
     /// with those of the functions around it first.
     Method {
@@ -165,6 +186,8 @@ pub struct Link {
     pub fields: Box<[Name]>,
     /// Whether an `await` waits for the value.
     pub is_awaited: bool,
+    /// Whether the value only picks which one is used, like the `open` of `if (open) "a" else "b"`.
+    pub is_condition: bool,
     pub cause: Origin,
 }
 
@@ -173,8 +196,10 @@ pub struct Link {
 pub enum LinkEnd {
     /// A node of the same body.
     Node(u32),
-    /// The body of another declaration.
-    Item(ItemKey),
+    /// A node of a body around this one: what the code in here writes.
+    Outer(NodeId),
+    /// A body: the one that a call runs, or one inside this one that reads the value.
+    Body(BodyId),
 }
 
 /// What a link means (The graph → Links → The nine kinds). Links with one cause stand in this order.

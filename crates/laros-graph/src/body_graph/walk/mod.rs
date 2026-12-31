@@ -1,22 +1,23 @@
 //! The walk over a typed body that makes its graph. It goes through the code as it's written, and each row of the
-//! design's walk table is a branch in here, or in one of the modules below: `blocks` for a statement, `reads` for a
+//! design's walk table is a branch in here, or in one of the modules below: `blocks` for a statement, `bodies` for a function, `reads` for a
 //! value, `calls` for a call and `markup` for what's shown.
 
 mod blocks;
+mod bodies;
 mod calls;
 mod markup;
 mod reads;
 
 use laros_base::{ArenaMap, ItemKey};
-use laros_hir::{Body, BodyResolution, ExprId, FileKind, LocalId, ValueKind};
+use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, LocalId, ValueKind};
 use laros_types::{BodyTypes, DeclDb, Ty};
 
 use crate::contexts::Context;
 
 use super::model::{
-    BodyGraph, BodyId, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeKind, Origin, Region,
-    ValueNode,
+    BodyPlace, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Origin, Region, ValueNode,
 };
+use bodies::{Capture, Draft, Making, Source, functions_of};
 use reads::Read;
 
 /// A body with what the front end and type checking found out about it.
@@ -30,35 +31,30 @@ pub struct TypedBody<'a> {
 /// The graph of the block of the declaration `item`, in a file of the kind `file`.
 #[must_use]
 pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'_>) -> ItemGraph {
-    let own_context = own_context(file);
     let mut walk = Walk {
         db,
         of,
-        graph: BodyGraph {
-            id: BodyId::Root,
-            nodes: Vec::new(),
-            links: Vec::new(),
-            regions: Vec::new(),
-            own_context,
-            result: None,
-        },
-        links: Vec::new(),
+        item,
+        bodies: Vec::new(),
+        here: 0,
+        functions: functions_of(of),
+        declared: ArenaMap::new(),
         locals: ArenaMap::new(),
+        captures: Vec::new(),
         deciding: Vec::new(),
         entered: 0,
         around: Around::default(),
     };
-    if !item.kind.has_component_body() {
-        let region = own_context.map_or(Region::Callers, Region::Fixed);
-        walk.around.region = Some(walk.region(region));
-    }
-    for &param in &of.body.params {
-        walk.declare(ValueNode::Param, param, None);
-    }
-    walk.body(of.body.root);
-    ItemGraph {
-        bodies: vec![walk.finish()],
-    }
+    let own = own_context(file);
+    let has_one_region = !item.kind.has_component_body();
+    let region = has_one_region.then(|| own.map_or(Region::Callers, Region::Fixed));
+    walk.body_at(BodyPlace::Root, region, own, None, |walk| {
+        for &param in &of.body.params {
+            walk.declare(ValueNode::Param, param, None);
+        }
+        walk.body(of.body.root, true);
+    });
+    walk.finish()
 }
 
 /// The context that a file of the kind `file` fixes for its functions.
@@ -85,11 +81,18 @@ fn own_context(file: FileKind) -> Option<Context> {
 struct Walk<'a> {
     db: &'a dyn DeclDb,
     of: TypedBody<'a>,
-    graph: BodyGraph,
-    /// The links so far, each with the place of its cause.
-    links: Vec<(u32, Link)>,
+    item: &'a ItemKey,
+    /// All bodies so far, in written order.
+    bodies: Vec<Making>,
+    /// The one that's being walked, by its place among them.
+    here: usize,
+    /// Which function each name of one stands for.
+    functions: ArenaMap<LocalId, InnerBodyId>,
+    /// The body and the node of each function that's declared in a block.
+    declared: ArenaMap<LocalId, (usize, u32)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.
     locals: ArenaMap<LocalId, Vec<Read>>,
+    captures: Vec<Capture>,
     /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
     deciding: Vec<u32>,
     /// How many pieces of code the walk has gone into.
@@ -116,12 +119,6 @@ struct Cause {
 }
 
 impl Walk<'_> {
-    fn finish(mut self) -> BodyGraph {
-        self.links.sort_by_key(|(place, link)| (*place, link.kind));
-        self.graph.links = self.links.into_iter().map(|(_, link)| link).collect();
-        self.graph
-    }
-
     /// Goes into the code `origin`. What's gone into first stands first in the file.
     fn enter(&mut self, origin: Origin) -> Cause {
         let place = self.entered;
@@ -150,7 +147,7 @@ impl Walk<'_> {
     }
 
     fn region(&mut self, region: Region) -> u32 {
-        let regions = &mut self.graph.regions;
+        let regions = &mut self.bodies[self.here].graph.regions;
         let known = regions.iter().position(|it| *it == region);
         let at = known.unwrap_or_else(|| {
             regions.push(region);
@@ -166,8 +163,9 @@ impl Walk<'_> {
             None => self.region(Region::Fixed(Context::Pure)),
         };
         let is_part = matches!(kind, NodeKind::Part(_));
-        let node = number(self.graph.nodes.len());
-        self.graph.nodes.push(Node {
+        let nodes = &mut self.bodies[self.here].graph.nodes;
+        let node = number(nodes.len());
+        nodes.push(Node {
             kind,
             origin: cause.origin,
             region,
@@ -188,15 +186,16 @@ impl Walk<'_> {
     }
 
     fn link(&mut self, kind: LinkKind, from: u32, to: LinkEnd, cause: Cause) {
-        let link = Link {
+        let body = self.here;
+        self.bodies[body].links.push(Draft {
             kind,
-            from,
+            from: Source::Node { body, node: from },
             to,
-            fields: Box::default(),
+            fields: Vec::new(),
             is_awaited: false,
-            cause: cause.origin,
-        };
-        self.links.push((cause.place, link));
+            is_condition: false,
+            cause,
+        });
     }
 
     /// Links the node to each value that it's made from.
@@ -205,17 +204,31 @@ impl Walk<'_> {
     }
 
     fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32) {
-        for read in reads {
-            let link = Link {
-                kind,
-                from: read.node,
-                to: LinkEnd::Node(node),
-                fields: read.fields.clone().into_boxed_slice(),
-                is_awaited: read.is_awaited,
-                cause: read.cause.origin,
-            };
-            self.links.push((read.cause.place, link));
-        }
+        let links = reads.iter().map(|read| Draft {
+            kind,
+            from: read.from,
+            to: LinkEnd::Node(node),
+            fields: read.fields.clone(),
+            is_awaited: read.is_awaited,
+            is_condition: read.is_condition,
+            cause: read.cause,
+        });
+        self.bodies[self.here].links.extend(links);
+    }
+
+    /// Reads the node of this body.
+    fn read_of(&self, node: u32, cause: Cause) -> Read {
+        let body = self.here;
+        Read::whole(Source::Node { body, node }, cause)
+    }
+
+    /// The nodes of this body among those that code reads.
+    fn nodes_of(&self, reads: &[Read]) -> Vec<u32> {
+        let node = |read: &Read| match read.from {
+            Source::Node { body, node } if body == self.here => Some(node),
+            Source::Node { .. } | Source::Function(_) => None,
+        };
+        reads.iter().filter_map(node).collect()
     }
 
     /// A value that's declared.
@@ -255,7 +268,8 @@ impl Walk<'_> {
             let reads = self.reads(init);
             self.uses(&reads, node);
         }
-        self.locals.insert(local, vec![Read::whole(node, cause)]);
+        let read = self.read_of(node, cause);
+        self.locals.insert(local, vec![read]);
     }
 }
 

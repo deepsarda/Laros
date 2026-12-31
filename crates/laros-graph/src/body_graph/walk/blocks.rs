@@ -5,16 +5,16 @@ use laros_hir::{
 };
 
 use super::super::model::{NodeKind, Origin, ValueNode};
-use super::reads::{Read, nodes, waited};
+use super::reads::{Read, waited};
 use super::{Cause, Walk};
 
 impl Walk<'_> {
-    /// Walks the block of the body itself, whose last line may be what the body gives.
-    pub(super) fn body(&mut self, block: BlockId) {
+    /// Walks the block of the body itself. Its last line is what the body gives, if it `gives` a value.
+    pub(super) fn body(&mut self, block: BlockId, gives: bool) {
         let last = self.of.body.blocks[block].stmts.last();
         let mut reads = Vec::new();
         self.block(block, &mut reads);
-        if let Some(&last) = last.filter(|_| !reads.is_empty()) {
+        if let Some(&last) = last.filter(|_| gives && !reads.is_empty()) {
             let cause = self.enter(Origin::Stmt(last));
             self.give(&reads, cause);
         }
@@ -75,7 +75,8 @@ impl Walk<'_> {
                 local, items, body, ..
             } => {
                 let list = self.items(local, items);
-                self.decided(nodes(&list), |this| this.block(body, &mut Vec::new()));
+                let by = self.nodes_of(&list);
+                self.decided(by, |this| this.block(body, &mut Vec::new()));
             }
             &Stmt::While { cond, body } => {
                 let tested = self.tested(cond, &mut Vec::new());
@@ -88,11 +89,11 @@ impl Walk<'_> {
                     self.give(&given, cause);
                 }
             }
+            &Stmt::Function(function) => self.nested_function(function),
             // The rows of the walk table that aren't built yet.
             Stmt::Ref { .. }
             | Stmt::Mount { .. }
             | Stmt::Effect { .. }
-            | Stmt::Function(_)
             | Stmt::Assign { .. }
             | Stmt::AfterResponse(_)
             | Stmt::Head(_)
@@ -125,7 +126,10 @@ impl Walk<'_> {
     pub(super) fn tested(&mut self, cond: ExprId, chosen: &mut Vec<Read>) -> Vec<u32> {
         let mut tested = Vec::new();
         self.made_from([cond], &mut tested);
-        let by = nodes(&tested);
+        for read in &mut tested {
+            read.is_condition = true;
+        }
+        let by = self.nodes_of(&tested);
         chosen.append(&mut tested);
         by
     }
@@ -141,26 +145,30 @@ impl Walk<'_> {
     /// Walks a `match` in code, whose arms give the values of `reads`.
     pub(super) fn arms(&mut self, value: ExprId, arms: &[MatchArm], reads: &mut Vec<Read>) {
         let matched = self.reads(value);
+        let by = self.nodes_of(&matched);
         for arm in arms {
             self.bind(arm.pat, &matched);
-            self.decided(nodes(&matched), |this| match arm.body {
+            self.decided(by.iter().copied(), |this| match arm.body {
                 MatchArmBody::Expr(value) => this.read(value, reads),
                 MatchArmBody::Block(block) => this.block(block, reads),
             });
         }
-        reads.extend(matched.iter().map(Read::closed));
+        reads.extend(matched.iter().map(|read| Read {
+            is_condition: true,
+            ..read.closed()
+        }));
     }
 
     /// Links what the body gives with its values.
     fn give(&mut self, reads: &[Read], cause: Cause) {
-        let result = self.graph.result.unwrap_or_else(|| {
+        let result = self.bodies[self.here].graph.result.unwrap_or_else(|| {
             // Whatever decides about one `return`, the body has a result.
             let outer = std::mem::take(&mut self.deciding);
             let result = self.node(NodeKind::Value(ValueNode::Result), cause, None);
             self.deciding = outer;
             result
         });
-        self.graph.result = Some(result);
+        self.bodies[self.here].graph.result = Some(result);
         self.uses(reads, result);
     }
 }

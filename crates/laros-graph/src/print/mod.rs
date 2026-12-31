@@ -3,11 +3,11 @@
 use std::fmt::Write as _;
 
 use laros_base::{Container, ItemKey, ItemName, Name};
-use laros_hir::FileBinding;
+use laros_hir::{FileBinding, InnerBodyId};
 
 use crate::body_graph::{
-    BodyGraph, BodyId, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, Origin, PartKind,
-    Region, SinkKind, StepKind, ValueNode,
+    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, Origin,
+    PartKind, Region, SinkKind, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -15,22 +15,82 @@ use crate::contexts::Context;
 /// `←`, then one for each link, with the code that made it. `code` gives the code of a node or a link, on one line.
 #[must_use]
 pub fn print_graph(item: &ItemKey, graph: &ItemGraph, code: impl Fn(Origin) -> String) -> String {
+    let names = Names::new(item, graph, &code);
     let mut out = String::new();
     for body in &graph.bodies {
-        print_body(&mut out, item, body, &code);
+        print_body(&mut out, &names, body, &code);
     }
     out
 }
 
+/// What the bodies of an item are called.
+struct Names<'a> {
+    item: &'a ItemKey,
+    /// Those of the bodies inside its block: a function's own name, and `lambda` with its number for one without.
+    inner: Vec<(BodyPlace, String)>,
+}
+
+impl<'a> Names<'a> {
+    fn new(item: &'a ItemKey, graph: &ItemGraph, code: impl Fn(Origin) -> String) -> Self {
+        let nodes = graph.bodies.iter().flat_map(|body| &body.nodes);
+        let value_of = |function: InnerBodyId| {
+            let value = NodeKind::Value(ValueNode::Function(function));
+            nodes.clone().find(|node| node.kind == value)
+        };
+        let mut lambdas = 0..;
+        let places = graph.bodies.iter().map(|body| body.id.place);
+        let inner = places.filter_map(|place| {
+            let BodyPlace::Function(function) = place else {
+                return None;
+            };
+            let origin = value_of(function)?.origin;
+            let name = if let Origin::Local(_) = origin {
+                code(origin)
+            } else {
+                format!("lambda {}", lambdas.next()?)
+            };
+            Some((place, name))
+        });
+        Self {
+            item,
+            inner: inner.collect(),
+        }
+    }
+
+    /// The name of the body `place` in its item.
+    fn inner(&self, place: BodyPlace) -> &str {
+        let known = self.inner.iter().find(|(it, _)| *it == place);
+        known.map_or("", |(_, name)| name)
+    }
+
+    fn body(&self, id: &BodyId) -> String {
+        let item = name_of(&id.item);
+        if id.place == BodyPlace::Root || id.item != *self.item {
+            item
+        } else {
+            format!("{item}/{}", self.inner(id.place))
+        }
+    }
+
+    fn end(&self, end: &LinkEnd) -> String {
+        match end {
+            LinkEnd::Node(node) => format!("n{node}"),
+            LinkEnd::Outer(node) => format!("{} n{}", self.body(&node.body), node.index),
+            LinkEnd::Body(body) => self.body(body),
+        }
+    }
+}
+
 fn print_body(
     out: &mut String,
-    item: &ItemKey,
+    names: &Names<'_>,
     body: &BodyGraph,
     code: &impl Fn(Origin) -> String,
 ) {
-    let name = match body.id {
-        BodyId::Root => format!("{} (root)", name_of(item)),
-    };
+    let mut name = names.body(&body.id);
+    if body.id.place == BodyPlace::Root {
+        name.push_str(" (root)");
+    }
     let own = body.own_context.map_or("none", context);
     let all_fixed = !body.regions.contains(&Region::Callers);
     let fixed = if all_fixed {
@@ -51,10 +111,10 @@ fn print_body(
         // A region says its context at its first node.
         let new = regions.next_if(|&(region, _)| region == node.region);
         let region = new.map_or("", |(_, region)| region_name(*region));
-        let about = said_of(at, &links_of[at as usize]);
+        let about = said_of(at, &links_of[at as usize], names);
         [
             format!("n{at}"),
-            kind(&node.kind),
+            kind(&node.kind, names, body),
             code(node.origin),
             format!("region {} {region}", node.region),
             if about.is_empty() {
@@ -72,11 +132,9 @@ fn print_body(
             if !link.fields.is_empty() {
                 let _ = write!(name, "({})", joined(&link.fields));
             }
-            if link.is_awaited {
-                name.push_str(", awaited");
-            }
+            name.push_str(marks_of(link));
             [
-                format!("n{}→{}", link.from, end_name(&link.to)),
+                format!("n{}→{}", link.from, names.end(&link.to)),
                 name,
                 code(link.cause),
             ]
@@ -86,7 +144,7 @@ fn print_body(
 }
 
 /// What its `links` say about the node `at`: first those that reach it, then those that go out from it.
-fn said_of(at: u32, links: &[&Link]) -> String {
+fn said_of(at: u32, links: &[&Link], names: &Names<'_>) -> String {
     const IN: [LinkKind; 4] = [
         LinkKind::Inside,
         LinkKind::Control,
@@ -101,14 +159,12 @@ fn said_of(at: u32, links: &[&Link]) -> String {
         for link in links.iter().filter(|link| link.kind == kind) {
             let (is_said, mut node) = match side {
                 "from" => (link.to == LinkEnd::Node(at), format!("n{}", link.from)),
-                _ => (link.from == at, end_name(&link.to)),
+                _ => (link.from == at, names.end(&link.to)),
             };
             if !link.fields.is_empty() {
                 let _ = write!(node, ", field {}", joined(&link.fields));
             }
-            if link.is_awaited {
-                node.push_str(", awaited");
-            }
+            node.push_str(marks_of(link));
             if is_said && !nodes.contains(&node) {
                 nodes.push(node);
             }
@@ -127,10 +183,12 @@ fn said_of(at: u32, links: &[&Link]) -> String {
     said.join("; ")
 }
 
-fn end_name(end: &LinkEnd) -> String {
-    match end {
-        LinkEnd::Node(node) => format!("n{node}"),
-        LinkEnd::Item(item) => name_of(item),
+const fn marks_of(link: &Link) -> &'static str {
+    match (link.is_awaited, link.is_condition) {
+        (false, false) => "",
+        (true, false) => ", awaited",
+        (false, true) => ", condition",
+        (true, true) => ", awaited, condition",
     }
 }
 
@@ -153,7 +211,7 @@ fn print_rows<const CELLS: usize>(out: &mut String, rows: Vec<[String; CELLS]>) 
     }
 }
 
-fn kind(kind: &NodeKind) -> String {
+fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
     match kind {
         NodeKind::Value(value) => {
             let value = match value {
@@ -165,11 +223,12 @@ fn kind(kind: &NodeKind) -> String {
                 ValueNode::Source => "source",
                 ValueNode::UrlMut => "url mut",
                 ValueNode::LocalMut => "local mut",
+                ValueNode::Function(_) => "function",
                 ValueNode::Result => "result",
             };
             format!("Value({value})")
         }
-        NodeKind::Call(callee) => format!("Call({})", callee_name(callee)),
+        NodeKind::Call(callee) => format!("Call({})", callee_name(callee, names, body)),
         NodeKind::Part(part) => {
             let part = match part {
                 PartKind::Element => "element",
@@ -186,14 +245,16 @@ fn kind(kind: &NodeKind) -> String {
     }
 }
 
-fn callee_name(callee: &Callee) -> String {
+fn callee_name(callee: &Callee, names: &Names<'_>, body: &BodyGraph) -> String {
     match callee {
         Callee::Item(item) => format!("Item {}", name_of(item)),
         Callee::Api(function) => format!("Api {}", name_of(function)),
         Callee::BuiltIn(function) => format!("Api {}", function.name()),
         Callee::Imported(binding) => format!("Package {}", import_name(binding)),
         Callee::Package(function) => format!("Package {}", name_of(function)),
-        Callee::Param(place) => format!("Param {place}"),
+        Callee::Inner(function) => format!("Inner {}", names.inner(BodyPlace::Function(*function))),
+        Callee::Param(node) if node.body == body.id => format!("Param {}", node.index),
+        Callee::Param(node) => format!("Param {} of {}", node.index, names.body(&node.body)),
         Callee::Method { method, .. } => format!("Method {}", name_of(method)),
         Callee::Held => "Held".to_owned(),
         Callee::Unknown => "Unknown".to_owned(),

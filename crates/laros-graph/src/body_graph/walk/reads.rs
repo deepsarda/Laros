@@ -1,33 +1,42 @@
 //! What a value is made from: the nodes that its code reads, and the nodes that it makes itself.
 
 use laros_base::{ItemKind, Name};
-use laros_hir::{BinaryOp, Expr, ExprId, MapKey, Pat, PatId, Resolution, StrPart, UnaryOp};
+use laros_hir::{
+    BinaryOp, Expr, ExprId, LocalOrigin, MapKey, Pat, PatId, Resolution, StrPart, UnaryOp,
+};
 use laros_types::{MemberRef, TypeDefId};
 
 use super::super::model::{Callee, LinkEnd, LinkKind, NodeKind, Origin, StepKind};
+use super::bodies::Source;
 use super::{Cause, Walk};
 
 /// A node whose value some code reads.
 #[derive(Debug, Clone)]
 pub(super) struct Read {
-    pub(super) node: u32,
+    pub(super) from: Source,
     pub(super) fields: Vec<Name>,
     /// The code that reads it, as long as it goes: `c.items.length`.
     pub(super) cause: Cause,
     /// Whether it's still the node's own value, or a part of it, and nothing that's made from it. A field that's read
     /// next is then another part of the node's value.
-    is_own: bool,
+    pub(super) is_own: bool,
     pub(super) is_awaited: bool,
+    /// Whether it only picks which value is used.
+    pub(super) is_condition: bool,
+    /// Its place among the names that inner bodies read around them, if it may be one.
+    pub(super) capture: Option<usize>,
 }
 
 impl Read {
-    pub(super) const fn whole(node: u32, cause: Cause) -> Self {
+    pub(super) const fn whole(from: Source, cause: Cause) -> Self {
         Self {
-            node,
+            from,
             fields: Vec::new(),
             cause,
             is_own: true,
             is_awaited: false,
+            is_condition: false,
+            capture: None,
         }
     }
 
@@ -38,11 +47,6 @@ impl Read {
             ..self.clone()
         }
     }
-}
-
-/// The nodes that code reads.
-pub(super) fn nodes(reads: &[Read]) -> Vec<u32> {
-    reads.iter().map(|read| read.node).collect()
 }
 
 /// What a name stands for that's bound to the value. Whoever bound it has waited for the value.
@@ -73,16 +77,17 @@ impl Walk<'_> {
         match &of.body.exprs[expr] {
             Expr::Path(_) => match of.names.expr_resolutions.get(expr) {
                 Some(&Resolution::Local(local)) => {
-                    let read = self.locals.get(local).into_iter().flatten();
-                    reads.extend(read.map(|read| Read {
-                        cause,
-                        ..read.clone()
-                    }));
+                    let known = if of.body.locals[local].origin == LocalOrigin::Function {
+                        vec![Read::whole(Source::Function(local), cause)]
+                    } else {
+                        self.locals.get(local).cloned().unwrap_or_default()
+                    };
+                    reads.extend(known.iter().map(|read| self.read_name(read, cause)));
                 }
                 // What a constant of a file brings, it brings as a function without parameters does.
                 Some(Resolution::Item(item)) if item.kind == ItemKind::Constant => {
                     let node = self.call_node(Callee::Item(item.clone()), cause, ty());
-                    reads.push(Read::whole(node, cause));
+                    reads.push(self.read_of(node, cause));
                 }
                 _ => {}
             },
@@ -94,6 +99,9 @@ impl Walk<'_> {
                     read.cause = cause;
                     if is_field {
                         read.fields.push(name.clone());
+                        if let Some(capture) = read.capture {
+                            self.captures[capture].goes_on(name.clone(), cause);
+                        }
                     } else {
                         read.is_own = false;
                     }
@@ -164,8 +172,12 @@ impl Walk<'_> {
             }
             Expr::Match { value, arms, .. } => self.arms(*value, arms, reads),
             &Expr::Block(block) => self.block(block, reads),
+            &Expr::Lambda(lambda) => {
+                let read = self.lambda(expr, lambda, cause);
+                reads.push(read);
+            }
             // The rows of the walk table that aren't built yet.
-            Expr::Lambda(_) | Expr::Timer { .. } | Expr::SelfValue => {}
+            Expr::Timer { .. } | Expr::SelfValue => {}
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
     }
