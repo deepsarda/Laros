@@ -44,10 +44,12 @@ component Shown() { <div><Counter /></div> }
     ),
 ];
 
-const QUERIES: [&str; 3] = ["body_graph", "body_facts", "summary"];
+const QUERIES: [&str; 4] = ["body_graph", "body_facts", "summary", "summaries_of_ring"];
 /// What runs for a function whose code does something else, and for one that calls such a function.
-const CHANGED: &[&str] = &QUERIES;
+const CHANGED: &[&str] = &["body_graph", "body_facts", "summary"];
 const CALLER: &[&str] = &["body_facts", "summary"];
+/// What works out a whole ring of calls, for the first function in it.
+const OF_THE_RING: &[&str] = &["summaries_of_ring"];
 
 fn project() -> LarosDb {
     let mut db = LarosDb::with_event_logging();
@@ -80,8 +82,7 @@ fn waiting(db: &LarosDb) -> Vec<String> {
 }
 
 /// Writes `to` for `from` in the file `path`, and asks for every error and every summary again. Gives what ran of
-/// [`QUERIES`], each once: functions that call each other go through several rounds. The summaries are those of a project
-/// that was written so from the start.
+/// [`QUERIES`]. The summaries are those of a project that was written so from the start.
 #[track_caller]
 fn ran_after(db: &mut LarosDb, path: &str, from: &str, to: &str) -> Vec<(String, String)> {
     let file = db.source_file(&fp(path)).expect("a file of the project");
@@ -98,7 +99,6 @@ fn ran_after(db: &mut LarosDb, path: &str, from: &str, to: &str) -> Vec<(String,
     });
     let mut ran = executed_queries(db, &keys);
     ran.retain(|(query, _)| QUERIES.contains(&query.as_str()));
-    ran.dedup();
 
     let mut fresh = LarosDb::default();
     for path in FILES {
@@ -171,8 +171,8 @@ fn a_new_handler_changes_the_component_and_not_who_shows_it() {
     );
 }
 
-/// The functions of the ring are worked out together. `busy` calls one of them, so it's looked at once more even where
-/// that one does the same as before: salsa can't tell that what comes out of its rounds is no news. It ends there.
+/// The functions of the ring are worked out together, once, under the name of `inner`, the first of them. Then each looks
+/// up its own summary. Where `middle` does the same as before, `busy`, which calls it, isn't looked at.
 #[test]
 fn a_call_that_closes_a_ring_gives_each_of_its_functions_what_all_of_them_do() {
     let mut db = project();
@@ -184,9 +184,9 @@ fn a_call_that_closes_a_ring_gives_each_of_its_functions_what_all_of_them_do() {
         ran_after(&mut db, INNER, PROJECT[0].1, &closed),
         queries(&[
             ("inner", CHANGED),
-            ("middle", CALLER),
-            ("outer", CALLER),
-            ("busy", &["body_facts"]),
+            ("inner", OF_THE_RING),
+            ("middle", &["summary"]),
+            ("outer", &["summary"]),
         ])
     );
     assert_eq!(waiting(&db), ["summary(busy)", "summary(over)"]);
@@ -201,6 +201,7 @@ fn a_call_that_closes_a_ring_gives_each_of_its_functions_what_all_of_them_do() {
         ),
         queries(&[
             ("outer", CHANGED),
+            ("inner", OF_THE_RING),
             ("inner", CALLER),
             ("middle", CALLER),
             ("busy", CALLER),

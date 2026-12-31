@@ -332,9 +332,9 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 /// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
 /// The types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
 /// with them the graph of `f`. It has an error for that now, whose place in the file is looked up. The types in `total`
-/// are worked out again too, since its own signature says the word, and so are its graph and its facts, since what's
-/// written on a function also says where its code runs and who it knows. Those three come out the same, so nothing past
-/// them runs.
+/// are worked out again too, since its own signature says the word, and so are its graph, its facts and what it calls,
+/// since what's written on a function also says where its code runs and who it knows. Those four come out the same, so
+/// nothing past them runs, and nobody looks for a ring of calls again.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -369,6 +369,7 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
                     "infer",
                     "body_graph",
                     "body_facts",
+                    "callees",
                 ],
             ),
             ALL_NAMES,

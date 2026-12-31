@@ -1,7 +1,7 @@
-//! What an edit does to who calls whom. "Adding a call changes one item's `callees`, `call_groups` runs again, and
-//! `group_of` comes out equal for every item whose group didn't change" (Compiler → 13. The fact engine → Recursion:
-//! bodies that call each other, solved in rounds → Call groups; 9. Incremental builds and the 50 ms target → The whole
-//! query graph).
+//! What an edit does to who calls whom. "Adding a call changes one item's `callees`. `group_of` runs again for each item
+//! that gets to it, and comes out equal where the group didn't change" (Compiler → 13. The fact engine → Recursion: bodies
+//! that call each other, solved in rounds → Call groups; 9. Incremental builds and the 50 ms target → The whole query
+//! graph).
 
 use laros_db::graph::calls::{call_groups, callees, group_of};
 use laros_db::{ItemId, LarosDb, file_items, placed_diagnostics};
@@ -11,7 +11,9 @@ use crate::{Keys, executed_queries, forget_executed_queries, fp, queries};
 
 const A: &str = "lib/a.lr";
 const B: &str = "lib/b.lr";
-const DECLARATIONS: [&str; 5] = ["first", "fourth", "rate", "second", "third"];
+const EVERYONE: [&str; 5] = ["first", "fourth", "rate", "second", "third"];
+/// Those whose calls get to `second`, where it calls `rate`, and so on to `first`. `third` calls nothing.
+const REACHING_SECOND: [&str; 4] = ["first", "fourth", "rate", "second"];
 
 /// `rate` calls `first`, which calls `second` and `third`. `fourth` calls `second` and `third` too. No ring.
 const PROJECT: [(&str, &str); 2] = [
@@ -117,10 +119,18 @@ fn callees_of(name: &str, more: &[(&str, &[&str])]) -> Vec<(String, String)> {
     queries(&[&[one], more].concat())
 }
 
-/// `group_of` of every declaration, which is what a ring that opens or closes asks again.
-fn every_group() -> Vec<(&'static str, &'static [&'static str])> {
-    let group_of: &[&str] = &["group_of"];
-    DECLARATIONS.map(|name| (name, group_of)).to_vec()
+/// `callees` of the declaration `name`, `group_of` of each of `reaching`, which are those whose calls get to it, and
+/// `more`.
+fn callees_and_groups(
+    name: &str,
+    reaching: &[&str],
+    more: &[(&str, &[&str])],
+) -> Vec<(String, String)> {
+    let groups = reaching.iter().map(|&it| (it, &["group_of"][..]));
+    callees_of(
+        name,
+        &groups.chain(more.iter().copied()).collect::<Vec<_>>(),
+    )
 }
 
 #[test]
@@ -180,34 +190,35 @@ fn a_declaration_that_comes_or_takes_something_else_leaves_every_group_equal() {
     assert_eq!(in_rings(&db), [""; 0]);
 }
 
-/// "`group_of` for the ring's items … The other items' `group_of`" comes out equal.
+/// "`group_of` runs again for each item that gets to it, and comes out equal where the group didn't change."
 #[test]
 fn a_new_call_changes_the_group_of_no_declaration_outside_the_ring_that_it_closes() {
     let mut db = project();
     let no_ring = ran_after(&mut db, B, "n + 4", "second(n) + 4");
-    assert_eq!(no_ring, callees_of("third", &[("", &["call_groups"])]));
+    let reaching_third = ["first", "fourth", "rate", "third"];
+    assert_eq!(
+        no_ring,
+        callees_and_groups("third", &reaching_third, &[("", &["call_groups"])])
+    );
     assert_eq!(in_rings(&db), [""; 0]);
 
     forget_executed_queries(&db);
     let closes = ran_after(&mut db, A, "n * 3", "third(n) * 3");
-    assert_eq!(
-        closes,
-        callees_of("second", &[&every_group()[..], &[RINGS]].concat())
-    );
+    assert_eq!(closes, callees_and_groups("second", &EVERYONE, &[RINGS]));
     assert_eq!(in_rings(&db), ["second", "third"]);
 
-    // The ring stays, so what's outside it asks for nothing.
+    // The ring stays, and nobody calls `fourth`, so no other one looks for its ring.
     forget_executed_queries(&db);
     let beside = ran_after(&mut db, B, "third(n) + second(n)", "third(n)");
-    assert_eq!(beside, callees_of("fourth", &[("", &["call_groups"])]));
+    assert_eq!(
+        beside,
+        callees_and_groups("fourth", &["fourth"], &[("", &["call_groups"])])
+    );
     assert_eq!(in_rings(&db), ["second", "third"]);
 
     forget_executed_queries(&db);
     let opens = ran_after(&mut db, B, "second(n) + 4", "n + 4");
-    assert_eq!(
-        opens,
-        callees_of("third", &[&every_group()[..], &[RINGS]].concat())
-    );
+    assert_eq!(opens, callees_and_groups("third", &EVERYONE, &[RINGS]));
     assert_eq!(in_rings(&db), [""; 0]);
 }
 
@@ -217,8 +228,8 @@ fn a_new_call_changes_the_group_of_no_declaration_outside_the_ring_that_it_close
 fn the_error_of_a_constant_that_needs_itself_moves_with_each_place_on_its_way() {
     let mut db = project();
     let closes = ran_after(&mut db, A, "n * 3", "n * rate");
-    let all = [&every_group()[..], &[RINGS, ERRORS]].concat();
-    assert_eq!(closes, callees_of("second", &all));
+    let all = callees_and_groups("second", &REACHING_SECOND, &[RINGS, ERRORS]);
+    assert_eq!(closes, all);
     assert_eq!(in_rings(&db), ["first", "rate", "second"]);
     let error = |rate: u32, first: u32, second: u32| {
         let way = [
@@ -258,6 +269,6 @@ fn the_error_of_a_constant_that_needs_itself_moves_with_each_place_on_its_way() 
 
     forget_executed_queries(&db);
     let opens = ran_after(&mut db, A, "n * rate", "n * 3");
-    assert_eq!(opens, callees_of("second", &all));
+    assert_eq!(opens, all);
     assert_eq!(errors(&db), []);
 }

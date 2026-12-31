@@ -325,7 +325,8 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     // declarations once, block and signature, reads the exports of the one file imported, and
     // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
     // files and the config file's `env` names. The routes are listed once, from the files of `routes/` and `static/`.
-    // `touch` calls `list` and `log.info`, so it reads what the one does and the signature of the other.
+    // `touch` calls `list` and `log.info`, so it reads what the one does, for which `list` looks whether it's in a ring of
+    // calls, and the signature of the other.
     let file: &[&str] = &[
         "file_at",
         "file_kind",
@@ -374,7 +375,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("graph:Todo", &["graph_errors"]),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
-            ("list", &["summary"]),
+            ("list", &["group_of", "summary"]),
             ("graph:list", &["graph_errors"]),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
