@@ -7,7 +7,7 @@ Row: E29.
 import { UserId, Viewer } from "~/lib/identity.server"
 expose function List<string> todosOf(UserId user) requires Viewer {
   return db.todos.forUser(«user»)?
-!! A000.open  name: user, tag: Todos, from: the caller
+!! A004.sent  value: user, asks: db.todos.forUser, own: Viewer.userId, function: todosOf, ty: UserId
 }
 --- with db/todos.lr
 import { UserId } from "~/lib/identity.server"
@@ -40,7 +40,7 @@ import { UserId, Viewer } from "~/lib/identity.server"
 expose function void finish(string id) requires Viewer {
   UserId? owner = db.todos.ownerOf(id)?
   if (owner != null) { db.todos.finish(«owner», id)? }
-!! A000.open  name: owner, tag: Todos, from: the database
+!! A004.unproven  value: owner, asks: db.todos.finish, own: Viewer.userId, ty: UserId
 }
 --- with db/todos.lr
 import { UserId } from "~/lib/identity.server"
@@ -75,7 +75,7 @@ Row: E29.
 import { UserId, Viewer } from "~/lib/identity.server"
 function List<string> todosFor(UserId user) {
   return db.todos.forUser(«user»)?
-!! A000.open  name: user, tag: Todos, function: todosFor
+!! A004.plain  value: user, asks: db.todos.forUser, function: todosFor, ty: UserId, takes: UserId
 }
 expose function List<string> todos() requires Viewer {
   return todosFor(Viewer.userId)?
@@ -97,6 +97,14 @@ import { UserId, Viewer } from "~/lib/identity.server"
 expose function List<string> todos() requires Viewer {
   return db.todos.forUser(Viewer.userId)?
 }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+function List<string> todosFor(Owned<UserId> user) {
+  return db.todos.forUser(user)?
+}
+expose function List<string> todos() requires Viewer {
+  return todosFor(Viewer.userId)?
+}
 --- lookalike
 import { UserId, Viewer } from "~/lib/identity.server"
 function string greeting(UserId user) { return "Hi, @{user.value}" }
@@ -109,7 +117,7 @@ Row: E29.
 --- wrong, lib/todos.server.lr
 import { UserId, Viewer } from "~/lib/identity.server"
 expose function List<string> todosOf(«Owned<UserId>» user) requires Viewer {
-!! A000.open  function: todosOf, inner: UserId
+!! A004.outside  function: todosOf, plain: UserId, ty: UserId, own: Viewer.userId
   return db.todos.forUser(user)?
 }
 --- with db/todos.lr

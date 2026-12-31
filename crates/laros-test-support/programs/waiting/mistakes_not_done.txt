@@ -21,7 +21,6 @@ A function of the app that calls the one it's given, called without a `?`
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that deletes a project for any member
 A function that gives back a handler
-A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
 A helper with `asOwner`, called by a function that knows who's signed in
 A key of the app in an address that the browser is sent to
@@ -32,7 +31,6 @@ A layout that waits for the number in its header
 A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
 A list for members that doesn't look at who asks
-A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
 A list of posts that asks for the likes of each one
 A local field that keeps a member's email
@@ -65,7 +63,6 @@ An email about an order that could go out twice
 An email that's awaited, and whose id the browser remembers
 An email whose input has nothing to tell two sends apart
 An export for admins that makes the id in its address owned
-An id that the browser sends as one that's owned
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
 Free times that are awaited, in the visitor's zone
@@ -74,7 +71,6 @@ Prices that each wait for the same rate
 Rates that the browser asks for itself, and that are awaited
 The address of the page, read in its text
 The browser's language, read on a server
-The owner that a row of the database names
 The page's title, changed by a worker
 The width of the window, read in a function of the component
 The width of the window, read while the component is worked out

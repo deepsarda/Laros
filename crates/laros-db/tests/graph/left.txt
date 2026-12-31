@@ -57,7 +57,6 @@ E20  a `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag,
 E21  a method of an own `impl` on a labeled value logs, saves or sends
 E26  a provider reaches a `@rateLimit`
 E28  `asOwner` where there's a visitor
-E29  an `expose` function takes an `Owned`, and the owner checks
 E30  `time.zone()` where no browser sent the request
 E31  `push.subscribe()` after a wait, `prompt.show()` outside of a click
 E32  a function that returns a `Stream` sets a cookie

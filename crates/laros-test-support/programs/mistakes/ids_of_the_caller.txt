@@ -1,0 +1,272 @@
+An `Owned<UserId>` takes an id that belongs to whoever calls. `Viewer.userId` is one, and so is an id that's compared
+with it. One that the browser sent, that stands in a row of the database or in a `Viewer` made by hand isn't.
+
+=== An account closed for anybody, by an id that the browser sends
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { UserId } from "~/lib/identity.server"
+@public
+expose function void closeAccount(UserId id) { db.accounts.close(«id»)? }
+!! A004.sent-to-anyone  value: id, asks: db.accounts.close, own: Viewer.userId, function: closeAccount
+!!   ty: UserId
+!!   requires: requires Viewer
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+record Admin { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  if (Viewer.userId.value != "asha") { return Err(Forbidden) }
+  return Ok(Admin { userId: Viewer.userId })
+}
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+expose function void closeAccount() requires Viewer { db.accounts.close(Viewer.userId)? }
+--- lookalike
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void closeAccount(UserId id) requires Viewer {
+  if (id == Viewer.userId) { db.accounts.close(id)? }
+}
+--- lookalike
+import { Admin, UserId } from "~/lib/identity.server"
+@actsFor(UserId)
+expose function void closeAccount(UserId id) requires Admin { db.accounts.close(id)? }
+
+=== An account closed for a user that the browser sends, through a helper
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { User } from "~/lib/identity.server"
+expose function void closeAccount(User who) requires User { closeFor(who)? }
+function void closeFor(User who) { db.accounts.close(«who.id»)? }
+!! A004.plain  value: who.id, asks: db.accounts.close, function: closeFor, ty: UserId, takes: User
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record User { UserId id; string name }
+@identity(user: id)
+function User? user(Session data) { return User { id: data.userId, name: "Asha" } }
+--- corrected
+import { User, UserId } from "~/lib/identity.server"
+expose function void closeAccount() requires User { closeFor(User.id)? }
+function void closeFor(Owned<UserId> who) { db.accounts.close(who)? }
+--- lookalike
+import { User } from "~/lib/identity.server"
+expose function void askToStay(User who) requires User { remind(who)? }
+function void remind(User who) { db.accounts.remind(who.id)? }
+
+=== An account closed for a user who's found by an address
+In this app the `@identity` function gives a `User`, and so does the table of users.
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { User } from "~/lib/identity.server"
+expose function void closeByEmail(string email) requires User {
+  User? found = db.users.byEmail(email)?
+  if (found != null) { db.accounts.close(«found.id»)? }
+!! A004.unproven  value: found.id, asks: db.accounts.close, own: User.id, ty: UserId
+}
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with db/users.lr
+import { User } from "~/lib/identity.server"
+tag Users
+@reads(Users)
+function User? byEmail(string email) { return null }
+@reads(Users)
+function List<User> sleeping() { return [] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record User { UserId id; string name }
+@identity(user: id)
+function User? user(Session data) { return User { id: data.userId, name: "Asha" } }
+--- corrected
+import { User } from "~/lib/identity.server"
+expose function void closeMine() requires User { db.accounts.close(User.id)? }
+--- lookalike
+import { User } from "~/lib/identity.server"
+expose function void closeByEmail(string email) requires User {
+  User? found = db.users.byEmail(email)?
+  if (found != null) {
+    if (found.id == User.id) { db.accounts.close(found.id)? }
+  }
+}
+
+=== An account closed by its address, for people who aren't signed in
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { User } from "~/lib/identity.server"
+@public
+expose function void closeByEmail(string email) {
+  User? found = db.users.byEmail(email)?
+  if (found != null) { db.accounts.close(«found.id»)? }
+!! A004.nobody  value: found.id, asks: db.accounts.close, requires: requires User
+!!   own: User.id
+!!   ty: UserId
+}
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with db/users.lr
+import { User } from "~/lib/identity.server"
+tag Users
+@reads(Users)
+function User? byEmail(string email) { return null }
+@reads(Users)
+function List<User> sleeping() { return [] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record User { UserId id; string name }
+@identity(user: id)
+function User? user(Session data) { return User { id: data.userId, name: "Asha" } }
+--- corrected
+import { User } from "~/lib/identity.server"
+expose function void closeMine() requires User { db.accounts.close(User.id)? }
+--- lookalike
+import { User } from "~/lib/identity.server"
+@public
+expose function void remindByEmail(string email) {
+  User? found = db.users.byEmail(email)?
+  if (found != null) { db.accounts.remind(found.id)? }
+}
+
+=== A `Viewer` made by hand from an id
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function void closeAccount(UserId id) requires Viewer {
+  Viewer v = Viewer { userId: id }
+  db.accounts.close(«v.userId»)?
+!! A004.unproven  value: v.userId, asks: db.accounts.close, own: Viewer.userId, ty: UserId
+}
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+expose function void closeAccount() requires Viewer { db.accounts.close(Viewer.userId)? }
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+expose function void closeAccount() requires Viewer {
+  Viewer v = Viewer
+  db.accounts.close(v.userId)?
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+@public
+expose function string closeAccount() uses Viewer? {
+  return match (Viewer) {
+    null => "Sign in first"
+    Viewer v => {
+      db.accounts.close(v.userId)?
+      "Closed"
+    }
+  }
+}
+
+=== A nightly job that closes the accounts nobody uses
+Row: E29.
+--- wrong, lib/nightly.server.lr
+import { User } from "~/lib/identity.server"
+@schedule("0 3 * * *")
+function void closeSleeping() {
+  for (User sleeper of db.users.sleeping()?) { db.accounts.close(«sleeper.id»)? }
+!! A004.alone  value: sleeper.id, asks: db.accounts.close, ty: UserId
+}
+--- with db/accounts.lr
+import { UserId } from "~/lib/identity.server"
+tag Accounts
+@writes(Accounts)
+function void close(Owned<UserId> who) { log.info("closed", account: who) }
+@writes(Accounts)
+function void remind(UserId who) { log.info("reminded", account: who) }
+--- with db/users.lr
+import { User } from "~/lib/identity.server"
+tag Users
+@reads(Users)
+function User? byEmail(string email) { return null }
+@reads(Users)
+function List<User> sleeping() { return [] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record User { UserId id; string name }
+@identity(user: id)
+function User? user(Session data) { return User { id: data.userId, name: "Asha" } }
+--- corrected
+import { User } from "~/lib/identity.server"
+@schedule("0 3 * * *")
+function void closeSleeping() {
+  for (User sleeper of db.users.sleeping()?) {
+    db.accounts.close(sleeper.id.asOwner("nobody has signed in to it for two years"))?
+  }
+}
+--- lookalike
+import { User } from "~/lib/identity.server"
+@schedule("0 3 * * *")
+function void remindSleeping() {
+  for (User sleeper of db.users.sleeping()?) { db.accounts.remind(sleeper.id)? }
+}
+
+=== An `Owned` id that's sent to the browser
+Row: E29.
+--- wrong, lib/accounts.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function «Owned<UserId>» myId() requires Viewer { return Viewer.userId }
+!! A004.outside  function: myId, plain: UserId, ty: UserId, own: Viewer.userId
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function UserId myId() requires Viewer { return Viewer.userId }
+--- lookalike
+import { UserId, Viewer } from "~/lib/identity.server"
+expose function UserId myId() requires Viewer { return ownId(Viewer.userId) }
+function Owned<UserId> ownId(Owned<UserId> id) { return id }
