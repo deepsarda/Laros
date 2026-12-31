@@ -109,8 +109,17 @@ fn an_argument_of_bare_cases_takes_the_type_that_the_call_is_expected_to_have() 
                     "same(if (a) [Free] else []): List<Plan>",
                 ],
             ),
+            (
+                "Set<Plan> found = Set(Free)",
+                &["Free: Plan", "Set(Free): Set<Plan>"],
+            ),
         ],
         vec![
+            // Nothing says what's in the set, whether the set fits there or not.
+            (
+                "string found = Set(«Free»)",
+                vec![T010::UnreadableBareCase { case: "Free" }.into()],
+            ),
             (
                 "Speed found = same(if (a) «Free» else Fast)",
                 vec![mismatch("Free", "Speed")],

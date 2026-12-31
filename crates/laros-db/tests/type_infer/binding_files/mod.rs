@@ -8,6 +8,7 @@
 //! and `refusals.ts` classes, of which some extend those of `base.ts`.
 
 mod a_union_of_yours_for_a_package;
+mod an_object_for_a_generic_function;
 mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
 mod checks_that_give_nothing;
