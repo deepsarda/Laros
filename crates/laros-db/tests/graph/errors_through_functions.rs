@@ -337,6 +337,7 @@ import { Viewer } from \"~/lib/identity.server\"
 import { Admin } from \"~/lib/roles.server\"
 expose function string myOrder() requires Viewer { return \"Tea for @{Viewer.userId}\" }
 expose function string anyOrder() requires Admin { return \"Tea, says @{Admin.userId}\" }
+expose function string twoOrders() requires Viewer, Admin { return \"Tea for @{Viewer.userId}, says @{Admin.userId}\" }
 @public @rateLimit(5 per 1m, by: Ip)
 expose function void refresh() { log.info(\"Fresh\") }
 ";
@@ -388,6 +389,30 @@ A001 lib/overview.server.lr:6 `myOrder` requires `Viewer`, and `rightAtIt` is `@
 A001 lib/overview.server.lr:8 `myOrder` requires `Viewer`, and `overview` is `@public`, so it also runs for callers without one
   myOrder() in `mine` lib/texts.lr:2
   mine() in `overview` lib/overview.server.lr:8
+",
+    );
+}
+
+/// The check goes on "for each provider the callee requires" (Compiler → 13. The fact engine → Needs, and what covers a
+/// call), so a `Viewer` doesn't cover the `Admin` that the same call needs too.
+#[test]
+fn a_test_for_one_value_leaves_the_error_about_another_that_the_same_call_needs() {
+    let overview = "\
+import { Viewer } from \"~/lib/identity.server\"
+import { twoOrders } from \"~/lib/orders.server\"
+import { both } from \"~/lib/texts\"
+@public
+expose function string rightAtIt() uses Viewer? { return if (Viewer != null) twoOrders() else \"\" }
+@public
+expose function string overview() uses Viewer? { return if (Viewer != null) both()? else \"\" }
+";
+    check_calls_of_texts(
+        overview,
+        "\
+A001 lib/overview.server.lr:5 `twoOrders` requires `Admin`, and `rightAtIt` is `@public`, so it also runs for callers without one
+A001 lib/overview.server.lr:7 `anyOrder` requires `Admin`, and `overview` is `@public`, so it also runs for callers without one
+  anyOrder() in `both` lib/texts.lr:3
+  both() in `overview` lib/overview.server.lr:7
 ",
     );
 }
