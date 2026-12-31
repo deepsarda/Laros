@@ -263,7 +263,6 @@ fn ty_inhabited(db: &dyn DeclDb, ty: &Ty) -> InhabitedFn {
         | Ty::JsValue
         | Ty::SelfTy
         | Ty::Var(_)
-        | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_) => InhabitedFn::always_true(),
         Ty::Param(id) => InhabitedFn::param(id.0),

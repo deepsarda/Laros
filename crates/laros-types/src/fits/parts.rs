@@ -107,13 +107,7 @@ impl Search<'_> {
                 };
                 self.first_in_fields(&reading, &whole)
             }
-            Ty::Prim(_)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::SelfTy
-            | Ty::Var(_)
-            | Ty::CatchErr(_) => None,
+            Ty::Prim(_) | Ty::Void | Ty::Never | Ty::Unknown | Ty::SelfTy | Ty::Var(_) => None,
         })
     }
 

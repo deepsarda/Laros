@@ -256,7 +256,7 @@ impl InferCtx<'_> {
         meant
     }
 
-    /// Checks what's between the tags of `elem`. The `@catch` of a `<Boundary>` isn't checked yet, only kept.
+    /// Checks what's between the tags of `elem`.
     fn check_children(&mut self, id: ElementId, elem: &Element) {
         let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
         for child in &elem.children {
@@ -281,9 +281,8 @@ impl InferCtx<'_> {
                             retry_local,
                             block,
                         });
-                    } else {
-                        let _ = self.check_stmt(*stmt, BlockRole::Markup, None);
                     }
+                    let _ = self.check_stmt(*stmt, BlockRole::Markup, None);
                 }
             }
         }

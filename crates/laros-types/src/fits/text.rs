@@ -54,7 +54,6 @@ fn is_text_value_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_)
         | Ty::Pii(_)
@@ -109,7 +108,6 @@ fn has_text_form_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::CatchErr(_)
         | Ty::Fn(_)
         | Ty::Pii(_) => false,
     }

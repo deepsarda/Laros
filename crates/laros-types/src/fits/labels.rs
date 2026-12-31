@@ -248,7 +248,6 @@ fn find(
         | Ty::JsValue
         | Ty::SelfTy
         | Ty::Param(_)
-        | Ty::Var(_)
-        | Ty::CatchErr(_) => None,
+        | Ty::Var(_) => None,
     })
 }

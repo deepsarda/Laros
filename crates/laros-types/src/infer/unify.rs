@@ -182,7 +182,6 @@ impl Unifier {
                     | Ty::JsValue
                     | Ty::SelfTy
                     | Ty::Param(_)
-                    | Ty::CatchErr(_)
                     | Ty::Nullable(_)
                     | Ty::Adt(_)
                     | Ty::Fn(_)
@@ -246,7 +245,6 @@ impl Unifier {
                     | Ty::JsValue
                     | Ty::SelfTy
                     | Ty::Param(_)
-                    | Ty::CatchErr(_)
                     | Ty::Nullable(_)
                     | Ty::Adt(_)
                     | Ty::Fn(_)

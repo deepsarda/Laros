@@ -366,7 +366,6 @@ impl InferCtx<'_> {
             | Ty::SelfTy
             | Ty::Param(_)
             | Ty::Var(_)
-            | Ty::CatchErr(_)
             | Ty::Nullable(_)
             | Ty::Adt(_)
             | Ty::Pii(_)

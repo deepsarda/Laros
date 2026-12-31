@@ -6,7 +6,7 @@ use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdStat
 
 use crate::decl::{DeclDb, TypeDeclKind, is_marked};
 use crate::packages::type_of_browser;
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
 /// The type parameters of a library's type, in order. `None` for a name with no declaration: one that
 /// isn't a type, or a type that ships later.
@@ -96,7 +96,6 @@ pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_)
         | Ty::Pii(_)
@@ -227,6 +226,24 @@ pub(crate) fn facts_of_a_failed_run(status: &Ty, input: &Ty) -> Option<Ty> {
         TypeDefId::Item(run.clone()),
         args.collect::<Option<Vec<_>>>()?,
     ))
+}
+
+/// What the `err` of a `@catch` is, where what it may catch raises `raised` (Markup → @catch, rule 2).
+#[must_use]
+pub(crate) fn caught(raised: Ty) -> Option<Ty> {
+    let declared = type_of_a_caught_failure()?;
+    Some(Ty::adt(TypeDefId::Item(declared.key.clone()), [raised]))
+}
+
+/// Whether `def` is the type that [`caught`] gives.
+#[must_use]
+pub(crate) fn is_caught(def: &TypeDefId) -> bool {
+    let declared = type_of_a_caught_failure();
+    declared.is_some_and(|declared| def.as_item() == Some(&declared.key))
+}
+
+fn type_of_a_caught_failure() -> Option<&'static Item> {
+    LibraryFile::of(LibraryOwner::Std(library_type("BoundaryContext")?))?.type_named("CatchErr")
 }
 
 /// The record with the fields that every entry of a collection has.

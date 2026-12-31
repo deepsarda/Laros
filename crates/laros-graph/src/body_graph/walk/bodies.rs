@@ -11,6 +11,7 @@ use super::super::model::{
     BodyGraph, BodyId, BodyPlace, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId, NodeKind,
     Origin, Region, ValueNode,
 };
+use super::failures::is_unfinished;
 use super::reads::Read;
 use super::{ArenaMap, Around, Cause, TypedBody, Walk, number};
 use crate::contexts::Context;
@@ -381,7 +382,7 @@ impl Walk<'_> {
         for capture in std::mem::take(&mut self.captures) {
             self.hold(&capture, &mut held);
         }
-        let is_unfinished = self.of.types.expr_ty.values().any(Ty::contains_unknown);
+        let is_unfinished = is_unfinished(self.of);
         let declared = self.declared;
         let bodies = self.bodies.into_iter().enumerate();
         let bodies = bodies.map(

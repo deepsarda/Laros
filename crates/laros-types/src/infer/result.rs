@@ -126,8 +126,8 @@ pub struct PlainTrySite {
     pub value_ty: Ty,
 }
 
-/// A `<Boundary>` `@catch` block skipped during `infer` so Phase 3's `catch_report` /
-/// `catch_infer` queries can type it once cross-component error unions are known.
+/// The `@catch` block of a `<Boundary>`. What's inside an `App(…)` in there has the type `Unknown`, since only the
+/// graph knows which errors its content can raise.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CatchBlockInfo {
     pub boundary_element: ElementId,

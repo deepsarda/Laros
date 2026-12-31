@@ -46,6 +46,6 @@ pub use packages::{
     type_declared_in,
 };
 pub use ty::{
-    AdtTy, CatchId, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, as_written, print_ty,
+    AdtTy, FnOf, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, as_written, print_ty,
     print_ty_with,
 };

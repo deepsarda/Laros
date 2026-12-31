@@ -13,6 +13,7 @@ use laros_hir::{BlockId, BlockRole, Expr, ExprId, HeadEntry, Resolution, Stmt, S
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, is_result_ty, std_adt_named};
+use crate::library::caught;
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -312,8 +313,22 @@ impl InferCtx<'_> {
                     let _ = self.check_expr(value, &declared, FitSite::Normal);
                     Ty::Void
                 }
-                Stmt::Catch { block, .. } => {
+                Stmt::Catch {
+                    error_local,
+                    retry_local,
+                    block,
+                } => {
+                    // What an `App(…)` holds comes from other declarations, and only the graph knows it.
+                    let caught = caught(Ty::Unknown).unwrap_or(Ty::Unknown);
+                    let context = std_adt_named("BoundaryContext", []);
+                    for (local, ty) in [(error_local, caught), (retry_local, context)] {
+                        if let Some(local) = local {
+                            self.bind(local, ty);
+                        }
+                    }
+                    let saved = self.narrow.clone();
                     let _ = self.check_block(block, None);
+                    self.narrow = saved;
                     Ty::Void
                 }
             }

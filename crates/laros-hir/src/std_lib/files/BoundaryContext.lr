@@ -1,4 +1,13 @@
 <!-- `BoundaryContext` (API reference → 14.2). -->
 record BoundaryContext { string errorId }
 
+<!-- What the `err` of a `@catch` is: a `RequestError<E>`, with its cases, or a panic. -->
+union CatchErr<E> =
+  | App(E error)
+  | Invalid(List<FieldError> errors)
+  | Denied(Denial d)
+  | GaveUp(GiveUp g)
+  | Bug(ErrorRef r)
+  | type Panic
+
 function void retry(BoundaryContext ctx) {}

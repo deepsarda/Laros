@@ -61,10 +61,7 @@ impl Matched {
 
     /// Whether its values aren't known here: an error came before, or they're a package's.
     pub(super) const fn is_unknown(&self) -> bool {
-        matches!(
-            self.ty,
-            Ty::Unknown | Ty::Var(_) | Ty::JsValue | Ty::CatchErr(_)
-        )
+        matches!(self.ty, Ty::Unknown | Ty::Var(_) | Ty::JsValue)
     }
 }
 

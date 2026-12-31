@@ -30192,7 +30192,7 @@ function number tally(User asha, List<Account> accounts) {
 1. **`infer` reads other declarations' signatures, never their bodies or their inference results.** The expected type never crosses a function's edge (Language specification → **Types**, under **The expected type**, rule 6). So an edit inside a body checks that body again, and its callers only when its signature changes. **Four checks do read across declarations, and each is a query of its own, run after `infer` and never read by it**: a generic callee's obligations (`obligation_errors`), the unions a `@catch` receives and the code inside it (`catch_report`, `catch_infer`), and the three requirements of the match check that read the graph (`match_report`).
 2. **A type is interned**: salsa keeps each distinct type once and hands out its id, so equal types are one id. Comparing two is one integer compare, and an answer that didn't change comes out equal, which stops a rebuild (**Incremental builds and the 50 ms target**).
 3. **The typed form holds no position**, like a body. A comment or a blank line changes nothing here.
-4. **Every expression gets a type.** Where nothing better is known, it's `Unknown`. The expressions inside a `@catch` block get theirs from `catch_infer`, every other one from `infer`.
+4. **Every expression gets a type.** Where nothing better is known, it's `Unknown`. The expressions inside a `@catch` block get their finished one from `catch_infer`, every other one from `infer`.
 
 ### Types, as data
 
@@ -30210,7 +30210,6 @@ pub enum TyKind {
     Fn { params: Vec<Ty>, ret: Ty },
     Pii(Ty),                               // the one label. Pii<string>? is Nullable(Pii(string))
     Owned(Ty),
-    CatchErr(CatchId),                     // what a @catch's err holds: below, under The match check
     JsValue,
 }
 ```
@@ -30671,13 +30670,13 @@ Every arm takes something, and no table is left without a row, so there's no err
 
 #### A `@catch`, in two queries of its own
 
-A boundary's fallback is code whose types depend on facts: `err` is a `RequestError<E>` or a `Panic`, where `E` is every error union the boundary's content can raise (Language specification → **Markup**, under **@catch**, rules 2 to 5). `infer` can't know `E`, since it comes from other components. So **`infer` types everything outside the `@catch` blocks, and records each block as waiting**, and two queries finish it:
+A boundary's fallback is code whose types depend on facts: `err` is a `RequestError<E>` or a `Panic`, where `E` is every error union the boundary's content can raise (Language specification → **Markup**, under **@catch**, rules 2 to 5). `infer` can't know `E`, since it comes from other components. So **`infer` types the block with what's inside an `App(…)` unknown, and records the block**. Whatever is wrong without that has its error from there. Two queries finish it:
 
 1. **`catch_report(item)`**, run after the facts, beside `match_report`, **lists, for each `<Boundary>` in the body, the unions its own content can raise** (Language specification → **Markup**, under **@catch**, rules 4 and 5):
    - **The content** is the `<Boundary>` element's subtree in the body: its `Element` in the `elements` arena (**The front end**, under **Bodies**), with its children and the expressions and inner bodies under them, **without its `@catch` block**, and **without anything under a nested `<Boundary>`**, which catches that itself.
    - **The list** takes each `raise` written in that content, each awaited read **whose awaited region lies in it**, and the summary of each component rendered there, with their error types read from `infer` (never back into it). An awaited read fails where it's waited for, and it's waited for only where its value is used (Language specification → **Expressions**, under **await**, rules 4 and 6), so the region decides, not the line the `derived` stands on: a read declared at the top of the body whose value only the content uses is on the list, and one whose value is used outside the boundary too isn't. The awaited regions are the graph's, read as a query, as the facts are. **Nothing outside the boundary counts**, so two boundaries in one body get two lists. A fallback's own failures aren't on the list either: they go to the boundary around it.
    - With the list, it resolves each case written inside an `App(…)`, gives rule 4's error (a bare case two of the unions have) and rule 5's (an arm for a case nothing inside can raise), and runs the match check on the arms with those unions inside `App`. **Where the content can't be listed**, rule 4 says what's allowed, and the list is marked open: no rule 5 error, and a match with no `_` needs its `App(e)` arm.
-2. **`catch_infer(item, block)`** then **types the block**, as `infer` types a body: `err` has the type `CatchErr`, made for this block, whose cases are `RequestError`'s, with `App` holding a value of any listed union, and `Panic`; `ctx` has its type from API reference → **14.2 Error boundaries**. It records members, conversions, narrowings and crossings as `infer` does. **Lowering and the graph read it for the block's expressions**, and `infer` for the rest.
+2. **`catch_infer(item, block)`** then **types the block again, now with the listed unions**, as `infer` types a body. **It gives the finished types of every block**: where nothing inside an `App(…)` is named, it hands on what `infer` found, so whoever needs them asks one place. It tells only the errors that `infer` couldn't know. `err` has the type `CatchErr<E>`, a union of the library whose name no code can write: its cases are `RequestError`'s, with `App` holding a value of any listed union, and `Panic`; `ctx` has its type from API reference → **14.2 Error boundaries**. It records members, conversions, narrowings and crossings as `infer` does. **Lowering and the graph read it for the block's expressions**, and `infer` for the rest.
 
 *A worked case.* With `union OrderError = Expired(Instant at) | Gone` raised by `<OrderSummary />`:
 
@@ -30693,7 +30692,7 @@ A boundary's fallback is code whose types depend on facts: `err` is a `RequestEr
 </Boundary>
 ```
 
-`infer` types the `<Boundary>` and `<OrderSummary />`, and leaves the block. `catch_report` lists `OrderError` from `OrderSummary`'s summary, and resolves `Expired` to `OrderError.Expired`. `catch_infer` types the arm: `at` is an `Instant`, so `format.date(at)` is checked, and a typo like `at.dat` is an error, not a silent `Unknown`. The graph builds the fallback's nodes with those types, so a `Pii` shown in a public fallback is reported like any other.
+`infer` types the `<Boundary>`, `<OrderSummary />` and the block, where `at` has no known type yet. `catch_report` lists `OrderError` from `OrderSummary`'s summary, and resolves `Expired` to `OrderError.Expired`. `catch_infer` types the arm: `at` is an `Instant`, so `format.date(at)` is checked, and a typo like `at.dat` is an error, not a silent `Unknown`. The graph builds the fallback's nodes with those types, so a `Pii` shown in a public fallback is reported like any other.
 
 *The failing case: a read outside the boundary.* An order page reads the order at its top, and puts a boundary around its comments only:
 
@@ -30842,7 +30841,7 @@ fn boundary_decoder(pair: DecoderPair) -> Arc<DecoderPlan>;
 
 pub struct InferenceResult {
     block: BodyTypes, signature: BodyTypes,         // of the code in body(item), and of that in signature_body(item)
-    catch_blocks: Vec<CatchBlockId>,                // the @catch blocks left to catch_infer
+    catch_blocks: Vec<CatchBlockId>,                // the @catch blocks that catch_infer finishes
     compiled_against: Vec<ItemId>,                  // the signatures and type declarations it read
     diagnostics: Vec<Diagnostic>,
 }

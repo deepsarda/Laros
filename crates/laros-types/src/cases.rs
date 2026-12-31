@@ -8,7 +8,7 @@ use laros_hir::CurrencyId;
 
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, apply_pii, fits, peel_pii};
-use crate::library::is_written_with_braces;
+use crate::library::{is_caught, is_written_with_braces};
 use crate::packages::{is_of_a_package, is_unlisted};
 use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
 
@@ -161,7 +161,12 @@ impl Union {
 
     /// Whether an arm that names one of its cases asks for the others too (Patterns → Name every case).
     pub(crate) fn has_to_be_named_whole(&self) -> bool {
-        !matches!(self.adt.def, TypeDefId::Std(id) if id.may_end_with_a_catch_all())
+        let is_the_platforms = match &self.adt.def {
+            TypeDefId::Std(id) => id.may_end_with_a_catch_all(),
+            def @ TypeDefId::Item(_) => is_caught(def),
+            TypeDefId::Currency(_) => false,
+        };
+        !is_the_platforms
     }
 
     pub(crate) fn len(&self) -> usize {

@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use laros_base::ItemKind;
 
 use super::{Ty, TypeDefId, TypeParamId};
-use crate::library::{input_of_start, written_args};
+use crate::library::{input_of_start, is_caught, written_args};
 use crate::packages::{type_declared_in, written};
 
 /// Formats `ty` using canonical Laros type spelling (e.g. `List<string>`, `Map<string, number>`,
@@ -78,9 +78,6 @@ fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
         Ty::Var(var) => {
             let _ = write!(out, "?{}", var.0);
         }
-        Ty::CatchErr(id) => {
-            let _ = write!(out, "CatchErr#{}", id.0);
-        }
         Ty::Nullable(inner) => {
             let needs_parens = matches!(inner.as_ref(), Ty::Fn(_));
             if needs_parens {
@@ -96,7 +93,10 @@ fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
             if let Some(input) = input_of_start(ty) {
                 return write_ty(out, input, names);
             }
+            // Code has no name for that one.
+            let is_caught = is_caught(&adt.def);
             match adt.def.as_item() {
+                _ if is_caught => out.push_str("RequestError"),
                 Some(key)
                     if key.kind != ItemKind::Union && type_declared_in(&key.file).is_some() =>
                 {
@@ -118,6 +118,9 @@ fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
                     write_ty(out, arg, names);
                 }
                 out.push('>');
+            }
+            if is_caught {
+                out.push_str(" | Panic");
             }
         }
         Ty::Fn(fn_ty) => {

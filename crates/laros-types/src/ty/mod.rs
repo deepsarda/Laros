@@ -44,10 +44,6 @@ pub struct TypeParamId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InferVar(pub u32);
 
-/// Identifier for a `<Boundary>` `@catch` error union (populated in Phase 3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct CatchId(pub u32);
-
 /// The most parts a type can have. A declaration that passes its type parameter on twice, as in `Next<Two<T, T>>`, has
 /// twice as many at each step, so a short text can make a type that no walk gets to the end of.
 const MOST_PARTS: u32 = 10_000;
@@ -153,7 +149,6 @@ pub enum Ty {
     SelfTy,
     Param(TypeParamId),
     Var(InferVar),
-    CatchErr(CatchId),
     /// Always constructed via [`Ty::nullable`], which flattens `T??` to `T?` and preserves
     /// `Unknown` and `Never`.
     Nullable(Arc<Ty>),
@@ -182,7 +177,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::CatchErr(_)
             | Self::Adt(_)
             | Self::Fn(_)
             | Self::Pii(_)
@@ -257,7 +251,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::CatchErr(_)
             | Self::Nullable(_)
             | Self::Adt(_)
             | Self::Fn(_)
@@ -288,7 +281,7 @@ impl Ty {
             Self::Param(_) => PARAM,
             Self::Var(_) => VAR,
             Self::SelfTy => SELF_TY,
-            Self::Prim(_) | Self::Void | Self::Never | Self::JsValue | Self::CatchErr(_) => 0,
+            Self::Prim(_) | Self::Void | Self::Never | Self::JsValue => 0,
         };
         Inside { holds, size: 1 }
     }
@@ -322,8 +315,7 @@ impl Ty {
                 | Self::JsValue
                 | Self::SelfTy
                 | Self::Param(_)
-                | Self::Var(_)
-                | Self::CatchErr(_) => false,
+                | Self::Var(_) => false,
                 Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => {
                     inner.any_node(pred)
                 }
@@ -393,8 +385,7 @@ impl Ty {
             | Self::JsValue
             | Self::SelfTy
             | Self::Param(_)
-            | Self::Var(_)
-            | Self::CatchErr(_) => self.clone(),
+            | Self::Var(_) => self.clone(),
         })
     }
 

@@ -136,6 +136,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - The lints (phase 4): `groupReferenceInText`, for a `"$1"` in `replaceAll`, and `keyInSource`, for a key written into the code. Neither has any code yet.
 - The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
 - The graph (phase 3): the parts of `Markup m = <b>@{name}</b>` sit under the body's root, and not where `@{m}` shows it. So more of it is sent to the browser than has to be, and nothing is wrong with it.
+- The graph (phase 3): in a `@catch`, what `App(Expired(at))` holds has no type in the graph. So what a method of `at` reads or needs isn't known there, and a wrong one has no error of the graph. Lowering (phase 5) asks `catch_infer`, which knows it.
 - The graph (phase 3): `@clock` in the doc comment of a binding file isn't read yet. Only the graph uses it.
 - The graph (phase 3): a component or layout that shows itself outside of every `if`, `match` and `for`, like `component Tree() { <div><Tree /></div> }`, never ends when it's shown, and has no error. The compiler itself does end.
 - The graph (phase 3): `push.subscribe()` after a wait, or for an event like `on:change`, has its error where the handler runs an action of its own component. It has none if the action comes in as a prop, or if the handler calls a named function that runs it.

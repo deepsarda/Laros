@@ -57,7 +57,6 @@ fn order_of(db: &dyn DeclDb, ty: &Ty) -> Option<ImplOf> {
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_)
         | Ty::Pii(_)

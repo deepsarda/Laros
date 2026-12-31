@@ -22,7 +22,7 @@ impl InferCtx<'_> {
     ) -> Vec<Vec<(Place, Narrowed)>> {
         let whole = self.in_front_of_test(value);
         let (matched, _) = without_label(whole.ty.behind_null());
-        let is_waiting = matches!(matched, Ty::Unknown | Ty::Var(_) | Ty::CatchErr(_));
+        let is_waiting = matches!(matched, Ty::Unknown | Ty::Var(_));
         let place = NarrowEnv::expr_place(self.body, self.res, value);
         let Some(place) = place.filter(|_| !is_waiting && !matched.is_live()) else {
             return vec![Vec::new(); arms.len()];

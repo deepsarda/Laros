@@ -2,8 +2,9 @@
 //! (Language specification → Errors → The ? operator, rule 4).
 
 use laros_base::ArenaMap;
-use laros_hir::visit::{BodyVisitor, walk_expr};
-use laros_hir::{Body, Expr, ExprId, InnerBodyId, MatchArmBody};
+use laros_hir::visit::{BodyVisitor, walk_body, walk_expr, walk_stmt};
+use laros_hir::{Body, Expr, ExprId, InnerBodyId, MatchArmBody, Stmt, StmtId};
+use laros_types::Ty;
 
 use super::super::model::OnFailure;
 use super::TypedBody;
@@ -69,4 +70,34 @@ impl BodyVisitor for Raises {
     }
 
     fn visit_inner_body(&mut self, _: &Body, _: InnerBodyId) {}
+}
+
+/// Whether anything in the block has a type that isn't known. In a `@catch` that says nothing: what an `App(…)` holds there
+/// is never known here.
+pub(super) fn is_unfinished(of: TypedBody<'_>) -> bool {
+    let mut unknown = FindsUnknown {
+        of,
+        has_found: false,
+    };
+    walk_body(&mut unknown, of.body);
+    unknown.has_found
+}
+
+struct FindsUnknown<'a> {
+    of: TypedBody<'a>,
+    has_found: bool,
+}
+
+impl BodyVisitor for FindsUnknown<'_> {
+    fn visit_stmt(&mut self, body: &Body, stmt: StmtId) {
+        if !matches!(body.stmts[stmt], Stmt::Catch { .. }) {
+            walk_stmt(self, body, stmt);
+        }
+    }
+
+    fn visit_expr(&mut self, body: &Body, expr: ExprId) {
+        let ty = self.of.types.expr_ty.get(expr);
+        self.has_found |= ty.is_some_and(Ty::contains_unknown);
+        walk_expr(self, body, expr);
+    }
 }
