@@ -11,8 +11,8 @@ use laros_hir::{
 use laros_types::{DeclDb, ItemSignatureKind, Ty, as_async_ty, decl, package_of, saved_file_of};
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Named, Node, NodeId, NodeKind,
-    Region, StepKind, ValueNode,
+    BodyGraph, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Named, Node, NodeId,
+    NodeKind, Region, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -44,7 +44,7 @@ pub fn facts_of(
     let effects = Effects::new(db, item);
     let inputs = Inputs::new(db, item, graph, site);
     let bodies = graph.bodies.iter().map(|body| {
-        let special = Special::of(graph, body);
+        let special = Special::of(graph, body, site);
         let of_the_hash = reads_of_the_hash(body);
         let cookies = cookies_of(body);
         let nodes = (0..).zip(&body.nodes);
@@ -80,13 +80,22 @@ struct Special {
     changing: BTreeSet<u32>,
     /// Those that are [the value of a `mount`](values_of_a_mount).
     mounted: BTreeSet<u32>,
+    /// Those that [use the page](using_the_page).
+    using_the_page: BTreeSet<u32>,
 }
 
 impl Special {
-    fn of(graph: &ItemGraph, body: &BodyGraph) -> Self {
+    fn of(graph: &ItemGraph, body: &BodyGraph, site: Site) -> Self {
+        // A client file may use the page anywhere. What counts there is who calls it.
+        let using_the_page = if site == Site::Client {
+            BTreeSet::new()
+        } else {
+            using_the_page(body)
+        };
         Self {
             changing: changing_state(graph, body),
             mounted: values_of_a_mount(body),
+            using_the_page,
         }
     }
 }
@@ -106,7 +115,9 @@ fn seeds(
     let does = callee.and_then(|callee| op_of_a_call(db, (graph, body), callee, node, is_mounted));
     let is_unknown = node.ty == Some(Ty::Unknown);
     let asks = asks_the_visitor(&node.kind).then_some(ContextOp::Asks);
-    let ops = changes.into_iter().chain(does).chain(asks);
+    let uses_the_page = special.using_the_page.contains(&index);
+    let uses = uses_the_page.then_some(ContextOp::Dom);
+    let ops = changes.into_iter().chain(uses).chain(does).chain(asks);
     let ops: ElemSet<Op> = ops
         .map(|op| (Elem::Own(Op::InContext(op)), is_unknown))
         .collect();
@@ -223,6 +234,22 @@ pub(crate) fn tied_to(db: &dyn DeclDb, kind: &NodeKind) -> Option<(PlaceSet, Run
         | Callee::Held
         | Callee::Unknown => None,
     }
+}
+
+/// The nodes of `body` that name `dom` or an element to read the page. It isn't read where nothing takes the value, as in
+/// `on:click=@{dom.window.print}`, or where a function of the library is told which element is meant:
+/// `sources.inView(box)`.
+fn using_the_page(body: &BodyGraph) -> BTreeSet<u32> {
+    let is_dom =
+        |link: &&Link| body.nodes[link.from as usize].kind == NodeKind::Value(ValueNode::Dom);
+    let reads = body.links.iter().filter(is_dom).filter(|link| {
+        let is_told = matches!(
+            link.to,
+            LinkEnd::Node(to) if matches!(body.nodes[to as usize].kind, NodeKind::Call(Callee::Api(_)))
+        );
+        !(is_told && link.fields.is_empty())
+    });
+    reads.map(|link| link.from).collect()
 }
 
 /// The nodes of `body` that change state: a variable of the component itself, or a field of a form there.

@@ -31629,10 +31629,18 @@ Each fact in turn:
 pub struct Key { direct: ElemSet<Input>, via_arg: ElemSet<Input> }
 
 pub enum Input {                          // Inputs and keys' kinds. The build is in every key, so it's never stored
-    Url(Name), Presence, Admission(TypeDefId), Identity(TypeDefId), Provided(TypeDefId), Zone,
+    Url(Name), Path,                      // Path: `Location.path`, the whole path of the address
+    Presence, Admission(TypeDefId), Identity(TypeDefId), Provided(TypeDefId), Zone,
     Data(DataRef), Environment, Request,
     State(StateRef), Saved(StateRef), Browser(BrowserInput),
-    Clock, Random, ZoneRead,              // in a summary only: what they become depends on where the call is
+    Ambient(Ambient),                     // in a summary only: what it becomes depends on where the call is
+}
+pub enum Ambient { Clock, Zone, Random }
+pub enum BrowserInput {
+    Value(StateRef),                      // a source, or what a `mount` made
+    Ambient(Ambient),                     // the visitor's clock, randomness in a component
+    Answer,                               // what a worker gives, or what stands in a picked file
+    Hash,                                 // `Location.hash`
 }
 pub struct DataRef { tag: TagRef, args: Box<[Term]>, fresh: Option<Duration> }   // TagRef::Untagged for `@reads()`
 pub struct Term { root: TermRoot, path: Box<[Name]> }                            // a tag argument, as the code wrote it
@@ -31640,7 +31648,7 @@ pub enum TermRoot { Param(u32), Provided(TypeDefId), Const(ConstValue), Any }
 pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                    // Local: inside one item only
 ```
 
-**The inputs are The graph's thirteen kinds** (The graph → **Inputs and keys**, under **The inputs**), each with what names one value of it: which URL field, which provider, which data. Two kinds name something in the code: a `State`, `Saved` or `Browser` input names the declaration it comes from, and a `Data` input names its tag and the tag's arguments.
+**The inputs are The graph's thirteen kinds** (The graph → **Inputs and keys**, under **The inputs**), each with what names one value of it: which URL field, which provider, which data. `Path` counts as the URL. Two kinds name something in the code: a `State`, `Saved` or `Browser` input names the declaration it comes from, and a `Data` input names its tag and the tag's arguments.
 
 **A tag's arguments are terms.** `@reads(Todos(owner: owner))` on `forUser(UserId owner)` is `Data(Todos, [Param(0)])`: the read is of the todos of whoever is passed as parameter 0. A term is a root and a path of fields: a parameter, a provided value (`Viewer.userId` is `Provided(Viewer).[userId]`), a constant, or `Any`, which matches every value of the tag. Terms are what the carry rule fills, and the one thing in any fact that can grow without end (below, under **Recursion: bodies that call each other, solved in rounds**).
 
@@ -31659,7 +31667,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | Reads a server's environment variable | `Environment` |
 | Reads a header, or the clock or randomness in server code outside a read | `Request` |
 | Reads what a stream has sent, `p.partial` or `f.partial` on a `Stream` | `Request`, and **nothing of the status it's read off**: the status is `State`, and the text of a chat's answer isn't. So `<Markdown text=@{p.partial} />` stays HTML inside a `match` that ships, also in a component that gets the status as a prop |
-| Calls `time.zone()`, `time.now()`, `random.*` in a body with no fixed place | `ZoneRead`, `Clock`, `Random`: resolved at each call |
+| Calls `time.zone()`, `time.now()`, `random.*` in a body with no fixed place | `Ambient(Zone)`, `Ambient(Clock)`, `Ambient(Random)`: resolved at each call |
 | (none) | `Presence` is never a node's seed: it's what the copies of a route split by, which the route steps add, with the signed-out summary |
 
 **How each link moves a key:**
@@ -31674,7 +31682,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | `Writes` from `.optimistic` | Nothing here. The State input it adds to the parts that show the read depends on which handlers can be on screen with them, a question about routes (rule 5) |
 | `Inside`, `Raises` | Nothing |
 
-**`Clock`, `Random` and `ZoneRead` are resolved where the place is known**, by The graph → **Inputs and keys**, under **The clock**, and key rule 3. In a call made from server code outside a read they become `Request`, and `ZoneRead` becomes `Zone`; in browser code, `Browser`; inside a read's own body, the clock is the read's own data, and adds nothing. **In render code** (the `pure` and `initializer` regions of a component, a page or a layout), which a server or the browser may fill, as the plan decides per route: the clock and randomness become `Browser` (The graph → **Inputs and keys**, under **The inputs**: "the visitor's clock", "randomness in a component"), and `ZoneRead` becomes `Zone`, so the part is filled by whoever makes the fill around it (same tab, under **The zone: the one input whose answer changes with the request**). A plain function called from another plain function keeps them unresolved in its own summary, for its caller to resolve. **Keys and the route graph** reads them resolved, by this rule.
+**An `Ambient` input is resolved where the place is known**, by The graph → **Inputs and keys**, under **The clock**, and key rule 3. In a call made from server code outside a read the clock and randomness become `Request`, and the zone becomes `Zone`; in browser code, all three become `Browser`; inside a read's own body, the clock is the read's own data, and adds nothing. **In render code** (the `pure` and `initializer` regions of a component, a page or a layout), which a server or the browser may fill, as the plan decides per route: the clock and randomness become `Browser` (The graph → **Inputs and keys**, under **The inputs**: "the visitor's clock", "randomness in a component"), and the zone becomes `Zone`, so the part is filled by whoever makes the fill around it (same tab, under **The zone: the one input whose answer changes with the request**). A plain function called from another plain function keeps them unresolved in its own summary, for its caller to resolve. **Keys and the route graph** reads them resolved, by this rule.
 
 **What a summary's key is.** Every input any node of the body seeds or brings by its calls: the function part of The graph → **Inputs and keys**, under **A key has two parts**. A parameter's value has no input inside the body, so nothing of the caller's ever gets in. A component's own locals are dropped, since no caller can hold them. Taking every node's inputs, not only those that reach the result, is what keeps a key from coming out coarser than it should: data read only to choose a branch still keys the result, though no `Uses` link carries it there. It can come out finer than it needs to be, which the graph allows (The graph → **Inputs and keys**, under **A key can come out finer than it needs to be, never coarser**).
 
@@ -32469,7 +32477,7 @@ pub struct BodyFacts {
 | **`"Not saved. Try again"` reworded** in `TodoItem` | `infer(TodoItem)`, `body_graph(TodoItem)`, `callees(TodoItem)` | `body_graph`: static markup text makes no node. `callees` |
 | **A handler added to an element** in a component | `body_graph`, `body_facts` of the component | `summary`: the handler's ops stay in its own body. What changes, whether the part ships, is read by the route steps from the body facts |
 | **A `db.` call added to a helper** | Its `body_graph`, `body_facts`, `summary` and `callees`; `group_of` for the helper and each item that gets to it; `call_groups`, for the errors of the whole app; each caller's `body_facts` and `summary`, up the calls | `group_of`, unless a ring closed; each caller whose summary already held those elements, which stops the climb |
-| **`time.zone()` added to a plain function in a shared file, which a `@schedule` function calls** | The function's facts and summary, which gain `ZoneRead`, since a shared file fixes no place; the schedule's, which resolves it to `Zone` | Nothing: the schedule's `graph_errors` now hold case 2, at its call of the function. A helper in the schedule's own server file would gain `Zone` directly, with the same error |
+| **`time.zone()` added to a plain function in a shared file, which a `@schedule` function calls** | The function's facts and summary, which gain `Ambient(Zone)`, since a shared file fixes no place; the schedule's, which resolves it to `Zone` | Nothing: the schedule's `graph_errors` now hold case 2, at its call of the function. A helper in the schedule's own server file would gain `Zone` directly, with the same error |
 | **A call added that closes a ring** | `callees`, `call_groups`; `group_of` for the ring's items and each item that gets to them; `summaries_of_ring`, once for the whole ring; their `summary` | `group_of` of the items outside the ring |
 | **A new function in a file that nobody imports** | Its own queries, and `call_groups`, for the errors of the whole app | Nothing of another file is asked again: no item there gets to it |
 | **A `@writes` tag changed on a `db/` function** | `signature`, so its `summary`'s `written` and `ops`; its callers' facts, up the calls | Each caller whose summary ends the same |
@@ -32986,7 +32994,7 @@ pub struct ReadRef { function: ItemId, args: Box<[Term]> }   // a read, as the r
 
 **Resolving one formula, in one instance, in one view:**
 
-1. **Each `Input`**: as it is, with its `Param` terms filled through the instance's bindings (above, under **The terms of a key, filled on a route**), and a local's State as `LocalState`. **No `Clock`, `Random` or `ZoneRead` reaches here**: The fact engine resolves them at the call in render code, to `Browser` for the clock and randomness and to `Zone` for the zone (its section, under **Key**, "Clock, Random and ZoneRead are resolved where the place is known"), so a `time.zone()` a helper reads arrives as `Zone` and a `time.now()` in a component as `Browser`, and the checks below read them so.
+1. **Each `Input`**: as it is, with its `Param` terms filled through the instance's bindings (above, under **The terms of a key, filled on a route**), and a local's State as `LocalState`. **No `Ambient` reaches here**: The fact engine resolves them at the call in render code, to `Browser` for the clock and randomness and to `Zone` for the zone (its section, under **Key**, "An `Ambient` input is resolved where the place is known"), so a `time.zone()` a helper reads arrives as `Zone` and a `time.now()` in a component as `Browser`, and the checks below read them so.
 2. **Each `Read(i)`**: the read's key on this route (below), by the half it stands in: from the direct half, the function part goes into `direct` and the argument part into `argument`; from the argument half, both go into `argument`.
 3. **Each `Bound(j)` and `Cut(j)`**: by its binding. `Arg`: resolve what the caller's `UseArg` says, the `key` for a `Bound` and the `cut` for a `Cut` (above, under **What the cut adds to a part's key**), in the caller's instance and the same view. From the direct half, each half goes into its own; from the argument half, both go into `argument`. `Default`: resolve the default's formula here. `Markup` and `Next` bring no key: inserted markup keeps its own key, and a part around it doesn't read it (The graph → **Pages: copies and the two answers**, under **The filled-at rules**, "What an arm reads that is finer than its part is a part of its own").
 4. **Each element keeps its bit**, and an element a term filled from an argument of type `Unknown` gets it, as across a call.

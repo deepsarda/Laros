@@ -61,11 +61,6 @@ Free times that are awaited, in the visitor's zone
 Posts that are out by now, by the clock of `db/`
 Prices that each wait for the same rate
 Rates that the browser asks for itself, and that are awaited
-The address of the page, read in its text
-The browser's language, read on a server
-The page's title, changed by a worker
-The width of the window, read in a function of the component
-The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
 Two lists on one page that both call their choice `shown`
 Two parts of a page that keep their order in the address

@@ -1,8 +1,8 @@
 //! Blocks and their statements: what's declared, what runs under a condition, and what a block gives.
 
 use laros_hir::{
-    AssignOp, BlockId, BlockRole, ElseBranch, Expr, ExprId, HeadEntry, LocalId, MatchArm,
-    MatchArmBody, Resolution, Stmt, StmtId,
+    AssignOp, BlockId, BlockRole, ElseBranch, Expr, ExprId, HeadEntry, LocalId, LocalOrigin,
+    MatchArm, MatchArmBody, Resolution, StdId, Stmt, StmtId,
 };
 
 use super::super::model::{
@@ -221,9 +221,23 @@ impl Walk<'_> {
                 }
                 at = base;
             }
+            // What isn't a value of the program has to be there to change: `dom.document.title = "Done"`.
+            if at != target && self.names_the_page(at) {
+                self.read(target, &mut reads);
+            }
         }
         self.uses(&reads, step);
         self.writes(step, target, cause);
+    }
+
+    /// Whether `expr` is the name `dom` or that of an element.
+    fn names_the_page(&self, expr: ExprId) -> bool {
+        match self.of.names.expr_resolutions.get(expr) {
+            Some(&Resolution::Local(local)) => {
+                self.of.body.locals[local].origin == LocalOrigin::Ref
+            }
+            named => named == Some(&Resolution::Std(StdId::DOM)),
+        }
     }
 
     /// Links the node with the variable that it changes, or changes a part of. One in a store, like the live value

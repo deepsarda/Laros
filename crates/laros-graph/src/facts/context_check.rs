@@ -75,9 +75,12 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
 /// Whether `op` is nothing that code in `context` could do at all, since there's no page with state or a button.
 /// Then the error is that the function runs somewhere else, and not that this code may not.
 const fn is_about_the_place(context: Context, op: ContextOp) -> bool {
-    matches!(context, Context::Server | Context::Test | Context::Worker)
-        && matches!(
-            op,
-            ContextOp::State | ContextOp::StartRun | ContextOp::Asks | ContextOp::ShowPrompt
-        )
+    match op {
+        ContextOp::State | ContextOp::StartRun | ContextOp::Asks | ContextOp::ShowPrompt => {
+            matches!(context, Context::Server | Context::Test | Context::Worker)
+        }
+        // `E004` is about a page that a server or a worker doesn't have.
+        ContextOp::Dom => matches!(context, Context::Test),
+        ContextOp::StartRead | ContextOp::CallWrite | ContextOp::Waits => false,
+    }
 }

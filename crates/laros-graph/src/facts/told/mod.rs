@@ -15,7 +15,8 @@ use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt};
 use laros_types::DeclDb;
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, LinkKind, Node, NodeId, NodeKind, Origin, StepKind,
+    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeId, NodeKind, Origin,
+    StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
@@ -193,6 +194,10 @@ impl<'a> Place<'a> {
             let target = BodyNode::Expr(target.into_raw());
             return (target, of(NoteId::Assigns, target));
         }
+        if self.node().kind == NodeKind::Value(ValueNode::Dom) {
+            let used = self.read_of_the_page();
+            return (used, of(NoteId::Uses, used));
+        }
         let callee = self.callee();
         let mut links = self.graph().links.iter();
         let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == self.id.index);
@@ -221,6 +226,26 @@ impl<'a> Place<'a> {
         (whole, of(NoteId::Calls, BodyNode::Expr(callee.into_raw())))
     }
 
+    /// The code that reads the node of `dom` or of an element, as far as it goes: `dom.window.innerWidth`, and
+    /// `dom.window.confirm` of a call.
+    fn read_of_the_page(&self) -> BodyNode {
+        let mut links = self.graph().links.iter();
+        let Some(link) = links.find(|link| link.from == self.id.index) else {
+            return self.node().origin.anchor();
+        };
+        if let LinkEnd::Node(index) = link.to
+            && let taker = &self.graph().nodes[index as usize]
+            && matches!(taker.kind, NodeKind::Call(Callee::Package(_)))
+            && let Origin::Expr(call) = taker.origin
+            && let Expr::Call { callee, .. } = self.code.body.exprs[call]
+            && let Expr::Field { base, .. } = self.code.body.exprs[callee]
+            && link.cause == Origin::Expr(base)
+        {
+            return BodyNode::Expr(callee.into_raw());
+        }
+        link.cause.anchor()
+    }
+
     /// The code of the node, with the function that it stands in. A lambda and a block go by the function around them.
     fn step(&self) -> Link {
         let bodies = &self.code.graph.bodies;
@@ -234,7 +259,11 @@ impl<'a> Place<'a> {
         });
         let name = own.or_else(|| self.id.body.item.name.ident().cloned());
         Link {
-            at: self.anchor(self.node().origin.anchor()),
+            at: self.anchor(if self.node().kind == NodeKind::Value(ValueNode::Dom) {
+                self.read_of_the_page()
+            } else {
+                self.node().origin.anchor()
+            }),
             note: Arg::Note(NoteId::StandsIn, name.into_iter().map(Arg::from).collect()),
         }
     }
