@@ -1333,6 +1333,9 @@ F067.in-function: The value of `«name»` needs `«name»` itself, so it can't b
     - If `«function»` needs a value from outside, give it a parameter. Otherwise write a value there that doesn't need `«name»`.
 F067.in-constant: The value of `«name»` needs `«name»` itself, so it can't be worked out
     - Give `«name»` or `«other»` a value that doesn't need the other.
+F068: `«attribute»` only works in a file called `route.server.lr`
+    - To answer at an address of its own, move `«function»` to such a file. Its folder becomes the address: `routes/api/todos/route.server.lr` answers at `/api/todos`.
+    - If only your own pages call it, take out `«attribute»`.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name
@@ -2031,6 +2034,15 @@ T018.promise-in-handler: `«call»` returns a promise, and nothing here can wait
     - To show what it gives in a component, load it in a `mount` instead. That gives an `Async`.
 T018.raise-outside-component: `raise`, `notFound` and `redirect` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
+T018.raise-in-effect: `raise` ends a part of the page, so it doesn't work in an `effect`
+    - Write it in the markup, in a `match` on the same value, for example: `Failed => raise`.
+T018.raise-in-handler: `raise` ends a part of the page, and this code only runs later, for example on a click
+    - Run the call as an action, and show what went wrong in a `match` on its status, for example: `Failed => raise`.
+T018.not-found-in-effect: `notFound` ends a page, so it doesn't work in an `effect`
+    - Write it in the component itself, for example: `if (post == null) { notFound }`.
+T018.not-found-in-handler: `notFound` ends a page, and this code only runs later, for example on a click
+    - To go to another page, write `navigate`, for example: `navigate("/posts")`.
+    - To show that something doesn't exist, write it in the component itself, for example: `if (post == null) { notFound }`.
 T018.redirect-in-handler: `redirect` ends a page, and this code only runs later, for example on a click
     - Write `navigate` instead, for example: `navigate("/posts")`.
 T018.redirect-in-task: `redirect` ends a page, so it doesn't work in the function of an action or a form
@@ -2595,6 +2607,64 @@ E006.after-response-in-a-read: `«name»` only reads, so it can't have an `after
 E006.answers-a-get: `«name»` answers a `GET` and gets `«value»` from a cookie, but it «does»
     - Any other site can make a visitor's browser send a `GET`, and the cookie goes with it. Write `@post` instead of `@get`, or `@put`, `@patch` or `@delete`.
     - If it has to stay a `@get`, it can only read. Change something in another function, with `@post`.
+E007.env: `«who»` can't read what only the server knows, but it «does»
+    - It runs in the browser, where anybody could read it. If that's fine, write `public` in front of `«name»` in `app.config.lr`.
+    - To keep it secret, use it in a server function, and call that function here. Give back what the page needs, and not the key itself.
+E007.masked-env: `«who»` can't read what only the server knows, but it «does»
+    - Use it in a server function, and call that function here. Give back what the page needs, and not the key itself.
+    - Some keys are made for the browser, like the one of a map. For such a key, write `public` in front of `«name»` in `app.config.lr`, in place of `@masked`.
+E007.database: `«who»` can't use the database, but it «does»
+    - Only a server has the database. Read it in a server function, and call that function here, for example: `derived Async<List<Todo>> todos = listTodos()`.
+E007.database-save: `«who»` can't use the database, but it «does»
+    - Only a server has the database. Save it in a server function, and run that one as an action here, for example: `Action<void, void> adding = action(() => addTodo(title))`.
+E007.server-function: `«who»` can't run code that stays on the server, but it «does»
+    - To ask the server for the answer, write `expose` in front of that function in place of `export`, and say who may call it, for example: `@public expose function number countTodos() { … }`.
+    - If it needs nothing that only a server has, move it to a file without `.server` in its name. Then it runs anywhere.
+E007.server-value: `«who»` can't use what stays on the server, but it «does»
+    - Use it in a function that the browser may call, and call that one here, for example: `@public expose function number countTodos() { … }`.
+    - If it needs nothing that only a server has, move it to a file without `.server` in its name. Then it runs anywhere.
+E007.package: `«who»` runs in the browser, where `«package»` can't, but it «does»
+    - `«package»` needs `«needs»`, which only a server has. Call it in a server function, and call that function here.
+E007.package-by-files: `«who»` runs in the browser, where `«package»` can't, but it «does»
+    - Call it in a server function, and call that function here.
+    - As far as Laros knows, it only runs on a server. If it runs in the browser too, say so in `app.config.lr`: `packagePlaces { "«package»": [Server, Browser] }`.
+E007.http: `«who»` runs in the browser, where `http` doesn't work, but it «does»
+    - For a service that anyone may ask, write `http.browser` instead, for example: `http.browser.get<Rates>("https://api.example.com/rates")`.
+    - For one that needs a key, call it in a server function, and call that function here.
+E007.in-browser: `«who»` runs in the browser, but it «does», which only works on a server
+    - Call it in a server function, and call that function here. Give back only what the page needs.
+E007.on-server: `«who»` runs on a server, but it «does», which only works in the browser
+    - A server only gives an answer, and the page does the rest. So take it out here, and do it in the component that calls `«who»`, for example in the action's `onDone:`.
+E007.store: A store lives in the visitor's page, so `«who»` can't use it, but it «does»
+    - To use what the store holds, take it as a parameter, and give it from the component, for example: `placeOrder(Cart.items)`.
+    - To change the store, do it in the component when `«who»` has given its answer, for example in the action's `onDone:`.
+E007.client-file: `«who»` runs on a server, but it «does», which stands in a `.client.lr` file and only runs in the browser
+    - Call it in the component that calls `«who»`, and hand over what comes out.
+    - If it needs nothing of the browser, move it to a file without `.client` in its name. Then it runs anywhere.
+E007.worker-file: `«who»` runs on a server, but it «does», which stands in a `.worker.lr` file and only runs in the browser
+    - Call it in the component that calls `«who»`, and hand over what comes out.
+    - If it needs nothing of the browser, move it to a file without `.worker` in its name. Then it runs anywhere.
+E007.in-worker: `«who»` runs in a worker, but it «does», which doesn't work there
+    - A worker has no page and no server. Do this where you call the worker, and give it only what it has to work with.
+E008.schedule: `«function»` runs without a visitor, so it can't ask for a time zone, but it «does»
+    - To use one zone for everyone, write it down, for example: `TimeZone("Asia/Kolkata")`.
+    - To use each person's own, save `time.zone()` with their data when they save something, and read that here.
+E008.public-address: Any program can call `«function»`, not only a browser, so it can't ask for a time zone, but it «does»
+    - Take the zone as a parameter, for example: `TimeZone zone`.
+E008.raw-route: Any program can call `«function»`, not only a browser, so it can't ask for a time zone, but it «does»
+    - To use one zone for everyone, write it down, for example: `TimeZone("Asia/Kolkata")`.
+    - If only people who are signed in may call it, say so with `requires`, for example: `requires Viewer`. Then the zone is there.
+E009.prompt: «who» runs by itself, and a browser only shows this prompt right after a click
+    - Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`.
+E009.prompt-in-a-run: «who» may run later, and a browser only shows this prompt right after a click
+    - Call `prompt.show()` in the `on:click` itself, for example: `<button on:click=@{() => prompt.show()}>Install</button>`.
+E009.prompt-in-another-event: A browser only shows this prompt right after a click, and `«event»` isn't one
+    - Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`.
+E009.not-a-click: A browser only asks this right after a click, and `«event»` isn't one
+    - Start it from a button, for example: `<button on:click=@{() => «action».run()}>Turn on</button>`.
+E009.after-waiting: A browser only asks this right after a click, and `«before»` takes time first
+    - Call `push.subscribe()` first, and do the rest after it.
+    - Or load the rest with the page, for example: `derived Settings settings = await loadSettings()`.
 R001.missing: `«call»` can fail, so it needs a `?`
     - To hand the failure to whoever called this function, write a `?` behind the call, for example: `db.todos.all()?`.
       laros fix writes it

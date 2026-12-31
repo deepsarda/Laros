@@ -162,6 +162,7 @@ Reads: reads `«0»`
 Uses: uses `«0»`
 Calls: calls `«0»`
 CallsWhich: calls `«0»`, which «1»
+ReadsWhich: reads `«0»`, which «1»
 IsAServerFunction: is a server function
 ReadsData: reads data
 DoesThat: does

@@ -185,15 +185,18 @@ component Card(Todo todo = Todo
     ],
 
     /// `raise` fits "anywhere a value or markup is expected" (Language specification → Expressions → raise and
-    /// notFound), so a lambda in a lambda can end in one.
+    /// notFound), so a lambda in a lambda can end in one. Both belong to a body that the page shows. A lambda that
+    /// another one gives back has no page, so it can't raise (Effects and contexts, "Functions as values", rule 2).
     a_lambda_in_a_lambda_that_raises_has_no_error: [(
         "components/files.component.lr",
         r#"union Fault = Missing | Locked
 component Files(List<string> names, RequestError<Fault> broken) {
-  (string) => () => void open =
-    (string name) => () => raise broken
+  (string) => Markup shown = (string name) => {
+    () => Markup missing = () => raise broken
+    return if (name.isEmpty) missing() else <b>@{name}</b>
+  }
   for (string name of names; key name) {
-    <button on:click=@{open(name)}>@{name}</button>
+    <p>@{shown(name)}</p>
   }
 }
 "#,

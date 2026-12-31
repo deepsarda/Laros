@@ -11,15 +11,18 @@ use laros_hir::check_attributes;
 use laros_syntax::{SyntaxKind, parse_example_file, validate_words};
 
 use crate::project::file_path;
-use crate::whole_files::line_of;
+use crate::whole_files::{line_of, path_of};
 
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The errors about words in the file `text`: each one's code, its line and what it stands at.
-fn wrong_words(text: &str) -> Vec<(Code, usize, String)> {
-    let path = file_path("lib/a.lr");
+/// The file that an example is in, if it names none.
+const ANY_FILE: &str = "lib/a.lr";
+
+/// The errors about words in the file `text` at `path`: each one's code, its line and what it stands at.
+fn wrong_words(path: &str, text: &str) -> Vec<(Code, usize, String)> {
+    let path = file_path(path);
     let mut db = LarosDb::default();
     db.set_file(path.clone(), text);
     let root = parse_example_file(&path, text).syntax();
@@ -56,24 +59,30 @@ fn as_file(example: &DocExample) -> String {
 fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     // The check runs at all.
     let wrong = (Code::S206, 1, String::from("Authorize"));
-    assert_eq!(wrong_words("@Authorize\nfunction void f() { }\n"), [wrong]);
+    let found = wrong_words(ANY_FILE, "@Authorize\nfunction void f() { }\n");
+    assert_eq!(found, [wrong]);
     let extracted = design_doc_examples(&workspace()).expect("the document");
-    let (mut awaits, mut attributes, mut marked, mut later) = (0, 0, 0, 0);
+    let (mut awaits, mut attributes, mut marked, mut later, mut nameless) = (0, 0, 0, 0, 0);
     let mut wrong = Vec::new();
     for example in &extracted.examples {
         let text = as_file(example);
-        let root = parse_example_file(&file_path("lib/a.lr"), &text).syntax();
+        let named = path_of(&example.code);
+        let path = named.unwrap_or(ANY_FILE);
+        let root = parse_example_file(&file_path(path), &text).syntax();
         for element in root.descendants_with_tokens() {
             awaits += usize::from(element.kind() == SyntaxKind::KW_AWAIT);
             attributes += usize::from(element.kind() == SyntaxKind::ATTRIBUTE);
         }
-        for error in wrong_words(&text) {
+        for error in wrong_words(path, &text) {
             let (code, _, at) = &error;
             let is_marked = text.contains("<!-- error: state inside a row -->");
             if is_marked && *code == Code::S208 && at == "editing" {
                 marked += 1;
             } else if example.is_later() && *code == Code::S206 && at == "queue" {
                 later += 1;
+            } else if named.is_none() && *code == Code::F068 {
+                // Nobody knows whether it's in the right file.
+                nameless += 1;
             } else {
                 wrong.push(format!("{} {error:?}\n{text}", example.start_line));
             }
@@ -82,6 +91,7 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!(marked, 1, "the example with state inside a row");
     assert_eq!(later, 2, "the examples of `@queue`, which ships later");
+    assert_eq!(nameless, 1, "the raw route that doesn't name its file");
     println!("{awaits} awaits and {attributes} attributes");
     assert!(
         awaits >= 11 && attributes >= 300,
