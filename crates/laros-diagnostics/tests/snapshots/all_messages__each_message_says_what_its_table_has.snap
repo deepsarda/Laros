@@ -1297,6 +1297,15 @@ F064.laros: Laros needs `«address»` for itself, for the pages' own code and da
 F065: `[...«name»]` takes all the rest of an address, so the folder `«folder»` inside it can't be reached
     - For an address of its own, put `«folder»` beside `[...«name»]`: `«file»`.
     - If only one part of the address is open, call the folder `[«name»]`, without the dots.
+F066.near: Your app has nothing at `«address»`
+    - Did you mean `«near»`?
+F066.page: Your app has nothing at `«address»`
+    - If the page isn't there yet, make it, for example: `«file»`.
+F066.file: Your app has nothing at `«address»`
+    - Put the file there: `«file»`.
+F066.other-method: `«address»` only answers a `«method»`, and a link sends a `GET`
+    - If the function changes nothing, write `@get` in front of it instead.
+    - If it does, call it from a button, not from a link.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name

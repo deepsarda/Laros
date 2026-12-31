@@ -28,10 +28,25 @@ pub(crate) struct Program<'a> {
     pub beside: &'a [(&'a str, &'a str)],
 }
 
+/// Pages for every address, so that a row's link leads somewhere.
+const PAGES: [(&str, &str); 2] = [
+    ("routes/page.lr", "page Home() { <h1>Hello</h1> }\n"),
+    (
+        "routes/[...any]/page.lr",
+        "page Any(List<string> any) { <h1>@{any.join(\"/\")}</h1> }\n",
+    ),
+];
+
 impl Program<'_> {
+    /// The project, with each of [`PAGES`] whose file it doesn't have itself.
     fn db(self, source: &str) -> LarosDb {
         let mut files = self.beside.to_vec();
         files.push((self.path, source));
+        for page in PAGES {
+            if files.iter().all(|(path, _)| *path != page.0) {
+                files.push(page);
+            }
+        }
         make_db(&files)
     }
 }

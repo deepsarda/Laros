@@ -249,6 +249,8 @@ import Link from "next/link"
 page Home() {
   <Link href="/about">About</Link>
 }
+--- with routes/about/page.lr
+page About() { <h1>About</h1> }
 --- corrected
 page Home() {
   <a href="/about">About</a>

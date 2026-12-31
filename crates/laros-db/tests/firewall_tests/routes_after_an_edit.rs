@@ -128,7 +128,8 @@ fn a_change_inside_a_page_a_component_or_a_function_works_out_no_route_again() {
     }
 }
 
-/// "So a new component in `components/` runs no `route_table`", nor does any other file that isn't under `routes/`.
+/// "So a new component in `components/` runs no `route_table`", nor does any other file that isn't under `routes/`. The
+/// errors are put together again, since the file may have some.
 #[test]
 fn a_new_file_beside_the_routes_works_out_no_route_again() {
     let files = [
@@ -143,13 +144,13 @@ fn a_new_file_beside_the_routes_works_out_no_route_again() {
         let ran = ran_after(&mut db, |db| {
             db.set_file(fp(path), text);
         });
-        assert_eq!(ran, queries(&FILES), "{path}");
+        assert_eq!(ran, queries(&[FILES[0], FILES[1], ERRORS]), "{path}");
         assert_eq!(pages(&db), [HOME, TEAS]);
     }
 }
 
-/// The list of files under `routes/` changes, or what one of them declares. The routes come out equal, so nothing that
-/// reads them runs.
+/// The list of files under `routes/` changes, or what one of them declares. The routes come out equal, so nothing runs
+/// because of them. The errors are put together again for a new file, wherever it is, and for a new declaration.
 #[test]
 fn what_stands_beside_the_pages_leaves_the_routes_equal() {
     let mut db = project();
@@ -157,12 +158,12 @@ fn what_stands_beside_the_pages_leaves_the_routes_equal() {
         let logo = "component Logo() { <b>Tea</b> }\n";
         db.set_file(fp("routes/logo.component.lr"), logo);
     });
-    assert_eq!(a_component, queries(&[FILES[0], FILES[1], ROUTES]));
+    assert_eq!(a_component, all_of_them());
     assert_eq!(pages(&db), [HOME, TEAS]);
 
     let above = "function string tea() { return \"tea\" }\npage";
     let a_function = ran_after(&mut db, |db| write(db, HOME, "page", above));
-    assert_eq!(a_function, queries(&[ROUTES]));
+    assert_eq!(a_function, queries(&[ROUTES, ERRORS]));
     assert_eq!(pages(&db), [HOME, TEAS]);
 }
 

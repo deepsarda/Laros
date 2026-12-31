@@ -69,6 +69,8 @@ function void save() { log.info("a") }
   <button on:click=«{e => save()}»>a</button>
 !! S120.braces
 </div>
+--- with routes/blog/[name]/page.lr
+page Post(string name) { <h1>@{name}</h1> }
 --- left by the quick fix
 function void save() { log.info("a") }
 <div>
@@ -214,6 +216,10 @@ From: HTML.
   <p style=«color:red»>a</p>
 !! S120.no-quotes
 </div>
+--- with routes/blog/new/page.lr
+page NewPost() { <h1>A new post</h1> }
+--- with routes/blog/[name]/edit/page.lr
+page EditPost(string name) { <h1>@{name}</h1> }
 --- after the quick fix
 <div>
   <p class="big">a</p>
@@ -371,6 +377,7 @@ From: all.
   <p title=«`News`»>a</p>
 !! S120.single-quotes  words: backticks
 </div>
+--- with static/a.png
 --- after the quick fix
 <div>
   <img src="/a.png" alt="">
@@ -471,6 +478,8 @@ The `$` may be a dollar sign, so there's no quick fix.
   <p title=«'Say "{name}"'»>a</p>
 !! S120.value-in-a-text
 </div>
+--- with routes/blog/[name]/page.lr
+page Post(string name) { <h1>@{name}</h1> }
 --- corrected
 <div>
   <p title="Hello @{name}">a</p>

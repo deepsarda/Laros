@@ -31,6 +31,7 @@ mod inferred_types;
 mod isolation;
 mod laros_source_only;
 mod lines_and_quotes;
+mod links_after_an_edit;
 mod links_of_an_error;
 mod long_quotes;
 mod markup_checked_again;

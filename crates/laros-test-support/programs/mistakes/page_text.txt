@@ -539,6 +539,8 @@ page Weather(string city) {
   <a href="/weather/${city}/tomorrow">Tomorrow</a>
 !! S193.dollar-sign
 }
+--- with routes/weather/[city]/tomorrow/page.lr
+page Tomorrow(string city) { <h1>@{city}</h1> }
 --- after the quick fix
 page Weather(string city) {
   <a href="/weather/@{city}/tomorrow">Tomorrow</a>

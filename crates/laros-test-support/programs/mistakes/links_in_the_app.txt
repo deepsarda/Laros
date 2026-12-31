@@ -74,7 +74,7 @@ Row: E40.
 --- wrong, routes/page.lr
 page Home() {
   <a «href»="/app/todos">Your todos</a>
-!! F066.page  address: /app/todos, file: routes/app/todos/page.lr
+!! F066.near  address: /app/todos, near: /todos
 }
 --- with routes/(app)/todos/page.lr
 page Todos() {
@@ -313,11 +313,11 @@ page Post(string slug) {
 config {
   redirects { "/old-blog/[slug]": "/blog/[slug]" }
 }
---- after the quick fix
+--- corrected
 component PostLink(string slug) {
   <a href="/blog/@{slug}">Read it</a>
 }
 --- lookalike
 component PostLink(string slug) {
-  <a href="/blog/@{slug}">Read it</a>
+  <a href="https://news.example.com/old-blog/@{slug}">Read it</a>
 }

@@ -302,6 +302,8 @@ config {
     Port? port
   }
 }
+--- with routes/page.lr
+page Home() { <h1>Hello</h1> }
 --- with lib/port.lr
 newtype Port(number)
 

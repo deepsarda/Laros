@@ -338,6 +338,8 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "infer",
         "body_kinds",
         "match_report",
+        "link_sites",
+        "link_checks",
     ];
     assert_eq!(
         executed_queries(&db, &keys),
@@ -391,7 +393,13 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                 ("static/", &["files_in"]),
                 (
                     "",
-                    &["content_files", "env_names", "once_per_app", "route_table"],
+                    &[
+                        "content_files",
+                        "env_names",
+                        "once_per_app",
+                        "project_and_route_diagnostics",
+                        "route_table",
+                    ],
                 ),
             ]),
             "{edit}"

@@ -387,9 +387,9 @@ const CASES: &[ExplainCase] = &[
     },
     ExplainCase {
         code: Code::T039,
-        path: "components/a.component.lr",
-        breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",
-        passing: "component Back() { <a href=\"/orders\">Back</a> }\n",
+        path: "routes/orders/page.lr",
+        breaking: "page Orders() { <a href=\"../orders\">Again</a> }\n",
+        passing: "page Orders() { <a href=\"/orders\">Again</a> }\n",
     },
     ExplainCase {
         code: Code::T040,

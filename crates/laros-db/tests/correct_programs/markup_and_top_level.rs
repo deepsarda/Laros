@@ -67,12 +67,14 @@ page Users() {
 }
 "#,
         ),
+        ("routes/a/[b]/page.lr", "page Day(string b) { <p>@b</p> }\n"),
+        ("static/a/b.png", ""),
     ],
 
     /// "Elements that HTML never closes, the `void_name`s like `<br>`, `<img>` and `<input>`, count as closed
     /// straight away" (Language specification → Markup → Tags, rule 3). This page has all 13 of them.
     elements_that_html_never_closes_have_no_error: [(
-        "routes/page.lr",
+        "routes/museum/page.lr",
         r##"page Museum() {
   <base href="/museum/">
   <article itemscope>
@@ -92,7 +94,12 @@ page Users() {
   </article>
 }
 "##,
-    )],
+    ),
+    ("routes/museum/hall/page.lr", "page Hall() { <h1>The hall</h1> }\n"),
+    ("static/plan.png", ""),
+    ("static/tour.mp4", ""),
+    ("static/tour.vtt", ""),
+    ("static/plan.pdf", "")],
 
     /// "Type arguments and type parameters open on the line of the name they belong to" (Language specification →
     /// Lexical structure → Statements and line breaks), so `Plan.Pro` with `<Button>save` below it is no type and name.

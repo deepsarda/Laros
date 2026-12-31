@@ -68,6 +68,8 @@ import Link from «"next/link"»
 component A() {
   <Link href="/blog">Blog</Link>
 }
+--- with routes/blog/page.lr
+page Blog() { <h1>Blog</h1> }
 --- corrected
 component A() {
   <a href="/blog">Blog</a>

@@ -592,6 +592,8 @@ component Card(string id) {
   <a href=«/users/{id}»>You</a>
 !! S120.value-in-a-text
 }
+--- with routes/users/[id]/page.lr
+page User(string id) { <h1>@{id}</h1> }
 --- after the quick fix
 component Card(string id) {
   <a href="/users/@{id}">You</a>

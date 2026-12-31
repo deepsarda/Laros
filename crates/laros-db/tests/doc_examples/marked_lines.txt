@@ -496,6 +496,16 @@ import { Viewer } from "~/lib/a.server"
 
 === A use, and a misfit deeper than its top
 !! H003.one-in-another  around: the `<a>` around it, does: ends that one too early, what: The `<a>` in `PriceTag`
+--- components/plan-tile.component.lr
+«example»
+--- components/price-tag.component.lr
+component PriceTag(number amount) {
+  <span class="price">@{amount} <a href="/help/prices">?</a></span>
+}
+--- routes/plans/page.lr
+page Plans() { <h1>Our plans</h1> }
+--- routes/help/prices/page.lr
+page Prices() { <h1>Our prices</h1> }
 
 === Content passed in: `children`, slots and `Markup` props
 !! H003.paragraph  around: the `<p>` that `Note` puts it in, it: the `<ul>`, paragraph: the `<p>` in `Note`, what: This `<ul>`
@@ -531,6 +541,8 @@ record User { Pii<string> email }
 component A(User user) {
 «example»
 }
+--- routes/members/[email]/page.lr
+page Member(string email) { <h1>@{email}</h1> }
 
 === What a GET may do
 ?? none
