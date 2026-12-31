@@ -269,21 +269,29 @@ This was written before the work began, and it doesn't move.
 - Body graphs (nodes + links) and fact engine (Contexts, `Runs on`, `Knows`, `Reads`/`Writes`/Tags, `Raises`/`Fails`, `Needs`, sensitive data labels `Pii`/`Password`/`@masked`, authority/owners).
 - Salsa fixed-point iteration for mutually recursive summaries.
 - Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
-- Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
+- Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts, pins, server body schedule, HTML markers/ids.
 - **First of all, where each library function runs, as data.** Only the names table of the design says so, in its column "Runs", and the graph asks it of every function. `http` and `redirect` have a check of their own today.
 - A library function that sends data away needs the mark `@leaves`, and nothing notices when it's missing. A column in the names table would let a test compare the two.
-- A mistake that nothing notices until this phase, so it gets a test of its own: an `effect` that writes state, as `useEffect` does in React.
-- Two more like it: a write called straight from a handler, `on:click=@{() => addTodo(input)}` (Reads and writes, rule 1), and a read started in markup, `match (getReviews(id))` (Contexts, rule 8).
-- Two pages that answer one address, like `pricing/page.lr` in two route groups (API reference → 13.3 Files, folders and routes), reported by the route table.
-- A folder inside a catch-all (Parameters, rule 5).
-- A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
-- A component with `uses Toasts` and no `<Toasts>` above it, which has no error yet.
-- A method of an own `impl` that logs, saves or sends, called on a labeled value like a `Pii<Basket>` (Labels, rule 1).
-- Providers that need each other in a circle (requires, rule 6), and an `@identity` function that calls one which names a provided value (Provided values, rule 7).
-- The four warnings about failed writes: `sources.outbox()` never shown, `Failed => nothing`, a `Failed` arm that raises `GaveUp`, and `add.run(f.input)` in a `Failed` arm (Guide → Writing data).
-- How many combinations a metric's labels have, against `budgets { labelCombinations }` (API reference → 16.2 Metrics).
 - **What the design's list of recorded facts has and type checking doesn't keep yet**, each to be added by the first step that reads it: a body's own `obligations`, a `Crossing` as `Decode` or `Encode` with its reading row, and a tag's props and events in `members`.
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
+
+[The plan of the graph](./graph-plan.md) has the order in which it's built, the shape of the data, every error and warning with its step, and the risks.
+
+#### When phase 3 is done
+
+This was written before the work began, and it doesn't move. How each point is checked is [in the plan](./graph-plan.md#1-when-its-done).
+
+1. **The 38 answers that the design prints for its examples come out of the compiler**, exactly as printed.
+2. **The 17 lines that the design marks as errors and that wait for the graph have their error**, and no line around them has one.
+3. **Each of the 76 errors, warnings and lints of the graph has two programs**: a wrong one with just that error, and the correct Laros that looks most like it, with none.
+4. **Correct Laros has no error from the graph**: the design's examples and the 16 sample apps.
+5. **An edit rebuilds only what the design's three tables say**, and afterwards the errors and plans equal those of a fresh database. Each of the 32 rows has a firewall test.
+6. **The answer doesn't depend on who asks first**, nor on the number of threads. Rings of calls end, and a chain of 100,000 calls doesn't crash.
+7. **`laros inspect` prints the plan of every route of the 16 apps.** The plans of two routes are written by hand before the step that makes plans begins, and it has to print the same.
+8. **The time is known**: 4 ms or less for the plans of 3 open routes after a save, or else the design's fallback is built and the number goes on its Roadmap.
+9. **Nothing of one visitor sits in an answer for others.** A small check, written apart from the code that makes the plans, finds no part and no value in an answer that doesn't cover its whole key.
+
+**The measure on the way** is a list of the printed answers and the errors that aren't right yet. It starts at 114 lines, and may only get shorter.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
 - Isolated `laros-css` wrapper over `lightningcss`: scoped CSS, cascade layers, checked CSS variables, Svelte `css-prune` unused/overlapping selector warnings.
@@ -305,11 +313,13 @@ This was written before the work began, and it doesn't move.
 - `laros-napi` native bridge + Vite 8/Rolldown virtual-module plugin + Nitro v3/H3 v2/srvx server integration.
 - Server runtime: page path, streaming/placeholders (Marko technique), kept copies & hole splicing, `$db`, `$read`, `$action`, idempotency leases, sessions/cookies, security checks (`Sec-Fetch-*`, CSP hashes, allowlist, rate limits), `Node`/`Vercel`/`Static` targets.
 - Browser runtime: inline early-click bootstrap (ported Angular event dispatch), `attach` without hydration, `core` (`alien-signals` + ported `dom-expressions`), `idiomorph` morphing, `live`/`async`/`frames`, Navigation API `router`, `writes` outbox, `device` (`idb` + Web Crypto), single Serwist service worker.
+- **The three trip savers** (The graph → **Trips**), with their marks in the page plan: a save's answer carries the page it leads to, an action's reads may start on intent, and a new value brings the server parts it opens. The runtime carries them out, and nothing reads the marks before.
 - Bundle self-tests (no server module in browser, no HTML-only render code shipped, CSP hash integrity, API-list check), `laros.manifest.json` comparison, build report, and `laros dev` state-preserving HMR.
 
 ### Phase 7 — Developer Tooling (`laros-fmt`, `laros-fix`, `laros-lsp`, `laros test`, `laros add`, `laros new`)
 - `laros fmt` (`tiny_pretty` + `Malva` + `markup_fmt`) with idempotency & meaning-preservation tests.
 - `laros fix` (Ruff-style multi-round non-overlapping fix loop). The rename that mends a first letter says it's safe, but leaves named uses behind: `Title=` on a tag, `Name:` in a call. So it has to rename those too, or not be safe where there is one (`queries/renames.rs`).
+- **The move rule** (The graph → **Trips**), which says what lines may run on the server in one trip: only `laros fix`, for its one-trip server function, and hover read it.
 - `laros lsp` (`lsp-server` + `gen-lsp-types` + `notify`) with live diagnostics, hover plan rows, go-to-def, rename, quick fixes.
 - `laros test` (Vitest 5 + MSW 3 + jsdom + Testing Library + axe-core + fake-indexeddb + Playwright `--e2e` + `privacy.compare`).
 - `laros add` (nypm + patched TypeScript 6 type extractor + place scanner) & `laros new` starter templates.
