@@ -332,6 +332,7 @@ impl Walk<'_> {
             ty,
             on_failure: None,
             given: Box::default(),
+            may_fail: false,
         });
         let to = LinkEnd::Inner(NodeId {
             body: graph.id.clone(),
@@ -372,6 +373,7 @@ impl Walk<'_> {
         for capture in std::mem::take(&mut self.captures) {
             self.hold(&capture, &mut held);
         }
+        let is_unfinished = self.of.types.expr_ty.values().any(Ty::contains_unknown);
         let declared = self.declared;
         let bodies = self.bodies.into_iter().enumerate();
         let bodies = bodies.map(
@@ -395,6 +397,7 @@ impl Walk<'_> {
         ItemGraph {
             bodies: bodies.collect(),
             functions: Vec::new(),
+            is_unfinished,
         }
     }
 

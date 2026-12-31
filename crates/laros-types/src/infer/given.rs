@@ -139,14 +139,14 @@ impl InferCtx<'_> {
     }
 
     pub(super) fn note_failing(&mut self, call: ExprId) {
-        self.failing_calls.insert(call);
+        self.types.may_fail.insert(call);
         self.scope.may_fail = true;
     }
 
     /// Whether calling the argument `arg` may fail for reasons of the platform.
     pub(super) fn may_fail_inside(&self, arg: ExprId) -> bool {
         if matches!(self.body.exprs[arg], Expr::Lambda(_)) {
-            return self.failing_calls.contains(&arg);
+            return self.types.may_fail.contains(&arg);
         }
         let ty = self.types.expr_ty.get(arg);
         let ty = ty.map(|ty| self.unifier.resolve_shallow(ty));
@@ -157,6 +157,6 @@ impl InferCtx<'_> {
     /// chain of members, methods and items: `listNotes()[0]` (The ? operator, rule 4).
     pub(super) fn may_fail(&self, value: ExprId) -> bool {
         let mut chain = self.body.chain_of(value);
-        chain.any(|it| self.failing_calls.contains(&it))
+        chain.any(|it| self.types.may_fail.contains(&it))
     }
 }

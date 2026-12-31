@@ -224,6 +224,10 @@ pub struct BodyTypes {
     /// Each value whose failure an `Async.settled` holds, so that no `?` goes behind it: the `charge(a)` of
     /// `Async.settled(charge(a), charge(b))`.
     pub held_failures: BTreeSet<ExprId>,
+    /// Each call that the platform may fail, as far as the type of its function says: nobody has looked inside of that.
+    /// A lambda that passes such a failure on is in here too. The call that takes it isn't, where the `?` in it leaves
+    /// the function around: `Async.all(ids, (string id) => db.prices.of(id)?)`.
+    pub may_fail: BTreeSet<ExprId>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
     pub field_reads: BTreeSet<ExprId>,
     /// Each name that only the expected type knows, like the `System` of `System { content: q }`. Name lookup's
@@ -255,6 +259,7 @@ impl BodyTypes {
             quoted_props,
             plain_try_sites,
             held_failures: _,
+            may_fail: _,
             field_reads: _,
             settled: _,
         } = self;

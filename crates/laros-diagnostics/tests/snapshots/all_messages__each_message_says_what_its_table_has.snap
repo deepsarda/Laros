@@ -2595,3 +2595,9 @@ R001.missing-at-the-end: `«call»` can fail, so this needs a `?` at the end
     - To hand the failure on, write one `?` behind everything that follows the call, for example: `db.products.byId(id)?.price?`. A `?.` only skips a `null`.
       laros fix writes it
     - To do something else when it fails, use `match`, with an arm for `Failed`, for example: `Failed => []`.
+R001.gives-a-result: `«call»` can also fail in a way that its `Result` doesn't show, so it needs a `?` or a `match`
+    - That happens when the database or another service doesn't answer. To look at each case, use `match`, with an arm for `Ok`, one for `Err` and one for `Failed`.
+    - To hand both kinds of failure on, write a `?` and make the value a `Result` again, for example: `return Ok(db.notes.add(note)?)`.
+R002.nothing-to-pass-on: `«call»` can't fail, so this `?` has nothing to pass on
+    - Take the `?` out.
+      laros fix takes it out

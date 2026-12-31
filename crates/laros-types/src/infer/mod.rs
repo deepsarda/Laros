@@ -123,8 +123,6 @@ pub(in crate::infer) struct InferCtx<'a> {
     narrow: NarrowEnv,
     /// What was assigned since the innermost branch began, but not what a closure in it assigns.
     assigned: BTreeSet<ChangedPlace>,
-    /// The calls that may fail for reasons of the platform, and the lambdas that have one.
-    failing_calls: BTreeSet<ExprId>,
     /// The calls into packages that code decides about, and the steps behind them.
     may_throw: BTreeSet<ExprId>,
     /// What a call into a package is given, which belongs to its chain.
@@ -198,7 +196,6 @@ impl<'a> InferCtx<'a> {
             unifier: Unifier::new(),
             narrow: NarrowEnv::default(),
             assigned: BTreeSet::new(),
-            failing_calls: BTreeSet::new(),
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),
             given_back: BTreeSet::new(),

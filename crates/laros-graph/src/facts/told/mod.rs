@@ -78,7 +78,7 @@ fn with_its_ends(
             let from = Place::of(&error.from, code_of);
             return elsewhere::told(db, &refused, &from, why);
         }
-        GraphCase::Unhandled => return refused.unhandled(),
+        GraphCase::Question => return refused.question(),
     };
     let (marked, what) = refused.does(op == ContextOp::State);
     let marked = refused.anchor(marked);

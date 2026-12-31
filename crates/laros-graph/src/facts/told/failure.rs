@@ -1,18 +1,40 @@
-//! The words of a call that can fail, and that nothing is said about.
+//! The words of a call that needs a `?`, and of one that needs none.
 
 use std::collections::HashMap;
 
-use laros_diagnostics::messages::R001;
+use laros_diagnostics::messages::{R001, R002};
 use laros_diagnostics::{Arg, BodyNode, Change, Diagnostic, Edit, Place as Side};
-use laros_hir::ExprId;
+use laros_hir::{Expr, ExprId};
 use laros_types::as_result_ty;
 
 use super::Place;
 use crate::body_graph::Origin;
 
 impl Place<'_> {
+    pub(super) fn question(&self) -> Diagnostic {
+        self.nothing_to_pass_on().unwrap_or_else(|| self.missing())
+    }
+
+    /// The error of the `?` behind a call that can't fail. `None` if the call has none.
+    fn nothing_to_pass_on(&self) -> Option<Diagnostic> {
+        let Origin::Expr(node) = self.node().origin else {
+            return None;
+        };
+        let whole = self.whole_chain(node);
+        let mut exprs = self.code.body.exprs.iter();
+        let (question, _) =
+            exprs.find(|(_, expr)| matches!(expr, Expr::Try(it) if *it == whole))?;
+        let expr = question.into_raw();
+        let callee = BodyNode::Expr(self.callee()?.into_raw());
+        let call = Arg::Quote(self.anchor(callee));
+        let marked = self.anchor(BodyNode::Expr(expr));
+        let sign = self.anchor(BodyNode::ExprName { expr, name: 0 });
+        let error = Diagnostic::new(R002::NothingToPassOn { call }, marked);
+        Some(error.with_edit(Edit::safe_replace(sign, "")))
+    }
+
     /// The error of a call without a `?`. That goes behind all that follows the call: `db.products.byId(id)?.price?`.
-    pub(super) fn unhandled(&self) -> Diagnostic {
+    fn missing(&self) -> Diagnostic {
         let at = |code: ExprId| self.anchor(BodyNode::Expr(code.into_raw()));
         let marked = self.anchor(self.node().origin.anchor());
         let call = Arg::Quote(self.callee().map_or_else(|| marked.clone(), at));
@@ -20,15 +42,15 @@ impl Place<'_> {
             return Diagnostic::new(R001::Missing { call }, marked);
         };
         let whole = self.whole_chain(node);
+        // Types were right with the `Result`, and a `?` would take it out of there: `if (db.tags.create(name) is Ok)`.
+        if self.gives_a_result(whole) {
+            return Diagnostic::new(R001::GivesAResult { call }, marked);
+        }
         let error = if whole == node {
             Diagnostic::new(R001::Missing { call }, marked)
         } else {
             Diagnostic::new(R001::MissingAtTheEnd { call }, marked)
         };
-        // Types were right with the `Result`, and a `?` would take it out of there: `if (db.tags.create(name) is Ok)`.
-        if self.gives_a_result(whole) {
-            return error;
-        }
         let change = Change::Text {
             at: at(whole),
             place: Side::After,

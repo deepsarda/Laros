@@ -190,9 +190,12 @@ fn whole(body: &BodyGraph, nodes: &[Facts]) -> Summary {
             // The context there is the one that has to allow them.
             does.ctx_ops = ElemSet::default();
         }
-        if node.on_failure != Some(OnFailure::Passed) {
-            does.fails = ElemSet::default();
-        }
+        does.fails = match node.on_failure {
+            Some(OnFailure::Passed) => does.fails,
+            Some(OnFailure::Handled) => ElemSet::default(),
+            // That's an error there. Whoever calls the function hears nothing of it, also not that it can't fail.
+            None => does.fails.through_unknown(),
+        };
         facts.does.join(&does);
     }
     Summary {

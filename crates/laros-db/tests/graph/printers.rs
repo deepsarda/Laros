@@ -116,7 +116,7 @@ fn printed_error(db: &LarosDb, error: &GraphError) -> String {
     let (case, fact) = match case {
         GraphCase::Context { .. } => ("Context", "Does"),
         GraphCase::WrongPlace(_) => ("WrongPlace", "RunsOn"),
-        GraphCase::Unhandled => ("Question", "Does"),
+        GraphCase::Question => ("Question", "Does"),
     };
     let (refused_at, from) = (printed_node(db, refused_at), printed_node(db, from));
     format!("GraphError {{ case: {case}, refused_at: {refused_at}, from: {from}, fact: {fact} }}")

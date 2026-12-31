@@ -234,6 +234,7 @@ impl Walk<'_> {
             ty,
             on_failure: None,
             given: Box::default(),
+            may_fail: false,
         });
         if let Some(part) = self.around.part.filter(|_| is_part) {
             self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);

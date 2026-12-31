@@ -16,6 +16,8 @@ pub struct ItemGraph {
     pub bodies: Vec<BodyGraph>,
     /// The functions that other declarations call by their name, in written order: those of a store.
     pub functions: Vec<(Name, InnerBodyId)>,
+    /// Whether a value in there has an unknown type, as in code that's half written. Then the graph may lack something.
+    pub is_unfinished: bool,
 }
 
 impl ItemGraph {
@@ -109,6 +111,8 @@ pub struct Node {
     pub on_failure: Option<OnFailure>,
     /// What a call gives each parameter, in the order of the declaration, and then the `self` of a method.
     pub given: Box<[Given]>,
+    /// Whether the platform may fail a call, as far as the type of what it calls says.
+    pub may_fail: bool,
 }
 
 /// What becomes of a failure of the platform behind the call that has it.

@@ -9,8 +9,8 @@ use laros_hir::{
 };
 use laros_types::{DeclDb, ItemSignatureKind};
 
-use super::does::{Failure, Op};
-use super::fails::{OF_A_READ, OF_A_WRITE};
+use super::does::{DenialKind, Failure, Op};
+use super::fails::{OF_A_READ, OF_A_WRITE, unknown};
 use super::key::{ConstValue, DataRef, Input, TagRef, Term, TermRoot};
 use super::knows::{known_by_clauses, needed_by_clauses};
 use super::set::{Elem, ElemSet};
@@ -26,8 +26,8 @@ pub struct Written {
     fresh: Option<Duration>,
     /// What its clauses say about who is signed in.
     pub knows: ElemSet<Knowing>,
-    /// How a call of a function in `db/` can fail, whatever its block does.
-    fails: ElemSet<Failure>,
+    /// How a call of it can fail, whatever its block does: that of a function in `db/`, above all.
+    pub(super) fails: ElemSet<Failure>,
     /// The values behind its `requires` that can turn a caller away.
     needs: ElemSet<Need>,
 }
@@ -39,7 +39,7 @@ impl Written {
         let marks = Marks::on(db, item);
         let mut ops = Vec::new();
         let mut key = None;
-        let mut fails: &[Failure] = &[];
+        let mut fails = ElemSet::default();
         if is_of_db(item) {
             let clock = marks.reads_clock.then_some(Input::Ambient(Ambient::Clock));
             let data = marks.reads.iter().cloned().map(Input::Data);
@@ -49,20 +49,31 @@ impl Written {
                 ..Key::default()
             });
             ops.extend(marks.ops());
-            if !marks.writes.is_empty() {
-                fails = OF_A_WRITE;
-            } else if !marks.reads.is_empty() {
-                fails = OF_A_READ;
-            }
+            // One without a mark has none that's known.
+            fails = match (marks.writes.is_empty(), marks.reads.is_empty()) {
+                (false, _) => known(OF_A_WRITE),
+                (true, false) => known(OF_A_READ),
+                (true, true) => unknown(),
+            };
         }
-        ops.extend(marks.has_rate_limit.then_some(Op::RateLimit));
+        // A provider that can't answer fails whoever needs its value.
+        let signature = db.signature(item);
+        let (requires, uses) = signature.requires_and_uses();
+        if !requires.is_empty() || !uses.is_empty() {
+            fails.join(&unknown());
+        }
+        if marks.has_rate_limit {
+            ops.push(Op::RateLimit);
+            // It counts each call, also one from the server.
+            fails.join(&known(&[Failure::Denied(DenialKind::Limited)]));
+        }
         ops.extend(marks.counts_by_address.then_some(Op::CountsByAddress));
         Self {
             ops: ops.into_iter().map(own).collect(),
             key,
             fresh: marks.fresh,
             knows: known_by_clauses(db, item, reads_a_cookie),
-            fails: fails.iter().copied().map(own).collect(),
+            fails,
             needs: needed_by_clauses(db, item),
         }
     }
@@ -104,6 +115,10 @@ fn without_data(ops: &ElemSet<Op>) -> ElemSet<Op> {
     let is_data = |op: &Elem<Op>| matches!(op, Elem::Own(Op::Read(_) | Op::Write(_)));
     let others = ops.iter().filter(|(op, _)| !is_data(op));
     others.map(|(op, bit)| (op.clone(), bit)).collect()
+}
+
+fn known(fails: &[Failure]) -> ElemSet<Failure> {
+    fails.iter().copied().map(own).collect()
 }
 
 const fn own<E>(elem: E) -> (Elem<E>, bool) {

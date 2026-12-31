@@ -222,7 +222,7 @@ impl BodySourceMap {
 /// The range of the `name`th name the expression `expr` writes: a field expression's one name,
 /// the one after its `.` or `?.`, which is its name `1`, a field of a record literal or of braces, or the
 /// name of a call's argument. The one of an expression with two sides is the sign between them, and its
-/// name `1` is all that's behind the first side.
+/// name `1` is all that's behind the first side. The one of `save()?` is its `?`.
 fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
     if let Some(field) = ast::FieldExpr::cast(expr.clone()) {
         let mut parts = expr
@@ -237,6 +237,10 @@ fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
         let sign = both.op_token()?.text_range();
         let behind = TextRange::new(left.end(), expr.text_range().end());
         return nth([sign, behind], name);
+    }
+    if ast::TryExpr::can_cast(expr.kind()) {
+        let sign = expr.last_token()?;
+        return (name == 0).then(|| sign.text_range());
     }
     if let Some(call) = ast::CallExpr::cast(expr.clone()) {
         let arg: ast::Arg = nth(parts_of(call.arg_list()?.syntax()), name)??;

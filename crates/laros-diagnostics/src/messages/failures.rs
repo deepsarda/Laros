@@ -21,5 +21,22 @@ messages! {
             ],
             quick_fix: 0 => "writes it",
         }
+        // `if (db.tags.create(name) is Ok)`, where a `?` alone would take the `Result` away.
+        GivesAResult {
+            holes: [call],
+            text: "`«call»` can also fail in a way that its `Result` doesn't show, so it needs a `?` or a `match`",
+            help: [
+                "That happens when the database or another service doesn't answer. To look at each case, use `match`, with an arm for `Ok`, one for `Err` and one for `Failed`.",
+                "To hand both kinds of failure on, write a `?` and make the value a `Result` again, for example: `return Ok(db.notes.add(note)?)`.",
+            ],
+        }
+    }
+    R002 {
+        NothingToPassOn {
+            holes: [call],
+            text: "`«call»` can't fail, so this `?` has nothing to pass on",
+            help: ["Take the `?` out."],
+            quick_fix: 0 => "takes it out",
+        }
     }
 }

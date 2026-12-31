@@ -25,8 +25,8 @@ pub enum GraphCase {
     Context { context: Context, op: ContextOp },
     /// It can't run in one of the places that its code runs in.
     WrongPlace(Exclusion),
-    /// The platform can fail the call, and nothing says what happens then.
-    Unhandled,
+    /// The call can fail and has no `?`, or it can't and has one.
+    Question,
 }
 
 /// What the nodes of `body`, whose facts are `facts`, do that their contexts don't allow. In a region that takes the

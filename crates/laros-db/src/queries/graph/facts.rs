@@ -80,7 +80,7 @@ fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
             way_to(&decls, &known, refused, &refuses)
         }
         GraphCase::WrongPlace(why) => way_to_need(&decls, &known, refused, why),
-        GraphCase::Unhandled => way_to(&decls, &known, refused, &passes_a_failure_on),
+        GraphCase::Question => way_to(&decls, &known, refused, &passes_a_failure_on),
     }
 }
 

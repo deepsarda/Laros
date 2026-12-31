@@ -8,7 +8,7 @@ use laros_hir::{
     ContextOp, FileBinding, FileKind, LibraryFile, LibraryOwner, Place, PlaceSet, Runs,
     classify_file_kind,
 };
-use laros_types::{DeclDb, ItemSignatureKind, Ty, decl, package_of, saved_file_of};
+use laros_types::{DeclDb, ItemSignatureKind, Ty, as_async_ty, decl, package_of, saved_file_of};
 
 use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Named, Node, NodeId, NodeKind,
@@ -17,7 +17,7 @@ use crate::body_graph::{
 use crate::contexts::Context;
 
 use super::effects::{Effects, cookies_of};
-use super::fails::fails_by_itself;
+use super::fails::{self, fails_by_itself};
 use super::{Elem, ElemSet, Exclusion, Facts, Op, RunsOnSeed, Written, is_of_db};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
@@ -56,9 +56,13 @@ pub fn facts_of(
         nodes.collect()
     });
     let written = item.map(|item| Written::of(db, item, reads_a_cookie));
+    let mut written = written.unwrap_or_default();
+    if graph.is_unfinished {
+        written.fails.join(&fails::unknown());
+    }
     ItemFacts {
         bodies: bodies.collect(),
-        written: written.unwrap_or_default(),
+        written,
     }
 }
 
@@ -100,12 +104,14 @@ fn seeds(
         .collect();
     let mut facts = Facts::default();
     facts.does.ask(&ops);
-    // Where a call gives a live value, that value holds its failure.
-    if let NodeKind::Call(callee) = &node.kind
-        && !node.ty.as_ref().is_some_and(Ty::is_live)
-    {
-        let fails = fails_by_itself(db, callee, graph.context_of(body, node)).iter();
-        facts.does.fails = fails.map(|&it| (Elem::Own(it), is_unknown)).collect();
+    if let NodeKind::Call(callee) = &node.kind {
+        let fails = || fails_by_itself(db, callee, node, graph.context_of(body, node));
+        facts.does.fails = match &node.ty {
+            // The value holds its failure.
+            Some(ty) if as_async_ty(ty).is_some() => ElemSet::default(),
+            Some(ty) if ty.is_live() || is_unknown => fails().through_unknown(),
+            Some(_) | None => fails(),
+        };
     }
     if let Some((places, because)) = tied_to(db, &node.kind) {
         let excluded = Place::ALL.into_iter().filter(|it| !places.has(*it));

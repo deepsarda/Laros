@@ -108,10 +108,9 @@ impl InferCtx<'_> {
                 last
             });
         let errors = std::mem::take(&mut inner_scope.of_lambda.errors);
-        if is_around {
-            self.scope.may_fail |= inner_scope.may_fail;
-        } else if inner_scope.may_fail {
-            self.failing_calls.insert(expr_id);
+        if inner_scope.may_fail {
+            self.types.may_fail.insert(expr_id);
+            self.scope.may_fail |= is_around;
         }
 
         let mut given = inner_scope.of_lambda.returned;

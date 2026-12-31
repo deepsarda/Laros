@@ -9,7 +9,8 @@ use super::super::model::OnFailure;
 use super::TypedBody;
 
 /// What the code does with a failure in each value that's behind a `?`, that a `match` is about or that an
-/// `Async.settled` holds, and in what's in front of it in its chain.
+/// `Async.settled` holds, and in what's in front of it in its chain. A `?` in the lambda of an `Async.all` leaves the
+/// function around, so that call passes it on.
 pub(super) fn on_failure_in(of: TypedBody<'_>) -> ArenaMap<ExprId, OnFailure> {
     let body = of.body;
     let mut found = ArenaMap::new();
@@ -40,7 +41,22 @@ pub(super) fn on_failure_in(of: TypedBody<'_>) -> ArenaMap<ExprId, OnFailure> {
             note(*value, on_failure);
         }
     }
+    for (call, expr) in body.exprs.iter() {
+        if takes_a_failing_lambda(of, expr) && !of.types.may_fail.contains(&call) {
+            found.insert(call, OnFailure::Passed);
+        }
+    }
     found
+}
+
+/// Whether `call` is one that's given a lambda with a `?` in it.
+pub(super) fn takes_a_failing_lambda(of: TypedBody<'_>, call: &Expr) -> bool {
+    if let Expr::Call { args, .. } = call {
+        let mut args = args.iter();
+        args.any(|arg| of.types.may_fail.contains(&arg.value))
+    } else {
+        false
+    }
 }
 
 /// Whether there's a `raise` in what it visits. One of a `match` inside counts too: the body fails then as well.

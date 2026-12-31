@@ -354,3 +354,4 @@ E009  a question to the visitor that no click has led to, like `prompt.show()` i
 
 # R — Failures: calls that can fail, `?` and `match`
 R001  call that can fail, without a `?` or a `match`, like `db.todos.all()`
+R002  `?` behind a call that can't fail, like `withTax(price)?`

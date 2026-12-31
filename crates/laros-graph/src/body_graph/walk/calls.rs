@@ -11,6 +11,7 @@ use super::super::model::{
     BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin, StepKind,
 };
 use super::bodies::Source;
+use super::failures::takes_a_failing_lambda;
 use super::handed::is_name;
 use super::reads::Read;
 use super::{Cause, Walk};
@@ -131,6 +132,8 @@ impl Walk<'_> {
         made.given = given;
         if let Origin::Expr(call) = cause.origin {
             made.on_failure = self.on_failure.get(call).copied();
+            made.may_fail = self.of.types.may_fail.contains(&call)
+                || takes_a_failing_lambda(self.of, &self.of.body.exprs[call]);
         }
         if let Some(body) = body {
             self.link(LinkKind::Calls, node, LinkEnd::Body(body), cause);

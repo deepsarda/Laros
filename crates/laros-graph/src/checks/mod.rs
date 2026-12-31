@@ -21,7 +21,7 @@ use crate::chain::Known;
 use crate::facts::{CodeOf, Facts, GraphError, context_errors};
 
 use fails::unhandled_failures;
-pub use fails::{passes_a_failure_on, waits_for_its_calls};
+pub use fails::{nothing_to_pass_on, passes_a_failure_on, waits_for_its_calls};
 pub use knowing::{clauses_behind_identity, known_through_calls};
 pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
