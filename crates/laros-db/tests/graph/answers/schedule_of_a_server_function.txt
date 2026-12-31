@@ -1,10 +1,59 @@
 What a function of a server starts early, and where it waits: Compiler → 15. The page plan, the schedule, and markers and
-ids in the HTML → Worked example: one server function, from its schedule to what runs → Its schedule.
+ids in the HTML → The schedule, and → Worked example: one server function, from its schedule to what runs → Its schedule.
 
 - `on its line` is a call that's waited for before anything below it runs, with the reason.
 - `start` is a read that runs in the background, with what its `?` can pass.
 - `join` is a step that goes out once every read has passed that was started above it.
 - `wait` stands before the code that uses a read's value.
+
+=== product_page: getSummary
+Both reads run at once. The `return` uses both, and waits for the one written first at first.
+--- routes/product/[id]/product.server.lr
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart } from "~/shop/cart"
+import { Viewer } from "~/identity.server"
+
+@public @fresh(10m)
+expose function Result<Product, ProductError> getProduct(ProductId id) {
+  return Ok(db.products.byId(id).orError(NotFound)?)
+}
+
+@public @fresh(30s)
+expose function Stock getStock(ProductId id) { return db.stock.of(id)? }
+
+@public
+expose function List<Review> getReviews(ProductId id) { return db.reviews.of(id)? }
+
+@public
+expose function List<Product>? recentlyViewed() uses Viewer? {
+  return match (Viewer) {
+    null     => null
+    Viewer v => db.views.recentFor(v.userId)?
+  }
+}
+
+@public
+expose function Cart? getMyCart() uses Viewer? {
+  return match (Viewer) {
+    null     => null
+    Viewer v => db.carts.ofOwner(v.userId)?
+  }
+}
+
+record ProductInfo { Stock stock; List<Review> reviews }
+
+@public
+expose function ProductInfo getSummary(ProductId id) {
+  Stock stock = getStock(id)?
+  List<Review> reviews = getReviews(id)?
+  return ProductInfo { stock: stock, reviews: reviews }
+}
+--- answer
+schedule(getSummary)
+  start  getStock(id)    OutageOrBug
+  start  getReviews(id)  OutageOrBug
+  wait   getStock(id)    before return
+  wait   getReviews(id)  before return
 
 === product_page: summaryOf
 The log line is the only one that waits for nothing itself, and still never shows a line that the function didn't reach.

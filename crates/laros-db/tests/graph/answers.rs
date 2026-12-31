@@ -42,7 +42,7 @@ type Answer = (
 
 const SUMMARIES: &str = "summaries_of_the_product_page";
 
-const ANSWERS: [Answer; 19] = [
+const ANSWERS: [Answer; 20] = [
     ("P1", SUMMARIES, Some("getMyCart"), Some(summaries)),
     ("P2", "body_graph_of_the_cart_badge", None, Some(graph)),
     ("P3", SUMMARIES, Some("getProduct"), Some(summaries)),
@@ -53,7 +53,12 @@ const ANSWERS: [Answer; 19] = [
         Some(summaries),
     ),
     ("P5", "a_callback_that_filter_calls", None, None),
-    ("P6", "functions_that_call_each_other", None, None),
+    (
+        "P6",
+        "functions_that_call_each_other",
+        None,
+        Some(summaries),
+    ),
     ("P7", SUMMARIES, None, Some(summaries)),
     ("P8", "keys_of_the_product_page", None, Some(keys)),
     (
@@ -76,7 +81,18 @@ const ANSWERS: [Answer; 19] = [
     ("P16", "route_graph_of_the_product_page", None, None),
     ("P17", "a_record_built_from_two_reads", None, None),
     ("P18", "an_await_that_waits_for_the_browser", None, None),
-    ("P25", "schedule_of_a_server_function", None, None),
+    (
+        "P20",
+        "schedule_of_a_server_function",
+        Some("getSummary"),
+        None,
+    ),
+    (
+        "P25",
+        "schedule_of_a_server_function",
+        Some("summaryOf"),
+        None,
+    ),
 ];
 
 /// One block of a file of `answers/`.

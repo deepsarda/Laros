@@ -2,12 +2,12 @@ Functions that call themselves or each other are solved in rounds, until a round
 fact engine → Recursion: bodies that call each other, solved in rounds.
 
 - `archiveUp` passes a field of its parameter on. The path would grow with each round, so it becomes `Any`.
-- `walk`, inside `archiveAll`, does the same within one declaration, which takes no rounds.
+- `walk`, inside `archiveAll`, does the same within one declaration.
 - `archiveChildren` archives no list of its own: `Write(Lists, [Param(0).id])` is only in `archiveList`.
 
 === lists: archiveUp
 --- answer
-summary(archiveUp), in 3 rounds
+summary(archiveUp)
   own_context      Server
   key              none
   runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(connect)
@@ -37,7 +37,7 @@ summary(archiveAll)
 
 === lists: archiveList
 --- answer
-summary(archiveList), in 3 rounds
+summary(archiveList)
   own_context      Server
   key              Data(Lists, [Param(0).id]), Data(Lists, [Any])
   runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
@@ -52,7 +52,7 @@ summary(archiveList), in 3 rounds
 
 === lists: archiveChildren
 --- answer
-summary(archiveChildren), in 3 rounds
+summary(archiveChildren)
   own_context      Server
   key              Data(Lists, [Param(0).id]), Data(Lists, [Any])
   runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
