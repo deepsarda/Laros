@@ -22,12 +22,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use laros_base::ItemKind;
-use laros_db::graph::body::printed_graph;
-use laros_db::{Db, ItemId, LarosDb, file_items};
+use laros_db::LarosDb;
 use laros_test_support::files_below;
 
 use crate::apps::{app, errors_of};
+use crate::printers::{graph, graph_with_errors};
 
 /// Prints what a block asks about, of the project.
 type Print = fn(&LarosDb, &str) -> String;
@@ -45,7 +44,7 @@ const SUMMARIES: &str = "summaries_of_the_product_page";
 
 const ANSWERS: [Answer; 18] = [
     ("P1", SUMMARIES, Some("getMyCart"), None),
-    ("P2", "body_graph_of_the_cart_badge", None, Some(body_graph)),
+    ("P2", "body_graph_of_the_cart_badge", None, Some(graph)),
     ("P3", SUMMARIES, Some("getProduct"), None),
     ("P4", "a_read_through_a_database_function", None, None),
     ("P5", "a_callback_that_filter_calls", None, None),
@@ -57,7 +56,7 @@ const ANSWERS: [Answer; 18] = [
         "P10",
         "an_effect_that_changes_state_through_a_function",
         None,
-        None,
+        Some(graph_with_errors),
     ),
     ("P11", "key_of_the_cart_badge_on_its_route", None, None),
     ("P12", "what_is_left_with_nobody_signed_in", None, None),
@@ -68,21 +67,6 @@ const ANSWERS: [Answer; 18] = [
     ("P17", "a_record_built_from_two_reads", None, None),
     ("P18", "an_await_that_waits_for_the_browser", None, None),
 ];
-
-fn body_graph(db: &LarosDb, name: &str) -> String {
-    let files = db.file_list().files(db);
-    let mut files = files.iter().filter_map(|file| file.laros(db));
-    let key = files.find_map(|file| {
-        let items = file_items(db, file);
-        // A tag may have the name of a page, and has no body.
-        let mut named = items
-            .all_items()
-            .filter(|item| item.name.as_str() == name && item.key.kind != ItemKind::Tag);
-        named.next().map(|item| item.key.clone())
-    });
-    let key = key.unwrap_or_else(|| panic!("there's no {name}"));
-    printed_graph(db, ItemId::new(db, key))
-}
 
 /// One block of a file of `answers/`.
 #[derive(Debug, Default, PartialEq)]

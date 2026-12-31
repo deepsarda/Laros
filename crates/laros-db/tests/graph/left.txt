@@ -13,7 +13,6 @@ P6   archiveUp and archiveAll, which call each other, with the rounds
 P7   the product page: its five summaries
 P8   the product page: the keys of its values, 8 rows
 P9   the product page: what each body does, 4 rows
-P10  an effect that writes state through a function: the mistake, and three neighbours
 P11  the cart badge's key
 P12  four functions with nobody signed in: recentlyViewed, myCart, a guest's cart in the database, getPost
 P13  the product page: its read functions with nobody signed in
