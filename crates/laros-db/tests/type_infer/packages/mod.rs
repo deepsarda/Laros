@@ -37,6 +37,7 @@ mod rows_of_a_database;
 mod saved_files;
 mod values_of_an_open_type;
 mod values_of_no_known_shape;
+mod what_a_function_gives_back_to_a_package;
 mod where_nobody_decides;
 
 use laros_diagnostics::messages::{T017, T018, T019};
