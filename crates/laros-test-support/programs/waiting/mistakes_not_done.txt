@@ -51,7 +51,7 @@ A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
 A link that signs out whoever follows it
 A list for members that doesn't look at who asks
-A list in `db/` that also counts who asked
+A list in `db/` that counts each of its posts in a `map`
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
 A list of posts that asks for the likes of each one
@@ -79,7 +79,7 @@ A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
-A rate from another service, kept in the app's own database
+A rate that's kept once the answer has gone
 A read from the database without its `?`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone

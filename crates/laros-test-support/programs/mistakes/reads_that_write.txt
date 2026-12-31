@@ -8,7 +8,8 @@ tag Posts
 @reads(Posts)
 function List<string> all() {
   «db.visits.add("posts")»?
-!! E000.open  function: db.posts.all, callee: db.visits.add
+!! E006.marked-reads  name: all, mark: @writes(Visits)
+!!   does: calls `db.visits.add`, which writes `Visits`
   return ["Tea", "Coffee"]
 }
 --- with db/visits.lr
@@ -44,7 +45,8 @@ Row: E22.
 expose function number rate(string currency) {
   number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
   «db.rates.save(currency, now)»?
-!! E000.open  function: rate, callee: db.rates.save
+!! E006.marked-reads  name: rate, mark: @writes(rates)
+!!   does: calls `db.rates.save`, which writes `Rates`
   return now
 }
 --- with app.config.lr
@@ -63,6 +65,229 @@ function void save(string currency, number rate) { log.info("a rate", currency: 
 expose function number rate(string currency) {
   number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
   db.rates.save(currency, now)?
+  return now
+}
+--- lookalike
+@public @reads(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  log.info("a rate", currency: currency, rate: now)
+  return now
+}
+
+=== A rate that's kept by a function which another one calls
+Row: E22.
+--- wrong, lib/rates.server.lr
+@public @reads(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  «remember(currency, now)»?
+!! E006.marked-reads  name: rate, mark: @writes(rates)
+!!   does: calls `remember`, which writes `Rates`
+  return now
+}
+function void remember(string currency, number now) {
+  if (now > 0) { keep(currency, now)? }
+}
+function void keep(string currency, number now) { db.rates.save(currency.toUpperCase(), now)? }
+--- with app.config.lr
+config {
+  env { @masked string ratesKey }
+  destinations {
+    rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) }
+  }
+}
+--- with db/rates.lr
+tag Rates
+@writes(Rates)
+function void save(string currency, number rate) { log.info("a rate", currency: currency, rate: rate) }
+--- corrected
+@public @writes(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  remember(currency, now)?
+  return now
+}
+function void remember(string currency, number now) {
+  if (now > 0) { keep(currency, now)? }
+}
+function void keep(string currency, number now) { db.rates.save(currency.toUpperCase(), now)? }
+--- lookalike
+@public @reads(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  note(currency, now)
+  return now
+}
+function void note(string currency, number now) {
+  if (now > 0) { print(currency, now) }
+}
+function void print(string currency, number now) { log.info("a rate", currency: currency.toUpperCase(), rate: now) }
+
+=== Posts that are counted in an `if`, a loop, a `match` and a function of the block
+Row: E22.
+--- wrong, db/posts.lr
+tag Posts
+@reads(Posts)
+function List<string> all(boolean isPublic) {
+  if (isPublic) { «db.visits.add("posts")»? }
+!! E006.marked-reads  name: all, mark: @writes(Visits)
+!!   does: calls `db.visits.add`, which writes `Visits`
+  return ["Tea", "Coffee"]
+}
+@reads(Posts)
+function List<string> named(List<string> titles) {
+  for (string title of titles) { «db.visits.add(title)»? }
+!! E006.marked-reads  name: named, mark: @writes(Visits)
+!!   does: calls `db.visits.add`, which writes `Visits`
+  return titles
+}
+@reads(Posts)
+function string find(string? title) {
+  match (title) {
+    null => {}
+    string it => «db.visits.add(it)»?
+!! E006.marked-reads  name: find, mark: @writes(Visits)
+!!   does: calls `db.visits.add`, which writes `Visits`
+  }
+  return title ?? "Tea"
+}
+@reads(Posts)
+function string newest() {
+  function void count(string page) { db.visits.add(page)? }
+  «count("newest")»?
+!! E006.marked-reads  name: newest, mark: @writes(Visits)
+!!   does: calls `count`, which writes `Visits`
+  return "Coffee"
+}
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { log.info("a visit", page: page) }
+--- corrected
+tag Posts
+@reads(Posts)
+function List<string> all() { return ["Tea", "Coffee"] }
+@reads(Posts)
+function List<string> named(List<string> titles) { return titles }
+@reads(Posts)
+function string find(string? title) { return title ?? "Tea" }
+@reads(Posts)
+function string newest() { return "Coffee" }
+--- lookalike
+tag Posts
+@writes(Posts)
+function List<string> all(boolean isPublic) {
+  if (isPublic) { db.visits.add("posts")? }
+  return ["Tea", "Coffee"]
+}
+@writes(Posts)
+function List<string> named(List<string> titles) {
+  for (string title of titles) { db.visits.add(title)? }
+  return titles
+}
+@writes(Posts)
+function string find(string? title) {
+  match (title) {
+    null => {}
+    string it => db.visits.add(it)?
+  }
+  return title ?? "Tea"
+}
+@writes(Posts)
+function string newest() {
+  function void count(string page) { db.visits.add(page)? }
+  count("newest")?
+  return "Coffee"
+}
+
+=== A list in `db/` that also removes old drafts, which have no tag
+Row: E22.
+--- wrong, db/posts.lr
+tag Posts
+@reads(Posts)
+function List<string> all() {
+  «db.drafts.removeOld()»?
+!! E006.marked-reads  name: all, mark: @writes()
+!!   does: calls `db.drafts.removeOld`, which changes data
+  return ["Tea", "Coffee"]
+}
+--- with db/drafts.lr
+@writes()
+function void removeOld() { log.info("removed the old drafts") }
+--- corrected
+tag Posts
+@reads(Posts)
+function List<string> all() { return ["Tea", "Coffee"] }
+--- lookalike
+tag Posts
+@writes(Posts)
+function List<string> cleaned() {
+  db.drafts.removeOld()?
+  return ["Tea", "Coffee"]
+}
+
+=== A list in `db/` that counts each of its posts in a `map`
+From: JavaScript.
+Row: E22.
+--- wrong, db/posts.lr
+tag Posts
+@reads(Posts)
+function List<string> all() {
+  return ["Tea", "Coffee"].map((string title) => {
+    «db.visits.add(title)»?
+!! E006.marked-reads  name: all, mark: @writes(Visits)
+!!   does: calls `db.visits.add`, which writes `Visits`
+    return "The post about @{title}"
+  })
+}
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { log.info("a visit", page: page) }
+--- corrected
+tag Posts
+@reads(Posts)
+function List<string> all() {
+  return ["Tea", "Coffee"].map((string title) => "The post about @{title}")
+}
+--- lookalike
+tag Posts
+@writes(Posts)
+function List<string> all() {
+  return ["Tea", "Coffee"].map((string title) => {
+    db.visits.add(title)?
+    return "The post about @{title}"
+  })
+}
+
+=== A rate that's kept once the answer has gone
+Row: E22.
+--- wrong, lib/rates.server.lr
+@public @reads(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  after response { «db.rates.save(currency, now)»? }
+!! E006.marked-reads  name: rate, mark: @writes(rates)
+!!   does: calls `db.rates.save`, which writes `Rates`
+  return now
+}
+--- with app.config.lr
+config {
+  env { @masked string ratesKey }
+  destinations {
+    rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) }
+  }
+}
+--- with db/rates.lr
+tag Rates
+@writes(Rates)
+function void save(string currency, number rate) { log.info("a rate", currency: currency, rate: rate) }
+--- corrected
+@public @writes(rates)
+expose function number rate(string currency) {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  after response { db.rates.save(currency, now)? }
   return now
 }
 --- lookalike
