@@ -5545,7 +5545,7 @@ A **part** is a piece of a page the compiler decides about on its own: an elemen
 | The nav and the heading | No | The copy that every signed-in visitor shares |
 | The text box and the Add button | **Yes**: they read `title`, and the button has a handler | The same copy |
 | The list of todos | **Yes**: `.optimistic` changes it in the browser | A server, for each visitor, as the page is served |
-| The message that shows when an add fails | **Yes**: it shows when `add.status` changes | The browser |
+| The message that shows when an add fails | **Yes**: it shows when `add.status` changes | The same copy, which shows nothing there: `add.status` starts at `null` |
 
 - **The shared copy holds nobody's data.** The list is left open in it, and a server fills it for each visitor. `listTodos` requires `Viewer`, and that's checked on every request that fills the list. The page's own text is in the shared copy: what protects data is each function's own `requires` (Security → **Page gates**).
 - **The Add button stays in the shared copy** even though it changes the list. Its handler reads only `title`, which the browser makes, and it **steers** the list without reading it. That's also why the page can start offline.
@@ -6367,7 +6367,7 @@ Every rule of the three is in API reference → **4. Sensitive data: `Pii`, `Pas
 
 #### Where personal data can go
 
-A `Pii` can go back to the person whose request fetched it, into your database, and onto the page. **A log masks it**, and **a URL, a cookie, a metric label or a public read refuses it** with a compile error at that line. The table of every place is in API reference → **4.1 `Pii<T>`**.
+A `Pii` can go back to the person whose request fetched it, into your database, and onto the page. **A log masks it**, and **a URL, a cookie, a metric label or a `@public` function's answer refuses it** with a compile error at that line. The table of every place is in API reference → **4.1 `Pii<T>`**.
 
 **Your database takes a `Pii` as it is**: storing it is the point. That holds for a database package the toolchain knows, like `drizzle-orm` or `@libsql/client`, for **a binding file in `bindings/` that calls one** (only `db/` files may import it), and for a package you vouch for once in the config, with a reason that `laros inspect` lists:
 
@@ -6422,7 +6422,7 @@ export function void sendReceipt(Order o) {
 
 #### Personal data and public reads
 
-A read that anyone can call can't hand out personal data by accident:
+A function that anyone can call can't hand out personal data by accident, be it a read, a write or a raw route:
 
 ```
 <!-- post-view.server.lr: a mistake: the compiler refuses it -->
@@ -10386,11 +10386,11 @@ derived Article article = await getArticle(slug)
 ```
 
 1. `await` appears **only** in a `derived` initializer, in a component, page or layout. It can sit anywhere in the initializer's expression, as in `derived number rate = await orderCount(range) / await visitCount(range)`, but never inside a lambda.
-2. Its operand is a value of type `Async`: a call to a server function, a name, a prop or a store field that holds one, or a combination like `Async.all(a, b)`. A form, state and sources aren't `Async` values, so they **can't** be awaited. An action's status and a draft are typed as an `Async`, but they exist only in the browser, so rule 3 refuses them, also when they arrive as a prop. **An action's status may still be passed to a read**, as an argument or as a key of it: the read then loads in the browser, and `await add.status` stays an error.
+2. Its operand is a value of type `Async`: a call to a server function, a name, a prop or a store field that holds one, or a combination like `Async.all(a, b)`. A form, state and sources aren't `Async` values, so they **can't** be awaited. An action's status and a draft are typed as an `Async`, but they exist only in the browser, so rule 3 refuses them, also when they arrive as a prop. **An action's status may still be passed to a read**, as an argument or as a key of it: a server starts the read with `null`, and the browser starts it again each time the status changes. `await add.status` stays an error.
 3. **A page's first render must be able to finish on a server.** Awaiting something only the browser has, like a read that depends on a `local` field, a source or an `http.browser` call, is a compile error that suggests `match`. `notFound` follows the same rule: see **raise and notFound**.
 4. A failure of an awaited read goes to the nearest error boundary.
 5. **An awaited read starts as soon as its component's body runs and its arguments are known.** An argument that uses another awaited value waits for that value, and a value passed to a function counts as used by the function's result. A read declared in a part that renders only once another value arrives, like the `Done` arm of a `match` on it, starts then. Every other awaited read starts at once, whether or not anything ends up showing its value, so awaits that don't depend on each other run together.
-6. **It's waited for only where its value is used.** The smallest part of the markup that holds every use is its awaited region, and the wait happens when that part renders. A use through a `derived` value or a nested function counts where the markup uses that value or calls that function. In an arm that isn't taken nothing waits, and a failure of the read isn't raised: on a product page whose `stock` is used only in the `Done` arm of the product, a missing product gets its 404 without waiting for the stock. A value that no markup uses, like one read only by an `effect` or a `mount`, or one only passed on to another read, has no part to wait at, so the whole component waits for it.
+6. **It's waited for only where its value is used.** The smallest part of the markup that holds every use is its awaited region, and the wait happens when that part renders. A use through a `derived` value or a nested function counts where the markup uses that value or calls that function. **A value passed on as a prop is used by the component that gets it**: the whole component waits, and is gone from the page when the read fails, but its own reads start at once. Where only one line should wait, await inside the component. In an arm that isn't taken nothing waits, and a failure of the read isn't raised: on a product page whose `stock` is used only in the `Done` arm of the product, a missing product gets its 404 without waiting for the stock. A value that no markup uses, like one read only by an `effect` or a `mount`, or one only passed on to another read, has no part to wait at, so the whole component waits for it.
 
 Rule 6 in an example:
 
@@ -12502,13 +12502,15 @@ Every piece of code runs in a **context**, decided by where it sits. A context s
 | --- | --- | --- | --- | --- |
 | `pure` | None | None | Anywhere | `.filter` lambdas, optimistic changes, code inside markup and the declarations in it, `@validate` methods, a field's default, a top-level constant, the arguments of a `log` call, and the initializers in rule 7, below |
 | `initializer` | None | Reads | Anywhere | Initializers of live values, and `derived` initializers, `await` included. A `source` initializer too, though a source starts only in the browser |
-| `handler` | Its owner's | Reads, and writes through actions and forms | The browser | `on:` handlers, timer blocks (`after`, `every`, `everyFrame`), and an action's or a form's `onDone:` |
+| `handler` | Yes | Reads, and writes through actions and forms | The browser | `on:` handlers, timer blocks (`after`, `every`, `everyFrame`), and an action's or a form's `onDone:` |
 | `effect` | None | None | The browser | `effect`, `mount` and `cleanup` |
 | `task` | None | Reads and writes, each waited for on its line | The browser | The function an action or a form runs in the browser: named there, or written there |
 | `worker` | None | Packages, and reads with `http.browser.get` | A Web Worker | The functions of a `.worker.lr` file |
 | `foreign` | None | None | Wherever its library runs: the browser, or a server | Callbacks handed to npm libraries from an `effect`, or on a server |
 | `server` | None | Reads and writes | A server, or the build | Every function in a server file or in `db/`: exposed functions, raw routes, providers, `db/` functions and their helpers |
-| `test` | Its own `mut` variables | Reads and writes | The test runner | The body of a `test` |
+| `test` | None | Reads and writes | The test runner | The body of a `test` |
+
+**State** is what's declared with `mut` straight in the body of a component, page, layout or store, a form's and a draft's fields included. A `mut` variable that a function or a test declares for itself isn't state, so any code may have one. Which state a line can name at all is the root rule: see **Statements**, under **Assignment**.
 
 1. `handler`, `effect` and `task` code runs **only in the browser**, so it may use the browser's objects, through `dom`. So may a `foreign` callback when its library runs in the browser. A `worker` has no page, so it has no `dom` values.
 2. `pure` and `initializer` code **can't** use browser APIs, even when it runs in the browser. Browser values reach it through sources. `server` code never runs in the browser, so it has no browser APIs at all. Neither does `test` code, which runs under `laros test`.
@@ -14814,7 +14816,7 @@ export function void sendReceipt(Order o) {
 | Place | A `Pii` there | Why |
 | --- | --- | --- |
 | A response to its caller | Allowed | The caller's own request fetched it |
-| A copy that visitors share | **Like any value of its read**: it takes its read's key, and a read that can hand a `Pii` to a visitor **who isn't signed in** is a compile error (The graph → **10. Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**) | The leak is the endpoint, not the copy: anyone who can call a public read gets what it returns |
+| A copy that visitors share | **Like any value of its read**: it takes its read's key, and a `@public` endpoint that can hand a `Pii` to a visitor **who isn't signed in** is a compile error (The graph → **10. Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**) | The leak is the endpoint, not the copy: anyone can call a `@public` read, write or raw route, and gets what it returns |
 | A read that is provably `null` for a guest | Its `null` is baked into the guest copy | A `null` holds no `Pii` |
 | **A package's call, or another service**: an argument to a package function; an `http` call's URL, header or body; an email's `to:`, an SMS's number; **a push notification's text**; **a `dom` API that sends data off the page or keeps it past the tab**: the clipboard, a `WebSocket` or `EventSource`, `postMessage`, a `BroadcastChannel`, `sendBeacon`, the browser's own storage; **a Node module** (`node:fs`; not `node:sqlite` in a `db/` file: below, under **Database packages**) | **A compile error until it's `reveal`ed with a reason**, at the call | Labels stop at npm packages and outside services: the compiler can't follow a value into either, so the way out is written. A push's text shows on a locked phone's screen |
 | **A `dom` API that works only on the page**: Web Crypto encrypting a message on the device, an element's text | **Allowed**, as it is: the rule's reason is what leaves, and sealing a message on the device sends nothing | Nothing leaves the page |
@@ -19081,7 +19083,7 @@ Components inside a collection's Markdown (`components [Callout, Video]`) are wa
 
 | Attribute | Goes on | Does | Example | Status |
 | --- | --- | --- | --- | --- |
-| `@shared(paths: List<Link>? = null)` | A page, a component or a declaration | Checks that a part is shared by every visitor; it's an error when something keyed by identity or a request value would be part of it. **A compile error on a page behind a `requires` gate**, and **on a page whose markup shows a value from a provider that sets a cookie before the first byte** (an experiment's group), with or without `paths:`: both errors say what happens instead (below). Where the provider sets no cookie, the part that shows the group is filled per visitor. On a page, `paths:` builds those pages ahead: it takes **a call of a function that returns `List<Link>`**, any server function, which runs at build, so it needn't be exposed | `@shared(paths: articlePaths())` | v1 |
+| `@shared(paths: List<Link>? = null)` | A page, a component or a declaration | Checks that a part is shared by every visitor; it's an error when something keyed by identity, a provided value or a request value would be part of it. **A compile error on a page behind a `requires` gate**, and **on a page whose markup shows a value from a provider that sets a cookie before the first byte** (an experiment's group), with or without `paths:`: both errors say what happens instead (below). Where the provider sets no cookie, the part that shows the group is filled per visitor. On a page, `paths:` builds those pages ahead: it takes **a call of a function that returns `List<Link>`**, any server function, which runs at build, so it needn't be exposed | `@shared(paths: articlePaths())` | v1 |
 | `@client` | A page, a component or a declaration | Fills it in the browser | `@client component Clock() { … }` | v1 |
 | `@confidential` | A route or a module | Its code is served only to visitors its gate admits | `@confidential page Payroll() requires Admin { … }` | later |
 
@@ -23050,7 +23052,7 @@ For what you *choose* as an app author, like `await` or `match`, and what each c
 | ---: | --- | --- |
 | 19 | **Where the graph sits in the pipeline** | Which stages of the compiler the graph is, and what it reads from outside |
 | 20 | **Nodes and bodies** | The five kinds of node, what a body is, how bodies become a route, and node ids |
-| 21 | **Links** | The ten kinds of link |
+| 21 | **Links** | The nine kinds of link |
 | 22 | **Facts** | The eight facts, how each is seeded and how it travels, and what each written declaration sets or bounds |
 | 23 | **What links become: the mechanism table** | Every piece of run-time work a link becomes, and the run-time work no link makes |
 | 24 | **Server code: the schedule** | How server code runs as if line by line, the `after response` step, and code with no visitor |
@@ -23239,7 +23241,7 @@ component ProductRow(Product product) {
 
 On a first load, a server fills the list from `listProducts()`'s value held for 10 minutes, and each row's mark from this visitor's own `getMyCart()`, in the same response.
 
-When the tab comes back into focus, the browser asks for the list again by `GET`, which the CDN may keep for everyone. Each row's mark **ranks finer** than that shared answer, so it's a **fill point**: the `GET` answer keeps only the mark's place and its arms that read nothing personal, and the marks come by their own request, which runs this visitor's provider.
+When the tab comes back into focus, the browser asks for the list again by `GET`, which the CDN may keep for everyone. That shared answer **doesn't cover** each row's mark, so the mark is a **fill point**: the `GET` answer keeps only the mark's place and its arms that read nothing personal, and the marks come by their own request, which runs this visitor's provider.
 
 **No personal part is ever inside an answer a cache holds.** See **Privacy: nothing of one visitor reaches another**.
 
@@ -23274,7 +23276,7 @@ A feature belongs in Laros only if it's an operation on this one program: **fix 
 | A prebuilt page | The page with the build, the listed URL values and the data read at build fixed |
 | A part a server fills as the page is served | The part with this request's inputs fixed: who is signed in, a provider's value, the zone, each read's held value. Everything else comes from the copy |
 | An awaited region | A part that's never left `Pending`: a fill that knows its read waits for it, and a copy that doesn't leaves a splice point |
-| A fill point | A part whose key ranks finer than the held answer around it. The answer keeps its place, and a finer fill fills it |
+| A fill point | A part whose key the held answer around it doesn't cover. The answer keeps its place, and a fill that covers it fills it |
 | A client frontier | A part with an input that changes in the browser, a handler or a `ref`, or a place inside client code |
 | An optimistic change | A layer on a read's value that every part showing the read sees |
 | A draft | A layer on a read's value that only its owner sees |
@@ -23352,8 +23354,8 @@ Tools never print these. Part 1 uses the first seven to state its rules, so they
 | Word | Means |
 | --- | --- |
 | **Held answer** | Anything a cache keeps and serves again: a copy, a read's held value, a hole's answer the CDN keeps, a response held downstream, a copy of a visited page the device keeps, an answer loaded ahead, a page a save's answer carries |
-| **Ranks finer** | How two keys compare: first by the latest place that knows the input's first value, then by the fewest visitors who share it. A visitor's own mark ranks finer than the shared list it sits in |
-| **Fill point** | A part filled on its own, apart from the part around it, because it ranks finer than a held answer around it. The held answer keeps only its place |
+| **Covers** | A fill covers a part when it fixes every input of the part's key, for every visitor it serves and for as long as it's kept. A shared list doesn't cover the visitor's own mark that sits in it |
+| **Fill point** | A part filled on its own, apart from the part around it, because a held answer around it doesn't cover its key. The held answer keeps only its place |
 | **Server part** | A part whose content only a server can make and nothing in the browser changes: a `match` or an `await` on a read, a stream, a run's stream. It comes back as HTML, even inside client code |
 | **Signed-out summary** | What a read that takes `Viewer?` does when there's no session, worked out by the compiler. It says what the signed-out copy holds |
 | **Leading read** | A read an action's function makes before its first write or browser wait. It can start on intent. See **Trips** |
@@ -23400,8 +23402,8 @@ There are **13 kinds of input**. Every kind has the same properties, and every r
 | **Zone** | `time.zone()` in server code: the visitor's time zone | **yes, in a fill a server makes for a request that carried it.** In an answer many visitors share, and on a first page, no: the browser fills the part | no. A new zone reaches the server with the next call or navigation | everyone in that zone | the request ends |
 | **Data** | `db` and `http`, with tags and an `@fresh` limit | yes, on a server | no. A write to its tags, or its limit, refreshes it | everyone passing the same arguments | a write to its tags, or its limit |
 | **Environment** | A server's environment variable (one that isn't `public`) | yes, on a server | no | everyone | the limit of the read that uses it |
-| **Request** | A header. The server's clock or randomness, read outside a read | yes, on each request | no | nobody | the request ends |
-| **State** | A `mut`, a store field, a `url` field's later values, an action's status, a form's `status` and each field's `check`, a read's state details (`p.why`, `p.slow`, `d.freshness`, `d.conflict`), a read that `.optimistic` can change, a `Password` field | **yes: its start** | **yes** | one tab | its owner goes: a component, a page, the tab |
+| **Request** | A header. The server's clock or randomness, read outside a read. What a stream has sent so far (`p.partial`, `f.partial`): the server that runs it knows it, and nothing in the browser changes it | yes, on each request | no | nobody | the request ends |
+| **State** | A `mut`, a store field, a `url` field's later values, an action's status (all of it but what its stream has sent), a form's `status` and each field's `check`, a read's state details (`p.why`, `p.slow`, `d.freshness`, `d.conflict`), a read that `.optimistic` can change, a `Password` field | **yes: its start** | **yes** | one tab | its owner goes: a component, a page, the tab |
 | **Saved** | A `local` field's saved value. A draft's saved edits. A form's typed fields, `Pii` ones included | **a stand-in**: the initializer, the server's version, nothing typed | **yes** | **one device**: a `local` field, a draft of a `@device` read. **One tab**: any other draft, a form | any change of session (a sign-out, an end, a sign-in), for every `local` field not marked `@keepAtSignOut`; a sign-out, for every saved form and draft, which another person's sign-in also wipes |
 | **Browser** | A source, the visitor's clock, the zone in browser code, a media query, randomness in a component, an `http.browser` result, a worker's answer, a picked file's content, the push status, the install state | **no** | **yes** | one tab | its owner goes |
 
@@ -23636,7 +23638,7 @@ Hover, `laros inspect` and the build report print both moments for each page. **
 
 #### Copy rule 4. The signed-out copy, and the signed-out summary
 
-With no pair cookie, nobody is signed in, and no provider has to run to find that out. A read that takes `Viewer?` is then rendered by its **signed-out summary**: what it does when the session is `null`.
+With no pair cookie, nobody is signed in, and no provider has to run to find that out. A read that takes `Viewer?` is then rendered by its **signed-out summary**: what it does when the session is `null`. **A read of a value that a guest can have, like `myCart()` with its `Cart?`, isn't**: the shop's `cart()` runs for a guest, so the read is an open hole there.
 
 *Example.* Recently viewed reaches the database only with a session:
 
@@ -23656,8 +23658,8 @@ The compiler works out the read's key twice: once as written, and once with the 
 | --- | --- |
 | Nothing but the build and the URL inputs | Whichever place makes the copy runs the read with no session, and its answer is part of the copy. `recentlyViewed()` answers `null`, so the copy holds `Done(null)` |
 | Data, with a `@fresh` limit | The part is filled as the page is served, from the value held for that limit (or held in the copy, where the CDN serves it) |
-| Data, with no limit | An open hole, filled on every visit |
-| A Request input | An open hole. A server fills it on each visit |
+| Data, with no limit | An open hole, filled on every visit. An open splice point, where the read is awaited |
+| A provided value, the zone or a Request input | The same |
 
 - **The summary follows calls**, like every fact. The session check may sit in a helper the read calls.
 - **A read whose signed-out summary reaches no data has no data input in that copy, whatever its type.** A newsletter box's `mySubscription()` returns `null` for a guest without reading anything, so the form is part of the signed-out copy. A `null` holds no `Pii`.
@@ -23877,7 +23879,7 @@ A part inside a template follows the ships rules: a **Retry** button's handler s
 
 ### Who fills it first?
 
-**Example first.** A feed. Each page of posts can be held by the CDN, the same for everyone for a minute. Each post has a like button, which belongs to one visitor. If the like button were filled with its page of posts, the CDN would hold visitor A's hearts and give them to visitor B. It isn't: the like button **ranks finer** than the page of posts, so inside that answer it's filled on its own.
+**Example first.** A feed. Each page of posts can be held by the CDN, the same for everyone for a minute. Each post has a like button, which belongs to one visitor. If the like button were filled with its page of posts, the CDN would hold visitor A's hearts and give them to visitor B. It isn't: the page of posts **doesn't cover** the like button's key, so inside that answer it's filled on its own.
 
 #### The filled-at rules
 
@@ -23891,7 +23893,7 @@ For each part, in each copy:
 
    For the zone case, a part whose code can't run in the browser is asked for by its own request instead: see **Inputs and keys**, under **The zone: the one input whose answer changes with the request**. **"Can run" is about where code may run, never about whether a browser has a feature**: a browser that lacks one runs the same code and fails there.
 
-2. **A part is filled with the part around it only when that fill covers its whole key**: every input of both parts of its key is fixed for every visitor the fill serves, for as long as the fill is kept. Otherwise, inside a held answer, the part is a **fill point**, filled on its own. **A held answer keeps only a fill point's place and the templates that read nothing finer than the answer: never its content, and never its cut.** The ranking is the one `laros inspect` prints for a part's finest input: **the latest place, then the fewest who share it**.
+2. **A part is filled with the part around it only when that fill covers its whole key**: every input of both parts of its key is fixed for every visitor the fill serves, for as long as the fill is kept. Otherwise, inside a held answer, the part is a **fill point**, filled on its own. **A held answer keeps only a fill point's place and the templates whose every input it covers: never its content, and never its cut.**
 
 3. **Who fills it.**
    - **The copy**, when the copy fixes the part's whole key for its whole life: the build, the URL inputs, presence; and, where the CDN serves the copy as stored bytes, shareable reads.
@@ -23908,7 +23910,7 @@ For each part, in each copy:
 | --- | --- | --- | --- | --- |
 | Build | yes | yes | yes | yes |
 | URL | yes | only the values its path passes: its reads' arguments and its props | **no**: the browser fills it | the listed values. On the Static host a `url` field's default, and the browser takes the URL's value when the page starts |
-| Presence | yes: each copy is for one presence | **no**, unless its key holds presence: it's shared across both copies | yes, where it splits by presence | yes |
+| Presence | yes: each copy is for one presence | **no**: it's shared across both copies | yes, where it splits by presence | yes |
 | Admission, Identity, Provided, Zone, Request | no: a copy is shared | no: it's shared | no | no |
 | Data, Environment | where a server answers, **no**: such a part is filled as the page is served, from the read's held value. Where the CDN serves the copy, yes, for the copy's life | yes, for the shortest limit on its path | no | as read at build |
 | State | yes: its start | yes: its start | yes: its start | yes: its start |
@@ -24080,7 +24082,7 @@ The addresses, the batched endpoint and what a call carries are in API reference
 
 | Pin | On | Means | It's an error when |
 | --- | --- | --- | --- |
-| `@shared` | A page, a component or a declaration. `@shared(paths: articlePaths())` also builds the listed pages ahead of time | **Shareable**: nothing in it is made for one visitor or one request, except the holes and splice points inside it. It may still be made on demand and held | Something keyed by identity or a Request input would be part of the pinned thing itself |
+| `@shared` | A page, a component or a declaration. `@shared(paths: articlePaths())` also builds the listed pages ahead of time | **Shareable**: nothing in it is made for one visitor or one request, except the holes and splice points inside it. It may still be made on demand and held | Something keyed by identity, a provided value or a Request input would be part of the pinned thing itself |
 | `@client` | A page, a component or a declaration | **The browser fills it**: the part's data is sent instead of its HTML | A value it shows can't travel, its code can't run in the browser, or it shows an awaited value |
 
 1. Pins go on **declarations**, never in markup.
@@ -24107,9 +24109,9 @@ The pin holds. The like button is a hole, filled for each visitor, and the copy 
 
 | Pinned | It's an error when |
 | --- | --- |
-| **A page** | Its pre-flush set depends on identity or a Request input; **or it sits under a gate**; or a provider it needs sets a cookie before the first byte, like an experiment's |
-| **A component** | A use of it passes a prop keyed by identity or a Request input |
-| **A declaration** | Its own key holds an Identity or a Request input |
+| **A page** | Its pre-flush set depends on identity, a provided value or a Request input; **or it sits under a gate**; or a provider it needs sets a cookie before the first byte, like an experiment's |
+| **A component** | A use of it passes a prop keyed by identity, a provided value or a Request input |
+| **A declaration** | Its own key holds an Identity, a Provided or a Request input |
 
 - **A page behind a `requires` gate can't be pinned at all.** It's still held behind its gate, as one shared signed-in copy; the pin's promise ("the same for everyone who asks") is what doesn't hold.
 - **A page with a time in the visitor's zone may be pinned.** The time is a part of its own, filled by a server per request, or by the browser.
@@ -24169,7 +24171,7 @@ Each of these is a small question the compiler asks of the same graph:
 | **Each action's trips, and its wait** | See **Trips** |
 | **What each link may load ahead** | See **Loading ahead** |
 | **Which pages fill a zone time in the browser on every visit** | The pages the CDN answers, and their shareable holes, that hold one. See **Inputs and keys**, under **The zone: the one input whose answer changes with the request** |
-| **Awaited regions** | The smallest part holding everything that waits for the read |
+| **Awaited regions** | The smallest part of the read's own body holding everything that waits for it |
 | **The parts `privacy.compare` allows to differ** | The parts whose key holds an Identity, Provided, Zone or Request input. See **Privacy: nothing of one visitor reaches another** |
 | **The warnings** | See **Errors: one rule** |
 
@@ -24841,7 +24843,7 @@ Two options of `action` and `formFor` change what the runtime does around a run,
 | ---: | --- | --- |
 | 1 | **Who you are comes only from the session's cookies, read on the server.** No request carries an identity value in (the session id a call names grants nothing), and a page can't read `Viewer`'s fields: it learns about the visitor only through reads, and what a read returns reaches that visitor's own browser | A request can't claim to be someone else |
 | 2 | **Keys come from inputs.** A part that reads an identity value, through any read or call, has an Identity input in its key | A personal part can't pass as a shared one |
-| 3 | **A held answer never holds a part keyed finer than itself**: what an arm reads that is finer is a part of its own (**Pages: copies and the two answers**, under **The filled-at rules**) | Visitor A's part can't ride inside an answer the CDN or a server gives visitor B |
+| 3 | **A held answer never holds a part whose key it doesn't cover**: that part is filled on its own (**Pages: copies and the two answers**, under **The filled-at rules**) | Visitor A's part can't ride inside an answer the CDN or a server gives visitor B |
 | 4 | **A request a cache may answer never runs a provider**, and its answer holds nothing per visitor. A response that carries a part keyed by fewer visitors than its copy is `private, no-store` | The CDN can't keep a personal answer, and nobody can ask it for one |
 | 5 | **The owner check.** A function acts on another user's rows only through `@actsFor`, and code with no visitor only through `asOwner("reason")`, one value at a time, each listed by `laros inspect` | A function can't be pointed at another user's data by sending their id, where the tag is marked `@owner` |
 | 6 | **A sign-out deletes the session's pair cookie and wipes what the person left on the device, at once, offline too.** It also ends the device's push subscription. A sealed session cookie without its pair is no session | The next person at a shared computer gets nothing of theirs, not even a notification, and isn't signed in as them |
@@ -24910,7 +24912,7 @@ It holds **after a sign-out**, in this tab or another (the tab broadcast reaches
 | A read whose result holds a `Pii` | It isn't keyed by identity for that reason. Its key comes from its inputs, like any read's |
 | A read that is `null` for a visitor with no session | `Done(null)` is part of the signed-out copy. A `null` holds no `Pii` |
 | A field the browser makes, like an empty form field typed `Pii` | It keys nothing |
-| **A read that can hand a `Pii` to a visitor who isn't signed in** | **A compile error**, decided by its signed-out summary, until the value is left out or revealed on purpose |
+| **A `@public` endpoint that can hand a `Pii` to a visitor who isn't signed in**: a read, a write or a raw route | **A compile error**, decided by its signed-out summary, until the value is left out or revealed on purpose |
 
 **Keys come from inputs; labels guard sinks.** The leak a `Pii` label guards against is the public endpoint, so the check is there. And past your code, a `Pii` can't go into a package or another service until it's revealed: a commenter's email can't land on a lock screen through a push notification's text without a written reason.
 
@@ -25093,7 +25095,7 @@ page Chat() requires Viewer {
 | `match (asking.status)` | **yes**: the status is State, so the `match` is client code | the copy, at its `null` arm | nothing until Send |
 | `<Markdown text=@{p.partial}>` | **no**: a server part (a run's stream: only a server makes it, and nothing in the browser changes it) | **a server**, in the run's own request | **HTML that appends**: each finished Markdown block once, highlighted |
 | **Stop** | yes: a handler | with its arm, in the browser | nothing: it only steers the run |
-| `Failed(e, f) => … (cut off)` | a template | where the failure is born | |
+| `Failed(e, f) => … (cut off)` | **yes**: an arm of a part that ships is code. Its `<Markdown>` is a server part, like the one above | where the failure is born | |
 
 The same holds for the chat written as a read, `derived Stream<string, AskError> answer = ask(question)`, inside `if (asked != "")`: the branch is client code, and the answer inside it is a server part.
 
@@ -25487,8 +25489,8 @@ What each piece weighs is in API reference → **18.5 What a page downloads**, a
 
 **Browser code is split per client frontier**, never per page and never per component, in three steps:
 
-1. **The emitters write one module for each part that may ship.** They read no route.
-2. **The plan lists, across every route, the parts that are a client frontier somewhere.** Each is one entry for the bundler; so is the code that makes a function or a `Markup` value a frontier takes from a caller that stays HTML (Compiler → **Lowering and the emitters: the two output forms**, under **Values that cross into a frontier**). Code that several entries import, like their component's state or a helper function, goes into a file they share, and the bundler may merge small files.
+1. **Every part has a browser module of its own**, which the emitters write when the bundler asks for it. They read no route.
+2. **The plan lists, across every route, the parts that are a client frontier somewhere.** Each is one entry for the bundler; so is the code that makes a function or a `Markup` value a frontier takes from a caller that stays HTML (Compiler → **Lowering and the emitters: the two output forms**, under **Values that cross into a frontier**), and so is a `match` on a read that ships inside a frontier. Code that several entries import, like their component's state or a helper function, goes into a file they share, and the bundler may merge small files.
 3. **A page names the files of its own route's frontiers.** A small inline script the build wrote adds a `modulepreload` hint for each, and loads them. The script sits before any stylesheet, so the browser fetches the files while the page arrives. No hint is written into the HTML itself, and the page has no `<script src>` tag: see Security → **Output and the Content Security Policy**.
 
 *Example.* On the Search page of **Pages: copies and the two answers**, the `<input>` is a client frontier, and its file holds the binding for `query`. `HitCard`'s code isn't among the page's files until the sort toggle makes the result list a branch the browser controls.
@@ -25862,7 +25864,7 @@ match (cart) in CartBadge · used on 3 routes
 | --- | --- | --- |
 | **A part that shows a held read** | From what it's filled, and for how long | "filled as the page is served, from `getProduct`'s value held 10 minutes; the page's markup from the copy" |
 | **A server part inside client code** | Why it stays HTML | "stays HTML: only a server makes `getEmail`'s value, so it comes back as HTML when the pane opens" |
-| **A fill point** | What it's finer than | "filled on its own: it reads `myLikes()`, keyed by the visitor, inside a page of posts the CDN shares" |
+| **A fill point** | The held answer that doesn't cover it, and by which input | "filled on its own: it reads `myLikes()`, keyed by the visitor, inside a page of posts the CDN shares" |
 | **A time in the visitor's zone** | Who writes it in this plan, and what that costs | "filled by the browser on every visit: the CDN answers this page" or "written by a server, from the zone the request carried; on a first page, by the browser" |
 | **A read whose own code reads the zone** | Who starts it where no server knows the zone | "on a first page, and where the CDN answers, the browser starts it: 1 request" |
 | **A read** | Who starts it, and when a server starts it on a first load with a state's starting value | "a server starts `ask` on every first load, with `asked` at `""`" |
@@ -26026,7 +26028,7 @@ The whole pipeline, with its diagram, is in Compiler → **The pipeline**. Each 
 | --- | --- | --- |
 | **Value** | A name bound in a body: a parameter or prop, a constant, a `mut`, a `derived`, a `url` or `local` field, a `source`, a `ref`, a `mount` value, a live value (a read, an action, a form, a draft) and each form field, a store field, a boundary's `ctx`. A function value too | `product`, `title`, `form.email`, the lambda in `on:click` |
 | **Call** | One call that leaves the body: a read, a write, a `db.` or `http` call, an npm function, a plain function, a provider called directly, a worker function, a client file's function, an API of the standard library (`name.trim()`, `format.money(m)`, `time.zone()`) | `getProduct(id)`, `db.todos.toggle(...)`, `parseCsv(text)`, `seal(text, key)` |
-| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, a component use, a built-in component, a `<Boundary>` and its catch arm, text that shows a value | `match (product)`, `<AddToCart>` |
+| **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where it reads the visitor's zone | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
 | **Step** | A statement with an effect you can observe, in code that runs top to bottom | `title = ""`, `log.info(...)`, `send(piece)`, `notFound` |
 | **Sink** | A place a value ends up that can refuse it: a response, a shared copy, a form's saved input, the device store, a URL, logs, metric labels, an npm package or outside service. And the four **first-byte sinks**: the status, `head`, a redirect and a cookie | `status`, a `url` field, an `href`, `mailer.send(to: …)` |
 
@@ -26079,11 +26081,11 @@ The rest of the marker encoding is in Compiler → **15. The page plan, the sche
 
 ## 21. Links
 
-A **link** is one node depending on another. There are ten kinds, and each one records its **cause**: the code that made it. An error message's chain is a list of links with their causes (see **Errors: one rule**).
+A **link** is one node depending on another. There are nine kinds, and each one records its **cause**: the code that made it. An error message's chain is a list of links with their causes (see **Errors: one rule**).
 
 *Example first.* On the product page, `id` is passed to `getProduct(id)`: an **Argument** link. `match (product)` reads `product`: a **Uses** link. The `match` decides whether `notFound` runs: a **Control** link. The Add to cart handler calls `add.run(...)`: a **Writes** link, which steers the action and reads nothing.
 
-### The ten kinds
+### The nine kinds
 
 | Link | From → to | Means | Example |
 | --- | --- | --- | --- |
@@ -26096,7 +26098,6 @@ A **link** is one node depending on another. There are ten kinds, and each one r
 | **Writes** | a body or step → a value or read | A changes or **steers** B: an assignment, a store setter, `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and the target of `.optimistic` | Add to cart's handler → `getMyCart` |
 | **Order** | a step → the next step | B's effect comes after A's | `db.orders.create(...)` → `return` |
 | **Refreshes** | a write → a read | A save changes data the read depends on, by their tags | `addTodo` → `listTodos` |
-| **Navigates** | a part → a route | A link to another page, or a `redirect` in a run's `Done` arm | `<a href="/todos">` → `/todos` |
 
 ### Five things about them
 
@@ -26104,13 +26105,14 @@ A **link** is one node depending on another. There are ten kinds, and each one r
 - **A Writes link carries no key.** The handler that steers a live value doesn't depend on that value. That's why Add, Add to cart, Retry, Stop and `ctx.retry()` all sit in the shared copy.
 - **An `.optimistic` change links to the read's declaration**, not to one call. Whether the parts that show that read ship is decided once for every route under the handler's layout, and once for both copies of a route (key rule 5).
 - **An action's status is a value like any other state.** It may be passed to a read, as an Argument link, the way a `mut` is. `await add.status` stays an error (error case 2), because a status isn't a read a server can start.
-- **Order, Refreshes and Navigates carry no fact.** The schedule, the answer to a save, loading pages ahead and each action's trips read them.
+- **Order and Refreshes carry no fact.** The schedule and the answer to a save read them.
+- **A link to another page is none of these.** An `href` or a `redirect` depends on nothing in the page it leads to. The compiler lists every one written in a body, and loading pages ahead and each action's trips read that list.
 
 Two cases that look like one kind of link and are another:
 
 | What you write | The link it makes | Why |
 | --- | --- | --- |
-| A link to the **current** route that differs only in the page's own `url` fields | A **Writes** link to those fields, not a Navigates link | It changes state. Nothing is fetched as a page (row 36 of the mechanism table) |
+| A link to the **current** route that differs only in the page's own `url` fields | A **Writes** link to those fields | It changes state. Nothing is fetched as a page (row 36 of the mechanism table) |
 | One handler on an element around several filters: `<div on:input=@{() => page = 1}>` | **One** Writes link, which every filter's input event reaches | Input events bubble. So "back to page 1 when any filter changes" needs no lint and no new keyword |
 
 ## 22. Facts
@@ -26254,6 +26256,7 @@ Everything a node does, and every way it can fail: what it reads and writes, wit
 | `currentViewer`, the `@identity` one | yes | yes: the session's | **Identity** |
 | `org`, which `requires Viewer` | yes | yes, through `Viewer` | **Identity**, shared per organization |
 | `admin`, which `requires Viewer` | yes | yes, through `Viewer` | **Identity** |
+| `cart`, which `uses Viewer?` and falls back to the cookie `cartId` | yes | yes: its own, and the session's | **Identity**. With nobody signed in, **Provided**: it runs for a guest too (below, under **The signed-out summary**) |
 | `experiment(Request req)` | no | yes: its own | **Provided** |
 | `apiClient(Request req)` | no | no: a header | **Provided** |
 
@@ -26296,7 +26299,7 @@ The graph computes it per **entry point**, from what the code is (a page, an exp
 
 The Awaited fact is the set of awaited reads a value waits for. It travels along Uses.
 
-- A read's **awaited region** is the smallest part holding every node that waits for it. The region **carries the read's key**: it's the part a server must finish.
+- A read's **awaited region** is the smallest part of its own body holding everything in markup that waits for it. A component that gets the value as a prop is such a part, and waits as a whole. The region **carries the read's key**: it's the part a server must finish.
 - A value no markup uses waits at the component's root.
 - Whether a part can show a `Pending` arm is **its type**: a matched `Async` becomes a hole, an `await` a splice point.
 
@@ -26396,9 +26399,9 @@ Each of these has its entry in the API reference. The two pins, `@shared` and `@
 
 *Example first.* `recentlyViewed()`, the read at the top of this section, takes `Viewer?`. Its `db.` call sits in the `Viewer v` arm, so a visitor with no session never reaches it. The signed-out copy can hold its answer, `null`, without reading anything.
 
-1. **A body that takes a nullable identity value, like `Viewer?`, gets a second summary**, with that value fixed to `null`: the **signed-out summary**.
+1. **A body that takes a nullable identity value, like `Viewer?`, gets a second summary**, with that value fixed to `null`: the **signed-out summary**. It's one summary, with every such value fixed at once, since there's one session. **Which values are `null` for a guest**: the `@identity` provider's, and one whose provider `requires` such a value, through any chain, like `Org` and `Admin`. **A provider that only `uses` one runs for a guest too**, so in this summary its value is a Provided input and never `null`: the shop's `cart()` uses `Viewer?`, and a guest has a cart.
 2. **In it, what the code reaches only after narrowing the value to non-null drops out.** Narrowing is the type checker's own: the `Viewer v` arm of a `match`, an `is` test, or a test against `null`.
-3. **It follows calls like every other fact.** A function the read calls has a signed-out summary of its own for each nullable identity value it takes, and the call brings it in. So the session check may sit wherever the code reads best, like in a helper:
+3. **It follows calls like every other fact.** A function the read calls has a signed-out summary of its own, and the call brings it in. So the session check may sit wherever the code reads best, like in a helper:
 
 ```
 @public
@@ -26414,7 +26417,7 @@ function List<Product>? viewsFor(Viewer? v) {
 }
 ```
 
-**Two things read it.** It says what the signed-out copy holds for a read (copy rule 4, in **Pages: copies and the two answers**). And it decides the `Pii` error at a public endpoint: a read whose signed-out summary can return a `Pii` is error case 5.
+**Two things read it.** It says what the signed-out copy holds for a read (copy rule 4, in **Pages: copies and the two answers**). And it decides the `Pii` error: a `@public` endpoint whose signed-out summary can hand out a `Pii` is error case 5. That's every one: a read, a write, and a raw route, whose `Response` is asked for its body and its headers.
 
 > **Note:** this computed fact is the one that widens what's shared, so the runtime checks it too, as a backstop and not a proof (row 50 of the mechanism table). The check, its message and what it can't catch are Runtime → **Identity in the runtime**, under **A run with no session**.
 
@@ -26444,7 +26447,7 @@ Some runtime work comes from no link at all. It's listed after the table, in **R
 | 2 | State or a live value is read by code that ships | **The browser makes it** when its part attaches, from its starting value | core, live |
 | 3 | A value the copy made is used inside a part a server fills each request | **Kept beside the copy** | server |
 | 4 | A part shows a read that has a limit | **Filled as the page is served, from the read's held value.** The value is held for the time left of its limit by the values of its function part: on a server always, per organization, per user or per zone; at the CDN too when it travels as a `GET` and the plan has one. When it has run out, the read runs again: before the first byte if it's pre-flush, otherwise inline before the wait threshold, else as a hole. Purged by its tags. Where the CDN answers alone, the copy holds the part instead | server |
-| 5 | A part ranks finer than the held answer around it | **A fill point**: the held answer keeps its place and templates only. A server fills it in the same response. Inside an answer from a cache, the browser fills it, from a value it holds or by its own request | server, attach, frames |
+| 5 | The held answer around a part doesn't cover its key | **A fill point**: the held answer keeps its place and templates only. A server fills it in the same response. Inside an answer from a cache, the browser fills it, from a value it holds or by its own request | server, attach, frames |
 | 6 | A part filled each request can show a `Pending` arm | **A hole**: the `Pending` arm in the copy. Filled inline when ready before the wait threshold, otherwise by a frame (HTML when it stays HTML, a value when it ships). Still open when the page ends, the bootstrap fetches it by **the hole's own request**, within the call's deadline | server, frames, attach |
 | 7 | A part filled each request has no `Pending` arm | **A splice point** | server |
 | 8 | The browser fills a part | **A hole filled in the browser**: only markers in the HTML | attach |
@@ -26528,7 +26531,7 @@ Some runtime work comes from no link at all. It's listed after the table, in **R
 
 | # | When | It becomes | Module |
 | --- | --- | --- | --- |
-| 59 | A link to a route (**Navigates**), **where the router ships** | **Loaded ahead**, on the Navigation API. When the link comes into view: the route's code, and only what is held of the new page's shared part, cut at the layouts the browser keeps; no page is rendered and no read runs. **On intent, its reads too**, only from values a server sent (row 64). Nothing with save-data on, and intent only on a slow connection. A page with nothing to run ships only the shared lines (row 55), so it has no router and its links are ordinary links, which the worker answers with navigation preload | router |
+| 59 | A link to a route, **where the router ships** | **Loaded ahead**, on the Navigation API. When the link comes into view: the route's code, and only what is held of the new page's shared part, cut at the layouts the browser keeps; no page is rendered and no read runs. **On intent, its reads too**, only from values a server sent (row 64). Nothing with save-data on, and intent only on a slow connection. A page with nothing to run ships only the shared lines (row 55), so it has no router and its links are ordinary links, which the worker answers with navigation preload | router |
 | 60 | Back to one of the last pages | **Kept pages**: the last three, paused (effects, timers and polls stop; streams keep loading). All are dropped on a sign-in change. A page holding text in a password input isn't kept | router |
 | 61 | A deploy while a tab is open | **The new-build event**: an answer from a later deploy than the tab has seen, by the rule in Deployment → **The compatibility window**, under **A rolling deploy**. What the tab does then is in API reference → **15.1 New builds**. **The runtime never reloads a page by itself**, but for the inline bootstrap's one reload of a page whose code never started. A full load waits for the outbox to send what it can | router, device, server |
 | 62 | A save in `laros dev` | **Hot reload**, parts matched by their position in the source, with no service worker in the way (Runtime → **The service worker and the device store**) | the dev server |
@@ -26694,7 +26697,6 @@ The **gate** is the point where a declaration with no error goes on to be turned
 
 | What the emitted code needs | Where it comes from |
 | --- | --- |
-| **May this part ship?** | The part's summary, per body. A browser module is emitted for each part that may |
 | **Does it ship on this route? What's in its cut? Its templates, fill points and server parts?** | **The plan's rows**, which the server's code reads at run time, by the part's path |
 
 So a component is compiled once, however many routes use it, and adding a route recompiles no component.
@@ -26713,7 +26715,7 @@ So a component is compiled once, however many routes use it, and adding a route 
 | A handler added to an element | The route graphs that show the component |
 | An error case added to a read's error type | Its callers' schedules |
 | An `.optimistic` added on one route | The plan of every route under the layouts above it |
-| A field newly read by a handler | The cut of every route that shows a result of a function whose value reaches that handler |
+| A field newly read by a handler | The cut of every route that places the handler. The browser encoder of the function its value comes from, which writes one field more on every route |
 | A method newly called in a shipped part | That route's API list |
 | A line added between two exposed calls | That action's trips, and `laros check --write-manifest` prints what changed |
 | A lockfile change | Only the routes that call a package whose resolved version moved |
@@ -26722,7 +26724,7 @@ So a component is compiled once, however many routes use it, and adding a route 
 
 Rebuilding on save has a target of 50 ms. Of that, the route graphs, copies and answers of 3 open routes are budgeted **4 ms**.
 
-**One step is unproven: placing part skeletons into route graphs.** If it's too slow, the fallback is local: for a component whose props carry nothing that changes in the browser and nothing finer than the copy, read its answers from its summary instead of placing its skeleton.
+**One step is unproven: placing part skeletons into route graphs.** If it's too slow, the fallback is local: for a component whose props carry nothing that changes in the browser and nothing the copy doesn't cover, read its answers from its summary instead of placing its skeleton.
 
 The target, what it covers and how it's measured are in Compiler → **Incremental builds and the 50 ms target**. How long the editor takes on a component used by 150 routes is unmeasured: see Roadmap and open questions → **Known gaps**.
 
@@ -27230,7 +27232,7 @@ The words this section takes from salsa, the front end and type checking (query,
 | **Walk** | The fixed list of moves, from a part's first node, that reach each of its holes: first child, next sibling, and a check of the node's kind. The browser form runs the same walk over a fresh clone and over HTML a server sent |
 | **Environment** (of a part) | The values a part's code reads from around it: props, constants, arm and row bindings, read handles. **The server form passes it to the part explicitly**, so a part can be rendered inside its body, from a kept copy, or alone for a plan hole's own request |
 | **Instance scope** | In the browser, the values one placed instance of a body holds: its signals, its live values, its functions. Made once per instance, by the body's **state module**, when the first piece of code that needs it attaches |
-| **State module** | The browser module of one body that makes its instance scope. **Part module**: the browser module of one part that may ship, which renders it or attaches to it |
+| **State module** | The browser module of one body that makes its instance scope. **Part module**: the browser module of one part, which renders it or attaches to it |
 | **Front door** | The server module that receives a call of one exposed function: it decodes the input, runs the checks and the providers, then calls the function |
 | **Stub** | The browser module that calls one exposed function over the wire (The graph → **What links become: the mechanism table**, row 17) |
 | **Codec** | A type's encoder or decoder: the code that writes a value in its type's one JSON form, or reads one back and checks it |
@@ -27247,7 +27249,7 @@ The words this section takes from salsa, the front end and type checking (query,
 | **2. parts** | The core tree of an item that renders markup, and its `part_skeleton` | One part unit per skeleton part, in the skeleton's order | `part_units` |
 | **3. sequence** | The core tree of one body of server code, and its `schedule` | The same tree with the runtime's start, wait, join and line-guard operations in it | `sequenced` |
 | **4. server form** | The core tree, or the sequenced one, and the part units | The server form's JavaScript tree | `server_tree` |
-| **5. browser form** | The core tree and the part units | The browser form's JavaScript trees: a state module, a module per part that may ship, a browser variant, a stub | `browser_trees` |
+| **5. browser form** | The core tree and the part units | The browser form's JavaScript trees: a state module, a module per part, a browser variant, a stub | `browser_trees` |
 | **6. modules** | Every tree the item gave | The item's modules: each with its id, its imports (each runtime function and each API function on its own) and its exports | `item_modules` |
 | **The JavaScript emitters** | One module's tree, and the source maps of the bodies it came from | Its text and its source map | `module_text`, `module_map` |
 | **The HTML emitter** | One item's static markup, by reference to its body | Every static chunk of HTML its two forms write or clone | `html_chunks` |
@@ -27274,7 +27276,7 @@ Every part is compiled from the same source into up to two forms:
 | **The browser form**: a signal graph | The browser, **only for parts that ship** | Holds each value as a signal, and updates the DOM in place when one changes |
 
 - **Every part has a server form.** A part filled by the copy or by a server is rendered by it. Today the server form makes every page's HTML when it runs: at build for a prebuilt page or a shell, on a server otherwise.
-- **A part has a browser form only if it may ship.** Whether it may is the skeleton's `may_ship` (**Keys and the route graph**, under **Steps: how each part is named in its body**). Whether it does ship on a given route, in a given copy, is a row of the plan, which the server form reads at run time. See The graph → **Building it, and keeping it current**.
+- **Every part has a browser form, and it's written out only when the bundler asks for it.** Whether a part ships on a given route, in a given copy, is a row of the plan, which the server form reads at run time, and the bundler takes only what some route ships. See The graph → **Building it, and keeping it current**.
 - **The two forms never have to agree by rendering alike.** They agree on ids, which both build by the same rules (The graph → **Nodes and bodies**), and on the HTML's shape, which one printer writes (rule 7). A part that ships attaches to the HTML the server form wrote. How it attaches is in Runtime → **The browser runtime: attaching and updating**.
 
 Server code (an exposed function, a `db/` function, a provider, a raw route, a `@schedule` function, an `after response` block) has a server form only, and it's ordinary code, not a string builder. Browser code (a handler, an action's browser function, `mount`, `effect`, a timer, a client file, a worker file) has a browser form only.
@@ -27285,7 +27287,7 @@ Each declaration that passes the gate becomes one or more modules. **A module ne
 
 | Declaration | Server modules | Browser modules | Also |
 | --- | --- | --- | --- |
-| **A component, a page, a layout** | Its server form: the body as a string builder, one function per part, and its step table | Its state module, when its body makes anything the browser makes; one part module per part that may ship | Its CSS module, when it has a `style` block |
+| **A component, a page, a layout** | Its server form: the body as a string builder, one function per part, and its step table | Its state module, when its body makes anything the browser makes; one part module per part | Its CSS module, when it has a `style` block |
 | **A store** | Like a component: its one part is its root | Its state module: one instance per place it's rendered (Runtime → **The browser runtime: attaching and updating**, under **Stores**) | |
 | **An exposed function** | Its server form, with its descriptor: the function's hash, its `@fresh`, `@deadline`, `@rateLimit` and its tags' patterns. Its front door | Its stub | Its browser encoder, outside the item (below, under **6. modules: files, imports and names**) |
 | **A `db/` function, a provider** | Its server form. **A `db/` function's is exported through `$db(desc, body)`**, from `runtime/resilience`'s **db** part, which does everything a call of it needs around its body: the no-session backstop, its span, its tags, the recognizers' retries, the revisions a write moves (**17. The server runtime: how a server builds and sends a page**, under **`$db`: the wrapper of a `db/` function**). `desc` holds its name and file, `reads` or `writes`, and **its tag function**, from its arguments to its tags' text (`Todos:u_17`), which the server-form pass builds from the tags' patterns in its summary, as it builds an exposed function's descriptor | None: they never run in the browser (The graph → **Download size, browsers and dates**, under **Never shipped**) | |
@@ -27319,7 +27321,7 @@ Lowering is **six passes**, then **four emitters**. Each pass takes a tree and g
 | 2 | **parts** | An item that renders markup: a component, a page, a layout, a store | Its core tree, its `part_skeleton` | **Part units**, one per skeleton part | Markup's nesting as one tree | Each part's static shape, holes, walk, environment, data-block order and id text, and each arm's template kind |
 | 3 | **sequence** | Each body of server code, and the server variant of each plain function | Its core tree, its `schedule` | The **sequenced tree** | Nothing | The run record and the call context as parameters; each instruction of the schedule as a call of `runtime/server`; the line guard |
 | 4 | **server form** | Every body that runs on a server | The sequenced tree, or the core tree and the part units | The **server tree**: JavaScript, as Oxc's tree | The core tree's operations that have no JavaScript form of their own | The string builder's calls, each part's function, the step table, the read handles, the descriptor of an exposed function, a `db/` function's `$db` wrapper and its `desc` |
-| 5 | **browser form** | Every body that runs in the browser: render code that may ship, browser code, a plain function's browser variant, a worker file | The core tree and the part units | The **browser trees**: a state module, part modules, a browser variant, a stub, a worker module | The same | Signals, templates, walks, live values, handlers, the stub's call |
+| 5 | **browser form** | Every body that runs in the browser: render code, browser code, a plain function's browser variant, a worker file | The core tree and the part units | The **browser trees**: a state module, part modules, a browser variant, a stub, a worker module | The same | Signals, templates, walks, live values, handlers, the stub's call |
 | 6 | **modules** | Every tree the item gave | The trees | The item's **modules**, each with its id, its imports and its exports | Every reference by id to an item, an API function or a runtime function | One import line per function used, sorted; a readable name for every temporary |
 
 **Why six, and why in this order.** Every rule that makes a body's meaning explicit is in **core**, once, so the two forms can't disagree on what a line means: `name.trim()` is the same call in both. **parts** comes next because both forms read it: the shape of a part, and the order of the values its browser form takes, must be one answer, or the browser's data block and the server's would differ. **sequence** comes after core and only for server code, since the browser form of a plain function runs line by line and never reads a schedule. **server form** and **browser form** are separate passes because they share nothing past the part units: one writes text, the other wires signals. **modules** is last because only once every tree exists is it known which functions each module imports and which modules an item has.
@@ -27444,16 +27446,16 @@ A loop over 10,000 rows writing `todos[i].done = true` is one run. *A failing ca
 pub struct PartUnits { parts: Vec<PartUnit> }        // indexed as part_skeleton(item).parts; parts[0] is the root
 
 pub struct PartUnit {
-    kind: SkelKind,                       // Root, or an element, if, for, match, use, <Boundary>
+    kind: SkelKind,                       // Root, or an element, if, for, match, text, use, <Boundary>
     id_text: IdText,                      // its steps after its parent's, as text: "/p.match.cart", or "/f.t=" then a key
     shape: Shape,                         // its static HTML, by reference, with numbered holes
     holes: Vec<Hole>,                     // in document order
     walk: Walk,                           // from the part's first node to each hole
     env: Vec<EnvEntry>,                   // what its code reads from around it, in a fixed order
-    inputs: Vec<InputEntry>,              // for a part that may ship: its data block's order
+    inputs: Vec<InputEntry>,              // its data block's order, where it ships
     arms: Vec<ArmUnit>,                   // an if's branches, a match's arms, a for's row, a boundary's content and catch arm
     events: Vec<EventHole>,               // each element's handlers: the event names, and the handler's inner body
-    may_ship: bool,                       // the skeleton's: whether the browser form writes a module for it
+    read_part: bool,                      // the skeleton's: whether the part around it mounts it with $readPart
 }
 pub enum Hole {
     Text(CExpr),                          // a text value, escaped
@@ -27476,7 +27478,7 @@ pub enum InputEntry { Cut(u32), Shown(u32), Start(Slot) }      // the skeleton's
 2. **The shape.** The part's elements and text down to its child parts, with a hole wherever code fills something. Text is held by reference (`TextRef`): the white-space rules were applied once when the body was made (**The front end**, under **Bodies**), and the HTML emitter prints it.
 3. **The id text.** The part's steps after its parent's, as **The page plan, the schedule, and markers and ids in the HTML** writes them (under **A part's id, as text**): a letter, a dot, a name, `:` and the order number when it isn't 0. Every piece of the text is fixed but a step's key, which the form writes at run time, encoded. So the server form joins strings, and builds no id by walking anything.
 4. **The environment.** Every slot the part's code reads that it doesn't declare: props, constants, the bindings of the arms and rows above it, read handles. **A value that isn't data** (an npm handle, a function, a `Markup` value) isn't an entry: it becomes `Recompute`, and the part's own code makes it again from the slots it was made from, which become entries in turn. Rendering code is pure, so making a value twice gives the same value. This is what lets a part be filled from a kept copy, or alone for a plan hole's own request, with only data kept or sent.
-5. **The inputs**, for a part that may ship: the order of its data block, which both forms read. **Its cut sources in the skeleton's order, then the reads it shows, then its starting values** (**The page plan, the schedule, and markers and ids in the HTML**, under **Data blocks**). Which of them travel on a route, and where each rides, are the plan's rows; the order never changes, so a value left out is a gap the browser form never reads.
+5. **The inputs**: the order of its data block where it ships, which both forms read. **Its cut sources in the skeleton's order, then the reads it shows, then its starting values** (**The page plan, the schedule, and markers and ids in the HTML**, under **Data blocks**). Which of them travel on a route, and where each rides, are the plan's rows; the order never changes, so a value left out is a gap the browser form never reads.
 6. **The arms.** Each branch of an `if`, each arm of a `match`, a `for`'s row and a `<Boundary>`'s content and catch arm becomes an `ArmUnit` with its own shape and walk, since each is cloned or written on its own. Its **template kind** says what a template of it is, if one travels: `Markup` for an arm with HTML; `Nothing` for `nothing`; `Raise` for `raise e` or a bare `raise`; `GoAgain` for `notFound` and a `redirect` (what the browser does with a go-again template for a `redirect` is **18. The browser runtime, and the other modules**, under **`$goAgain`: loading the page again**). The plan decides which arms travel (**The page plan, the schedule, and markers and ids in the HTML**, under **Templates**); the kind is the body's.
 7. **The walk.** Below.
 
@@ -27500,7 +27502,7 @@ pub enum Run { Static(u32), Value(u32) }   // a static text's length in UTF-16 u
 - **A lone text hole that can be empty gets the same move.** A text hole with no static text beside it, whose value can be empty text (a string can; a number's text never is, so the badge's count needs nothing), is a `Split` of one value run: when the value is empty the server writes no text, so there's no text node to find, and the move makes an empty one at attach instead of failing the kind check. Without it, every attach where the value is empty would render the part again.
 - **Text is written as the browser will hold it.** Splitting by length assumes the browser's text node holds exactly the characters the server wrote, and a browser's HTML parser changes three things. So **both forms write a text value the same way**, through the one runtime function that writes a value's text (**1. core: one tree with nothing implicit**, its row **An `@{ }` string**): a CR or a CRLF becomes an LF, as the parser would make it; a U+0000 is dropped, as the parser drops it in body text; and **the HTML emitter writes one extra LF after a `<pre>`, `<listing>` or `<textarea>` start tag** whose content may start with a newline, since the parser drops one LF there, as browsers' own serializers do. Then the length the walk splits by is the length of the node in the page. Each of the three is confirmed against html5ever and the listed browsers while building.
 - **A part inside the walked part** is one move: `Hole(child)`. Its own code walks its own nodes, and hands back the node after its last one, so the walk goes on from there: an `@if` whose branch is shut takes no node, and one that's open takes its branch's. When attaching, the child knows which branch the server wrote, from the same data. A server part inside client code, a plan hole and a `<Boundary>`'s content are wrapped in markers (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**), and the walk steps over the whole pair as one node.
-- **A `SafeHtml` value inside a part that may ship** holds a number of nodes no shape can know. Its hole's code parses the value in a `<template>`, with the hole's parent as the context, to count the nodes it makes, and steps over that many. **Its edges are treated like merged text**: text at the value's start or end joins the text beside it in the page, so in `<p>By @{bio}</p>` with `bio` being `Asha <b>K</b>`, the page holds one text node `By Asha `, where the value alone starts with its own `Asha `. So the value's first and last text runs join the static runs or text values beside them, and the walk splits the merged node by length, exactly as for merged text (above). Inside the value, the parse is the one the browser made of the page, since a value a sanitizer made is well formed. **A value from `html.unsafe` is the author's**, and needn't be (same section, under **Markers**, its first bullet): an unclosed `<div>` or `<p>` in it parses differently in the page, where it can close or swallow its neighbours, than alone in a `<template>`. The kind check catches some of those and renders the part again from its data; the rest is the author's risk, as that bullet already says of an unclosed raw-text element. The context parse is on the build list.
+- **A `SafeHtml` value inside a part** holds a number of nodes no shape can know. Its hole's code parses the value in a `<template>`, with the hole's parent as the context, to count the nodes it makes, and steps over that many. **Its edges are treated like merged text**: text at the value's start or end joins the text beside it in the page, so in `<p>By @{bio}</p>` with `bio` being `Asha <b>K</b>`, the page holds one text node `By Asha `, where the value alone starts with its own `Asha `. So the value's first and last text runs join the static runs or text values beside them, and the walk splits the merged node by length, exactly as for merged text (above). Inside the value, the parse is the one the browser made of the page, since a value a sanitizer made is well formed. **A value from `html.unsafe` is the author's**, and needn't be (same section, under **Markers**, its first bullet): an unclosed `<div>` or `<p>` in it parses differently in the page, where it can close or swallow its neighbours, than alone in a `<template>`. The kind check catches some of those and renders the part again from its data; the rest is the author's risk, as that bullet already says of an unclosed raw-text element. The context parse is on the build list.
 
 *Why a walk and not ids on elements.* An id on every element would be bytes on every page and an attribute the API would then own (API reference → **How to read an entry**, its row **Renders**). A walk costs nothing in the HTML, and the compiler already knows the shape.
 
@@ -27576,7 +27578,7 @@ The `return` has no wait before it: both reads were waited for at the record, so
 
 | Export | What it is |
 | --- | --- |
-| **The body's function**, `CartBadge(r, i, props)` | Makes the body's values and writes its root part. `r` is the render: the request, the copy being made or served, and the writer. `i` is this instance: its id text so far, its rows in the plan table, and its children. `props` holds what the caller passed |
+| **The body's function**, `CartBadge(r, i, props)` | Makes the body's values and writes its root part. `r` is the render: the request, the copy being made or served, and the writer. `i` is this instance: its id text so far, its rows in the plan table, and its children. `props` holds what the caller passed, each as a cell |
 | **One function per part**, `part1(r, i, env)` | Writes one part, given its environment as one object, in the parts pass's `env` order. The body's function calls it through `$part`, which reads the part's row and decides how it's filled |
 | **One select function per `match` on a live value** | From the value's state to the arm's number and what it binds |
 | **The step table**, `steps` | One entry per step the skeleton names: its kind, name and number, the part, use or arm it leads to, its key's decoder for a keyed step, and its **descent** (below) |
@@ -27597,7 +27599,7 @@ The `return` has no wait before it: both reads were waited for at the record, so
 | `r.events(names)` | An element with a handler | Writes the one attribute that names its events. Its name is part of the API, and isn't decided: it's one of Roadmap and open questions → **Open questions, in blocking order**, its row **What the runtime puts in the page for built-in components and fallbacks** |
 | `$read(r, i, site, fn$, args)` | A read site of the body | A handle on the read, one per `ReadRef` in the request. Who starts it is the site's row: a server now, the browser, or nobody until something needs it |
 | `$part(r, i, k, env, part)` | A placed part | Reads `i.parts[k]` for the copy being written: writes its markers by its kinds; calls `part` in place, or leaves it for a plan hole, a splice point or a fill point; and, where the part is a client frontier in this copy, writes its data block from `env` in the parts pass's `inputs` order |
-| `$use(r, i, u, props, Body)` | A component use, a markup function's call | Finds the child instance the plan table gives for use `u`, and calls its body's function with it |
+| `$use(r, i, u, props, Body)` | A component use, a markup function's call | Finds the child instance the plan table gives for use `u`, and calls its body's function with it. **Each prop is passed as a cell**, worked out where the child reads it: so a child that gets an awaited value runs at once and starts its own reads, and only what's sent waits |
 | `$insert(r, i, slot, value)` | An inserted `Markup` value: children, a `Markup` prop | Writes it in place, under the path rule 3 of The graph → **Nodes and bodies**, under **Node ids**, gives |
 | `$children(r, i)` | Where a layout inserts its `children` | Calls the next instance's body. It's also **where a kept copy is cut**: a copy is kept as pieces split at each layout's `children`, so a navigation takes the page's piece without reading through the HTML |
 | `$if`, `$match`, `$for` | An `if`, a `match` and a `for` part | Picks the branch or the arm (a `match` by its select function), writes it; a `for`'s rows with their row markers where the list stays HTML (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**, its paragraph **Rows**) |
@@ -27618,14 +27620,14 @@ The `return` has no wait before it: both reads were waited for at the record, so
 
 #### 5. browser form: the signal graph
 
-**Render code that may ship** becomes two kinds of module:
+**Render code** becomes two kinds of module:
 
 | Module | Holds | Exports |
 | --- | --- | --- |
 | **The body's state module** | Everything the body makes that the browser makes (cut rule 1, The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**): its `mut`s, `derived`s, sources, `url` and `local` fields, refs, `mount` values, live values (reads, streams, actions, forms, drafts), its effects and timers, and its functions and handlers, as closures over the scope | `setup(s, data)`: fills the instance scope `s` once, from the data its first frontier carries |
-| **One part module per part that may ship** | The part's templates, its walk, and the code that wires each hole to a signal; the same for each arm, branch and row inside it. A part inside it has its own module, which this one imports | `{ body, part, id, inputs, state, mount }`: `state` is the body's `setup`, which the runtime calls to make the instance scope when this part is the first of its instance to attach; `mount(s, place, env)` renders the part at `place`, or attaches to the HTML already there, and gives back the node after it |
+| **One part module per part** | The part's templates, its walk, and the code that wires each hole to a signal; the same for each arm, branch and row inside it. A part inside it has its own module, which this one imports, unless that part is a **read part** (a `match` or an awaited region on a read, or a stream): whether that one ships is the route's | `{ body, part, id, inputs, state, mount }`: `state` is the body's `setup`, which the runtime calls to make the instance scope when this part is the first of its instance to attach; `mount(s, place, env)` renders the part at `place`, or attaches to the HTML already there, and gives back the node after it |
 
-A body whose parts never ship has no browser module at all. A body with nothing the browser makes has no state module, and its part modules read only their data.
+A body whose parts ship on no route has no browser module on any page. A body with nothing the browser makes has no state module, and its part modules read only their data.
 
 **What `setup` makes, line by line.** Each `Let` of the core tree whose value the browser makes becomes one call:
 
@@ -27649,7 +27651,7 @@ A body whose parts never ship has no browser module at all. A body with nothing 
 
 **An instance scope is made once per placed instance**, when the first piece of code that needs it attaches (Runtime → **The browser runtime: attaching and updating**, under **When each piece attaches**). The runtime keeps scopes by their instance's id text, so two frontiers of one instance share one scope, and so one `mut`.
 
-**Every frontier of an instance carries what the scope needs.** One instance can have several frontiers, and they attach in the order their files load, which changes from load to load. So `setup` can't rely on any one of them: **the inputs of each part of a body that may ship hold every starting value of the body, and every prop its state module's code reads, as cut sources**, not only those its own code reads (the parts pass, step 5, gives each part the same scope entries, in the same order; which of them travel on a route is the plan's, as for any input). Whichever frontier attaches first, `setup` finds all it needs in that one data block, runs once, and the later frontiers find the scope made. *The other way*, making each scope value on first read from whichever frontier's data holds it, would make a getter wait for a data block that may not have arrived, and code that reads a value can't wait. The price is the same few values written once per frontier of an instance, which is rare (an instance has two frontiers only when two of its parts ship apart).
+**Every frontier of an instance carries what the scope needs.** One instance can have several frontiers, and they attach in the order their files load, which changes from load to load. So `setup` can't rely on any one of them: **the inputs of each part of a body hold every starting value of the body, and every prop its state module's code reads, as cut sources**, not only those its own code reads (the parts pass, step 5, gives each part the same scope entries, in the same order; which of them travel on a route is the plan's, as for any input). Whichever frontier attaches first, `setup` finds all it needs in that one data block, runs once, and the later frontiers find the scope made. *The other way*, making each scope value on first read from whichever frontier's data holds it, would make a getter wait for a data block that may not have arrived, and code that reads a value can't wait. The price is the same few values written once per frontier of an instance, which is rare (an instance has two frontiers only when two of its parts ship apart).
 
 **What a part module does.** Its `mount` builds the part from its **templates**, `$template(html)`, where `html` is the HTML emitter's text for the part's shape. A template is parsed once and cloned for each use (same section, under **Templates and events**). Then it runs the part's walk to reach each hole, and wires each:
 
@@ -27662,7 +27664,7 @@ A body whose parts never ship has no browser module at all. A body with nothing 
 | `field=@{target}` | `$field(el, target)`: two ways, taking the control's present value as its start when attaching (same section, step 2) | `runtime/core` |
 | `ref=@{r}` | `$bindRef(el, s.r)` | `runtime/core` |
 | `on:event=@{…}` | `$on(el, events, () => handler)`: registers the handler with the bootstrap's one listener per event type. The handler's own function is made at the first event on the element, not before (same section, under **When each piece attaches**) | `runtime/attach` |
-| A child part that may ship | Its own part module's `mount`, at the hole | |
+| A child part | Its own part module's `mount`, at the hole | |
 | A component use | `$use(s, place, Child, props)`: makes the child's scope with its state module's `setup`, and mounts its root part | `runtime/core` |
 | An inserted `Markup` value | `$insert(place, value)`: a `Markup` value is a function that mounts markup at a place (below, under **Values that cross into a frontier**) | `runtime/core` |
 | `@if` | `$show(place, () => cond, then, else)` | `runtime/core` |
@@ -27672,7 +27674,7 @@ A body whose parts never ship has no browser module at all. A body with nothing 
 | `raise e` in an arm | `$raise(place, e)`: hands the failure to the boundary around it | `runtime/boundary` |
 | `notFound` in an arm of a part that ships | `$goAgain(place)`: the page loads again, so a server reaches the arm before the first byte (The graph → **What links become: the mechanism table**, row 33) | `runtime/router` |
 | `redirect(to)` in an arm of a part that ships | The router's `navigate(to, replace: true)`, run when the arm opens: the router goes to `to` and replaces the history entry (API reference → **13.1 Going somewhere**, its `redirect` row) | `runtime/router` |
-| A server part inside it | `$serverPart(place, id)`: on a first load it's in the HTML, between its `v` markers; when its place opens again, its own request fills it | `runtime/frames` |
+| A child part that's a read part | `$readPart(place, id, env)`: its part module's `mount`, where the plan ships it on this route. Otherwise it's a server part: on a first load it's in the HTML, between its `v` markers; when its place opens again, its own request fills it | `runtime/frames` |
 
 **One code path renders and attaches.** `mount` is called with a **place** that is either the frontier's markers in HTML a server sent, or a place where nothing is yet. `$template(html)` gives a maker that **claims** the node at the place when attaching, after the walk's kind check, and clones the template otherwise; `$text`, `$attr` and the rest **subscribe** when attaching, since the node already shows the server's value, and set the value when rendering. The code that renders a new row is the code that attached the first one.
 
@@ -27900,7 +27902,7 @@ Bundling is stage 9 of **The pipeline**: it runs only in `laros build`, after ev
 **The browser's entries.** `bundle_inputs(host)` gives Vite one list, through `build.rolldownOptions.input`:
 
 1. **Each skeleton part that's a client frontier on some route**: the part module of each of `app_plan(host).entries` (**The page plan, the schedule, and markers and ids in the HTML**, under **Queries, and what an edit rebuilds**). One entry per skeleton part, across every route.
-2. **Each module a frontier needs that its own module doesn't import**: the maker module of a caller whose made values a frontier takes, and the part modules of a `Markup` value inserted inside a frontier (above, under **Values that cross into a frontier**). `route_files(route, host)` finds them per route, from the route graph's bindings and insertions and the plan's frontiers; the entries are their union.
+2. **Each module a frontier needs that its own module doesn't import**: the maker module of a caller whose made values a frontier takes, the part modules of a `Markup` value inserted inside a frontier (above, under **Values that cross into a frontier**), and the module of a read part that ships inside a frontier (`$readPart`, above). `route_files(route, host)` finds them per route, from the route graph's bindings and insertions and the plan's rows; the entries are their union.
 3. **Each worker file and each client file a page's code calls**, each a file of its own (API reference → **18.5 What a page downloads**, rule 5).
 4. **One stylesheet entry per route**: a virtual module, `route-css:` and the route, that imports the CSS module of every body placed on it.
 5. **The runtime's inline pieces**: the bootstrap, the shared lines and the zone module, each built alone, so the build can write its text into a page.
@@ -27920,7 +27922,7 @@ Code that several entries import, a component's state module or a helper functio
 
 The plan's build tables name a frontier by its body and its index in the skeleton, since they're written before the bundle exists (**The page plan, the schedule, and markers and ids in the HTML**, under **How the plan reaches the runtime**); the route manifest turns each into its file, and both go into the server bundle and the browser's route table. **The browser's route table carries each route's stylesheet files too**, since a page carries the scoped styles of every arm it can show (The graph → **Download size, browsers and dates**, under **What ships with a page**): a navigation inside the app loads the new route's stylesheets before it swaps the page, so the page never shows unstyled for a moment. How the router does that is **18. The browser runtime, and the other modules**. **All files are served under `/_laros/files/`**, named by a hash of their content (Deployment → **Build output**).
 
-**The four checks read what comes out** (**Five details**, under **5. Four checks read the bundler's output**), with the route manifest beside them: each page's size, as a line of the build report; no server module in a browser file; no rendering code of a part that stays HTML in a page's files; and the Content Security Policy's hashes. **For the never-shipped check and the size line, a page's shipped code is its frontiers' modules plus what `route_files` adds** (a made value's maker, an inserted `Markup` value's part modules), and `route_files` is worked out from the plan, so a maker on the page is code the plan ships, never a failure (The graph → **Download size, browsers and dates**, under **Never shipped**). **The API-list self-test compares each route's `apis` with what the bundler kept, leaving out every API whose row gives an inline form**: an inline API ships nothing, so it can't be among what the bundler kept. On the badge's route, `apis` holds `list.length`, its row gives the array's own `length`, and the test doesn't look for it.
+**The four checks read what comes out** (**Five details**, under **5. Four checks read the bundler's output**), with the route manifest beside them: each page's size, as a line of the build report; no server module in a browser file; no rendering code of a part that stays HTML in a page's files; and the Content Security Policy's hashes. **For the never-shipped check and the size line, a page's shipped code is its frontiers' modules plus what `route_files` adds** (a made value's maker, an inserted `Markup` value's part modules, a part mounted with `$readPart`), and `route_files` is worked out from the plan, so a maker on the page is code the plan ships, never a failure (The graph → **Download size, browsers and dates**, under **Never shipped**). **The API-list self-test compares each route's `apis` with what the bundler kept, leaving out every API whose row gives an inline form**: an inline API ships nothing, so it can't be among what the bundler kept. On the badge's route, `apis` holds `list.length`, its row gives the array's own `length`, and the test doesn't look for it.
 
 **The server's bundle.** Nitro bundles the server, from these entries: **one handler per route**, which imports the route's plan module and the server form of every body placed on it; **each front door**; **each raw route**; **each `@schedule` function's task**; and `runtime/server`. Every one of those modules is a virtual module of the compiler's plugin, so **Nitro's bundler resolves them through the same plugin**: Nitro v3 runs inside Vite, as its Vite plugin, and its server build is one of Vite's environments, which sees the compiler's plugin like the browser's build does. That Nitro 3.0.261103-rc's server build resolves the plugin's virtual ids is confirmed while building. How the bundle is cut into functions on Vercel is Deployment → **Build output**.
 
@@ -27979,12 +27981,12 @@ body CartBadge (root)                       kind Lifetime · not async · varian
 ```text
 part 0  Root       id text  b.CartBadge (its instance's Body step)    shape: [Child(1)]          env: none
 part 1  match      id text  /p.match.cart                             env: [Read(0) cart]
-                   inputs   [Shown(read 0)]: no cut value, the read it shows, no starting value     may ship: yes
+                   inputs   [Shown(read 0)]: no cut value, the read it shows, no starting value
         arms  a.Pending   <span class="badge loading"></span>           template kind: Markup
               a.Failed    raise e                                        template kind: Raise
               a.Done      nothing                                        template kind: Nothing
               a.Done:1    [Child(2)]                                     template kind: Markup · binds c
-part 2  element a  id text  /a.Done:1/p.a                             env: [Data(c)]             may ship: yes
+part 2  element a  id text  /a.Done:1/p.a                             env: [Data(c)]
         shape   <a href="/cart" class="badge">[Text 0]</a>
         walk    Down · Expect(text) · Hole(0)
 ```
@@ -28237,7 +28239,7 @@ fn route_manifest(host: HostId) -> Arc<RouteManifest>;              // each rout
 | **A local renamed** inside `addTodo` | `core_item(addTodo)` (its `Slot` holds the name), both forms' trees, and `module_text` and `module_map` of its modules, whose printed code keeps your names | Its summary and signature, so no caller's code; every other item |
 | **A number changed inside `addTodo`** | `core_item(addTodo)`, its trees, `module_text` of its modules | Everything else: its summary, so no caller's code |
 | **`"Not saved. Try again"` reworded** in `TodoItem` | `html_chunks(TodoItem)`; `module_text` of the two modules that print the button's arm: its server form, and the part module whose template holds it | `core_item`, `part_units` and both forms' trees: the text is held by reference |
-| **A handler added to an element** that was a part already | `core_item`, `part_units` (an events hole), both forms' trees, `item_modules` when the element's part had no module yet | Every other item's modules. Whether the part now ships somewhere is the plan's, which the server form reads at run time; `bundle_inputs` runs again in `laros build` |
+| **A handler added to an element** that was a part already | `core_item`, `part_units` (an events hole), both forms' trees | Every other item's modules. Whether the part now ships somewhere is the plan's, which the server form reads at run time; `bundle_inputs` runs again in `laros build` |
 | **A field newly read by a handler** | The handler's item's core and browser trees; `browser_encoder` of the function the value comes from (**The page plan, the schedule, and markers and ids in the HTML**, its edit row for it) | Every other function's encoder |
 | **`log.debug` added to `summaryOf`** | `schedule(summaryOf)` (one more `join`), `sequenced`, its server tree and text | Its browser stub: the function's descriptor is from its signature and summary, which didn't change |
 | **An error case added to `getStock`'s error type** | `sequenced` and the server text of every server body that calls it, whose schedule now waits for it on its line | Every browser module: a schedule is the server form's only |
@@ -28378,7 +28380,7 @@ TYPES        signature* · type_decl* ─▶ infer ─▶ match_report · catch_
 FACTS        infer ─▶ body_graph* ─▶ body_facts ─▶ summary* ─▶ (each caller's body_facts)        callees ─▶ call_groups ─▶ group_of*
 ROUTE STEPS  route_table ─▶ route_entry* ─▶ route_graph ─▶ route_keys*        skeleton_shape* ─▶ route_graph        part_skeleton* · signed_out ─▶ route_keys
 LINKS, HTML  link_sites ─▶ link_checks        markup_shape* ─▶ parse_back ─▶ unfit_in* ─▶ fit_checks · layout_fit
-PLAN         ship_pass ─▶ layout_ships ─▶ route_plan* ─▶ plan_checks · plan_tables · browser_fields        schedule*        field_uses*
+PLAN         route_plan* ─▶ plan_checks · plan_tables · browser_fields        schedule*        field_uses*
 STYLES       style_css ─▶ style_model* ─▶ unused_selectors · overlapping_selectors · var_check        markup_names*        declared_vars*
 CONTENT      entry_tree ─▶ entry_yaml* ─▶ entry_value ─▶ entry_checks ─▶ collection_data*
 DIAGNOSTICS  file_diagnostics · graph_errors ─▶ graph_diagnostics_for        manifest_entry ─▶ manifest_rows ─▶ manifest_check
@@ -28444,43 +28446,42 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 45 | `parse_back`, `unfit_in`, `fit_checks`, `layout_fit` | item; item and element name; item; route | `markup_shape`, and `misfits`, what doesn't fit inside it; for `unfit_in` and `fit_checks`, also `unfit_in` of each body it uses, and `markup_shape` of each body it hands markup to; for `layout_fit`, `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | The same diagnostics; for `unfit_in`, the same answer, which is nothing for nearly every body in nearly every element, so an edit deep inside a component reaches only the bodies that hand it markup | **The parse-back check** |
 | | **The plan and the schedule** | | | | |
 | 46 | `field_uses` | item | `body_graph`; callees' `field_uses` | Each parameter's paths read are the same | **The page plan, the schedule, and markers and ids in the HTML** |
-| 47 | `ship_pass`, `layout_ships` | route and host; layout and host | `route_keys`, `route_graph`, skeletons, summaries; each route's `ship_pass` under the layout | No part ships or stops shipping | **The page plan, the schedule, and markers and ids in the HTML** |
-| 48 | `leading_reads` | item and body | `body_graph`, callees' `summary` | The same reads lead | **The page plan, the schedule, and markers and ids in the HTML** |
-| 49 | `route_plan` | route and host | `route_keys`, `route_graph`, skeletons, summaries, `field_uses`, `catch_report`, the pins in `signature`, `leading_reads`, `layout_ships`, the host | Every row of the page's plan is the same | **The page plan, the schedule, and markers and ids in the HTML** |
-| 50 | `browser_fields`, `browser_fields_by_type`, `tag_graph` | function; type; none | Every `route_plan`; every exposed function's summary tags | The same fields travel; the same tags | **The page plan, the schedule, and markers and ids in the HTML** |
-| 51 | `action_plan`, `link_plan` | item, body and host; route and host | `leading_reads`, the target's `route_plan` | Read by hover, `laros inspect`, `plan_checks`, the manifest and the browser's route table, never by `route_plan` | **The page plan, the schedule, and markers and ids in the HTML** |
-| 52 | `pin_checks`, `plan_checks`, `app_plan` | item; route and host; host | `signature`, `route_plan`, `link_plan`; every route's plan | The same errors and warnings; the same bundler entries | **The page plan, the schedule, and markers and ids in the HTML** |
-| 53 | `plan_tables` | host | Every `route_plan`, `tag_graph` | The build tables are the same | **The page plan, the schedule, and markers and ids in the HTML** |
-| 54 | `schedule` | item and body | `body_graph`, `body_facts`, callees' `summary` | No instruction changed. A node added above a call changes it; a changed literal doesn't | **The page plan, the schedule, and markers and ids in the HTML** |
+| 47 | `leading_reads` | item and body | `body_graph`, callees' `summary` | The same reads lead | **The page plan, the schedule, and markers and ids in the HTML** |
+| 48 | `route_plan` | route and host | `route_keys`, `route_graph`, skeletons, summaries, `field_uses`, `catch_report`, the pins in `signature`, `leading_reads`, the host | Every row of the page's plan is the same | **The page plan, the schedule, and markers and ids in the HTML** |
+| 49 | `browser_fields`, `browser_fields_by_type`, `tag_graph` | function; type; none | Every `route_plan`; every exposed function's summary tags | The same fields travel; the same tags | **The page plan, the schedule, and markers and ids in the HTML** |
+| 50 | `action_plan`, `link_plan` | item, body and host; route and host | `leading_reads`, `link_sites`, the target's `route_plan` | Read by hover, `laros inspect`, `plan_checks`, the manifest and the browser's route table, never by `route_plan` | **The page plan, the schedule, and markers and ids in the HTML** |
+| 51 | `pin_checks`, `plan_checks`, `app_plan` | item; route and host; host | `signature`, `route_plan`, `link_sites`, `link_plan`; every route's plan | The same errors and warnings; the same bundler entries | **The page plan, the schedule, and markers and ids in the HTML** |
+| 52 | `plan_tables` | host | Every `route_plan`, `tag_graph` | The build tables are the same | **The page plan, the schedule, and markers and ids in the HTML** |
+| 53 | `schedule` | item and body | `body_graph`, `body_facts`, callees' `summary` | No instruction changed. A node added above a call changes it; a changed literal doesn't | **The page plan, the schedule, and markers and ids in the HTML** |
 | | **Styles** | | | | |
-| 55 | `style_model` | item | `style_css` | The rules' selectors and longhands are the same: a value changed, or a comment | **Styles and content** |
-| 56 | `scope_table`, `scope_of`, `scoped_css_order` | none; item; none | Every item with a scoped block; for the order, the component uses in each one's `body` and in the helpers it calls | No scoped block came or went; for the order, no component use came, went or changed what it places | **Styles and content** |
-| 57 | `helper_names`, `markup_names`, `element_names`, `class_uses` | function; item; item; item | `body`; the helpers it reaches | No tag, class or id came or went, and no hole in a `class`; for `class_uses`, no class written on a component use came, went or gained a hole | **Styles and content** |
-| 58 | `app_vars`, `declared_vars`, `var_check` | none; none; item | `app.css`'s text, every `style_model`, `tokens.lr` | No variable's name came or went | **Styles and content** |
-| 59 | `unused_selectors`, `overlapping_selectors`, `early_local_uses` | item; layout; item | `style_model`, `markup_names`; for overlaps, the route graphs under the layout | The same warnings | **Styles and content** |
-| 60 | `tokens_css`, `app_css`, `package_css` | none; none; file | `tokens.lr`, `app.css`, the file's package imports | The same CSS text | **Styles and content** |
+| 54 | `style_model` | item | `style_css` | The rules' selectors and longhands are the same: a value changed, or a comment | **Styles and content** |
+| 55 | `scope_table`, `scope_of`, `scoped_css_order` | none; item; none | Every item with a scoped block; for the order, the component uses in each one's `body` and in the helpers it calls | No scoped block came or went; for the order, no component use came, went or changed what it places | **Styles and content** |
+| 56 | `helper_names`, `markup_names`, `element_names`, `class_uses` | function; item; item; item | `body`; the helpers it reaches | No tag, class or id came or went, and no hole in a `class`; for `class_uses`, no class written on a component use came, went or gained a hole | **Styles and content** |
+| 57 | `app_vars`, `declared_vars`, `var_check` | none; none; item | `app.css`'s text, every `style_model`, `tokens.lr` | No variable's name came or went | **Styles and content** |
+| 58 | `unused_selectors`, `overlapping_selectors`, `early_local_uses` | item; layout; item | `style_model`, `markup_names`; for overlaps, the route graphs under the layout | The same warnings | **Styles and content** |
+| 59 | `tokens_css`, `app_css`, `package_css` | none; none; file | `tokens.lr`, `app.css`, the file's package imports | The same CSS text | **Styles and content** |
 | | **Content** | | | | |
-| 61 | `collection_entries` | collection | `files_in` of its folder, the collection's declaration | The same files match its folder | **Styles and content** |
-| 62 | `entry_tree` | collection and path | The Markdown file's text | Rarely: it holds the body's text and the ranges of its links and images | **Styles and content** |
-| 63 | `entry_yaml`, `entry_value` | collection and path | `entry_tree`'s front matter; the collection's declaration | The frontmatter's values are the same | **Styles and content** |
-| 64 | `entry_checks` | collection and path | `entry_tree`'s links and images, `route_table`, `FileList` for an image's letter-case test (**Styles and content**) | Every link and image resolves as before | **Styles and content** |
-| 65 | `collection_data`, `collection_diagnostics`; `content_browser_fields` | collection; collection and route | Every entry's value; for `content_browser_fields`, the route's graph (the bodies with a browser form placed on the route) and their `field_uses` | What the output step renders is the same; for `content_browser_fields`, the same fields are read on that route | **Styles and content** |
+| 60 | `collection_entries` | collection | `files_in` of its folder, the collection's declaration | The same files match its folder | **Styles and content** |
+| 61 | `entry_tree` | collection and path | The Markdown file's text | Rarely: it holds the body's text and the ranges of its links and images | **Styles and content** |
+| 62 | `entry_yaml`, `entry_value` | collection and path | `entry_tree`'s front matter; the collection's declaration | The frontmatter's values are the same | **Styles and content** |
+| 63 | `entry_checks` | collection and path | `entry_tree`'s links and images, `route_table`, `FileList` for an image's letter-case test (**Styles and content**) | Every link and image resolves as before | **Styles and content** |
+| 64 | `collection_data`, `collection_diagnostics`; `content_browser_fields` | collection; collection and route | Every entry's value; for `content_browser_fields`, the route's graph (the bodies with a browser form placed on the route) and their `field_uses` | What the output step renders is the same; for `content_browser_fields`, the same fields are read on that route | **Styles and content** |
 | | **Diagnostics** | | | | |
-| 66 | `file_item_source_map`, `file_diagnostics` | file | `parse`; every per-file and per-body check of the file's items | The same diagnostics, by value | **Diagnostics** |
-| 67 | `graph_errors`, `error_chain`, `graph_diagnostics_for` | scope; scope and error; file | `body_facts`'s refusals; the route steps' checks and `plan_checks`; `layout_fit` of the routes the file's bodies are on; `overlapping_selectors` of each layout the file declares; for a test file, the errors of its render routes, from `render_routes`, and `render_texts` (**The tools built on the compiler**, under **Render routes**); the chain search | The same graph errors | **Diagnostics** |
-| 68 | `validate_hash`, `default_hash`, `manifest_entry`, `manifest_rows`, `manifest_check` | item; field; item and host; host; host | Signatures, summaries, `browser_fields`, the `type_decl` of each record a database call returns, `action_plan`, `package_places`, the config's settings; `ManifestFile` | The manifest's rows are the same. Only `laros check` and `laros build` ask | **here** |
+| 65 | `file_item_source_map`, `file_diagnostics` | file | `parse`; every per-file and per-body check of the file's items | The same diagnostics, by value | **Diagnostics** |
+| 66 | `graph_errors`, `error_chain`, `graph_diagnostics_for` | scope; scope and error; file | `body_facts`'s refusals; the route steps' checks and `plan_checks`; `layout_fit` of the routes the file's bodies are on; `overlapping_selectors` of each layout the file declares; for a test file, the errors of its render routes, from `render_routes`, and `render_texts` (**The tools built on the compiler**, under **Render routes**); the chain search | The same graph errors | **Diagnostics** |
+| 67 | `validate_hash`, `default_hash`, `manifest_entry`, `manifest_rows`, `manifest_check` | item; field; item and host; host; host | Signatures, summaries, `browser_fields`, the `type_decl` of each record a database call returns, `action_plan`, `package_places`, the config's settings; `ManifestFile` | The manifest's rows are the same. Only `laros check` and `laros build` ask | **here** |
 | | **The gate and lowering** | | | | |
-| 69 | `lowerable`, `lowerable_on` | item; item and route | Its diagnostics, settled for `RunSettings`' command, graph errors and `layout_fit` of every route included, or of the one route's for `lowerable_on`; the same for each declaration in its `compiled_against` | No error came or went | **Lowering and the emitters: the two output forms** |
-| 70 | `core_item` | item | `body`, `signature_body`, `body_kinds`, `infer`, `catch_infer`, `body_graph`, callees' summaries and signatures | The code changed in nothing the core tree holds: a comment, reworded text. **A renamed local changes it**, since the core tree keeps each local's name for printing | **Lowering and the emitters: the two output forms** |
-| 71 | `part_units`, `sequenced` | item; item and body | `core_item`, `part_skeleton`; `schedule` | No shape, hole or environment changed; no instruction | **Lowering and the emitters: the two output forms** |
-| 72 | `server_tree`, `browser_trees` | item | `core_item` or `sequenced`, `part_units` | The trees are the same | **Lowering and the emitters: the two output forms** |
-| 73 | `item_modules`, `module_tree` | item; module | The trees, `codec_module`s | The same modules, with the same imports | **Lowering and the emitters: the two output forms** |
-| 74 | `module_text` | module | `module_tree`; `html_chunks` of the item, for the static HTML it prints; `css_module` where the module carries CSS | **The text is the same, so `laros dev` re-runs no module; a changed map alone is sent as a map** (**Lowering and the emitters: the two output forms**, under **The JavaScript emitters, server and browser**) | **Lowering and the emitters: the two output forms** |
-| 75 | `module_map`, `html_chunks`, `css_module` | module; item; item | `module_tree` and `body_source_map`; the body's markup text; `style_css`, `scope_of` and `class_uses` | Maps move with any edit above; HTML and CSS text change only with what they print | **Lowering and the emitters: the two output forms** |
-| 76 | `codec_module`, `browser_encoder`, `browser_encoder_by_type` | pair; function; type | `type_decl`s; `browser_fields` | The type's fields and the travelling fields are the same | **Lowering and the emitters: the two output forms** |
-| 77 | `route_files`, `bundle_inputs`, `route_manifest` | route and host; host; host | The plan, `item_modules`, `app_plan`; `BundleManifest` | Per host, after bundling | **Lowering and the emitters: the two output forms** |
+| 68 | `lowerable`, `lowerable_on` | item; item and route | Its diagnostics, settled for `RunSettings`' command, graph errors and `layout_fit` of every route included, or of the one route's for `lowerable_on`; the same for each declaration in its `compiled_against` | No error came or went | **Lowering and the emitters: the two output forms** |
+| 69 | `core_item` | item | `body`, `signature_body`, `body_kinds`, `infer`, `catch_infer`, `body_graph`, callees' summaries and signatures | The code changed in nothing the core tree holds: a comment, reworded text. **A renamed local changes it**, since the core tree keeps each local's name for printing | **Lowering and the emitters: the two output forms** |
+| 70 | `part_units`, `sequenced` | item; item and body | `core_item`, `part_skeleton`; `schedule` | No shape, hole or environment changed; no instruction | **Lowering and the emitters: the two output forms** |
+| 71 | `server_tree`, `browser_trees` | item | `core_item` or `sequenced`, `part_units` | The trees are the same | **Lowering and the emitters: the two output forms** |
+| 72 | `item_modules`, `module_tree` | item; module | The trees, `codec_module`s | The same modules, with the same imports | **Lowering and the emitters: the two output forms** |
+| 73 | `module_text` | module | `module_tree`; `html_chunks` of the item, for the static HTML it prints; `css_module` where the module carries CSS | **The text is the same, so `laros dev` re-runs no module; a changed map alone is sent as a map** (**Lowering and the emitters: the two output forms**, under **The JavaScript emitters, server and browser**) | **Lowering and the emitters: the two output forms** |
+| 74 | `module_map`, `html_chunks`, `css_module` | module; item; item | `module_tree` and `body_source_map`; the body's markup text; `style_css`, `scope_of` and `class_uses` | Maps move with any edit above; HTML and CSS text change only with what they print | **Lowering and the emitters: the two output forms** |
+| 75 | `codec_module`, `browser_encoder`, `browser_encoder_by_type` | pair; function; type | `type_decl`s; `browser_fields` | The type's fields and the travelling fields are the same | **Lowering and the emitters: the two output forms** |
+| 76 | `route_files`, `bundle_inputs`, `route_manifest` | route and host; host; host | The plan, `item_modules`, `app_plan`; `BundleManifest` | Per host, after bundling | **Lowering and the emitters: the two output forms** |
 
-**What reads a route, and what never does.** Of analysis, rows 1 to 26, 28 to 36, 42, 44, 45 but for its `layout_fit`, 46, 48, 54 to 58 and 60 to 63 read no route; of lowering, rows 70 to 75, and `codec_module` of row 76. `match_report` (row 27) reads one thing from the routes, `covered_everywhere`, for the match check's three requirements that need the graph's facts. That's why a component is analysed and lowered once however many routes use it, and why adding a route runs none of them again (The graph → **Building it, and keeping it current**, under **Nothing behind the gate reads a route**). The rows that read routes are the route steps, the plan, the overlap warning, the link and content checks against `route_table`, `content_browser_fields` (row 65), which gathers the fields a route's browser code reads from a collection, `layout_fit` (row 45), which places a page inside its layouts, the gate, `browser_encoder` and `browser_encoder_by_type` (row 76), which read `browser_fields`, which reads every `route_plan` (**Lowering and the emitters: the two output forms**, its row **Outside the items**), and the bundling steps. Of the tools' own queries, `render_routes` reads routes too, and a test file's `graph_diagnostics_for` (row 67) reads it. So a new route whose shipped code reads more of a function's answer changes that function's encoder, and nothing else of lowering.
+**What reads a route, and what never does.** Of analysis, rows 1 to 26, 28 to 36, 42, 44, 45 but for its `layout_fit`, 46, 47, 53 to 57 and 59 to 62 read no route; of lowering, rows 69 to 74, and `codec_module` of row 75. `match_report` (row 27) reads one thing from the routes, `covered_everywhere`, for the match check's three requirements that need the graph's facts. That's why a component is analysed and lowered once however many routes use it, and why adding a route runs none of them again (The graph → **Building it, and keeping it current**, under **Nothing behind the gate reads a route**). The rows that read routes are the route steps, the plan, the overlap warning, the link and content checks against `route_table`, `content_browser_fields` (row 64), which gathers the fields a route's browser code reads from a collection, `layout_fit` (row 45), which places a page inside its layouts, the gate, `browser_encoder` and `browser_encoder_by_type` (row 75), which read `browser_fields`, which reads every `route_plan` (**Lowering and the emitters: the two output forms**, its row **Outside the items**), and the bundling steps. Of the tools' own queries, `render_routes` reads routes too, and a test file's `graph_diagnostics_for` (row 66) reads it. So a new route whose shipped code reads more of a function's answer changes that function's encoder, and nothing else of lowering.
 
 **No cycle runs through two stages.** Each section's own "No cycle" paragraph holds for its rows. Across sections, every arrow in the picture points down, with two kinds of exception, both declared: the rounds inside one stage where bodies call each other (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**; **Type checking** for `inhabited`, `generic_obligations` and the `@catch` queries), and `match_report`, which reads `covered_everywhere` from the route steps for the three requirements that need the graph's facts. `covered_everywhere` reads only route keys, which read summaries, which read `infer`, never `match_report`, so it closes no ring.
 
@@ -28543,7 +28544,7 @@ fn route_entry(route: RouteId) -> Option<Arc<Route>>;      // one route's row of
 fn locked_versions() -> Arc<LockedVersions>;                // each package's resolved version
 fn locked_version(name: PkgName) -> Option<Version>;        // one package's: what file_scope reads
 fn package_places(pkg: PackageFile) -> Arc<PackagePlaces>;  // where each build of the package can load, per place
-fn link_sites(item: ItemId) -> Arc<[LinkSite]>;              // each Link literal the item writes, with its segments
+fn link_sites(item: ItemId) -> Arc<[LinkSite]>;              // each Link literal the item writes: its segments, and where it stands
 fn link_checks(item: ItemId) -> Arc<[Diagnostic]>;          // the link rules that need the routes
 fn validate_hash(item: ItemId) -> Hash128;                  // a @validate method with every function it calls
 fn default_hash(field: FieldId) -> Hash128;                 // a default with no one value: its expression, and the bodies of the functions it calls
@@ -28563,7 +28564,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 | **`target_host`** | The host every `host`-keyed query is asked for: the command's `--target`, or the config's `target`. A change of target gives a new `HostId`, so every query with that key is asked fresh, and the old host's answers stay for the rest of the session (below, under **Memory**) |
 | **`locked_versions`** and **`locked_version`** | One reader per lockfile format, for the package managers of API reference → **18.6 Which browsers, and which Node**, under **Your package manager**; only each package's resolved version is kept. `file_scope` compares `locked_version(name)` with the version the package's saved file records, which gives the one error at the import that **What the compiler reads from outside** describes. Reading the one package's version, not the whole map, is the firewall: an install that moves another package leaves this file's scope equal |
 | **`package_places`** | The places part of a package's saved file (**What the compiler reads from outside**, input 1), apart from its types, so `body_facts` reads where a call can run without reading the export table, and a types-only change in a new `laros add` leaves every fact alone |
-| **`link_sites`** and **`link_checks`** | Every `Link` literal is checked against the routes wherever it stands: an `href`, a `redirect(…)`, a `navigate(…)` (Language specification → **Markup**, under **Links**, rules 1 to 3). **The front end** says the comparison of a link's path is the route steps' work; this is the query that does it. It's apart from `infer` so that `infer` never reads `route_table`: if it did, adding a page would type-check every body that has a link again. `link_sites` comes out equal for any edit that changes no link, so `link_checks` runs again only for an item whose links changed, or when `route_table`, `static/` or a matched page's `signature` changed. **`Link.here(…)`**, which is checked against every page that renders the component (rule 5), needs a route, so it's in `graph_errors` for the route's scope |
+| **`link_sites`** and **`link_checks`** | Every `Link` literal is checked against the routes wherever it stands: an `href`, a `redirect(…)`, a `navigate(…)` (Language specification → **Markup**, under **Links**, rules 1 to 3). **Each site says where it stands**: in an `href`, a `redirect` or a `navigate`, or in none of them, like a `Link` passed on as a prop. A route's loading ahead goes by the `href`s alone, and an action's trips by the `redirect`s. **The front end** says the comparison of a link's path is the route steps' work; this is the query that does it. It's apart from `infer` so that `infer` never reads `route_table`: if it did, adding a page would type-check every body that has a link again. `link_sites` comes out equal for any edit that changes no link, so `link_checks` runs again only for an item whose links changed, or when `route_table`, `static/` or a matched page's `signature` changed. **`Link.here(…)`**, which is checked against every page that renders the component (rule 5), needs a route, so it's in `graph_errors` for the route's scope |
 | **`validate_hash`**, **`default_hash`**, **`manifest_entry`**, **`manifest_rows`** and **`manifest_check`** | The manifest's rows are Deployment → **The manifest**'s, each worked out from answers analysis already has. `manifest_entry` makes one item's rows; `manifest_rows` joins them in a fixed order; `manifest_check` compares with `ManifestFile` and gives the `V0…` diagnostics. **`validate_hash`** hashes the bodies of a `@validate` method and every function it calls, as `body` holds them, so a comment or a blank line changes no hash, as the manifest requires. **`default_hash`** hashes a field's default that has no one value, one that calls a function or reads the fields before it, the same way: its expression as the front end's tree holds it, trivia left out, with each name it reads written as what it resolves to, so a comment, a blank line or moved code changes nothing, and `from + 1` rewritten `1 + from` does. **It also hashes the bodies of every function the default calls**, as `validate_hash` does, so a change to `slugify()` changes the hash of a default that calls it. A literal default is written out as its value instead. **Only `laros check` and `laros build` ask for these**, so they cost the editor and `laros dev` nothing |
 
 ### Every kind of edit, and where it stops
@@ -28635,7 +28636,7 @@ Text reworded, an element or a hole added, a class or an attribute, a link, a ha
 
 - **Enters at** the file's `SourceFile`; `body(item)` changes (the `elements` arena), `infer` runs (the markup checks and the accessibility rules run there, **Styles and content**, under **The accessibility rules: where they run**).
 - **Reworded text:** `body_graph` comes out equal (static text makes no node). In lowering, `core_item` comes out equal (text is held by reference), `html_chunks` runs again, and `module_text` of the modules that print the text: the server form's, and the part module whose template holds it.
-- **A hole or an element that becomes a part:** `body_graph` and `body_facts` change; **`skeleton_shape` changes**, so `route_graph` and `route_keys` run for **every route that places the item**; then, per route, `ship_pass`, `route_plan`, `plan_checks` and the build tables, each stopping where it comes out equal. Part ids come out equal except where **Keys and the route graph**, invariant 4, says they move (its edit rows for `CartBadge` show both cases).
+- **A hole or an element that becomes a part:** `body_graph` and `body_facts` change; **`skeleton_shape` changes**, so `route_graph` and `route_keys` run for **every route that places the item**; then, per route, `route_plan`, `plan_checks` and the build tables, each stopping where it comes out equal. Part ids come out equal except where **Keys and the route graph**, invariant 4, says they move (its edit rows for `CartBadge` show both cases).
 - **A handler on an element that was already a part:** `skeleton_shape` comes out equal; `part_skeleton` changes (a new reason), so `route_keys` and the plan run for the routes that place it, but no route is placed again.
 - **A class or an id:** `markup_names` and `element_names` change, so `unused_selectors(item)` and `overlapping_selectors` of the layouts that reach it run.
 - **A link:** `link_sites` changes, so `link_checks(item)` runs, and nothing else route-related.
@@ -28680,7 +28681,7 @@ You rename the folder `routes/product/` to `routes/item/`.
 - **Enters at** `FileList`: every file under the folder is removed and added, so its items are new items (above).
 - **`route_table` changes**: the page's route goes, and a new one comes with the new pattern. A route's id is its page's declaration (**Keys and the route graph**, under **Routes**), so the moved route is a new route, and everything keyed by it is worked out from nothing: its `route_graph`, `route_keys`, `route_plan`, `plan_checks`. **The firewall for every other route is `route_entry`**: each route's entry of the table runs again and comes out equal, since its pattern and layouts didn't move, so its `route_graph` is only verified.
 - **Links:** `link_checks` of every item with a link runs again, since `route_table` changed. Each link to `/product/…` now matches no page, which is one error per link; `entry_checks` of each content entry with such a link does the same.
-- **Layouts:** a layout above the old and new folders runs `optimistic_under` and `layout_ships` again; `overlapping_selectors` of each layout above either.
+- **Layouts:** a layout above the old and new folders runs `optimistic_under` again; `overlapping_selectors` of each layout above either.
 - **The plan's whole-app answers:** `tag_graph`, since a route's tag patterns are in terms of its URL; `plan_tables`, whose browser route table is sent to open tabs, so they can reach the new address.
 - **The manifest:** a raw route or a `@get` function under the folder answers a new path, which Deployment → **The manifest** counts as a removal; `laros check` reports it.
 
@@ -28691,7 +28692,7 @@ You rename the folder `routes/product/` to `routes/item/`.
 
 | The setting changed | What reads it | What runs again |
 | --- | --- | --- |
-| `target` | `target_host` | Every query with a `host` key is asked for the new host: every `ship_pass`, `route_plan`, `plan_checks`, `link_plan`, `action_plan`, `app_plan`, `plan_tables`, and in a build, the bundling steps. `schedule`, `field_uses` and `tag_graph` come out equal, and no lowering pass runs (**The page plan, the schedule, and markers and ids in the HTML**, its row "`target` changed") |
+| `target` | `target_host` | Every query with a `host` key is asked for the new host: every `route_plan`, `plan_checks`, `link_plan`, `action_plan`, `app_plan`, `plan_tables`, and in a build, the bundling steps. `schedule`, `field_uses` and `tag_graph` come out equal, and no lowering pass runs (**The page plan, the schedule, and markers and ids in the HTML**, its row "`target` changed") |
 | `redirects` | `route_table`, `link_checks` | `route_table` (a redirect claims a URL), and `link_checks` of every item with a link |
 | **An entry of `env { }` added, removed or made `public`** | `env_names`, read from the file's syntax | `project_modules`, so the resolution of each body that names `env`. One given another type changes the `signature` of the `config` instead, so `infer` of each body that names it. A variable's **value** isn't in the config file: `PublicEnv` holds the public ones (below) |
 | `publicUrl`, `locales { default }`, `runtimeText`, `auth { login }` | `server_settings`; the browser's copy of `runtimeText` and `locales` in `plan_tables`; `auth`'s check that its page opens without signing in, in `link_checks` of the config item, which reads the routes | `server_settings`' module; `plan_tables` for the browser's copy. No analysis of your code |
@@ -28731,7 +28732,7 @@ Five kinds of small edit reach far, and none has a firewall that can stop it, si
 | The edit | Why it reaches far | What runs again |
 | --- | --- | --- |
 | **A part added to a component in the root layout** | The component is placed on every route | `route_graph` and `route_keys` of every route; their plans. The fallback for placing, if it's too slow, is **Keys and the route graph**, under **Queries, and what an edit rebuilds**, its paragraph **What it costs** |
-| **A field newly read by a handler** | What travels of a function's result is worked out over every route that shows it | `browser_fields` of the function, `route_plan` of each route that shows its result, and its `browser_encoder` |
+| **A field newly read by a handler** | What travels of a function's result is worked out over every route that shows it | `route_plan` of each route that places the handler, `browser_fields` of the function, and its `browser_encoder`, which writes one field more on every route |
 | **`.optimistic` added in a handler** | The target's parts ship on every route under the handler's layout | `optimistic_under`, `route_keys` and `route_plan` of every route under the layouts above |
 | **`target` changed** | Every plan is per host | Every `host`-keyed query |
 | **A `fails` or a `uses` added to a helper that many functions call** | The helper's summary changes, and with it each caller's, up the calls | `body_facts` and `summary` of each caller, up to the first whose summary ends the same; `schedule` of each server body among them; the route steps of each component among them |
@@ -29024,7 +29025,7 @@ Done(p) => <article>
 </article>
 ```
 
-and saves. `infer(ProductPage)` runs again, and the error goes. `body_graph(ProductPage)` changes: the `@if` is a new step, so **`skeleton_shape(ProductPage)` changes**, and the stock count's part now sits under it. `route_graph` and `route_keys` of `/product/[id]` run, the one route that places the page; `ship_pass` comes out equal (nothing new ships), `route_plan` changes (a new step in the stock count's row), and the server's plan table with it. In lowering, `ProductPage`'s core, its server form and its module text run, and `lowerable` is true again. **Hot reload gets the page's server module, the held codec module, and the open route's new plan rows**, together (the whole plan table follows outside the window): the stock count part is rendered again by the dev server, and arrives as an HTML frame. `getStock`, `AddToCart` and `CartBadge` ran nothing.
+and saves. `infer(ProductPage)` runs again, and the error goes. `body_graph(ProductPage)` changes: the `@if` is a new step, so **`skeleton_shape(ProductPage)` changes**, and the stock count's part now sits under it. `route_graph` and `route_keys` of `/product/[id]` run, the one route that places the page; `route_plan` changes (a new step in the stock count's row; nothing new ships), and the server's plan table with it. In lowering, `ProductPage`'s core, its server form and its module text run, and `lowerable` is true again. **Hot reload gets the page's server module, the held codec module, and the open route's new plan rows**, together (the whole plan table follows outside the window): the stock count part is rendered again by the dev server, and arrives as an HTML frame. `getStock`, `AddToCart` and `CartBadge` ran nothing.
 
 **This edit isn't in the target**: changing a type changes what other code reads. Its save, and the fix's, are among the 20 saves of that kind the benchmark times with no target.
 
@@ -29071,7 +29072,6 @@ error: no page matches "/product/@{p.id}/reviews" (routes/product/[id]/page.lr:1
 | `parse`, `validate`, `file_items`, `body`, `infer`, `body_graph`, `body_facts`, `summary` of `AllReviews` | Run, from nothing | New answers |
 | `route_graph` and `route_keys` of the new route | Run, from nothing | New |
 | `optimistic_under(ShopLayout)` | Runs: a route came under the layout | **Equal**: the new page writes no `.optimistic` |
-| `ship_pass` of the new route; `layout_ships(ShopLayout)` | Run | `layout_ships` **equal**: the badge already ships on every route under the layout |
 | `route_plan`, `plan_checks` of the new route | Run | New |
 | `route_entry` of every other route | Runs: it reads `route_table` | **Equal**: no other route's pattern or layouts changed. So their `route_graph`, `route_keys` and `route_plan` are only verified |
 | `tag_graph()`, `plan_tables(host)` | Run | Changed: the new route reads `getReviews`, and the browser's route table gains a pattern |
@@ -31147,7 +31147,7 @@ A graph error names its two ends and the links between them (The graph → **Err
 
 **The graph finds an error with its two ends only.** Its answer, for a body or a route, keeps the case, the two end nodes and the fact that couldn't cross, so it stays small and comes out equal more often. **The chain is found afterwards**, by `error_chain`, when the file's list is collected:
 
-1. **A depth-first search, in written order**, from the end where the chain starts to the end that refused it, over the body graphs, and the route graph for an error found on a route, where each binding of a prop is a `Uses` link from the caller's argument to the prop (**Keys and the route graph**, under **One that fails: an `await` from a stand-in, through a prop**, "How the search crosses"). One case has no links to search: the public read's `Pii`, whose chain is its type's path, which `error_chain` builds as chain lines of the same shape (same section, under **What reads it**, "The check of a public read"). At each node it tries the node's links in the order their code is written (by the link's place in its file, then by the file's path), and **it keeps the first chain it completes**: that's the chain the message shows, "the first in written order". It marks each node it leaves, so it never steps onto one twice, and ends. It follows, for the fact that couldn't cross, the kinds of link that fact travels along (The graph → **Facts**, under **The eight at a glance**, its column "Travels along"), and **steps only onto nodes whose value of that fact holds what crossed, reached cleanly** (below, under **What stops a flood of follow-on errors**, rule 5), so it never passes through a node where the fact stopped, or one it reached only through `Unknown`.
+1. **A depth-first search, in written order**, from the end where the chain starts to the end that refused it, over the body graphs, and the route graph for an error found on a route, where each binding of a prop is a `Uses` link from the caller's argument to the prop (**Keys and the route graph**, under **One that fails: an `await` from a stand-in, through a prop**, "How the search crosses"). One case has no links to search: the public endpoint's `Pii`, whose chain is its type's path, which `error_chain` builds as chain lines of the same shape (same section, under **What reads it**, "The check of a public endpoint"). At each node it tries the node's links in the order their code is written (by the link's place in its file, then by the file's path), and **it keeps the first chain it completes**: that's the chain the message shows, "the first in written order". It marks each node it leaves, so it never steps onto one twice, and ends. It follows, for the fact that couldn't cross, the kinds of link that fact travels along (The graph → **Facts**, under **The eight at a glance**, its column "Travels along"), and **steps only onto nodes whose value of that fact holds what crossed, reached cleanly** (below, under **What stops a flood of follow-on errors**, rule 5), so it never passes through a node where the fact stopped, or one it reached only through `Unknown`.
 2. **At a Calls link, the search goes on inside the callee's body graph.** A summary holds no local node (The graph → **Building it, and keeping it current**), so a chain can't travel inside the facts; it's found again in the bodies.
 3. **Each link becomes one chain line**: the code it was made from, quoted, and the note that matters to its case: the type for a value, the place for code, the clause for a provider, the package and its parameter for a package call. **In the terminal, each chain line ends with its place**, `(path:line)`, the link's code in the file where it's written, so you can go to each step.
 4. **One mistake found many ways is one message.** When the same error is found on several routes, the message shows the chain of **the first route, by its path**, and its last line counts the others, `and 149 more`, as hover counts a function's other calls (API reference → **20.2 What the editor shows**). **The same error means copies of one mistake**: the same code, the same refused end's anchor, and the same start's anchor (API reference → **20.3 Diagnostics**, its row **One message shape**). Route copies of one component's error share all three, since an anchor is a body's id, the same on every route. **Two different values sent into one call are two errors**: `resend.emails.send({ to: o.email, replyTo: o.phone, … })` refuses two `Pii`s at one call, from two starts, `o.email` and `o.phone`, so it prints two messages, each with its own chain, and fixing one never makes the other appear as if new. What's counted, then, is each other route, or other scope, where the same mistake was found; the count is the diagnostic's `more`, 0 for most, which `--json` carries as its field `more`. Other chains between the same two ends aren't counted, since counting every path through a graph can take as long as the graph is wide, and the one shown is enough to fix it.
@@ -31331,7 +31331,7 @@ pub struct ItemSourceMap { item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>, item_par
 | `IntoSink` | 5, a label at a sink inside one body: a URL, a `local` field, a metric label, a response | Labels | **The fact engine** |
 | `IntoPackage` | 5, a label sent into a package or a service | Labels | **The fact engine** |
 | `WiderScope` | 5, a value keyed by who is signed in at a sink of wider scope | Key | **The fact engine** |
-| `PublicPii` | 5, a public read whose signed-out view can return a `Pii` | The type's path, field by field: no links | **Keys and the route graph**, under **What reads it** |
+| `PublicPii` | 5, a `@public` endpoint whose signed-out view can hand out a `Pii` | The type's path, field by field: no links | **Keys and the route graph**, under **What reads it** |
 | `OptimisticAwait` | 6, an awaited part in a row `.optimistic` creates | Awaited | **Keys and the route graph** |
 | `Uncovered` | 7, a need nothing covers, and a page that doesn't repeat its layout's `requires` | Needs; for the layout's gate, none (both ends are the page's root, as below) | **The fact engine** in server code; **Keys and the route graph** per route |
 | `NoStore` | 8, a store read with no store element above it | The uses, from the root of the reading instance's owner down to the read (no fact's links) | **Keys and the route graph**, under **Case 8, a store above every use** |
@@ -31446,14 +31446,14 @@ pub enum Origin { Expr(ExprId), Pat(PatId), Element(ElementId), Stmt(StmtId), Pa
 pub enum NodeKind {
     Value(ValueKind),     // a parameter or prop, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
     Call(Callee),         // a call that leaves the body, a component use included
-    Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a component use, a <Boundary>
+    Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a text with no element of its own, a component use, a <Boundary>
     Step(StepKind),       // an assignment, a log call, send, report, notFound, raise, a session or cookie change
     Sink(SinkKind),       // a response, a url or local field, an href, logs, a metric label, a package or service argument, a cookie…
 }
 pub enum Callee { Item(ItemId), Inner(InnerBodyId), Api(ApiId), Package(PkgExportId), Param(u32), Method(ConstraintIdx, Name), Unknown }
 pub struct Link { kind: LinkKind, from: u32, to: LinkEnd, fields: SmallVec<[Name; 2]>, cause: Origin }
 pub enum LinkEnd { Node(u32), Body(BodyId) }
-pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Order, Navigates }
+pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Order }
 ```
 
 - **`NodeId` is the node's place in written order** in its body, so it's stable while nothing above it in the body changes, and it's never a position. It's what **Diagnostics** keeps in a `GraphError`'s two ends, and its `origin` gives the anchor (**Diagnostics**, under **Anchors: where a diagnostic points**).
@@ -31468,20 +31468,20 @@ pub enum LinkKind { Uses, Argument, Control, Inside, Calls, Raises, Writes, Orde
 | A value declaration (`T x = v`, `mut`, `derived`, `url mut`, `local mut`, `source`) | A `Value` node of its kind | `Uses` from each node of `v`; an `await` inside `v` is a `Uses` link marked awaited |
 | A call of an exposed function (a read or a write) | A `Call` node | `Argument` from each argument's node: a value passed to a read decides who starts it (The graph → **Links**, under **Five things about them**) |
 | A call of any other function, an API or a package export, a method included | A `Call` node | `Uses` from each argument's node, recording the fields read |
-| A component use | A `Call` node and a `Part` node | `Calls` to the component's root body; `Uses` from each prop's argument; `Inside` from the part around it |
+| A component use | A `Call` node and a `Part` node | `Calls` to the component's root body; `Uses` from each prop's argument to the `Call`, and from `key=` to the `Part`: a prop belongs to the parts of the component that read it, never to the use as a whole; `Inside` from the part around it |
 | A lambda or a nested function | A `Value` node for the function value, and an inner body of its own | `Calls` from wherever it's called; none where it's only passed: the callee's `Callback` slot picks it up. And **its captures**: from each node outside the inner body whose value the body reads, a `Uses` link into the inner body (`LinkEnd::Body`), and one to the function value's node. The first is what the cut reads (**Keys and the route graph**, under **What the cut adds to a part's key**); the second makes the function value hold its captures' keys, wherever it goes |
 | An element with something dynamic, an `if`, `for` or `match` in markup | A `Part` node | `Inside` from the part around it; `Uses` from its condition, list or matched value; `Control` from it to each node its branches hold |
+| A text that shows a value, `@{v}` | None of its own where an element holds it inside its arm, its branch, its row, its body or a component's tags: that element's `Part` shows it. Otherwise a `Part` node, as in `Done(Cart c) => @{c.name}` or `<Card>@{name}</Card>` | `Uses` from `v` to the part that shows it, with the text as its cause; for a part of its own, `Inside` from the part around it |
 | An `if`, `for`, `while` or `match` in code | No node of its own | `Control` from its condition's node to each node its branches hold |
 | An assignment | A `Step` node | `Uses` from the value; `Writes` to the assigned place's declaration |
 | `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value, or to the read's declaration for `.optimistic`. It reads nothing (The graph → **Links**, under **Five things about them**) |
 | `raise`, `raise e`, `notFound` | A `Step` node | `Raises` to the part around it; `Control` from the arm's match |
 | `return v`, and a value block's last line | Nothing new | `Uses` from `v` to the body's `result` node |
-| A place a value ends up: an `href`, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie, `head` | A `Sink` node of its kind | `Uses` from the value |
+| A place a value ends up: an `href`, a `redirect`'s link, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie, `head` | A `Sink` node of its kind | `Uses` from the value |
 | Two steps in code that runs top to bottom | Nothing new | `Order` from the first to the next |
-| `<a href>` or a `redirect` to a route | Nothing new | `Navigates` from the part to the route's path |
 | `Expr::Missing`, `Stmt::Missing` | No node | None: an error node is transparent, and what it holds is walked as usual (**Error nodes**, rule 1) |
 
-**Each node's region** is set by the walk too, by where the code sits (Language specification → **Effects and contexts**, under **Contexts**, its rules 1 to 12): an `on:` attribute's lambda, a timer's block and an `onDone:` are a `handler` region; `effect`, `mount` and `cleanup` an `effect` region; code inside markup, a `mut` initializer in a body and a field's default `pure`; a live value's or `derived` initializer `initializer`. A lambda handed to a built-in whose row of the names data fixes a context (an `on:` attribute, a timer, `.filter`) is a region of that context. A lambda handed to a function of yours is a `Callers` region: the call checks it against what that function asks, which its summary says (below, under **Function values, callbacks and calls through an interface**). **A callback handed to a package** takes its context from where it's handed over (rule 12): handed over in a `mount` or a handler, it's a `Fixed(Handler)` region of that component, with the component as its owner; handed over in an `effect` or on a server, it's `Fixed(Foreign)`. A body whose context isn't fixed by where it's written, like a plain function or a function declared in a component, has one region, **`Callers`**: what it does is checked at each call, in the caller's region.
+**Each node's region** is set by the walk too, by where the code sits (Language specification → **Effects and contexts**, under **Contexts**, its rules 1 to 12): an `on:` attribute's lambda, a timer's block and an `onDone:` are a `handler` region; `effect`, `mount` and `cleanup` an `effect` region; code inside markup, a `mut` initializer in a body and a field's default `pure`; a live value's or `derived` initializer `initializer`. A lambda handed to a built-in whose row of the names data fixes a context (an `on:` attribute, a timer, `.filter`) is a region of that context. A lambda handed to a function of yours is a `Callers` region: the call checks it against what that function asks, which its summary says (below, under **Function values, callbacks and calls through an interface**). **A callback handed to a package** takes its context from where it's handed over (rule 12): handed over in a `mount` or a handler, it's a `Fixed(Handler)` region; handed over in an `effect` or on a server, it's `Fixed(Foreign)`. A body whose context isn't fixed by where it's written, like a plain function or a function declared in a component, has one region, **`Callers`**: what it does is checked at each call, in the caller's region.
 
 *In the example*, `CartBadge`'s body graph:
 
@@ -31495,10 +31495,10 @@ body CartBadge (root)                                  own context: none; every 
       (Done(null) => nothing: static markup, no node)
   n4  Part(element) <a href="/cart" …>         region 1             ← Inside from n2; Control from n2; Uses from n0, field items
   n5  Sink(href)   href="/cart"                region 1             ← a literal: no Uses
-links, in written order: n1→n0 Uses · n0→n2 Uses · n2→n3 Control · n2→n4 Inside · n2→n4 Control · n0→n4 Uses(items) · n4→/cart Navigates · …
+links, in written order: n1→n0 Uses · n0→n2 Uses · n2→n3 Control · n2→n4 Inside · n2→n4 Control · n0→n4 Uses(items) · …
 ```
 
-`getMyCart()` is a read, so `n1` has no `Argument` link: it takes nothing. The `Pending` arm's `<span>` holds nothing dynamic, so by the walk table it's no part: it's static markup, kept in the `match`'s template. The `<a>` sits in an arm, so it gets both links the table gives a part in markup: `Inside` from the part around it, and `Control` from the `match` that picks the arm. Its `href` is a literal, so its sink node takes nothing, and nothing can be refused there; the `<a>` still makes its `Navigates` link, to the route `/cart`, which the plan's loading ahead reads.
+`getMyCart()` is a read, so `n1` has no `Argument` link: it takes nothing. The `Pending` arm's `<span>` holds nothing dynamic, so by the walk table it's no part: it's static markup, kept in the `match`'s template. The `<a>` sits in an arm, so it gets both links the table gives a part in markup: `Inside` from the part around it, and `Control` from the `match` that picks the arm. Its `href` is a literal, so its sink node takes nothing, and nothing can be refused there. That it leads to `/cart` is no link of the graph: `link_sites` lists it, and the plan's loading ahead reads that (**Incremental builds and the 50 ms target**).
 
 ### Fact values, as data
 
@@ -31575,6 +31575,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | Is an `http` call, or a call of a package export that a destination in the config file names | `Data`, one for each tag the enclosing function's own `@reads` names (Language specification → **Effects and contexts**, under **Reads and writes**, "A function that calls another service says so"). A destination's tag has no parameters, so its `DataRef` is that tag with no terms: `@reads(weather)` gives `Data(weather, [])`; a bare `@reads()` gives the untagged one |
 | Reads a server's environment variable | `Environment` |
 | Reads a header, or the clock or randomness in server code outside a read | `Request` |
+| Reads what a stream has sent, `p.partial` or `f.partial` on a `Stream` | `Request`, and **nothing of the status it's read off**: the status is `State`, and the text of a chat's answer isn't. So `<Markdown text=@{p.partial} />` stays HTML inside a `match` that ships, also in a component that gets the status as a prop |
 | Calls `time.zone()`, `time.now()`, `random.*` in a body with no fixed place | `ZoneRead`, `Clock`, `Random`: resolved at each call |
 | (none) | `Presence` is never a node's seed: it's what the copies of a route split by, which the route steps add, with the signed-out summary |
 
@@ -31588,7 +31589,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | `Calls`, to any other function, an API or a package | The callee's own key, terms filled; each argument's key reaches the call node by its `Uses` link, used or not: rule 3 |
 | `Control` | Nothing, except from a page gate: that admission is added by the route steps, since it reaches every read the page renders, in other bodies too (rule 4; **Keys and the route graph**, under **What the route adds**) |
 | `Writes` from `.optimistic` | Nothing here. The State input it adds to the parts that show the read depends on which handlers can be on screen with them, a question about routes (rule 5) |
-| `Inside`, `Raises`, `Order`, `Navigates` | Nothing |
+| `Inside`, `Raises`, `Order` | Nothing |
 
 **`Clock`, `Random` and `ZoneRead` are resolved where the place is known**, by The graph → **Inputs and keys**, under **The clock**, and key rule 3. In a call made from server code outside a read they become `Request`, and `ZoneRead` becomes `Zone`; in browser code, `Browser`; inside a read's own body, the clock is the read's own data, and adds nothing. **In render code** (the `pure` and `initializer` regions of a component, a page or a layout), which a server or the browser may fill, as the plan decides per route: the clock and randomness become `Browser` (The graph → **Inputs and keys**, under **The inputs**: "the visitor's clock", "randomness in a component"), and `ZoneRead` becomes `Zone`, so the part is filled by whoever makes the fill around it (same tab, under **The zone: the one input whose answer changes with the request**). A plain function called from another plain function keeps them unresolved in its own summary, for its caller to resolve. **Keys and the route graph** reads them resolved, by this rule.
 
@@ -31620,11 +31621,10 @@ pub enum RunsOnSeed {
 
 ```rust
 pub enum Context { Pure, Initializer, Handler, Effect, Foreign, Server, Test, Task, Worker }
-pub struct Region { rule: RegionRule, owner: ItemId }    // owner: the body whose state "its owner's" means
-pub enum RegionRule { Fixed(Context), Callers }
+pub enum Region { Fixed(Context), Callers }
 ```
 
-A node's context is its region's rule. A body has **its own context** when where it's written fixes one (Language specification → **Effects and contexts**, under **Functions that take their caller's context**): a `@validate` method is `Pure`, a function of a server file or of `db/` is `Server`, a worker file's is `Worker`, an action's browser function is `Task`. Every other body has none, and its root region is `Callers`.
+A node's context is its region's. A body has **its own context** when where it's written fixes one (Language specification → **Effects and contexts**, under **Functions that take their caller's context**): a `@validate` method is `Pure`, a function of a server file or of `db/` is `Server`, a worker file's is `Worker`, an action's browser function is `Task`. Every other body has none, and its root region is `Callers`.
 
 **A function value's context is the set of contexts it's called from** (The graph → **Facts**, under **Context**). The engine never needs that set to check anything: every call is checked in its caller's region (below, under **The contexts table, and the context check**). Hover and `laros inspect` show it, so it's worked out on demand from `callers_of(item)`, the reverse of every item's callees, and no check reads it.
 
@@ -31641,13 +31641,12 @@ pub struct Does {
 pub enum Op {
     Read(DataRef), Write(DataRef),               // data, with its tags; a destination is a tag with no parameters
     Session(SessionOp), Cookie(TypeDefId),       // start, update or clear a session; set a declared cookie
-    State(StateOwner),                           // an assignment or a setter; calling a `void` function prop counts as one
+    State,                                       // state changed, by an assignment or a setter; calling a `void` function prop counts as one
     StartRead, StartRun, CallWrite,              // a read started; a run started with .run or .submit; a write called directly
     Waits, Dom,                                  // a call that waits on its line; the browser's objects
     AsOwner, IdempotencyKey, RateLimit,          // read by the rules about visitors, keys and limits
     Reports(TypeDefId),                          // a report(status) of this type
 }
-pub enum StateOwner { Body(ItemId), Store(ItemId) }   // a component's, page's or layout's own state; a store's fields
 pub enum Raised { App(TypeDefId), Platform }          // an error union a boundary can receive; a platform failure
 pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 ```
@@ -31666,7 +31665,7 @@ pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 | `Read(r)`, `Write(r)` | A call of a `db/` function, from its `@reads` or `@writes`: each tag, its arguments as terms. An `http` call, or a call of a package export that a destination names, from the **enclosing function's own** `@reads` or `@writes`: each a destination's tag, with no terms (above, under **Key**, its seeds) | Language specification → **Effects and contexts**, under **Reads and writes** and **No data, data with no tags, and tags** |
 | `Session(op)` | A call of `session.start(…)`, `session.update(…)` or `session.clear()` | Same place, the table "A server function writes when it" |
 | `Cookie(T)` | Setting a cookie declared with `cookie T` | Same table |
-| `State(owner)` | An assignment to a `mut`, a `url mut` or `local mut` field, or a store field; a call of a method that changes such a value in place, like a list's `append`, or of a setter; a call of a `void` function prop. The owner is the item that declares the place | Language specification → **Effects and contexts**, under **Contexts**, the table's state column |
+| `State` | An assignment to state: a `mut`, `url mut` or `local mut` declared straight in the body of a component, page, layout or store, or a field of a form or a draft declared there; a call of a method that changes such a value in place, like a list's `append`, or of a setter; a call of a `void` function prop. A `mut` that a function or a test declares for itself seeds nothing. Whose state it is needs no fact: an assignment to anything the code doesn't own is an error of its own (Language specification → **Statements**, under **Assignment**, rule 4) | Language specification → **Effects and contexts**, under **Contexts**, the table's state column |
 | `StartRead` | A call of a read function from a body with a lifetime, where it gives an `Async` | Language specification → **Expressions**, under **Calls**, rule 6 |
 | `StartRun` | `.run(…)` on an action, `.submit()` on a form | API reference → **10.2 An action's members** |
 | `CallWrite` | A call of a write made directly, not through an action or a form: the callee's summary says it writes | Language specification → **Effects and contexts**, under **Reads and writes**, rule 1 |
@@ -31705,7 +31704,7 @@ Below, under **Who is signed in: Knows, visitors and the zone**.
 
 An element is the node of an awaited read in the same body: the call under `derived T x = await r(…)`. It travels along `Uses`, so every node that waits for the read holds it, and nothing else does. It never crosses a call: only a `derived` initializer can `await`, a plain function passed an awaited value gets the value, and the call node that uses it holds the element by its `Uses` link.
 
-**The awaited region of a read in one body** is the smallest `Part` of that body that holds every **markup use** of the read's element (The graph → **Facts**, under **Awaited**). A value declaration that holds it, like the `derived` that awaits, isn't a use: a use through a `derived` value or a nested function counts where the markup uses that value or calls that function (Language specification → **Expressions**, under **await**, rule 6). So a `derived` at the body's top doesn't pull the region up to the root. A component use counts as holding it when a prop's argument does: the region is then the use, here, and the child's own parts are the child's business. A read no markup uses waits at the body's root. The engine keeps each body's regions in its body facts, which is what **Type checking**'s `catch_report` reads to tell whether a read is waited for inside a boundary; placing them on a route, with node ids, is the route steps' (**Keys and the route graph**, under **Awaited regions**).
+**The awaited region of a read in one body** is the smallest `Part` of that body that holds every **markup use** of the read's element (The graph → **Facts**, under **Awaited**). A value declaration that holds it, like the `derived` that awaits, isn't a use: a use through a `derived` value or a nested function counts where the markup uses that value or calls that function (Language specification → **Expressions**, under **await**, rule 6). So a `derived` at the body's top doesn't pull the region up to the root. A component use counts as holding it when a prop's argument does, so the region can be a use, and the whole child waits. A read no markup uses waits at the body's root. The engine keeps each body's regions in its body facts, which is what **Type checking**'s `catch_report` reads to tell whether a read is waited for inside a boundary, and what the skeleton keeps for each `await` (**Keys and the route graph**, under **Awaited regions**).
 
 #### Labels
 
@@ -31746,13 +31745,13 @@ pub struct Summary {
     written: Arc<Written>,            // its clauses and attributes, from `signature`: requires and their closure, uses, reports,
 }                                     //   @public, @get, @fresh, @deadline, @rateLimit, @identity, @provides
 pub struct ParamUse {
-    calls: SmallVec<[RegionRule; 2]>, // where the body calls the function passed here: Fixed(c), or Callers. Only grows
+    calls: SmallVec<[Region; 2]>, // where the body calls the function passed here: Fixed(c), or Callers. Only grows
     under_question: bool,             // every such call carries a `?`: the function passed may fail. Starts true, only turns false
     kept: bool,                       // the body keeps it: in a record, a list, state, or returned. Starts false, only turns true
     markup: Option<MarkupUse>,        // for a Markup prop: where it's inserted
 }
 pub struct MarkupUse { caught: bool }  // every place it's inserted is inside a <Boundary> of this body. Starts true, only turns false
-pub struct MethodUse { constraint: ConstraintIdx, method: Name, calls: SmallVec<[RegionRule; 2]>, under_question: bool }
+pub struct MethodUse { constraint: ConstraintIdx, method: Name, calls: SmallVec<[Region; 2]>, under_question: bool }
     // calls and under_question: as in ParamUse
 ```
 
@@ -31792,7 +31791,7 @@ summary(getProduct)
 
 ```rust
 fn instantiate(callee: &Summary, call: &CallSite, group: GroupRelation) -> (Facts, Vec<Obligation>);
-pub struct CallSite { node: NodeId, args: Box<[ArgAbs]>, region: RegionRule, question: bool, instantiation: Option<Instantiation> }
+pub struct CallSite { node: NodeId, args: Box<[ArgAbs]>, region: Region, question: bool, instantiation: Option<Instantiation> }
 pub struct ArgAbs { term: Term, function: Option<FnFacts>, unknown: bool }   // each argument: as a tag term; the facts of a function passed; its type is Unknown
 pub enum GroupRelation { SameGroup, Outside }   // is the callee in the caller's call group?
 ```
@@ -31882,7 +31881,7 @@ So `listTodos`'s summary says it reads the todos of the signed-in user, can fail
 
 ```text
 summary(pick).params[1]   calls [Fixed(Pure)], under_question false, kept false
-the lambda's facts        ctx_ops: State(Body(the component))   from `count += 1`
+the lambda's facts        ctx_ops: State   from `count += 1`
 obligation                State(…) allowed in Pure? No: Pure writes no state
 error                     at the call of pick, refusing the lambda's State op; its start is `count += 1`
 ```
@@ -32023,7 +32022,7 @@ The contexts and what each allows are Language specification → **Effects and c
 
 ```rust
 pub struct ContextRule {
-    state: StateRule,        // None; Owner: its owner's state; OwnLocals: a test's own mut variables
+    state: bool,             // may change state: a handler only
     starts: StartRule,       // None; Reads; ReadsAndRuns: writes through actions and forms; ReadsAndWrites; WorkerGets
     dom: bool,               // may use the browser's objects
     waits: bool,             // may wait on a line
@@ -32036,7 +32035,7 @@ pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is t
 
 | Op | Allowed when the region's rule has | Refused, for example, in |
 | --- | --- | --- |
-| `State(owner)` | `state: Owner` and `owner` is the region's owner, or `OwnLocals` and it's the test's own variable | An `effect`, a validator, code inside markup |
+| `State` | `state` | An `effect`, a validator, code inside markup, an action's browser function |
 | `StartRead` | `starts` of `Reads` or more | A `pure` region: a call written in markup |
 | `StartRun` | `ReadsAndRuns` or `ReadsAndWrites` | An `initializer` |
 | `CallWrite` | `ReadsAndWrites` | A `handler`: a write called directly ("wrap it in an action") |
@@ -32163,8 +32162,8 @@ Every error of the graph is a link whose facts need a mechanism the language doe
 | **Case 4**, a context's refusal; the click rules; a `@get` that writes; a provider that knows through a call; a kept function that isn't pure; an optimistic change that reads state, found by the names it reads and not by its key, since a row of the list has a State input too | Context and Does; Knows | Per body | Here |
 | **Case 2**, `time.zone()` where no browser can have sent the request | Key | Per entry point | Here |
 | **Case 2**, the rest: a first-byte sink or an awaited part from a stand-in, an `await` of something a server can't start, a cookie set too late | Key, Awaited | Per route; a cookie a function returning a `Stream` sets, per function | **Keys and the route graph**; a cookie a provider sets, **The page plan, the schedule, and markers and ids in the HTML**, under **The pre-flush set** |
-| **Case 5**, a label at a sink inside one body: a `Pii` or a masked key into a URL, a `local` field, a metric label, a package or service, a response | Labels | Per body | Here |
-| **Case 5**, a value keyed by who is signed in at a sink of wider scope, and a read whose signed-out summary hands a `Pii` to a visitor who isn't signed in | Key | Per body where the key is known there; the signed-out summary per read | Here, and **Keys and the route graph**, under **The signed-out view** |
+| **Case 5**, a label at a sink inside one body: a `Pii` or a masked key into a URL, a `local` field, a metric label, a package or service; a masked key into a response. A `Pii` may go into a response, and into a `local` field when every read it came from is `@device`: the check goes back from the sink over `Uses`, and asks each read it reaches | Labels | Per body | Here |
+| **Case 5**, a value keyed by who is signed in at a sink of wider scope, and a `@public` endpoint whose signed-out summary hands a `Pii` to a visitor who isn't signed in | Key | Per body where the key is known there; the signed-out summary per endpoint | Here, and **Keys and the route graph**, under **The signed-out view** |
 | **Case 7**, an uncovered need in server code; a `@schedule` function that needs a provider | Needs | Per body | Here |
 | **Case 7**, a page that doesn't require what it renders | Needs | Per route | **Keys and the route graph**, under **Case 7, on every route** |
 | `asOwner` where there's a visitor | Does, Knows | Per entry point | Here |
@@ -32185,7 +32184,7 @@ Two things make "the element" more than a lookup:
 - **Inside a callee, the element is in the callee's terms.** The caller's node holds `Data(Todos, [Viewer.userId])`; `forUser`'s nodes hold `Data(Todos, [Param(0)])`. So inside a callee, a node's element **matches** when filling it by this call (the carry rule's step 2, with this call's arguments, widened as that call was) gives the element the walk is following. An `Any` the callee holds matches any term at its place, so several callee elements can match one: the walk tries them in written order, like links.
 - **An element a slot brought isn't in the callee's body at all.** Where the callee's node holds it as `Slot::Callback(i)`, `Slot::Method(c, m)` or `Slot::Markup(i)`, the walk leaves the callee and goes into the body of the argument that filled that slot at this call: the lambda's inner body, the named function's body, the method the instantiation chose, or the markup passed as the prop. That's the path the obligation's chain already takes (above, under **The carry rule: a summary across a call**, step 6).
 
-*The `pick` case, walked.* The refusal is at the call `pick(todos, (Todo t) => { … })`, for `State(Body(the component))`. The call node got it from `pick`'s summary, where it's `Slot::Callback(1)` in the `.filter` lambda's region. The walk sees the slot, so it doesn't open `pick`: it goes into the lambda passed as argument 1, whose node `count += 1` seeds the element. That's the start, as the table above says.
+*The `pick` case, walked.* The refusal is at the call `pick(todos, (Todo t) => { … })`, for `State`. The call node got it from `pick`'s summary, where it's `Slot::Callback(1)` in the `.filter` lambda's region. The walk sees the slot, so it doesn't open `pick`: it goes into the lambda passed as argument 1, whose node `count += 1` seeds the element. That's the start, as the table above says.
 
 **The walk keeps its own stack**: a list of the nodes and bodies it's inside, with the link it took into each, and never recursion, so a chain through a long run of calls can't overflow (below, under **Queries, and what an edit rebuilds**, "Stack depth").
 
@@ -32283,9 +32282,9 @@ body Todos/effect 0    region 0 Fixed(Effect)
   n0  Call(Inner clear)  clear()
 ```
 
-**2. The facts.** `title = ""` seeds `State(Body(Todos))`: the page's own state. It sits in a `Callers` region, so it's in `clear`'s `ctx_ops`. At `clear()`, the carry rule's step 5 adds those `ctx_ops` to the call node, since `clear` has no context of its own.
+**2. The facts.** `title = ""` seeds `State`: `title` is the page's state. It sits in a `Callers` region, so it's in `clear`'s `ctx_ops`. At `clear()`, the carry rule's step 5 adds those `ctx_ops` to the call node, since `clear` has no context of its own.
 
-**3. The check.** The call node's region is `Fixed(Effect)`. Row `Effect` of the contexts table has `state: None`, so `State(Body(Todos))` is refused: error case 4.
+**3. The check.** The call node's region is `Fixed(Effect)`. Row `Effect` of the contexts table has `state: false`, so `State` is refused: error case 4.
 
 **4. The start.** Walking back from the call node: the element came through the call, so the walk goes on inside `clear`, at its nodes that hold the element, in written order. `n0` seeds it. That's the start.
 
@@ -32297,9 +32296,9 @@ GraphError { case: Context, refused_at: Todos/effect 0 n0 (clear()), from: Todos
 
 **Three neighbours of the same line:**
 
-- **`clear` with a second assignment**, `picked = null` below `title = ""`. Both seed the same element, `State(Body(Todos))`, so there's still one refusal, and the start is `title = ""`, first in written order. One mistake, one message.
+- **`clear` with a second assignment**, `picked = null` below `title = ""`. Both seed the same element, `State`, so there's still one refusal, and the start is `title = ""`, first in written order. One mistake, one message.
 - **`clera()`, misspelled.** Name resolution gives its one error and the callee `Unknown` (**The front end**, under **Scopes inside a body**). The carry rule's step 1 gives nothing for an `Unknown` callee, so there's no element to refuse, and no second error. Fix the name, and the context error appears: it was never hidden behind a bit, because nothing reached the call.
-- **`clear()` moved into a handler**: `<button on:click=@{() => clear()}>Clear</button>`. The region is `Fixed(Handler)`, whose row has `state: Owner`, and the element's owner, `Todos`, is the handler's: allowed. Nothing else is rebuilt but this item's body graph and facts, and its summary comes out equal, since a handler's op stays in the handler.
+- **`clear()` moved into a handler**: `<button on:click=@{() => clear()}>Clear</button>`. The region is `Fixed(Handler)`, whose row has `state: true`: allowed. Nothing else is rebuilt but this item's body graph and facts, and its summary comes out equal, since a handler's op stays in the handler.
 
 ### Queries, and what an edit rebuilds
 
@@ -32356,7 +32355,7 @@ That chain is a row of The front end's table of trees deep with no counted openi
 **Keys and the route graph** is the first half of the graph's **route steps**: steps 3 and 4 of the table in **The graph, as a stage**, as far as they read only keys and the shape of a page. It takes what **The fact engine** worked out per body, and does three things with it:
 
 - It works out **the key of every read**, in the two parts The graph uses, and the read's second view, the **signed-out view**: what the read depends on when nobody is signed in.
-- It builds **the route graph** of every route: the route's layouts and page, with each component's **part skeleton** placed where it's inserted and each prop bound to what the caller passes. It names every part by its **path**, the id a frame, a marker and hot reload use, and it places every **awaited region**.
+- It builds **the route graph** of every route: the route's layouts and page, with each component's **part skeleton** placed where it's inserted and each prop bound to what the caller passes. It names every part by its **path**, the id a frame, a marker and hot reload use.
 - It runs **the checks that need a page but no plan**: an `await` or a first-byte sink that only the browser can settle, a page that doesn't require what it renders, a store with no element above it, and the rest listed below.
 
 What it hands on goes to **the plan**, the second half of the route steps, which decides copies, the two answers for each part, transport and headers (**The page plan, the schedule, and markers and ids in the HTML**).
@@ -32385,7 +32384,7 @@ The words this section takes from salsa and the front end (query, input, interne
 | **Read** | The graph's word: one call of a read function with one set of arguments (The graph → **Words**). A **read function** is an exposed function that doesn't write |
 | **Read site** | One call of a read function written in a body that renders markup, in its render code: a live value's initializer (`Async<Product, ProductError> product = getProduct(id)`), or an awaited `derived` (`derived Stock stock = await getStock(id)`). **A store's field that holds an `Async` is one too**: its initializer starts a read (Language specification → **Declarations**, under **Stores**, rule 5), and a store is rendered like a component. One call node of **The fact engine**'s body graph. A `prefetch(…)` isn't one: it's started from a handler, which is a body of its own (below, under **What a skeleton holds**, `prefetches`) |
 | **Function part** and **argument part** | The two halves of a read's key (The graph → **Inputs and keys**, under **A key has two parts**): what the read's own function reads, and what its arguments were computed from. In **The fact engine**'s `Key`, they're the read's call node's `direct` and `via_arg` |
-| **Nullable identity value** | A value that is `null` exactly when nobody is signed in: the value a `uses T?` clause names, where `T` knows who is signed in, and a parameter of a type `T?` with such a `T` (The graph → **Facts**, under **The signed-out summary**, rule 1) |
+| **Nullable identity value** | A value that is `null` whenever nobody is signed in: the value a `uses T?` clause names, where `T` is the `@identity` provider's value or one whose provider `requires` such a value, through any chain; and a parameter of a type `T?` with such a `T` (The graph → **Facts**, under **The signed-out summary**, rule 1). A value whose provider only `uses` one is none: a guest may have it |
 | **Signed-out view** | A body's key worked out a second time, with each nullable identity value it takes fixed to `null`. It's the graph's **signed-out summary** (same place, rules 1 to 3). Below, under **The signed-out view** |
 | **Gate** | A page or a layout whose `requires` names a provider that can turn a visitor away (Security → **Page gates**) |
 | **Part skeleton** | One body's parts, how they nest, and each part's key as a **formula** of what the body takes from where it's placed (The graph → **Nodes and bodies**, under **From bodies to a route**). One per item that renders markup. Below, under **Part skeletons** |
@@ -32406,7 +32405,7 @@ The words this section takes from salsa and the front end (query, input, interne
 | **Part skeletons** | One item's body graph and body facts, its signature, and the summaries of what it calls | Its parts, their steps and nesting, its read sites, uses and insertion points, and a key formula for each | `skeleton_shape`, `part_skeleton`, `skeleton_anchors` |
 | **Routes** | The file list, and the items of each file under `routes/` | Every route: its URL pattern, its page, its layouts in order | `route_table` |
 | **The route graph** | One route, and the skeleton shapes of everything it places | Every instance and placed part, with paths and bindings | `route_graph` |
-| **Route keys** | The route graph, every placed skeleton, every read's summary and signed-out view, and the `.optimistic` targets of the routes around it | Every placed part's key and every read's key on this route, each in two views, and every awaited region placed | `route_keys`, `optimistic_targets`, `optimistic_under` |
+| **Route keys** | The route graph, every placed skeleton, every read's summary and signed-out view, and the `.optimistic` targets of the routes around it | Every placed part's key and every read's key on this route, each in two views | `route_keys`, `optimistic_targets`, `optimistic_under` |
 | **Route checks** | Route keys and the route graph | The errors and warnings below, under **What the route steps check here** | `graph_errors`, for the route's scope (**Diagnostics**, under **Queries, and what an edit rebuilds**) |
 
 **Six invariants:**
@@ -32416,7 +32415,7 @@ The words this section takes from salsa and the front end (query, input, interne
 3. **Everything that depends only on a body is worked out once per body.** A skeleton is the same on every route. Placing it fills holes and adds steps; it never walks the body again. So a component is analysed once, however many routes use it.
 4. **Every part's id is built from names, never from positions in a file.** An edit leaves every id as it was, except in two cases: the ids of parts that sit, in the same body, under the same step, after a new part of the same kind and name; and the ids under a step whose name changes, since a step is named by the value it tests or its row variable (renaming `cart`, or changing `if (open)` to `if (wide)`, renames that step and every path under it).
 5. **It never fails.** A body with errors still has a skeleton (**Error nodes**, rules 1 and 2), a component that can't be resolved is placed as an empty use, and an element that reached a node only through `Unknown` carries its bit, so the checks below drop what only follows from an earlier error.
-6. **No lowering pass reads a route** (**Lowering and the emitters: the two output forms**, rule 2). What lowering needs from here, each part's steps and whether it may ship, is in the skeleton, which is per body. Everything per route goes to the plan.
+6. **No lowering pass reads a route** (**Lowering and the emitters: the two output forms**, rule 2). What lowering needs from here, each part's steps and whether it's a read part, is in the skeleton, which is per body. Everything per route goes to the plan.
 
 ### The key of a read
 
@@ -32483,9 +32482,9 @@ Three inputs depend on where a part is placed, never on its body:
 
 #### Which bodies get one
 
-**A body that takes a nullable identity value gets a second key**, with that value fixed to `null`: The graph → **Facts**, under **The signed-out summary**, rule 1. In the compiler that's any item whose `signature` has a `uses T?` clause where `T`'s provider knows who is signed in (**The fact engine**, under **Who is signed in: Knows, visitors and the zone**, under **Knows**, its `Identity` seed), or a parameter whose type is `T?` for such a `T`. `recentlyViewed()` (`uses Viewer?`) has one, and so does its helper `viewsFor(Viewer? v)` in The graph's own example.
+**A body that takes a nullable identity value gets a second key**, with that value fixed to `null`: The graph → **Facts**, under **The signed-out summary**, rule 1. In the compiler that's any item whose `signature` has a `uses T?` clause where `T` is the `@identity` provider's value, or its provider `requires` one that is (read off the providers' signatures, through any chain), or a parameter whose type is `T?` for such a `T`. `recentlyViewed()` (`uses Viewer?`) has one, and so does its helper `viewsFor(Viewer? v)` in The graph's own example.
 
-A body that takes none has a signed-out view equal to its own key, which the check of a public read reads too (below, under **What reads it**).
+**A value whose provider only `uses` such a value isn't fixed**, though that provider knows who is signed in and its value is an `Identity` input: the provider runs for a guest. In this view the value is `Provided(T)`. A body that takes neither kind has a signed-out view equal to its own key, which the check of a public endpoint reads too (below, under **What reads it**).
 
 #### How it's worked out
 
@@ -32506,9 +32505,9 @@ A body that takes none has a signed-out view equal to its own key, which the che
 
 Then the view is assembled from **the body graph's nodes that can still run** (a node can run when the code of its `origin` can), by **The fact engine**'s own rule for a summary's key (its section, under **Key**, "What a summary's key is": every input any node seeds or brings by its calls):
 
-1. **Each node that can run adds its seeds**, except a read of the nullable identity value itself: reading `null` reads nothing, so `Identity(T)` from that read is left out.
-2. **Each call that can run adds what its callee brings**, by the carry rule. Where every argument it passes for the callee's nullable identity parameters is the value itself (or the callee takes the value through a `uses T?` of its own), it brings the callee's **signed-out view** instead of its summary. That's rule 3, "it follows calls": the check can sit in a helper.
-3. **What it returns.** Each `return` that can run, and a value block's last line, gives its value. The view records whether one of those values can hold a `Pii`: a `null` can't, an `if` or `match` holds what its arms that can run hold, a call that brought a signed-out view holds what that view returns, and any other value holds a `Pii` when its type holds one at any depth (as **The fact engine** seeds `Pii`, under **Labels**).
+1. **Each node that can run adds its seeds**, except a read of the nullable identity value itself: reading `null` reads nothing, so `Identity(T)` from that read is left out. A read of a value whose provider only `uses` one seeds `Provided(T)` in place of `Identity(T)`.
+2. **Each call that can run adds what its callee brings**, by the carry rule. Where every argument it passes for the callee's nullable identity parameters is the value itself (or the callee takes the value through a clause of its own), it brings the callee's **signed-out view** instead of its summary. That's rule 3, "it follows calls": the check can sit in a helper.
+3. **What it returns.** Each `return` that can run, and a value block's last line, gives its value. The view records whether one of those values can hold a `Pii`: a `null` can't, an `if` or `match` holds what its arms that can run hold, a call that brought a signed-out view holds what that view returns, a `Response` holds what its body and its headers hold, and any other value holds a `Pii` when its type holds one at any depth (as **The fact engine** seeds `Pii`, under **Labels**).
 
 ```rust
 // mod signed_out
@@ -32516,7 +32515,7 @@ Then the view is assembled from **the body graph's nodes that can still run** (a
 fn signed_out(db: &dyn Db, item: ItemId) -> Arc<SignedOut>;
 
 pub struct SignedOut {
-    fixes: bool,                     // it takes a nullable identity value; false: the view is the body's own key
+    fixes: bool,                     // it takes a nullable identity value, or one whose provider uses one; false: the view is the body's own key
     key: ElemSet<Input>,             // the key of the code that can run, Param terms as in the summary
     data_free: bool,                 // no Data, Environment or Request input in `key`
     returns_pii: Option<PiiReturn>,  // a value that can hold a Pii reaches a return that can run
@@ -32535,11 +32534,11 @@ pub struct PiiReturn { at: NodeId, ty: Ty, made_from: Option<NodeId> }  // the f
 | --- | --- | --- |
 | **The plan** | `key`, with `Presence` added on a route | What the signed-out copy holds for each read: copy rule 4's table (The graph → **Pages: copies and the two answers**, under **Copy rule 4. The signed-out copy, and the signed-out summary**) |
 | **The runtime's backstop** | `data_free`, through the plan's row for the read | What the backstop checks: a run with no session that reaches a data call (Runtime → **Identity in the runtime**, under **A run with no session**). Which reads the place making a signed-out copy runs is the plan's, from `key`, by copy rule 4's first row ("nothing but the build and the URL inputs"): a signed-out key that holds only a `Provided` or a `Zone` input is `data_free` and still stays out of the copy |
-| **The check of a public read** | `returns_pii` | Error case 5: below |
+| **The check of a public endpoint** | `returns_pii` | Error case 5: below |
 
-**The check of a public read.** A read function that **doesn't require a session** (Language specification → **Effects and contexts**, under **requires**, the paragraph after rule 2's errors: its `requires` doesn't cover the `@identity` provider's value) can be called by a visitor who isn't signed in. If its signed-out view's `returns_pii` is set, that's error case 5: "a read whose signed-out summary can return a `Pii`" (The graph → **Facts**, under **The signed-out summary**, and **Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**). It's checked once per read function, needs no route, and is reported in `graph_errors` for that function's body. Its message is the one printed in The graph → **Errors: one rule**, under **What every message is made of**: `getPost can hand a Pii to a visitor who isn't signed in`.
+**The check of a public endpoint.** Anyone can call an endpoint marked `@public`, signed in or not: a read, a write or a raw route. If its signed-out view's `returns_pii` is set, that's error case 5: "a `@public` endpoint whose signed-out summary can hand out a `Pii`" (The graph → **Facts**, under **The signed-out summary**, and **Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**). An endpoint that `requires` something isn't asked, `ApiClient` included: its provider decides who gets the answer. It's checked once per endpoint, needs no route, and is reported in `graph_errors` for that function's body. Its message is the one printed in The graph → **Errors: one rule**, under **What every message is made of**: `getPost can hand a Pii to a visitor who isn't signed in`.
 
-**Its chain is the type's path, not a path through links.** The message's lines are the function, then each field from its result down to the `Pii`: `getPost`, then `Post.author` with type `User`, then `User.email` with type `Pii<string>`. So for this case `error_chain` doesn't search the graphs: it walks the type of `PiiReturn.ty`, field by field in the order they're declared, and stops at the first field whose type is a `Pii`. **Each step is a chain line in Diagnostics' own shape**, a `Link` (an anchor and a note): its anchor is the field's declaration, its note the field's type, so the printer handles it like any other (**Diagnostics**, under **Chains**). **Type arguments and union cases are walked too, in written order, and print no line of their own**: a `List<Post>`, a `Post?` or a `Result<Post, E>` is walked into `Post`, and a union into each case in turn, so `listPosts`'s chain reads `listPosts`, then `Post.author`, then `User.email`, as `getPost`'s does. A record's fields are finite and a recursive record is walked once, so it ends. The `GraphError`'s refused end is the return in `PiiReturn.at`, and its start is the same node.
+**Its chain is the type's path, not a path through links.** The message's lines are the function, then each field from its result down to the `Pii`: `getPost`, then `Post.author` with type `User`, then `User.email` with type `Pii<string>`. So for this case `error_chain` doesn't search the graphs: it walks the type of `PiiReturn.ty`, field by field in the order they're declared, and stops at the first field whose type is a `Pii`. **Each step is a chain line in Diagnostics' own shape**, a `Link` (an anchor and a note): its anchor is the field's declaration, its note the field's type, so the printer handles it like any other (**Diagnostics**, under **Chains**). **Type arguments and union cases are walked too, in written order, and print no line of their own**: a `List<Post>`, a `Post?` or a `Result<Post, E>` is walked into `Post`, and a union into each case in turn, so `listPosts`'s chain reads `listPosts`, then `Post.author`, then `User.email`, as `getPost`'s does. A record's fields are finite and a recursive record is walked once, so it ends. The `GraphError`'s refused end is the return in `PiiReturn.at`, and its start is the same node. **For a raw route**, `PiiReturn.ty` is the type of the value given to the `Response`'s body or to one of its headers. A `Pii<string>`, like the CSV that `text.csv(…)` makes of emails, has no field to walk, so the message says only that and points at the value.
 
 #### Worked: two that pass, one that fails
 
@@ -32558,7 +32557,7 @@ signed_out(recentlyViewed)  key: (nothing)     data_free: true    returns_pii: n
 
 So on any route, `recentlyViewed()`'s signed-out view is `Presence` alone, and the signed-out copy holds `Done(null)`: the graph's table, first row.
 
-**`getMyCart`, with a guest cart.** Say its body falls back to a cart kept by a cookie when nobody is signed in: `match (Viewer) { null => db.carts.forGuest(GuestCart.id)?  Viewer v => db.carts.forUser(v.userId)? }`. The `null` arm can run, and it reads `Carts` through a provided value. So its signed-out view holds `Provided(GuestCart)` and the cart's data, `data_free` is false, and the signed-out copy leaves the badge open, as a hole filled per visitor: the third row of copy rule 4's table ("Data, with no limit"), since `getMyCart` has no `@fresh`. And `Provided(GuestCart)`, which no row names, is per visitor, as a `Request` input is: the guest cart is this visitor's. The graph's example page follows an earlier shop with no guest carts (its *Settle while building* note), so the worked example below takes `getMyCart` the way that page does.
+**`myCart`, with a cart that a guest has too.** The Guide's shop has one (Guide → **Data**, its file `shop/cart.server.lr`): its provider `cart()` uses `Viewer?` and falls back to the cookie `cartId`, and `myCart() uses Cart?` returns `Cart`. `cart()` only uses the identity value, so it runs for a guest, and `Cart` isn't fixed: the signed-out view of `myCart()` is `Provided(Cart)`, and the signed-out copy leaves the part open, as a hole filled per visitor (copy rule 4's last row). **Taken for `null`, it would put "your cart is empty" into the copy of every guest, full cart or not.** A read that asks the database itself comes out open as well: with `match (Viewer) { null => db.carts.forGuest(GuestCart.id)?  Viewer v => db.carts.forUser(v.userId)? }`, the `null` arm can run, so the view holds `Provided(GuestCart)` and the cart's data. The graph's example page follows an earlier shop with no guest carts (its *Settle while building* note), so the worked example below takes `getMyCart` the way that page does.
 
 **`getPost`, which fails:**
 
@@ -32570,7 +32569,7 @@ expose function Post getPost(string slug) {
 }
 ```
 
-`getPost` takes no nullable identity value, so its view is its own body, `fixes: false`. It's `@public` and requires nothing, so it doesn't require a session, and the check reads it. Its one return gives a `Post`, whose `author` is a `User`, whose `email` is a `Pii<string>`: `returns_pii` is set, with that return and the type `Post`. The error is case 5, at the `return`, and `error_chain` walks `Post` to `author`, then `User` to `email`. Fix it the way the message says: leave `email` out of what `getPost` returns, or reveal it on purpose, and the type holds no `Pii`.
+`getPost` takes no nullable identity value, so its view is its own body, `fixes: false`. It's `@public`, so the check reads it. Its one return gives a `Post`, whose `author` is a `User`, whose `email` is a `Pii<string>`: `returns_pii` is set, with that return and the type `Post`. The error is case 5, at the `return`, and `error_chain` walks `Post` to `author`, then `User` to `email`. Fix it the way the message says: leave `email` out of what `getPost` returns, or reveal it on purpose, and the type holds no `Pii`.
 
 ### Part skeletons
 
@@ -32581,7 +32580,7 @@ A **part skeleton** is what a route needs to know about one body to place it: it
 ```rust
 // mod skeleton
 pub struct PartSkeleton {
-    parts: Vec<SkelPart>,             // every Part node of the item's bodies, in written order; parts[0] is the root body's root
+    parts: Vec<SkelPart>,             // every Part node of the item's bodies, and every text that reads the zone, in written order; parts[0] is the root body's root
     bound: Vec<Bound>,                // every value the item takes from where it's placed
     reads: Vec<ReadSite>,             // every read site, in written order
     uses: Vec<Use>,                   // every component use, and every call that inserts another body's markup
@@ -32596,17 +32595,15 @@ pub struct PartSkeleton {
     prefetches: Vec<Prefetch>,        // every prefetch(…) its handlers start: never a read site, never in a formula, never a need
 }
 pub struct SkelPart {
-    kind: SkelKind,                   // Root, or The fact engine's PartKind: an element, an if, for or match, a use, a <Boundary>
+    kind: SkelKind,                   // Root, or The fact engine's PartKind: an element, an if, for or match, a text, a use, a <Boundary>
     parent: Option<u32>,              // the part it sits in, in this body: by Inside links, and Control from a branch
     steps: SmallVec<[Step; 2]>,       // the steps between its parent and itself, outermost first (below, under Steps)
     key: KeyFormula,
     own_reasons: ShipReasons,         // a handler, a ref, a mount or effect, a binding, a @client pin, a client file
-    server_part: bool,                // a match or await on a read, a stream: filled as HTML even inside client code (The graph → Words)
+    read_part: bool,                  // a match or an awaited region on a read, or a stream: a server part, unless the browser changes it (below)
     pending_arm: bool,                // a match with a Pending arm: a hole, not a splice point, where a server fills it
-    may_ship: bool,                   // for lowering: whether a browser form is emitted (below)
 }
-pub struct Bound { kind: BoundKind, name: Name, body: InnerBodyId, index: u32, ty: Ty, default: Option<KeyFormula>, region: Option<u32> }
-    // region: the smallest part holding every node that reads it, by The fact engine's rule for an awaited region
+pub struct Bound { kind: BoundKind, name: Name, body: InnerBodyId, index: u32, ty: Ty, default: Option<KeyFormula> }
 pub enum BoundKind { Prop, Children, MarkupParam }  // a component's prop; a layout's or component's children; a markup lambda's parameter
 ```
 
@@ -32632,7 +32629,7 @@ pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
 
 **The skeleton holds node indices** (each `SkelPart` and each site knows its `NodeId` through `skeleton_anchors`, below), so errors can be anchored. **Its shape holds none**: `skeleton_shape(item)` is the same data without anchors or key formulas, which is all the route graph reads. That split is what lets an edit that moves nodes around but keeps the shape stop before placement (below, under **Queries, and what an edit rebuilds**).
 
-**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a component use, a `<Boundary>`. Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
+**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, a component use, a `<Boundary>`. **The skeleton adds one kind that needs facts: a text that reads the visitor's zone is always a part of its own**, so that whoever fills the time fills nothing else (The graph → **Inputs and keys**, under **The zone: the one input whose answer changes with the request**). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
 
 #### A part's key formula
 
@@ -32695,7 +32692,7 @@ pub enum StepKind {
     Arm,        // an arm of a match: name = its pattern's case (Done, Failed, Pending, null, or the type it tests)
     Await,      // an awaited region: name = the awaited value
     Boundary,   // inside a <Boundary>: name = content, or catch for its catch arm
-    Part,       // the part itself: name = an element's tag; match, if or for with the value it tests or its row variable; Boundary
+    Part,       // the part itself: name = an element's tag; match, if or for with the value it tests or its row variable; text; Boundary
 }
 ```
 
@@ -32703,7 +32700,7 @@ pub enum StepKind {
 
 | Rule | What the skeleton does |
 | --- | --- |
-| **A step is named by what it is** (rule 5) | `kind` and `name` above. A `match` on `cart` is `Part` `match cart`; its `Done` arm is `Arm` `Done`; `<CartBadge />` is `Use` `CartBadge`. A `for` over `todos` is `Part` `for t`, and each row's parts sit under a `For t` step that carries the row's key. A name the code doesn't give (a `match` on a call) is the kind alone |
+| **A step is named by what it is** (rule 5) | `kind` and `name` above. A `match` on `cart` is `Part` `match cart`, and one on a field is its names joined by dots, `match add.status`; the `Done` arm is `Arm` `Done`; `<CartBadge />` is `Use` `CartBadge`. A `for` over `todos` is `Part` `for t`, and each row's parts sit under a `For t` step that carries the row's key. Anything else a `match` or an `if` tests, like a call, gives no name, and the step is the kind alone |
 | **Two positions with the same name differ by their order number** (rule 5) | `nth` counts the steps **of the same kind and name among the siblings under the same previous step, in written order**, from 0: the previous step is the one just before it in the path, an arm, a branch or a part. Two `<Counter />` tags in one block are `Use Counter#0` and `#1`; a `<p>` in the `Done` arm and one in the `Pending` arm are both `Part p#0`, since their previous steps differ. **An arm counts among the arms written**, whether or not it holds a part: in `match (cart) { Pending => … Done(null) => … Done(Cart c) => <a …> }` the second `Done` arm is `Arm Done#1` |
 | **A step carries a key where it has one** (rule 2) | `keyed` is set for a `for` (its row's `key`) and for a component use with `key=`. The skeleton holds no value: the value is known only when the part is rendered, and the plan writes a mark in its place (rule 7) |
 | **A path follows where markup is inserted, not where it's written** (rule 3) | A `Markup` value's parts belong to the body that wrote them, and their steps start at the place it's inserted: the route graph joins them there (below) |
@@ -32711,7 +32708,7 @@ pub enum StepKind {
 
 *Why `nth` counts under one previous step.* Rule 5 only needs two positions in one body to differ. Counting per previous step keeps more ids equal after an edit: adding a `<p>` in one arm renumbers nothing in the others.
 
-**May a part ship?** Lowering emits a browser form for each part that may ship, and reads that per body (**Lowering and the emitters: the two output forms**). Whether it does is the plan's, per route and copy, by the ships rules (The graph → **Pages: copies and the two answers**, under **The ships rules**). Per body, the skeleton can only rule out what no route can change: **a server part never ships** (it's filled as HTML even inside client code: ships rule 3), unless one of its own reasons makes it (a handler, a `ref`, a binding, `@client`). Every other part may: a caller can bind browser state to a prop, and a layout can insert a page inside a branch the browser controls. So `may_ship` is true unless the part is a server part with no reason of its own. The cost is compile time, a browser form for parts that no route ships, and never download size: the bundler takes only the plan's client frontiers (**The pipeline**, stage 9).
+**Whether a part ships is never the skeleton's to say.** It's the plan's, per route and copy, by the ships rules (The graph → **Pages: copies and the two answers**, under **The ships rules**): a caller can bind browser state to a prop, a layout can insert a page inside a branch the browser controls, and a handler anywhere on the route can change a read with `.optimistic`. **Nor does it say what a server part is**, only what can be one: a **read part**, which is a `match` or an awaited region on a read, or a part that shows a stream. An `<h1>@{p.name}</h1>` in an arm of the `match` isn't one, though the read reaches it. The badge's `match (cart)` is a server part where nothing in the browser changes the cart, and it ships where Add to cart does. So lowering writes a browser form for every part, and the code around a read part asks at run time which of the two it is on this page (**Lowering and the emitters: the two output forms**, its `$readPart`). The cost is compile time, a browser form for parts that no route ships, and never download size: the bundler takes only what the plan ships (**The pipeline**, stage 9).
 
 ### Routes
 
@@ -32810,7 +32807,7 @@ A component used twice is two instances (The graph → **Nodes and bodies**, und
 | **A component that can't be resolved** (`Unknown`) | An `Unresolved` instance with no parts | Name resolution already reported it, and nothing that only follows from it is reported (**Five details**, detail 3) |
 | **Markup the compiler can't follow**: a `Markup` value read out of state, a record, a list, or a package | One placed part, the insertion point, with no parts inside | Its content is made at run time and gets its ids then (rule 6: "an id is built, never looked up"). The plan treats it as one part. Such markup can't need a store from outside (Language specification → **Declarations**, under **A store above every component that uses it**, rule 5), which is checked where it's stored |
 | **A body with an error** | Its skeleton as usual: error nodes are transparent | **Error nodes**, rules 1 and 2 |
-| **A built-in component** | A `Use` step, with the content between its tags placed straight under it, as if inserted once. A `<Boundary>` is the one built-in with steps of its own (above, under **Steps: how each part is named in its body**) | A built-in has no skeleton: the runtime inserts its content. **A store's element isn't a built-in**: it's an instance, by step 7, which is what lets its reads, its `url` fields and its `Async` fields reach the route, and lets case 8 find a `<Theme>` above a use |
+| **A built-in component** | A `Use` step, with the content between its tags placed straight under it, as if inserted once. A `<Boundary>` is the one built-in with steps of its own (above, under **Steps: how each part is named in its body**) | A built-in has no skeleton: the runtime inserts its content, and its props' keys are its use's (**Route keys**, below). **A store's element isn't a built-in**: it's an instance, by step 7, which is what lets its reads, its `url` fields and its `Async` fields reach the route, and lets case 8 find a `<Theme>` above a use |
 
 #### Components that render themselves
 
@@ -32838,7 +32835,6 @@ Both repeats are dropped, leaving `… › Use Comment#0 › Body Comment › Pa
 pub struct RouteKeys {
     parts: Box<[PartKey]>,                   // by placed part
     reads: Box<[(u32, u32, ReadKey)]>,       // by instance and read site
-    regions: Box<[PlacedRegion]>,            // every awaited region, placed (below)
     sinks: Box<[(u32, u32, Key2, Key2)]>,    // every first-byte sink: what decides it, signed in and signed out
 }
 pub struct PartKey { signed_in: Key2, signed_out: Key2, shows: SmallVec<[ReadRef; 2]> }
@@ -32852,6 +32848,8 @@ pub struct ReadRef { function: ItemId, args: Box<[Term]> }   // a read, as the r
 2. **Each `(Read(i), half)`**: the read's key on this route (below), added by its half: `Direct` puts the function part into `direct` and the argument part into `argument`; `Argument` puts both into `argument`.
 3. **Each `BoundUse`**: by its binding. `Arg`: resolve the caller's `UseArg` formula, in the caller's instance and the same view, and add it by its half, except that a `cut` use adds nothing when the argument is `browser_made` (above, under **What the cut adds to a part's key**). `Default`: resolve the default's formula here. `Markup` and `Next` bring no key: inserted markup keeps its own key, and a part around it doesn't read it (The graph → **Pages: copies and the two answers**, under **The filled-at rules**, "What an arm reads that is finer than its part is a part of its own").
 4. **Each element keeps its bit**, and an element a term filled from an argument of type `Unknown` gets it, as across a call.
+
+**A component use's own part** holds the key of its `key=`. **Its props' arguments count for it too, unless the component is placed as an instance**: then each reaches the parts that read the prop, through its binding (step 3), and `<Card name=@{p.name} body=@{article.body} />` keeps the article out of what the name depends on. Everywhere else no part inside takes them, so the use's part does: a built-in like `<Image>` or `<Markdown>`, an imported SVG, a component that can't be resolved, a use that refers back to its own component, and one the fallback leaves unplaced (below, under **Queries, and what an edit rebuilds**). *For example*, `<Image src=@{if (Group is NewPricing) newHero else oldHero} alt="Prices" />` depends on the experiment's group, so no shared copy holds it.
 
 **A read site's key**, on the route:
 
@@ -32921,33 +32919,27 @@ The third row is rule 5's: "Hot reload doesn't trust that number across an edit:
 
 ### Awaited regions
 
-An awaited read's **awaited region** is the smallest part holding every node that waits for it (The graph → **Facts**, under **Awaited**; Language specification → **Expressions**, under **await**, rule 6). **The fact engine** finds it in each body (its section, under **Awaited**), with one simplification it leaves to the route: **when a prop's argument holds the awaited value, the region in that body is the component use**, because what the child does with the prop is the child's. On a route the child is placed, so the region can be made exact:
+An awaited read's **awaited region** is the smallest part of its own body holding everything in markup that waits for it (The graph → **Facts**, under **Awaited**; Language specification → **Expressions**, under **await**, rule 6). **The fact engine** finds it (its section, under **Awaited**), and the skeleton keeps it with the `await` (`AwaitSite`, below). **On a route it's that part of the instance that holds the `await`**: the route works out nothing of its own.
 
-1. Start from the body's region for the read, in the instance that holds the read site.
-2. **While the region is a component use whose prop is bound to a value holding the read**, step into that instance, and take the child's region for that prop: the smallest part of the child's body holding every node that reads the prop, which the skeleton keeps per bound value. When several props hold it, the smallest part holding all their regions.
-3. **Stop at a part that isn't a use**, or at a use the route can't look into: an `Unresolved` instance, a repeating one, or one the fallback below leaves unplaced. There, the use is the region.
+**When a prop's argument holds the awaited value, the region is the component use**, and the whole child waits, whatever it does with the prop. *Why not the line in the child that shows it:* a body's steps are the same for every caller, and another caller passes a plain value there; and a `@catch` in the child is typed without this read's errors. **Only sending waits**: a prop travels as a cell, so the child's body runs at once, and its own reads start at once (**Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, its `$use`). A child in which only one line should wait awaits the read itself.
 
-```rust
-pub struct PlacedRegion { read: (u32, u32), region: u32 /* a placed part */, path: PathId }
-```
+**The region's path gains an `Await` step**, and the parts inside it sit under it (rule 1). **Two `await`s with one region are waited for in written order**: both reads have started by then, there's one `Await` step for each, the first one outside, and when both fail, the first one's failure shows.
 
-Step 2 can only make the region smaller, never let a waiting node out of it: every node that reads the prop is inside the child's region, and every other node in the child doesn't wait. A smaller region holds back less of the page while it's sent (The graph → **Pages: copies and the two answers**, under **How a page is sent**, "A wait holds back only what is sent"). **The region's path gains an `Await` step**, and the parts inside it sit under it (rule 1).
+**A value no markup uses waits at its body's root** (rule 6's last sentence): the region is the instance's root part. **A read whose region is under an arm that isn't taken waits for nothing** (rule 6); that's a run-time fact, and the region is the same.
 
-**A value no markup uses waits at its body's root** (rule 6's last sentence): the region is the instance's root part. **A read whose region is under an arm that isn't taken waits for nothing** (rule 6); that's a run-time fact, and the region is placed the same.
-
-**What reads the placed regions:** the plan, for splice points and for what a server must finish before it sends a part (The graph → **Pages: copies and the two answers**, under **Who fills it first?**); and the checks below, cases 2 and 6 and warnings 2 and 4.
+**What reads the regions:** the plan, for splice points and for what a server must finish before it sends a part (The graph → **Pages: copies and the two answers**, under **Who fills it first?**); and the checks below, cases 2 and 6 and warnings 2 and 4.
 
 ### What the route steps check here
 
-**The fact engine** reports what one body settles; these need a page, except two that it left to this section and that need only one function (the public read's `Pii`, and a stream's cookie). Each reads route keys, the route graph or a summary, and none reads the plan. The plan's own checks (the cut's types, the pins, the host, the pre-flush set's cookies, and the warnings that read trips, loading ahead and the host) are its (**The page plan, the schedule, and markers and ids in the HTML**, under **Pins: when, against which facts, and the error when one can't hold** and **The other checks that read the plan**).
+**The fact engine** reports what one body settles; these need a page, except two that it left to this section and that need only one function (the public endpoint's `Pii`, and a stream's cookie). Each reads route keys, the route graph or a summary, and none reads the plan. The plan's own checks (the cut's types, the pins, the host, the pre-flush set's cookies, and the warnings that read trips, loading ahead and the host) are its (**The page plan, the schedule, and markers and ids in the HTML**, under **Pins: when, against which facts, and the error when one can't hold** and **The other checks that read the plan**).
 
 | Check | Reads | Where it's reported | Its rule |
 | --- | --- | --- | --- |
 | **Case 2: a first-byte sink a server can't settle** | Each sink's key | At the sink | The graph → **Errors: one rule**, case 2; Language specification → **Expressions**, under **raise and notFound** |
 | **Case 2: an `await` a server can't finish** | Each awaited read's key; what the `await`'s operand is bound to | At the `await` | Case 2; Language specification → **Expressions**, under **await**, rules 2 and 3, which print its message |
-| **Case 5: a public read that can return a `Pii`** | `signed_out`, per read function | At its `return` | Above, under **What reads it** |
+| **Case 5: a `@public` endpoint that can hand out a `Pii`** | `signed_out`, per endpoint | At its `return` | Above, under **What reads it** |
 | **Case 2: a cookie set by a function that returns a `Stream`** | The function's summary, per function | At the call that brings the op | Below, under **Case 2, at a first-byte sink** |
-| **Case 6: an awaited part in a row `.optimistic` creates** | Placed regions, loops, `.optimistic` targets | At the `await` | Case 6, which prints its message (The graph → **Errors: one rule**, under **What every message is made of**) |
+| **Case 6: an awaited part in a row `.optimistic` creates** | Awaited regions, loops, `.optimistic` targets | At the `await` | Case 6, which prints its message (The graph → **Errors: one rule**, under **What every message is made of**) |
 | **Case 7: a page that doesn't require what it renders** | What each instance's read sites require; the page's `requires` | On the page, or on the layout | Language specification → **Effects and contexts**, under **requires**, "one check, made for every route" |
 | **Case 7: a page that doesn't repeat its layout's `requires`** | The gates on the route | On the page | Same place, rule 2, whose message is printed there |
 | **The match on an action's status names each refusal the page doesn't cover** | For the item holding the `match`, the gates of every instance of it, on every route that places it | At the `match`, by **Type checking**'s `match_report` | **Type checking**, under **The match check**, "Three requirements read a fact of the graph"; The graph → **Errors: one rule**, the check after the ten cases |
@@ -32955,8 +32947,8 @@ Step 2 can only make the region smaller, never let a waiting node out of it: eve
 | **Case 8: a store read with no store element above it** | Each instance's `store_uses`; placed parts' parents | At the first read of the store, with the chain of uses | Language specification → **Declarations**, under **A store above every component that uses it** |
 | **Two `url` fields of one name that disagree** | Each instance's `url_fields` | At the second, naming both | Language specification → **Declarations**, under **url and local**, rule 3 |
 | **Warning 1: a read per row** | Read sites under a loop step, and their `rows` | At the read | The graph → **Errors: one rule**, under **The warnings** |
-| **Warning 2: an `await` per row** | Placed regions under a loop step | At the `await` | The same |
-| **Warning 4: an `await` in a layout** | Placed regions whose read site is in a layout's instance | At the `await` | The same |
+| **Warning 2: an `await` per row** | Awaited regions under a loop step | At the `await` | The same |
+| **Warning 4: an `await` in a layout** | Awaited regions in a layout's instance | At the `await` | The same |
 
 Each message is its rule's, in the code table of **Diagnostics**: the checks make the value, never the words. **`noUpdateNotice`**, which reads whether a part a server renders polls, is the plan's, in its list (**The page plan, the schedule, and markers and ids in the HTML**, under **The other checks that read the plan**).
 
@@ -32986,7 +32978,7 @@ A **first-byte sink** is one of the four things that go out before the body (The
 
 A `Control` link carries no key (key rule 4 adds only a gate's), so this formula is kept apart from the part's key: it answers "who must know this before the first byte?", not "who shares this part?". On the route, an input from the table above in either view, either half, is case 2, at the sink. A `notFound` decided by a `url` field passes ("the address gives tab its first value", Language specification → **Expressions**, under **raise and notFound**); one decided by a `local` field fails. A `head` line that shows a time in the visitor's zone fails, with the message printed in API reference → **3.3 `time`**.
 
-**What isn't checked here.** A catch arm that sets the status joins the pre-flush set only when a failure its pattern matches can reach it (The graph → **Pages: copies and the two answers**, under **The pre-flush set**, rule 1): that set is the plan's. So is a cookie a provider sets: whether the provider runs before the first byte is decided with the pre-flush set. **A cookie set by a function that returns a `Stream`** needs no route: such a function never finishes before its response's first byte (The graph → **Errors: one rule**, case 2, "`session.clear()` from a function that returns a `Stream`"). It's checked once per function, from its summary: a `Stream` result, and `ops` holding a `Session` or a `Cookie` op, its callees' included. It's reported in `graph_errors` for that function's body, at the call that brings the op, with a chain down to it, like the public read's check above.
+**What isn't checked here.** A catch arm that sets the status joins the pre-flush set only when a failure its pattern matches can reach it (The graph → **Pages: copies and the two answers**, under **The pre-flush set**, rule 1): that set is the plan's. So is a cookie a provider sets: whether the provider runs before the first byte is decided with the pre-flush set. **A cookie set by a function that returns a `Stream`** needs no route: such a function never finishes before its response's first byte (The graph → **Errors: one rule**, case 2, "`session.clear()` from a function that returns a `Stream`"). It's checked once per function, from its summary: a `Stream` result, and `ops` holding a `Session` or a `Cookie` op, its callees' included. It's reported in `graph_errors` for that function's body, at the call that brings the op, with a chain down to it, like the public endpoint's check above.
 
 #### Case 2, at an `await`
 
@@ -33016,7 +33008,7 @@ On the route, a `Bound` operand is followed through its binding to what the call
 
 #### Case 6, a row `.optimistic` creates
 
-An awaited part inside a row of a list that `.optimistic` can add to is an error: the new row must show at once (The graph → **Errors: one rule**, case 6). The skeleton records each `.optimistic`'s target, and whether its change can **create** a row: the change's code reaches a call of `Optimistic.create` (API reference → **10.6 Showing a change before the server confirms**). On the route, for each placed region under a `For` step, the check takes the loop's list: when the list's key, in the `Direct` half, shows a read of a function that a handler on the route targets with a creating `.optimistic`, it's case 6, at the `await`. The targets are the same as for the State input: the route's, or the layout's for a loop in a layout.
+An awaited part inside a row of a list that `.optimistic` can add to is an error: the new row must show at once (The graph → **Errors: one rule**, case 6). The skeleton records each `.optimistic`'s target, and whether its change can **create** a row: the change's code reaches a call of `Optimistic.create` (API reference → **10.6 Showing a change before the server confirms**). On the route, for each awaited region under a `For` step, the check takes the loop's list: when the list's key, in the `Direct` half, shows a read of a function that a handler on the route targets with a creating `.optimistic`, it's case 6, at the `await`. The targets are the same as for the State input: the route's, or the layout's for a loop in a layout.
 
 #### Case 7, on every route
 
@@ -33051,8 +33043,8 @@ Every `url` field of one name on a page is the same value, whichever body declar
 | Warning | Fires when, on the route |
 | --- | --- |
 | **1. A read per row** | A read site placed under a `For` step whose argument part reaches that loop's `Row` (directly, or through a prop bound to the row), and whose loop's list holds a `Data` input in its `Direct` half: the rows came from a read. A loop over state or a fixed list doesn't warn |
-| **2. An `await` per row** | A placed region under a `For` step. Inside a row `.optimistic` can create, it's case 6 instead |
-| **4. An `await` in a layout** | A placed region in an instance whose owner is a layout |
+| **2. An `await` per row** | An awaited region under a `For` step. Inside a row `.optimistic` can create, it's case 6 instead |
+| **4. An `await` in a layout** | An awaited region in an instance whose owner is a layout |
 
 Warning 3, a part that opens only after its data arrives, needs to know what loads a read early (The graph → **Errors: one rule**, under **A part that opens only after its data arrives**, condition 3), which is the plan's loading ahead. The route graph gives it the first two conditions: the read's region sits under a branch the browser controls, which is a branch whose tested value's key, in the `Direct` half, holds State, Saved or Browser.
 
@@ -33064,11 +33056,11 @@ The plan is everything the compiler decides for a page (The graph → **Words**,
 | --- | --- |
 | **Every part, with its id** | `RouteGraph.parts`: path, parent, instance |
 | **Each part's key, in both copies' views** | `RouteKeys.parts`: `signed_in` for a copy with the pair cookie, `signed_out` without. The ships rules read the `Direct` half for State, Saved and Browser; the filled-at rules read both halves against what each fill covers (The graph → **Pages: copies and the two answers**, under **What each fill covers**) |
-| **What makes a part ship by itself, and whether it's a server part** | `SkelPart.own_reasons`, `server_part` |
-| **Whether a part can show a `Pending` arm**: a hole or a splice point | `SkelPart.pending_arm`, and the placed regions |
+| **What makes a part ship by itself, and whether it's a read part** | `SkelPart.own_reasons`, `read_part` |
+| **Whether a part can show a `Pending` arm**: a hole or a splice point | `SkelPart.pending_arm`, and the awaited regions |
 | **Each read: its key, both views, and which reads are one** | `RouteKeys.reads`, and `ReadRef` |
 | **Each read's tags, in terms of the URL** | The `Data` inputs of each read's function part: what the tag graph records for the route (The graph → **Copies over time: validity and freshness**, under **The tag graph**) |
-| **Awaited regions** | `RouteKeys.regions` |
+| **Awaited regions** | Each instance's `PartSkeleton.awaits` |
 | **The first-byte sinks, and what decides each** | `RouteKeys.sinks`: the start of the pre-flush set |
 | **Gates** | `Instance.gates` |
 | **Where failures go** | Each placed `<Boundary>`, with its content and its catch arm, by path, and each placed part's parent across instances. A failure shows at the nearest written `<Boundary>` around its unit (The graph → **Failures: where they show**, under **The failure rules**, rule 1), and on a route that can be in another body: a page's raise that its own body doesn't catch goes to a `<Boundary>` around the layout's `children`, which only the route graph places. What each catch arm matches is **Type checking**'s (under **A `@catch`, in two queries of its own**) |
@@ -33146,7 +33138,7 @@ instance 3   › Children#0 › Body ProductPage                  owner page   b
 
 Written out, the button's id is `Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart › Part button#0`. The badge's `<a>` is `Body ShopLayout › Use CartBadge#0 › Body CartBadge › Part match cart#0 › Arm Done#1 › Part a#0`: its parent is the `match`, and its own steps are the arm and the part. The `Pending` arms' markup is static, so it makes no parts here: it's each `match`'s template. `Failed(App(NotFound)) => notFound` makes no part either: its `notFound` is a first-byte sink, decided by `product`'s key, `Data(Products, [id])` and `Url(id)`, which a server knows. No case 2.
 
-**The awaited region.** In `ProductPage`'s body, `stock`'s only markup use is the `<p>` that shows `stock.count`. The `derived` `stock` holds the element too, but a value declaration isn't a use: a use through a `derived` value counts where the markup uses it (Language specification → **Expressions**, under **await**, rule 6). So **The fact engine** gives the `<p>` as its region, not the page's root. It isn't a component use, so step 2 has nothing to refine. The placed region is the `<p>`, at `… › Arm Done#0 › Part p#0`, and anything inside it would sit under `… › Await stock`. It's under no `For` step and in the page, not a layout: no warning 2, no warning 4.
+**The awaited region.** In `ProductPage`'s body, `stock`'s only markup use is the `<p>` that shows `stock.count`. The `derived` `stock` holds the element too, but a value declaration isn't a use: a use through a `derived` value counts where the markup uses it (Language specification → **Expressions**, under **await**, rule 6). So **The fact engine** gives the `<p>` as its region, not the page's root. On the route that's the `<p>` at `… › Arm Done#0 › Part p#0`, and anything inside it would sit under `… › Await stock`. It's under no `For` step and in the page, not a layout: no warning 2, no warning 4.
 
 **The checks.** No gate anywhere, and no read needs a provider that can turn a visitor away: `recentlyViewed` and `getMyCart` only `uses Viewer?`. No case 7. No store is read, and no `url` field is declared. So the route steps find nothing on this route, as The graph's own reading of the page says.
 
@@ -33237,9 +33229,9 @@ pub struct ShapePart { kind: SkelKind, parent: Option<u32>, steps: SmallVec<[Ste
 pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bool }   // binds: the bound value each argument fills
 ```
 
-**What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons`, `server_part`, `pending_arm` and `may_ship`, and the read sites, sinks, awaits, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
+**What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons`, `read_part` and `pending_arm`, and the read sites, sinks, awaits, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
 
-`graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public read's `Pii` and a stream's cookie, are in `graph_errors` for the function's own body, reading `signed_out` and `summary`.
+`graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public endpoint's `Pii` and a stream's cookie, are in `graph_errors` for the function's own body, reading `signed_out` and `summary`.
 
 **The firewalls, in order:**
 
@@ -33263,7 +33255,7 @@ pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bo
 
 **What it costs.** Placing skeletons is the one step of the graph that's unproven against its budget: the route graphs, copies and answers of 3 open routes in **4 ms** (The graph → **Building it, and keeping it current**, under **The cost**). The split above is what keeps most edits out of it: only an edit that changes a body's parts re-places anything, and a body with no markup never has a skeleton. **How long `route_graph` and `route_keys` take on the reference app's largest routes is measured while building**, and so is how often an edit inside a component used by 150 routes re-places all of them.
 
-**If placing is too slow, the graph's fallback is local** (same place): a component whose props carry nothing that changes in the browser and nothing finer than the copy isn't placed. It stands as one part, whose key is its use's formula resolved, and whose own parts take their answers from a plan of the component alone, the same on every route. Its parts still get their ids at run time, by the same steps. What it gives up is **the exact awaited regions inside it**: a read awaited inside it waits at the use, the larger region **The fact engine** gives, so the page holds back a little more while it's sent. The checks don't change. **`optimistic_targets` reads each unplaced use's skeleton too**: it's per body, so a qualifying component with its own `.optimistic` (a like button with no props) still names its target, and the parts elsewhere that show that read keep their State input. Case 6 and warnings 2 and 4 hold at the use, since the region falls back to it. Its props bring nothing a server can't settle, which is the fallback's own condition, so case 2 can't arise through them; and what it needs, a store included, reaches its use through its summary (**The fact engine**, under **Needs, and what covers a call**), where cases 7 and 8 are checked. It's off until the measurement says it's needed.
+**If placing is too slow, the graph's fallback is local** (same place): a component whose props carry nothing that changes in the browser and nothing the copy doesn't cover isn't placed. It stands as one part, whose key takes in its props' arguments (above, under **Route keys**), and whose own parts take their answers from a plan of the component alone, the same on every route. Its parts still get their ids at run time, by the same steps. An `await` inside it still waits at its own region, which is its body's. The checks don't change. **`optimistic_targets` reads each unplaced use's skeleton too**: it's per body, so a qualifying component with its own `.optimistic` (a like button with no props) still names its target, and the parts elsewhere that show that read keep their State input. Case 6 and warnings 2 and 4 read the place of the use, and the `awaits` of its skeleton. Its props bring nothing a server can't settle, which is the fallback's own condition, so case 2 can't arise through them; and what it needs, a store included, reaches its use through its summary (**The fact engine**, under **Needs, and what covers a call**), where cases 7 and 8 are checked. It's off until the measurement says it's needed.
 
 ## 15. The page plan, the schedule, and markers and ids in the HTML
 
@@ -33311,8 +33303,8 @@ The graph defines most of these words for developers (The graph → **Words**). 
 | **Copy** | A page with some inputs fixed: the signed-out and signed-in copies, one copy, a shell, a prebuilt page (The graph → **Pages: copies and the two answers**, under **Copies**) |
 | **Fill** | One making of content with some inputs fixed, and kept or sent as one answer: a copy, a server's fill of a part as the page is served, a hole's own answer (`GET` or `POST`), a shell, a prebuilt page, the browser's. **What a fill covers** is the inputs it fixes for every visitor it serves, for as long as it's kept: the table of The graph → **Pages: copies and the two answers**, under **What each fill covers** |
 | **Held answer** | A fill that is kept and served again: a copy, a hole's `GET` answer at the CDN, a shell, a prebuilt page |
-| **Hole**, **splice point**, **fill point** | A part filled on its own as the page is served or after: with a `Pending` arm, without one, and one that ranks finer than the held answer around it (The graph → **Words**) |
-| **Server part** | A part only a server can fill, which stays HTML even inside client code. **Keys and the route graph** marks it per body: `SkelPart.server_part` |
+| **Hole**, **splice point**, **fill point** | A part filled on its own as the page is served or after: with a `Pending` arm, without one, and one whose key the held answer around it doesn't cover (The graph → **Words**) |
+| **Server part** | A **read part** (`SkelPart.read_part`: a `match` or an awaited region on a read, or a stream) with nothing in the direct half of its key that changes in the browser, and not pinned `@client`. Only a server fills it, and it stays HTML even inside client code. A handler on it ships alone (ships rule 2) and changes nothing of that |
 | **Client frontier** | The outermost part of an unbroken run of parts that ship (The graph → **Failures: where they show**, under **What a client frontier is, exactly**) |
 | **Template** | An arm that isn't showing, sent with the page for when it shows (The graph → **Pages: copies and the two answers**, under **Templates: every arm that can show later**) |
 | **The cut** | The values a server's render computed that browser code reads, written into the page as data (same section, under **The cut, and what a copy keeps**) |
@@ -33331,8 +33323,7 @@ The graph defines most of these words for developers (The graph → **Words**). 
 
 | Step | Takes | Gives | Cached as |
 | --- | --- | --- | --- |
-| **The plan of a route** | The route graph, route keys, placed regions and sinks (**Keys and the route graph**); each placed body's skeleton; summaries of the reads and providers the route reaches; `field_uses` of each item whose browser code reads a cut value (below, under **The cut**); `catch_report` of each placed body with a boundary (for the pre-flush set's step 2); the pins in each placed item's `signature` (`@client`, and `@shared(paths: …)`, which adds copies); `leading_reads` of each action placed on the route; the host's place properties | Copies and who answers; every part's two answers in each copy; templates; the cut's values and where each rides; the pre-flush set; every read's row; cache headers; the route's frontiers, APIs and runtime pieces | `route_plan` |
-| **One answer for a layout's parts** | The plans of every route under the layout, in their first pass | Which of the layout's parts ship on every route under it | `layout_ships` |
+| **The plan of a route** | The route graph, route keys and sinks (**Keys and the route graph**); each placed body's skeleton; summaries of the reads and providers the route reaches; `field_uses` of each item whose browser code reads a cut value (below, under **The cut**); `catch_report` of each placed body with a boundary (for the pre-flush set's step 2); the pins in each placed item's `signature` (`@client`, and `@shared(paths: …)`, which adds copies); `leading_reads` of each action placed on the route; the host's place properties | Copies and who answers; every part's two answers in each copy; templates; the cut's values and where each rides; the pre-flush set; every read's row; cache headers; the route's frontiers, APIs and runtime pieces | `route_plan` |
 | **Browser fields** | Every route's cut, over the whole app | For each exposed function, the fields of its result that shipped code reads, or the whole type | `browser_fields` |
 | **Refreshes** | Every exposed function's summary tags, and every route's reads | The tag graph: each write's tag patterns, each route's tag patterns in terms of its URL | `tag_graph` |
 | **Actions and links** | An action's browser function and its body facts; each link's target route and its plan | Leading reads, which read no route; trips, the carried page, the server parts that ride with a value frame; what each link loads ahead | `leading_reads`, `action_plan`, `link_plan` |
@@ -33398,7 +33389,7 @@ pub enum Filled {
     Copy,                                   // the copy fixes its whole key for the copy's life
     Hole { pre_flush: bool },               // a server, as the page is served, with a Pending arm
     Splice { pre_flush: bool, awaited: bool },  // a server, as the page is served, no Pending arm
-    FillPoint { by_browser: BrowserFill },  // ranks finer than the held answer around it
+    FillPoint { by_browser: BrowserFill },  // the held answer around it doesn't cover its key
     ServerPartInClientCode,                 // in place on a first load; by its own request when its place opens
     Browser(BrowserReason),                 // filled-at rule 1, or @client: until it's filled, only its markers are in the HTML
 }
@@ -33419,7 +33410,6 @@ pub enum ShipReason {
     Own(OwnReason),                         // rule 2: a handler, a ref, mount, effect, body-level after
     InClientCode(u32),                      // rule 3: the part it sits in that ships
     BrowserFills,                           // rule 4, @client included
-    Layout(RouteId),                        // one answer over the layout: the route that gave the reason
 }
 ```
 
@@ -33450,7 +33440,7 @@ fn covers(fill: FillKind, input: &RouteInput, host: &PlaceProps) -> Coverage;  /
 
 `StartOnly` is the cells "yes: its start" and "yes: the stand-in": the fill covers the input's first value, and the browser takes it from there.
 
-**The ranking** names the finest input of a key: the latest place that knows it, then the fewest who share it, then source order (The graph → **Hover, laros inspect and the build report**, under **Where a key came from**). It's a total order over `RouteInput`, built from `server_knows` and `shared_by` in that section's order: presence, then admission, then a group's identity value, then the `@identity` provider's value. The zone ranks beside a provided value, and with the browser's inputs in a fill whose request carried no zone. The plan uses it twice: to say which input made a part a fill point, and for `PartRow.finest`.
+**The ranking** names the finest input of a key: the latest place that knows it, then the fewest who share it, then source order (The graph → **Hover, laros inspect and the build report**, under **Where a key came from**). It's a total order over `RouteInput`, built from `server_knows` and `shared_by` in that section's order: presence, then admission, then a group's identity value, then the `@identity` provider's value. The zone ranks beside a provided value, and with the browser's inputs in a fill whose request carried no zone. **It decides nothing**: whether a part is a fill point is `covers`, input by input, and a key's finest input can be covered while another isn't. The plan uses it twice, for what tools print: to pick, among the inputs a held answer doesn't cover, the one to name, and for `PartRow.finest`.
 
 ### Copies, and who answers the page
 
@@ -33487,7 +33477,7 @@ fn covers(fill: FillKind, input: &RouteInput, host: &PlaceProps) -> Coverage;  /
 
 ### The two answers, part by part
 
-With the copies known, the plan walks `RouteGraph.parts` in document order, once per copy, carrying **the fill each part sits in**. A part's parent is walked first, so its fill is known when its children are reached. Each part gets its two answers in that copy; then two rules that read every copy and every route settle "ships" for good.
+With the copies known, the plan walks `RouteGraph.parts` in document order, once per copy, carrying **the fill each part sits in**. A part's parent is walked first, so its fill is known when its children are reached. Each part gets its two answers in that copy, and no other route's plan is read.
 
 #### Who fills it first
 
@@ -33496,22 +33486,22 @@ The filled-at rules are The graph → **Pages: copies and the two answers**, und
 1. **The browser fills it** (`Filled::Browser`), filled-at rule 1, when one of these holds:
    - `K.direct` holds an input whose `server_knows` is `No`: a source, a worker's answer, a picked file's content;
    - the copy is a shell, and `K.direct` holds a `Url` input, or a `Zone` its own code seeded (the graph's "a direct input is the URL or the zone");
-   - the part's own code reads the zone (a `Zone` element in `K.direct` that the part's own body seeded, not one a read brought) and `F` is shared by many visitors (a copy the CDN serves, a hole's `GET` answer, a prebuilt page, a shell). Where a server makes `F` for one request, the row says **"the server, when the request carried the zone; the browser otherwise"**, since a visitor's first page has no zone yet (The graph → **Inputs and keys**, under **The zone: the one input whose answer changes with the request**). **The zone's exception** (filled-at rule 1, "a part whose code can't run in the browser is asked for by its own request instead"): a part whose code can't run in the browser (a server part, or one whose `may_ship` is false) is never `Filled::Browser` for the zone. It goes out at its `Pending` arm, or as only its markers, and is filled by its own request, a hole the browser asks for (`open: true`);
+   - the part's own code reads the zone (a `Zone` element in `K.direct` that the part's own body seeded, not one a read brought) and `F` is shared by many visitors (a copy the CDN serves, a hole's `GET` answer, a prebuilt page, a shell). Where a server makes `F` for one request, the row says **"the server, when the request carried the zone; the browser otherwise"**, since a visitor's first page has no zone yet (The graph → **Inputs and keys**, under **The zone: the one input whose answer changes with the request**). **The zone's exception** (filled-at rule 1, "a part whose code can't run in the browser is asked for by its own request instead"): a read part, and a part whose **Runs on** excludes the browser page, is never `Filled::Browser` for the zone. It goes out at its `Pending` arm, or as only its markers, and is filled by its own request, a hole the browser asks for (`open: true`);
    - or the part, or a declaration it reads, is pinned `@client` (below, under **Pins: when, against which facts, and the error when one can't hold**).
 2. **Otherwise, it's filled with the part around it** (`Filled::WithParent`, or `Filled::Copy` at the copy's own level) **when `F` covers its whole key**: every input of both halves is one `covers(F, …)` says yes or start-only for. That's filled-at rule 2.
 3. **Otherwise it's filled on its own**, and what that means depends on who makes `F`:
 
 | `F` is made | The part is | Because |
 | --- | --- | --- |
-| **By a server, for this request**: the page's own response where `answered_by` is `Server`, a hole's `POST` answer | A **hole** (`SkelPart.pending_arm`) or a **splice point** (no `Pending` arm), with `pre_flush` set when a read it shows is in the pre-flush set | Filled-at rule 3, second bullet. An awaited region is a splice point, `awaited` set, from `RouteKeys.regions` |
+| **By a server, for this request**: the page's own response where `answered_by` is `Server`, a hole's `POST` answer | A **hole** (`SkelPart.pending_arm`) or a **splice point** (no `Pending` arm), with `pre_flush` set when a read it shows is in the pre-flush set | Filled-at rule 3, second bullet. An awaited region is a splice point, `awaited` set, from its skeleton's `awaits` |
 | **From a cache**: a copy the CDN serves, a hole's `GET` answer, a prebuilt page | A **fill point**: the held answer keeps only its place and its templates. The browser fills it from a value it holds when its code ships, and by the fill point's own `POST` request when it doesn't | Filled-at rule 3, last bullet; never its content, never its cut (rule 2) |
 
    **A server fills a part only when it knows its whole key.** Before calling a part a hole or a splice point, the plan checks that every read it shows is one a server can start in `F` (below, under **Reads: who starts each, and how it travels**). When one isn't, the part goes out **at its `Pending` arm, left open** (`open: true`), and the browser starts the read.
 
    **A copy's open-hole list** is every part the copy leaves for the browser to request, each with `open: true`: a hole whose read no server can start in it (above), a part the zone's exception sends to its own request (rule 1), and **a fill point that doesn't ship** (`FillPoint { by_browser: OwnRequest }`), like Recently viewed, signed in, inside a copy the CDN serves: only its own `POST` request fills it ("It also fetches any hole a server still has to fill when the page ends", Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**). A fill point that ships needs no entry: its code fills it once its read arrives. **A copy whose list is empty writes none**: the product page on `Node` has none, and its bytes show none. No such part lacks a `Pending` arm: a read's value is shown through a `match`, which has one, or an `await`, which is case 2 when the read is one a server can't start (**Keys and the route graph**, under **Case 2, at an `await`**). A plain value no server knows is rule 1's, and goes out as only its markers, as Runtime → **The browser runtime: attaching and updating** describes under **Attaching without hydration**, in its bullet on values no server knows.
-4. **A server part inside client code** (`SkelPart.server_part`, inside a part that ships by rule 3 below) is `ServerPartInClientCode`: filled in place when a server renders the client code around it on a first load, and otherwise by its own request when its place opens.
+4. **A server part inside client code** is `ServerPartInClientCode`: filled in place when a server renders the client code around it on a first load, and otherwise by its own request when its place opens.
 
-**The part's own fill becomes `F` for the parts inside it.** A hole has two fills over its life: in place, as the page is served, and **its own answer** later (a refresh, a poll, a retry). The plan walks a hole's children once for each, and the row keeps the second answer where it differs: a personal part inside a shared hole is filled in place on `Node`, and is a fill point inside the hole's `GET` answer. Whether a hole's own answer is a `GET` or a `POST` is read rule 2 (below).
+**The part's own fill becomes `F` for the parts inside it.** A hole has two fills over its life: in place, as the page is served, and **its own answer** later (a refresh, a poll, a retry). The plan works out one answer for each part and each kind of fill around it, and remembers it, so holes inside holes cost no more than holes side by side. The row keeps the second answer where it differs: a personal part inside a shared hole is filled in place on `Node`, and is a fill point inside the hole's `GET` answer. Whether a hole's own answer is a `GET` or a `POST` is read rule 2 (below).
 
 *Why this order.* Rule 1 first, because a part the browser fills is never in any server's answer. Coverage second, because most parts are filled with their parent and need nothing more. The table last, because the same uncovered part is a hole in one fill and a fill point in another.
 
@@ -33532,20 +33522,20 @@ The ships rules are The graph → **Pages: copies and the two answers**, under *
 - It's **cleared** at a server part: a server part stays HTML even inside client code, and the parts inside it follow the rules by themselves. A server part with an own reason (a handler on it) ships alone, by rule 2.
 - An element that ships for a binding or a handler (rule 2) **doesn't set it**: "it ships alone", and its children follow the rules by themselves.
 
-**One answer where the browser keeps a part.** A part the browser keeps across a navigation, or across a presence change, has one answer (same section, "A part the browser keeps has one answer"):
+**One answer where the browser keeps a part.** A part the browser keeps across a navigation, or across a presence change, has one answer (same section, "A part the browser keeps has one answer"). **The rules above give it by themselves**, since nothing that makes a part ship differs between the places where the browser keeps it:
 
-| The part | Ships when it ships in | Done by |
+| The part | Ships when it ships in | Why the rules agree |
 | --- | --- | --- |
-| A page's part | **Either copy** of the route | The plan's second pass over its own rows |
-| A layout's part | **Any route under the layout**, in any copy | `layout_ships(layout, host)`: the union, over every route under the layout, of each route's first pass (`ship_pass`). Its rows name the route that gave the reason: `ShipReason::Layout(route)`, which hover prints |
+| A page's part | **Either copy** of the route | The signed-out view changes what a read depends on, never what the browser changes: a part's state, its handlers and a read's `.optimistic` are in its key and its reasons in both copies |
+| A layout's part | **Any route under the layout**, in any copy | A handler on one route that changes a read with `.optimistic` puts that input into the layout's key on every route (`optimistic_under`, in **Keys and the route graph**). Every other reason comes from the layout's own body, or from a layout above it, and both are the same on every route |
+
+The compiler's own suite checks both, over every sample app. When hover says why a layout's part ships ("AddToCart on /product/[id] changes getMyCart with `.optimistic`"), it finds the route in `optimistic_targets`.
 
 Only two answers may still differ by copy, and neither is kept across a navigation: a shell, where the browser fills a URL value, and a zone time.
 
-**The client-code flag after the one-answer pass.** A part the pass makes ship (`ShipReason::Layout(route)`, or the other copy's reason) ships by neither rule 1 nor rule 3 on this route, but it **sets the flag as the route or copy that gave the reason would**: if that route set it for the part's arms, this one does too. Otherwise the badge's `Done` arm, and the `<a>` in it, would stay HTML on `/` and be code on `/product/[id]`: two answers for one layout part, which the rule forbids. So **the walk runs again below each part the pass changed**, with the flag set as that route set it, and the parts below take their answers from that second walk. It ends: the pass only ever turns "stays HTML" into "ships", and a part's children are walked again at most once per such change.
+**Client frontiers.** In each copy, a part that ships whose placed parent doesn't is a client frontier, and so is a server part that ships alone inside client code. `RoutePlan.frontiers` is the union over the copies. Across every route, the parts that are a frontier somewhere are the bundler's entries (**The pipeline**, stage 9): one entry per skeleton part, named by its body and its index in that body's skeleton, since the browser form has one module per part (**Lowering and the emitters: the two output forms**).
 
-**Client frontiers.** In each copy, a part that ships whose placed parent doesn't is a client frontier. `RoutePlan.frontiers` is the union over the copies. Across every route, the parts that are a frontier somewhere are the bundler's entries (**The pipeline**, stage 9): one entry per skeleton part, named by its body and its index in that body's skeleton, since the browser form emits one module per part that may ship (**Lowering and the emitters: the two output forms**).
-
-**What the skeleton's `may_ship` promised is checked here.** A part the plan says ships must have `may_ship` set, or lowering emitted no browser form for it. `may_ship` is true for every part but a server part with no reason of its own (**Keys and the route graph**, under **Steps: how each part is named in its body**), and a server part never ships but by its own reason, so the two always agree, the zone's exception included (above, under **Who fills it first**, rule 1). **The graph's first test** ("the parts the plan lists as shipping are exactly the parts a rendered page marks": The graph → **Building it, and keeping it current**) is carried out with this section's markers as: **the plan's client frontiers in each copy are exactly the parts with a `c` marker**. A part that ships inside a frontier has no marker, being found by position, and a hole that doesn't ship has one, so "marks" can't be read as "has any marker".
+**The graph's first test** ("the parts the plan lists as shipping are exactly the parts a rendered page marks": The graph → **Building it, and keeping it current**) is carried out with this section's markers as: **the plan's client frontiers in each copy are exactly the parts with a `c` marker**. A part that ships inside a frontier has no marker, being found by position, and a hole that doesn't ship has one, so "marks" can't be read as "has any marker".
 
 ### Templates
 
@@ -33621,7 +33611,7 @@ pub struct PreFlush {
 
 1. **Each first-byte sink's reads.** `RouteKeys.sinks` gives, for every `notFound`, `redirect` and `head` line in render code, what decides it, in both views (**Keys and the route graph**, under **Case 2, at a first-byte sink**). Each `Read(i)` element in it, resolved through bindings, is a read site in the set. On the product page, `notFound` sits in the `Failed(App(NotFound))` arm of `match (product)`, so `getProduct(id)` is in the set.
 2. **A catch arm that sets a sink.** For each placed `<Boundary>` whose catch arm reaches a `notFound`, a `redirect` or a `head` line, the reads inside its content whose failure can match the arm's pattern join the set. Which failure each read can raise into the boundary is `catch_report`'s list (**Type checking**, under **A `@catch`, in two queries of its own**), read per placed read. The order page of the pre-flush rules is this case: both reads return `OrderError`, which has `NotFound`, so both join. **A fallback's own status never joins**: only a sink the arm reaches does.
-3. **The gate** (pre-flush rule 2). For each gate on the route, it's checked before the first byte when **an awaited part sits under it** (a placed region whose instance has the gate) or **no hole under it would check it**: every part under the gate that runs a gated read is filled in place, by the copy or as a splice point, so no hole's own request would run the provider. Otherwise each hole's own request checks it. Either way, no read under the gate answers before the gate has.
+3. **The gate** (pre-flush rule 2). For each gate on the route, it's checked before the first byte when **an awaited part sits under it** (an awaited region whose instance has the gate) or **no hole under it would check it**: every part under the gate that runs a gated read is filled in place, by the copy or as a splice point, so no hole's own request would run the provider. Otherwise each hole's own request checks it. Either way, no read under the gate answers before the gate has.
 4. **Providers.** The gate's provider when step 3 put it first; and **every provider the route needs that sets a cookie**: its summary's `ops` hold a `Cookie` (**The fact engine**, under **Who is signed in: Knows, visitors and the zone**). A cookie is a first-byte sink, and only a provider that runs before the first byte of the page's own response may set one (The graph → **Pages: copies and the two answers**, under **Cookies**). What it does in any other request is Runtime → **Providers within one call**.
 5. **Its key** is the union of the reads' whole keys, the gates' admissions where step 3 put them first, and each provider's value as an input. Copy rule 3 reads it (above), and so does `@shared` on a page (below, under **Pins**).
 
@@ -33771,7 +33761,7 @@ The fact engine and the route steps leave these to the plan (**The fact engine**
 | **Case 3**: a client file's function called by render code a server fills | Each part a server fills (any `Filled` but `Browser`) whose render code calls a function whose `runs_on` excludes `Server` for `ClientFile` | At the call, with its chain | Case 3; API reference → **13.3 Files, folders and routes**, under **`*.client.lr`: code that runs only in the browser**, its printed message |
 | **Case 9**: the pins | Above, under **Pins: when, against which facts, and the error when one can't hold** | Above | Case 9 |
 | **Case 10**: the host or the build can't play a part | On `Static`: every read row (no reads at all), every exposed function the app declares, a `redirect` a server would reach, a route with parameters and no `@shared(paths: …)`. At build: a `paths:` function with a `requires` or `uses` clause or a `Request` input, and a provider in a prebuilt page's `PreFlush.providers` that sets a cookie | At the function, the `redirect`, the page or the attribute | Case 10; Deployment → **Place properties**; API reference → **13.1 Going somewhere**; The graph → **Pages: copies and the two answers**, under **Pages built ahead of time** |
-| **Warning 3**: a part that opens only after its data arrives | **Keys and the route graph** gives conditions 1 and 2 (under **Warnings 1, 2 and 4**). Condition 3 here: no handler on the route calls `prefetch` of the read function (the skeletons' `prefetches`), and no `LinkPlan` of a link on the route loads it on intent | At the read | The graph → **Errors: one rule**, under **A part that opens only after its data arrives** |
+| **Warning 3**: a part that opens only after its data arrives | **Keys and the route graph** gives conditions 1 and 2 (under **Warnings 1, 2 and 4**). Condition 3 here: no handler on the route calls `prefetch` of the read function (the skeletons' `prefetches`), and no `LinkPlan` of an `href` on the route (`link_sites` of the bodies it places) loads it on intent | At the read | The graph → **Errors: one rule**, under **A part that opens only after its data arrives** |
 | **Warning 5**: an app that runs writes and never shows `sources.outbox()` | Over the app: some route's `pieces` hold the outbox, and no part on any route reads `sources.outbox()` | `app_plan()`, about the whole project | The warnings' table, row 5, with its message printed below the table |
 | **Warning 6**: a response whose tags can pass the host's tag limit | The tag patterns of each answer kind | Above, under **Refreshes: the tag graph** | Row 6, with its message printed below the table |
 | **Warning 7**: a validator that never runs | Over the app: each `@validate` method whose record is decoded, at any depth (as a field, a list's or a map's item, or a union case's value), by **no source whose field checks run**. Those sources are the rows of Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**, whose **Field checks** column says Run: an exposed function's input (a form's and an action's included, since they run one), a page's route parameters and `url` fields, `json.parse`, `req.json`, `req.form`, an `http` answer, a package's value, and **every database call's value**. **Frontmatter isn't one**: its row runs only the built-in field checks, and a record with a `@validate` held by a collection is an error of its own (**Styles and content**, under **The checks a value gets**), so warning 7 never repeats it. The compiler gathers them app-wide from each body's inference results (each `Crossing::Decode`, since both of its `ReadingRow`s run field checks, and the type argument of each call of a reader of outside data: **Type checking**, under **At a package's and a binding file's boundary**) and from each exposed function's and page's declared inputs, and closes the set over the types each one holds. A record held only as your own server's answer, a session's data or what the device saved is decoded with no field checks (those rows say Not run), so it doesn't count | At the `@validate` method, about the record; in `app_plan()`, since it reads every body's decodes | Row 7; Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**, gives where field checks run; Guide → **Forms**, under **Checking fields**, its step 2, Validating, prints its message |
@@ -33819,7 +33809,7 @@ export default {
 
 #### The browser's route table
 
-**One module that ships with the router**, holding, per route: its URL pattern (the one matcher, generated from `route_table`: Runtime → **The browser runtime: attaching and updating**, under **Navigation and kept pages**); its client frontiers' files, which a page names and loads; whether it splits by presence; the reads that may load ahead on intent with their transport (`LinkPlan`); its tag patterns, which the router reads to go past a shared copy and to pick the reads that go with a save (The graph → **Copies over time: validity and freshness**, under **The tag graph**); its stylesheet files, each with its rank in the app's order of scoped bodies, which a navigation loads, each in its place, before it swaps the page (**18. The browser runtime, and the other modules**, under **A navigation, step by step**, step 5; **Lowering and the emitters: the two output forms**, under **Bundling: entries, files and source maps**); its content files, one per collection its browser code reads, which a navigation loads with its code files (**Styles and content**, under **What the build makes of a collection**); and its handlers' event types, for the dispatcher (**18. The browser runtime, and the other modules**, under **The dispatcher**). Every write's patterns ride with the write's stub, which already ships with the part that starts it. **Beside the routes, the same module holds the settings the browser runtime reads**: `navigation { keptPages }`, `observability { reactionMetrics, logLevel }`, whether the app's server code reads the zone, the runtime's own text in the app's language, and the `push` setting's public key, each read through `config_setting` (**Incremental builds and the 50 ms target**, under **The config file**).
+**One module that ships with the router**, holding, per route: its URL pattern (the one matcher, generated from `route_table`: Runtime → **The browser runtime: attaching and updating**, under **Navigation and kept pages**); its client frontiers' files, which a page names and loads; whether it splits by presence; the reads that may load ahead on intent with their transport (`LinkPlan`); its tag patterns, which the router reads to go past a shared copy and to pick the reads that go with a save (The graph → **Copies over time: validity and freshness**, under **The tag graph**); its stylesheet files, each with its rank in the app's order of scoped bodies, which a navigation loads, each in its place, before it swaps the page (**18. The browser runtime, and the other modules**, under **A navigation, step by step**, step 5; **Lowering and the emitters: the two output forms**, under **Bundling: entries, files and source maps**); its content files, one per collection its browser code reads, which a navigation loads with its code files (**Styles and content**, under **What the build makes of a collection**); its handlers' event types, for the dispatcher (**18. The browser runtime, and the other modules**, under **The dispatcher**); and the read parts that ship as code inside client code, for `$readPart`. Every write's patterns ride with the write's stub, which already ships with the part that starts it. **Beside the routes, the same module holds the settings the browser runtime reads**: `navigation { keptPages }`, `observability { reactionMetrics, logLevel }`, whether the app's server code reads the zone, the runtime's own text in the app's language, and the `push` setting's public key, each read through `config_setting` (**Incremental builds and the 50 ms target**, under **The config file**).
 
 **What a page carries of its own rows** is written into the page: its open holes, with each one's `GET` URL where it has one (**Lowering and the emitters: the two output forms**, under **The HTML emitter**; Runtime → **The wire format**, under **When the request is a GET**), the cut, and the inline script that names its frontiers' files (The graph → **Download size, browsers and dates**, under **How your code is split**, step 3). Their text is below, under **Markers and ids in the HTML**.
 
@@ -34127,7 +34117,7 @@ A frame streamed into the page is **the frame, then one short script**. The shap
 
 | Text | Written by the server form | Written by the browser form |
 | --- | --- | --- |
-| Markers, row markers | As it renders each part, by the part's row in the copy being served. A server part the browser asks for comes back as a server's HTML, row markers included | As it creates a part, for the kinds a browser-made part can have: `c` never (it's inside client code), `h` and `v` for a server part or a hole it opens, `b` for a boundary. Never a row marker: a list the browser makes is its code's |
+| Markers, row markers | As it renders each part, by the part's row in the copy being served. A server part the browser asks for comes back as a server's HTML, row markers included | As it creates a part, for the kinds a browser-made part can have: `h` and `v` for a server part or a hole it opens, `c` only beside a `v`, for a server part with a handler of its own (everything else is inside client code), `b` for a boundary. Never a row marker: a list the browser makes is its code's |
 | Data blocks | A frontier's own block, as it renders the frontier; a fill's block, first in each fill that needs one; the open-hole lists, as it sends the page | Never: what the browser makes it keeps in memory |
 | Templates | At the end of each fill, from the rows | Never: in a part that ships, an arm is code |
 | Frames and the short script | Only in a streamed page | Never |
@@ -34270,8 +34260,6 @@ expose function Result<ProductSummary, ProductError> summaryOf(ProductId id) {
 ### Queries, and what an edit rebuilds
 
 ```rust
-fn ship_pass(route: RouteId, host: HostId) -> Arc<ShipPass>;           // each part's ships, per copy, before one answer is applied
-fn layout_ships(layout: ItemId, host: HostId) -> Arc<[u32]>;          // the layout's parts that ship on some route under it
 fn route_plan(route: RouteId, host: HostId) -> Arc<RoutePlan>;        // copies, answers, templates, cut, pre-flush set, reads
 fn field_uses(item: ItemId) -> Arc<[FieldUse]>;                       // per parameter: the field paths read, or Whole; in rounds in a call group
 fn browser_fields(function: ItemId) -> Arc<Fields>;                   // over every route's plan
@@ -34292,14 +34280,13 @@ fn plan_tables(host: HostId) -> Arc<PlanTables>;                      // the bui
 fn schedule(item: ItemId, body: InnerBodyId) -> Arc<Schedule>;
 ```
 
-**No cycle.** `route_plan` reads `layout_ships`, which reads `ship_pass` of each route under the layout, never `route_plan`. `browser_fields` reads every `route_plan`, and no `route_plan` reads it. `plan_checks` reads `link_plan` of other routes, which reads their `route_plan`, and no `route_plan` reads `plan_checks`. **`action_plan` reads `route_plan` of the page its `Done` arm leads to, and no `route_plan` reads `action_plan`**: a route's part row reads only `leading_reads`, which reads the action's body graph and its callees' summaries and no route. So a form that saves and reloads its own page makes `action_plan` → `route_plan` of that page, and stops there. **`link_plan` reads its target's `route_plan`**, and only `plan_checks`, hover and the browser's route table read `link_plan`. `field_uses` sits on a cycle only where functions call each other, and declares cycle recovery like `summary` (**The fact engine**, under **Rounds, by salsa's fixed point**). `schedule` reads only its body's own answers and callees' summaries.
+**No cycle.** `browser_fields` reads every `route_plan`, and no `route_plan` reads it. `plan_checks` reads `link_plan` of other routes, which reads their `route_plan`, and no `route_plan` reads `plan_checks`. **`action_plan` reads `route_plan` of the page its `Done` arm leads to, and no `route_plan` reads `action_plan`**: a route's part row reads only `leading_reads`, which reads the action's body graph and its callees' summaries and no route. So a form that saves and reloads its own page makes `action_plan` → `route_plan` of that page, and stops there. **`link_plan` reads its target's `route_plan`**, and only `plan_checks`, hover and the browser's route table read `link_plan`. `field_uses` sits on a cycle only where functions call each other, and declares cycle recovery like `summary` (**The fact engine**, under **Rounds, by salsa's fixed point**). `schedule` reads only its body's own answers and callees' summaries.
 
 **The firewalls, in order:**
 
 1. **Every input of `route_plan` comes out equal**: `route_keys` (**Keys and the route graph**, firewall 3), the route graph and the skeletons, the summaries it reads, `field_uses`, `catch_report`, the pins in each signature, `leading_reads` and the host (above, under **What it takes, and what it gives**). Then no plan runs. Most edits stop at `route_keys`; an edit that changes only what a handler reads stops at `field_uses`, and one that changes only a catch arm's pattern at `catch_report`.
-2. **`ship_pass` comes out equal**: then `layout_ships` doesn't run, and no other route under the layout is planned again.
-3. **`route_plan` comes out equal**: then neither `plan_checks` nor that route's build table runs again, and the server bundle's module for the route is the same file.
-4. **`schedule` comes out equal**: then the sequence pass doesn't run for that body. A schedule holds node indices in written order, so an edit that adds a node above a call changes it; one that changes a literal doesn't.
+2. **`route_plan` comes out equal**: then neither `plan_checks` nor that route's build table runs again, and the server bundle's module for the route is the same file.
+3. **`schedule` comes out equal**: then the sequence pass doesn't run for that body. A schedule holds node indices in written order, so an edit that adds a node above a call changes it; one that changes a literal doesn't.
 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
@@ -34307,17 +34294,17 @@ fn schedule(item: ItemId, body: InnerBodyId) -> Arc<Schedule>;
 | **A `log.debug` line added to `summaryOf`** | `schedule(summaryOf)`: one more `join` | Its summary, so nothing that reads it: no plan |
 | **`.orError(NotFound)` added to `getStock`'s call** in `summaryOf` | `infer`, and `schedule(summaryOf)`: `getStock` now waits on its line | Its summary |
 | **An error case added to `getStock`'s error type** | Its summary; `schedule` of every server body that calls it: `PassKind` moves to `OwnError`; `catch_report` of each body whose boundary holds a read of it, and so `route_plan` of each route where that boundary's catch arm reaches a sink, since the new case can now match it and join the pre-flush set | Every other route plan: the read's row reads its summary's key, which didn't change |
-| **A handler added to an element in a component** | Its skeleton; `route_keys` of each route placing it; their `ship_pass`; `layout_ships` when the component sits in a layout; their `route_plan`, `plan_checks` and build tables; `app_plan`'s entries | Every route that doesn't place the component |
-| **`.optimistic` added in a handler on one route** | **Keys and the route graph**'s row for it, then `ship_pass` and `route_plan` of every route under the layouts above: the badge now ships there | Routes whose parts show no read of the target |
-| **`@fresh(10m)` changed to `@fresh(5m)` on `getProduct`** | Its summary's key; `route_keys`; `route_plan` of each route that reads it: its `held_for`, cache headers and `GET` URLs | `ship_pass`: no part ships or stops |
+| **A handler added to an element in a component** | Its skeleton; `route_keys` of each route placing it, which is every route under a layout when the component sits in it; their `route_plan`, `plan_checks` and build tables; `app_plan`'s entries | Every route that doesn't place the component |
+| **`.optimistic` added in a handler on one route** | **Keys and the route graph**'s row for it, then `route_plan` of every route under the layouts above: the badge now ships there | Routes whose parts show no read of the target |
+| **`@fresh(10m)` changed to `@fresh(5m)` on `getProduct`** | Its summary's key; `route_keys`; `route_plan` of each route that reads it: its `held_for`, cache headers and `GET` URLs | Every part's row: no part ships or stops |
 | **A field newly read by a handler** | `field_uses` of the handler's item; `route_plan` of each route placing it; `browser_fields` of the function its value comes from; the build tables, whose encoder for that function gains the field | Every other function's fields |
 | **`@shared` added to a page** | `signature`, then `plan_checks` of its route | `route_plan`: a plain `@shared` bounds the plan, never changes it |
 | **`@shared(paths: …)` added to a page** | `signature`, then `route_plan` of its route, which gains a `Prebuilt` copy per listed URL (above, under **Copies, and who answers the page**, step 4), its `plan_checks` and the build tables | Every other route's plan |
 | **`@client` added to a component** | `signature`, `pin_checks(component)`; `route_plan` of each route placing it: its parts are filled by the browser | |
-| **A page added under `routes/`** | `route_table`; its own plan and checks; `layout_ships` of its layouts; `tag_graph`; the build tables | Every other route's plan, unless the new page gives a layout's part a reason to ship |
+| **A page added under `routes/`** | `route_table`; its own plan and checks; `optimistic_under` of its layouts; `tag_graph`; the build tables | Every other route's plan, unless a handler of the new page changes a read of a layout with `.optimistic` |
 | **`target` changed** | Every query with a `host` key | `schedule`, `field_uses`, `tag_graph` |
 
-**What it costs, measured while building.** The plan is inside the graph's 4 ms for 3 open routes (The graph → **Building it, and keeping it current**, under **The cost**), with the route steps; how long `route_plan` takes on the reference app's largest routes, and how far `layout_ships` reaches after an edit to a component in the root layout, which re-plans all 150 routes, are measured while building. So are `browser_fields` over the whole app after a handler's edit, the size of the build tables, and what whole ids in every marker add to a page's bytes (the choice in **Lowering and the emitters: the two output forms**, under **Two choices that wait for something else**, that waits for that measurement).
+**What it costs, measured while building.** The plan is inside the graph's 4 ms for 3 open routes (The graph → **Building it, and keeping it current**, under **The cost**), with the route steps; how long `route_plan` takes on the reference app's largest routes, and what an edit to a component in the root layout costs, which re-plans all 150 routes, are measured while building. So are `browser_fields` over the whole app after a handler's edit, the size of the build tables, and what whole ids in every marker add to a page's bytes (the choice in **Lowering and the emitters: the two output forms**, under **Two choices that wait for something else**, that waits for that measurement).
 
 ## 16. Styles and content
 
@@ -35517,7 +35504,7 @@ function $provide(ctx: Ctx, p: ProviderDesc): Promise<ProviderAnswer> {
 
 **`answer(ctx, p)`, step by step:**
 
-1. **A guest's request is answered without running it**, for a provider that names the identity value: `null` where its type is nullable, `Unauthenticated` where it requires the value. Only a provider with no `null` in its type that `uses Viewer?` runs, and sees `null` (Runtime → **Identity in the runtime**, under **The session's two cookies**).
+1. **A guest's request is answered without running it**, for the `@identity` provider and for one that `requires` its value, through any chain: `null` where the value is only used, `Unauthenticated` where it's required. A provider that only `uses Viewer?` runs, and sees `null`: that's how a guest keeps a cart (Runtime → **Identity in the runtime**, under **The session's two cookies**).
 2. **A held answer.** A provider with `@fresh` is held in `storage` per session, for its limit, keyed by the build, the provider's hash and the session's id. It's used when every tag it recorded still has the revision it saw (below, under **Held values, and the two stores**), and when the request didn't say `laros-identity: fresh`. **So a save to the tags of the reads the provider made drops it for every session, whoever saved**: no list of sessions is kept anywhere, since each held answer checks its own tags as it's read.
 3. **Run it.** Its own `requires` and `uses` run first, by this same function. It runs with the request's `ctx`, and a run record of its own. **The tags of every read it makes are collected** on that run, and kept with the held answer.
 4. **Its answer.** A value, `null`, `Err(Unauthenticated)`, `Err(Forbidden)` or `Err(Redirect(to))`. **A provider that fails decides nothing**: its failure is the failure of whatever needs its value (API reference → **6.2 Providers**), and nothing is held.
@@ -35530,7 +35517,7 @@ function $provide(ctx: Ctx, p: ProviderDesc): Promise<ProviderAnswer> {
 
 #### A run with no session
 
-The place that makes a page's signed-out copy runs the reads the plan marked `data_free` (**Keys and the route graph**, under **The signed-out view**) **with no session at all**: `ctx.noSession` is set, and every provider answers as for a guest without running. **The backstop**: every call that reads data by its declaration checks `ctx.noSession` first, and stops the call as a `Bug` when it's set: a `db/` function (in `$db`, below), an `http` call, and any function whose descriptor says `@reads` or `@writes`. The message is Runtime's, printed in **Identity in the runtime**, under **A run with no session**. Where a server makes the copy, the read fails for that visitor and the copy isn't kept; where the build makes it, the build fails.
+The place that makes a page's signed-out copy runs the reads the plan marked `data_free` (**Keys and the route graph**, under **The signed-out view**) **with no session at all**: `ctx.noSession` is set, and a provider whose value a guest never has answers as step 1 of `answer` says. **The backstop**: every call that reads data by its declaration checks `ctx.noSession` first, and stops the call as a `Bug` when it's set: a `db/` function (in `$db`, below), an `http` call, and any function whose descriptor says `@reads` or `@writes`. So does every provider that would have to run, since its value is the visitor's own. The message is Runtime's, printed in **Identity in the runtime**, under **A run with no session**. Where a server makes the copy, the read fails for that visitor and the copy isn't kept; where the build makes it, the build fails.
 
 ### Held values, and the two stores
 
@@ -36067,7 +36054,7 @@ function fail(r: Render, part: PartRef, f: Failure) {
 
 - **No provider runs.** A descent that would need one (a gate, a read that names an identity value) stops, and the request is refused as `Invalid`, `400`, sent `no-store`, with nothing held. The runtime never sends such a request, so only a forged one meets this.
 - **Its answer** is the hole's one frame, sent with `Cache-Control: s-maxage` for **the shortest time left** among the held values on its path, `max-age=0` (or `private, max-age=0` on a host with no CDN), and the tags of all of them, up to the host's tag limit.
-- **A part on its path keyed finer than the answer** is a fill point: its markers and its templates, never its content (The graph → **4. Pages: copies and the two answers**, under **The filled-at rules**, rule 2). The rows say which; the server reads them as on any render.
+- **A part on its path whose key the answer doesn't cover** is a fill point: its markers and its templates, never its content (The graph → **4. Pages: copies and the two answers**, under **The filled-at rules**, rule 2). The rows say which; the server reads them as on any render.
 - **A failure** makes the answer per request: its frame goes out `private, no-store`, and nothing holds it.
 
 #### A navigation
@@ -36699,7 +36686,7 @@ Every row of The graph → **23. What links become: the mechanism table** that n
 | 1 | The cut, and a value frame when it changes | **Attaching a client frontier, step by step**; **Applying each kind of frame** |
 | 2 | The browser makes state and live values from their starting values | **Instance scopes and `setup`**; **Read entries** |
 | 5, 6, 8 | A fill point, a hole, a hole filled in the browser: markers, frames, the hole's own request | **The marker index**; **Parts only the browser fills**; **Open holes, and a hole's own request** |
-| 9 | Client code, and a server part inside it | **The DOM layer**, its row for `$serverPart` |
+| 9 | Client code, and a server part inside it | **The DOM layer**, its row for `$readPart` |
 | 10 | Templates, inline | **Templates and failures born in the browser** |
 | 12 | A gate, in the browser | **A refusal, and the page giving way** |
 | 13 | Early clicks and submits, recorded and replayed, or released | **The inline bootstrap** |
@@ -36811,9 +36798,9 @@ So `self.$laros` starts as an array of script elements, each standing just after
 
 **The loader script is the route's one piece of per-route inline text** (**Lowering and the emitters: the two output forms**, under **Bundling: entries, files and source maps**). It does three things, in order:
 
-1. **Hands the bootstrap the route's data**: the event types its handlers use, and the `local` fields to apply before paint.
+1. **Hands the bootstrap the route's data**: the event types its handlers use, the `local` fields to apply before paint, and **the read parts that ship as code inside client code**, each by its id text with the mark for a key.
 2. **Adds a `modulepreload` hint for each code file** of the route's frontiers, in the order the route manifest gives, so the browser fetches them while the page arrives.
-3. **Imports them**, each with a dynamic `import()`, and hands each part module's exports to `runtime/attach` as it arrives. The first file's arrival calls **`start`**, once.
+3. **Imports them**, each with a dynamic `import()`, and hands each part module's exports to `runtime/attach` as it arrives, a frontier's after those of the read parts that ship inside it. The first file's arrival calls **`start`**, once.
 
 ```ts
 // runtime/attach: what the loader calls, once, with the first file
@@ -36996,7 +36983,7 @@ interface Scope {
 | `$switch(place, state, select, arms)` | The same, for a `match`: `select(state())` gives the arm and its bindings; the arm's function mounts it | The same |
 | `$list(place, items, key, row)` | Below, **Keyed lists** | Claims each row the server wrote, in order |
 | `$use(s, place, Child, props)` | Makes the child's scope with its state module's `setup`, and mounts its root part | The same, claiming |
-| `$serverPart(place, id)` | A server part inside client code (row 9): its own request fills it, through `runtime/async`, as a hole; the place shows nothing until its frame comes, or its `Pending` arm where it has one | It's in the HTML, between its `v` markers: nothing to do until the branch closes and opens again |
+| `$readPart(place, id, env)` | A read part inside client code. **Where the route's data lists it**, it ships as code on this route: its module's `mount` runs at the place. **Otherwise it's a server part** (row 9): its own request fills it, through `runtime/async`, as a hole; the place shows nothing until its frame comes, or its `Pending` arm where it has one | The module's `mount` claims its nodes. A server part is in the HTML, between its `v` markers: nothing to do until the branch closes and opens again |
 
 **A branch that opens is built outside the page and swapped in** (API reference → **13.1 Going somewhere**, under **Kept pages**, its last paragraph): `$show` and `$switch` mount the new branch into a detached `DocumentFragment`, wait until its awaited regions are ready and its matched parts have their values or the wait threshold has passed, then swap it in. The old branch stays up, inactive (`inert`), until then. Each place prepares one branch at a time: a newer change wins, and the branch it replaces is disposed with its reads cancelled.
 
@@ -40989,7 +40976,7 @@ This section covers how identity **moves through the runtime**. Who may call wha
 - **The sealed cookie is encrypted and signed** with the first passphrase of `cookies { passphrases }`, and opened with any passphrase listed. The runtime never reads a session from a request header, never splits a session's data across cookies, and never re-seals an older format unseen. Sealed data over a cookie's limit fails as a `Bug` (the limit: API reference → **6.1 The session**, under **`session T`**).
 - **The sealed cookie is `HttpOnly`**, so neither the page nor the service worker can read it. **The pair cookie can be read and deleted by script, never set**: the device reads it to know which session it's in, and deletes it to sign out. It's useless alone.
 - **The sealed cookie's `Max-Age` is what is left of the session's whole life. No answer removes either cookie** but the recovery address's: see **The service worker and the device store**.
-- **A guest's request answers what it can.** On a guest's request (no pair cookie, or cookies that don't make a session: **The session on a server**), a provider that names the identity value is answered without running: `null` when its type is nullable, `Unauthenticated` when it requires that value. Only a provider with no `null` in its type that `uses Viewer?` runs, and sees `null`. See Security → **Providers**, and for a page's copies The graph → **4. Pages: copies and the two answers**.
+- **A guest's request answers what it can.** On a guest's request (no pair cookie, or cookies that don't make a session: **The session on a server**), the `@identity` provider, and one that `requires` its value, through any chain, is answered without running: `null` where the value is only used, `Unauthenticated` where it's required. A provider that only `uses Viewer?` runs, and sees `null`: that's how a guest keeps a cart. See Security → **Providers**, and for a page's copies The graph → **4. Pages: copies and the two answers**.
 - **Only a request the person made renews a session**: a page load, or a call marked `person` (**The session on a server**). A page load whose address carries `_laros_reload` doesn't count: that is a reload the runtime made (the app's `reload()`, or the bootstrap's one reload). **A request made ahead of the person never renews**, so a session with `@maxAge(10m, renew: 1m)` still ends within ten minutes of the person's last click, however many links load ahead.
 - Session data counts as `Pii` in logs.
 
@@ -41047,7 +41034,7 @@ This section covers how identity **moves through the runtime**. Who may call wha
 
 The place that makes a page's signed-out copy runs some reads **with no session at all**: the ones the compiler worked out need no data when nobody is signed in, like `getMe()`. It puts what they return into the copy. Which reads those are, and why, is The graph → **4. Pages: copies and the two answers**, under **Copy rule 4. The signed-out copy, and the signed-out summary**.
 
-That fact is computed, and it widens what's shared, so the runtime checks it: **a backstop for every call that reads data by its declaration**: a `db/` function, an `http` call, and any function marked `@reads` or `@writes`. If such a run reaches one after all, the runtime stops the call, and the read fails as a `Bug`:
+That fact is computed, and it widens what's shared, so the runtime checks it: **a backstop for every call that reads data by its declaration**: a `db/` function, an `http` call, and any function marked `@reads` or `@writes`. A provider that runs for a guest too, like the shop's `cart()`, counts as one. If such a run reaches one after all, the runtime stops the call, and the read fails as a `Bug`:
 
 ```
 error: recentlyViewed reached db.views.recentFor (product.server.lr) in a run with no session.
@@ -41953,7 +41940,7 @@ Type checking can follow a label only through Laros code. **A `Pii` or a `Passwo
 >
 > **Nothing is promised that the compiler can't see.**
 
-> **How it's checked:** a `Pii` and a `Password` by **types**, in every function. A masked key by a check **inside one body**. A copy by **keys**: a read that can hand a `Pii` to a visitor who isn't signed in is a compile error. None of this follows a value from one function into another: what crosses a call is a type.
+> **How it's checked:** a `Pii` and a `Password` by **types**, in every function. A masked key by a check **inside one body**. A copy by **keys**: a `@public` endpoint that can hand a `Pii` to a visitor who isn't signed in is a compile error. None of this follows a value from one function into another: what crosses a call is a type.
 
 **What the guarantee leaves out** is listed with every other gap: timing, a branch on a personal value, a personal value with no `Pii` type, a masked key that leaves through a helper or a package, and what happens after a `reveal`. See **What isn't covered yet**, under **Not covered by the design**.
 
