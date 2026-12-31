@@ -169,3 +169,30 @@ fn what_a_page_shows_of_others_is_one_part_for_each_tag() {
     let path = "routes/product/[id]/page.lr";
     assert_eq!(skeleton(&db, path, "ProductPage"), page.join("\n"));
 }
+
+#[test]
+fn what_shows_when_a_boundary_fails_stands_in_its_catch_arm() {
+    check(
+        FILE,
+        "It",
+        "\
+component It(string word) {
+  <Boundary>
+    <p>@{word}</p>
+    @catch (err, ctx) {
+      <p>@{ctx.errorId}</p>
+      <button on:click=@{() => ctx.retry()}>Try again</button>
+    }
+  </Boundary>
+}
+",
+        &[
+            "takes word",
+            "0 root Body It",
+            "1 boundary in 0 Part Boundary#0",
+            "2 element in 1 Boundary content › Part p#0",
+            "3 element in 1 Boundary catch › Part p#0",
+            "4 element in 1 Boundary catch › Part button#0",
+        ],
+    );
+}
