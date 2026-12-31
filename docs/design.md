@@ -28475,7 +28475,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 64 | `collection_data`, `collection_diagnostics`; `content_browser_fields` | collection; collection and route | Every entry's value; for `content_browser_fields`, the route's graph (the bodies with a browser form placed on the route) and their `field_uses` | What the output step renders is the same; for `content_browser_fields`, the same fields are read on that route | **Styles and content** |
 | | **Diagnostics** | | | | |
 | 65 | `file_item_source_map`, `file_diagnostics` | file | `parse`; every per-file and per-body check of the file's items | The same diagnostics, by value | **Diagnostics** |
-| 66 | `graph_errors`, `error_chain`, `graph_diagnostics_for` | scope; scope and error; file | `body_facts`'s refusals; the route steps' checks and `plan_checks`; `layout_fit` of the routes the file's bodies are on; `overlapping_selectors` of each layout the file declares; for a test file, the errors of its render routes, from `render_routes`, and `render_texts` (**The tools built on the compiler**, under **Render routes**); the chain search | The same graph errors | **Diagnostics** |
+| 66 | `graph_errors`, `checks_of`, `error_chain`, `graph_diagnostics_for` | scope; item; scope and error; file | `body_facts`'s refusals; for `checks_of`, the item's `body`, `body_graph`, `body_facts` and `signed_out`, with the `signature` and `summary` of what it calls; the route steps' checks and `plan_checks`; `layout_fit` of the routes the file's bodies are on; `overlapping_selectors` of each layout the file declares; for a test file, the errors of its render routes, from `render_routes`, and `render_texts` (**The tools built on the compiler**, under **Render routes**); the chain search | The same graph errors | **Diagnostics** |
 | 67 | `validate_hash`, `default_hash`, `manifest_entry`, `manifest_rows`, `manifest_check` | item; field; item and host; host; host | Signatures, summaries, `browser_fields`, the `type_decl` of each record a database call returns, `action_plan`, `package_places`, the config's settings; `ManifestFile` | The manifest's rows are the same. Only `laros check` and `laros build` ask | **here** |
 | | **The gate and lowering** | | | | |
 | 68 | `lowerable`, `lowerable_on` | item; item and route | Its diagnostics, settled for `RunSettings`' command, graph errors and `layout_fit` of every route included, or of the one route's for `lowerable_on`; the same for each declaration in its `compiled_against` | No error came or went | **Lowering and the emitters: the two output forms** |
@@ -31311,6 +31311,7 @@ Both come from one place, the query `line_map(file)`. line-index's `LineIndex` t
 fn file_item_source_map(file: SourceFile) -> Arc<ItemSourceMap>; // each declaration and its parts, to their places
 fn file_diagnostics(file: SourceFile) -> Arc<[Diagnostic]>;    // what the per-file and per-body checks found
 fn graph_errors(at: GraphScope) -> Arc<[GraphError]>;          // a body's or a route's: case, two ends, fact
+fn checks_of(item: ItemId) -> Arc<[Diagnostic]>;               // what a declaration breaks as a whole, like a `@reads` that writes
 fn error_chain(at: GraphScope, error: GraphError) -> Arc<[Link]>;  // two keys: salsa interns the pair
 fn graph_diagnostics_for(file: SourceFile) -> Arc<[Diagnostic]>; // merged, with chains
 
@@ -33327,7 +33328,7 @@ pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bo
 
 **What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons` and `read_part`, and the read sites, sinks, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
 
-`graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public endpoint's `Pii` and a stream's cookie, are in `graph_errors` for the function's own body, reading `signed_out` and `summary`.
+`graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public endpoint's `Pii` and a stream's cookie, are in `checks_of` for that function, reading `signed_out` and `summary`.
 
 **The firewalls, in order:**
 
