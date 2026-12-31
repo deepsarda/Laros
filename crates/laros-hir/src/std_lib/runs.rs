@@ -202,12 +202,18 @@ impl Runs {
         }
     }
 
-    /// Whether a call of it reaches another service, as one of `http.get` or `push.send` does. The function around it
-    /// says with `@reads` or `@writes` which of the two that is.
+    /// Whether a call of it sends a request to another service, from a server or from the browser: `http.get`,
+    /// `http.browser.get`, `push.send`. Such a call can always fail. An `Upload` is there already when it's read.
+    #[must_use]
+    pub fn sends_a_request(self) -> bool {
+        let goes_out = matches!(self.op, Some(ContextOp::StartRead | ContextOp::CallWrite));
+        goes_out && self.places != PlaceSet::ALL
+    }
+
+    /// Whether it does that from a server. The function around it says with `@reads` or `@writes` which of the two it is.
     #[must_use]
     pub fn calls_a_service(self) -> bool {
-        let goes_out = matches!(self.op, Some(ContextOp::StartRead | ContextOp::CallWrite));
-        goes_out && self.places == PlaceSet::SERVER
+        self.sends_a_request() && self.places == PlaceSet::SERVER
     }
 
     /// Those of the function `key`, however it's called or passed on. `None` for what isn't a function of the

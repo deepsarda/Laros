@@ -53,7 +53,7 @@ pub(super) fn fails_by_itself(
         }
         Callee::Item(_) | Callee::Inner(_) | Callee::OfStore(..) => Some(&[]),
         // Whether the request around it saves something is for its caller to know, so it counts as a write.
-        Callee::Api(key) if Runs::of(key).is_some_and(Runs::calls_a_service) => Some(OF_A_WRITE),
+        Callee::Api(key) if Runs::of(key).is_some_and(Runs::sends_a_request) => Some(OF_A_WRITE),
         Callee::Api(_)
         | Callee::BuiltIn(_)
         | Callee::Imported(_)
