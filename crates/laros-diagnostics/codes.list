@@ -346,6 +346,7 @@ E003  call that takes time where nothing can wait for it, like `sleep` in a hand
 E004  `dom` where there's no page, like in the first value of a `mut`, on a server or in a worker
 E005  optimistic change that reads state
 E006  change in a function that only reads: one marked `@reads`, or one that answers a `GET`
+E007  code that needs something which its place doesn't have, like a key of the app read in a component
 
 # R — Failures: calls that can fail, `?` and `match`
 R001  call that can fail, without a `?` or a `match`, like `db.todos.all()`

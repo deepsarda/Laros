@@ -7,4 +7,5 @@ pub use model::{
     BodyGraph, BodyId, BodyPlace, Branch, Callee, Given, ItemGraph, Link, LinkEnd, LinkKind, Named,
     Node, NodeId, NodeKind, OnFailure, Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
 };
+pub(crate) use walk::context_of_a_file;
 pub use walk::{TypedBody, graph_of};

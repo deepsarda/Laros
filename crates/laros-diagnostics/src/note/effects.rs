@@ -43,6 +43,8 @@ macro_rules! effect_notes {
             Calls => "calls `«0»`",
             /// `«1»` is what follows, or what the function that it calls does.
             CallsWhich => "calls `«0»`, which «1»",
+            /// The same for a constant.
+            ReadsWhich => "reads `«0»`, which «1»",
             IsAServerFunction => "is a server function",
             ReadsData => "reads data",
             /// What the sentence says that nobody may: "… can't change data by itself, but this one calls `addTodo`, which

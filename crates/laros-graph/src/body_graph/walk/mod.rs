@@ -95,12 +95,20 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
 /// The context that the code of `item` runs in, if its place fixes one: what it is, or else its `file`.
 fn own_context(db: &dyn DeclDb, item: &ItemKey, file: FileKind) -> Option<Context> {
     let is_a_check = |item: Arc<Item>| item.attrs.iter().any(|it| it.as_str() == "validate");
+    let of_the_file = context_of_a_file(file);
+    // The value of a constant in a worker's file may wait for something.
+    if of_the_file != Some(Context::Worker)
+        && (item.kind == ItemKind::Constant || db.item(item).is_some_and(is_a_check))
+    {
+        return Some(Context::Pure);
+    }
+    of_the_file
+}
+
+/// The context that a file of the kind `file` fixes for its functions.
+pub(crate) const fn context_of_a_file(file: FileKind) -> Option<Context> {
     match file {
-        // Its value may wait for something.
         FileKind::Worker => Some(Context::Worker),
-        _ if item.kind == ItemKind::Constant || db.item(item).is_some_and(is_a_check) => {
-            Some(Context::Pure)
-        }
         FileKind::RouteServer | FileKind::Server | FileKind::Database => Some(Context::Server),
         FileKind::Test => Some(Context::Test),
         FileKind::Page

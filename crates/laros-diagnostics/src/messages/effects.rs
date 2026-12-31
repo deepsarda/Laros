@@ -169,4 +169,22 @@ messages! {
             ],
         }
     }
+    E007 {
+        Env {
+            holes: [who, does, name],
+            text: "`«who»` can't read what only the server knows, but it «does»",
+            help: [
+                "It runs in the browser, where anybody could read it. If that's fine, write `public` in front of `«name»` in `app.config.lr`.",
+                "To keep it secret, use it in a server function, and call that function here. Give back what the page needs, and not the key itself.",
+            ],
+        }
+        MaskedEnv {
+            holes: [who, does, name],
+            text: "`«who»` can't read what only the server knows, but it «does»",
+            help: [
+                "Use it in a server function, and call that function here. Give back what the page needs, and not the key itself.",
+                "Some keys are made for the browser, like the one of a map. For such a key, write `public` in front of `«name»` in `app.config.lr`, in place of `@masked`.",
+            ],
+        }
+    }
 }

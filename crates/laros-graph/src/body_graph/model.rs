@@ -222,8 +222,8 @@ pub enum Named {
     Item(ItemKey),
     /// A value in a store, like `Theme.mode`.
     StoreField(ItemKey, Name),
-    /// A variable of the server, like `env.apiKey`.
-    Env(Name),
+    /// The variable `name` in the `env` of the app's `config`, like `env.apiKey`.
+    Env { config: ItemKey, name: Name },
     /// A value that the library provides, like `Location`, and the `session`.
     Std(StdId),
     /// What a package or a binding file shares, or a file like `logo.png`.

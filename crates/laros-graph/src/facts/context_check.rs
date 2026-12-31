@@ -6,7 +6,7 @@ use laros_hir::ContextOp;
 use crate::body_graph::{BodyGraph, NodeId, Region};
 use crate::contexts::Context;
 
-use super::{Elem, Facts, Op};
+use super::{Elem, Exclusion, Facts, Op};
 
 /// Something that a rule of the graph refuses.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -19,10 +19,12 @@ pub struct GraphError {
 }
 
 /// Which rule refuses it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum GraphCase {
     /// Its context doesn't allow what it does.
     Context { context: Context, op: ContextOp },
+    /// It can't run in one of the places that its code runs in.
+    WrongPlace(Exclusion),
     /// The platform can fail the call, and nothing says what happens then.
     Unhandled,
 }

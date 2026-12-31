@@ -100,6 +100,12 @@ impl Signature {
         }
     }
 
+    /// The variable `name` in the `env` of a config: the first of that name.
+    #[must_use]
+    pub fn variable(&self, name: &Name) -> Option<&EnvEntry> {
+        self.env_entries().into_iter().find(|it| it.name == *name)
+    }
+
     /// A config's `env` entries, nested settings' included, in written order; none for any
     /// other declaration.
     #[must_use]

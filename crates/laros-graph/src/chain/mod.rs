@@ -12,7 +12,7 @@ use crate::body_graph::{
     BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId,
     NodeKind, Region,
 };
-use crate::facts::{Elem, Facts, Op, is_of_db, runs_elsewhere};
+use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, runs_elsewhere};
 use crate::summary::Solved;
 
 /// What the search reads of a declaration.
@@ -63,6 +63,12 @@ pub fn an_op(is_it: impl Fn(&Op) -> bool) -> impl Fn(&BodyGraph, &Node, &Facts) 
         let mut all = others.chain(does.ctx_ops.iter().filter(|_| counts));
         all.any(|(op, via_unknown)| matches!(op, Elem::Own(op) if !via_unknown && is_it(op)))
     }
+}
+
+/// For [`way_to`]: something that isn't there in a place, for the reason `why`.
+pub fn needs(why: &Exclusion) -> impl Fn(&BodyGraph, &Node, &Facts) -> bool {
+    let why = Elem::Own(why.clone());
+    move |_, _, facts| facts.runs_on.via_unknown(&why) == Some(false)
 }
 
 /// The first way in written order from `start` to a node where the search ends. `next` gives the nodes that a node leads

@@ -37,6 +37,11 @@ macro_rules! effect_codes {
                 severity: Error,
                 explain: "Laros may run a function marked `@reads` again at any time, for example after a lost connection or when somebody has saved something. And any page on the web can make a visitor's browser send a `GET`, with the cookies of your app. So neither may change anything. Mark a function that saves with `@writes(Posts)`, and let it answer `@post`, `@put`, `@patch` or `@delete`. A public `@get` that doesn't know who asks may still count its visitors.",
             }
+            E007 {
+                meaning: "code that needs something which its place doesn't have, like a key of the app read in a component",
+                severity: Error,
+                explain: "Where code runs depends on where it stands. What a page or a component shows runs in the visitor's browser, and on a server too, for the first HTML. A handler, an `effect` and a `mount` run only in the browser. The function in a `.server.lr` file runs only on a server, and that's where your keys are. A browser gets a variable of the config file only if it has `public` in front, and then anybody can read it. So let a server function use the key: `@public expose function number degrees() { … }`. The component calls that one, and gets only what the function gives back.",
+            }
         }
     };
 }

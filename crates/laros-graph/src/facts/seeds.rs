@@ -4,18 +4,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::ItemKey;
-use laros_hir::{ContextOp, Runs};
+use laros_hir::{ContextOp, Place, Runs};
 use laros_types::{DeclDb, ItemSignatureKind, Ty, decl};
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeId, NodeKind, Region,
-    StepKind, ValueNode,
+    BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Named, Node, NodeId, NodeKind,
+    Region, StepKind, ValueNode,
 };
 use crate::contexts::Context;
 
 use super::effects::{Effects, cookies_of};
 use super::fails::fails_by_itself;
-use super::{Elem, ElemSet, Facts, Op, Written};
+use super::{Elem, ElemSet, Exclusion, Facts, Op, RunsOnSeed, Written};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,7 +103,25 @@ fn seeds(
         let fails = fails_by_itself(db, callee, graph.context_of(body, node)).iter();
         facts.does.fails = fails.map(|&it| (Elem::Own(it), is_unknown)).collect();
     }
+    if let Some(because) = needs_a_server(db, &node.kind) {
+        let places = [Place::BrowserPage, Place::BrowserWorker].into_iter();
+        let excluded = places.map(|place| Exclusion {
+            place,
+            because: because.clone(),
+        });
+        let excluded = excluded.map(|it| (Elem::Own(it), is_unknown));
+        facts.runs_on = excluded.collect();
+    }
     facts
+}
+
+/// What ties a node of the kind `kind` to a server, if anything does.
+fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnSeed> {
+    let NodeKind::Value(ValueNode::Named(Named::Env { config, name })) = kind else {
+        return None;
+    };
+    let is_public = db.item(config)?.signature.variable(name)?.is_public;
+    (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()))
 }
 
 /// The nodes of `body` that change state: a variable of the component itself, or a field of a form there.

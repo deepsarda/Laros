@@ -249,7 +249,10 @@ impl Walk<'_> {
             is_a_value.then(|| NodeKind::Value(ValueNode::Named(Named::Item(item.clone()))))
         };
         let named = match of.names.member_resolutions.get(expr) {
-            Some(ProjectMember::EnvVar { name, .. }) => Named::Env(name.clone()),
+            Some(ProjectMember::EnvVar { config, name }) => Named::Env {
+                config: config.clone(),
+                name: name.clone(),
+            },
             Some(ProjectMember::Collection(item) | ProjectMember::Shared(item)) => {
                 return of_item(item);
             }

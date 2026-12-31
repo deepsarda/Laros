@@ -1,8 +1,10 @@
-//! What a function promises, held against what its code does: a file for each group of rules, like who may call what.
+//! What the rules refuse: a file for each group of them. `places` asks what the code of one body needs (The graph →
+//! Errors: one check), and the others hold what a function promises against what its code does, like who may call what.
 
 mod doing;
 mod fails;
 mod knowing;
+mod places;
 mod providers;
 mod writes;
 
@@ -17,6 +19,7 @@ use crate::facts::CodeOf;
 
 pub use fails::{passes_a_failure_on, unhandled_failures, waits_for_its_calls};
 pub use knowing::{clauses_behind_identity, known_through_calls};
+pub use places::place_errors;
 pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
 /// What the checks read of the app.

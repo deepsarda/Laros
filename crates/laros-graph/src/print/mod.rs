@@ -243,7 +243,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                     let named = match value {
                         Named::Item(item) => name_of(item),
                         Named::StoreField(store, name) => format!("{}.{name}", name_of(store)),
-                        Named::Env(name) => format!("env.{name}"),
+                        Named::Env { name, .. } => format!("env.{name}"),
                         Named::Std(value) => value.name().to_owned(),
                         Named::Imported(binding) => import_name(binding).to_owned(),
                     };

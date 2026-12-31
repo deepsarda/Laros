@@ -1,11 +1,12 @@
 //! An error of the graph in words: which code it is, and what it does there.
 
 mod around;
+mod elsewhere;
 mod failure;
 
 use std::sync::Arc;
 
-use laros_base::{ItemKey, Name};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{E001, E002, E003, E004};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Link, Message, NoteId,
@@ -62,10 +63,15 @@ fn with_its_ends(
     error: &GraphError,
 ) -> Diagnostic {
     let refused = Place::of(&error.refused_at, code_of);
-    let GraphCase::Context { context, op } = error.case else {
-        return refused.unhandled();
+    let (context, op) = match &error.case {
+        &GraphCase::Context { context, op } => (context, op),
+        GraphCase::WrongPlace(why) => {
+            let from = Place::of(&error.from, code_of);
+            return elsewhere::told(db, &refused, &from, &why.because);
+        }
+        GraphCase::Unhandled => return refused.unhandled(),
     };
-    let (marked, what) = refused.does(op);
+    let (marked, what) = refused.does(op == ContextOp::State);
     let marked = refused.anchor(marked);
     let around = Around::of(&refused.code, refused.id, context);
     if error.from == error.refused_at {
@@ -76,7 +82,7 @@ fn with_its_ends(
         return Diagnostic::new(message(context, op, around, does), marked);
     }
     let from = Place::of(&error.from, code_of);
-    let (_, done) = from.does(op);
+    let (_, done) = from.does(op == ContextOp::State);
     if op == ContextOp::Waits
         && !matches!(around, Around::Question(_))
         && from.calls_a_server(db)
@@ -99,7 +105,12 @@ impl Doing {
 
     /// "calls `clear`, which assigns `text`".
     fn which(self, does: Arg) -> Arg {
-        Arg::Note(NoteId::CallsWhich, [self.1, does].into())
+        let note = if self.0 == NoteId::Reads {
+            NoteId::ReadsWhich
+        } else {
+            NoteId::CallsWhich
+        };
+        Arg::Note(note, [self.1, does].into())
     }
 }
 
@@ -160,8 +171,8 @@ impl<'a> Place<'a> {
         Anchor::Body { body, node }
     }
 
-    /// What the node does to need `op`, and the code to mark for it.
-    fn does(&self, op: ContextOp) -> (BodyNode, Doing) {
+    /// What the node does, and the code to mark for it. `changes` says that it's about state.
+    fn does(&self, changes: bool) -> (BodyNode, Doing) {
         let (body, origin) = (&self.code.body, self.node().origin);
         let of = |note, code: BodyNode| Doing(note, Arg::Quote(self.anchor(code)));
         if self.node().kind == NodeKind::Step(StepKind::Assign)
@@ -174,7 +185,7 @@ impl<'a> Place<'a> {
         let callee = self.callee();
         let mut links = self.graph().links.iter();
         let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == self.id.index);
-        if op == ContextOp::State
+        if changes
             && writes
             && matches!(self.node().kind, NodeKind::Call(_))
             && let Some(callee) = callee
@@ -183,8 +194,20 @@ impl<'a> Place<'a> {
             let changed = BodyNode::Expr(base.into_raw());
             return (changed, of(NoteId::Changes, changed));
         }
-        let called = callee.map_or(origin.anchor(), |callee| BodyNode::Expr(callee.into_raw()));
-        (origin.anchor(), of(NoteId::Calls, called))
+        let whole = origin.anchor();
+        let Some(callee) = callee else {
+            // Neither has parentheses, and nor have a tag and a function that's a handler itself: `on:click=@{start}`.
+            let is_a_constant = matches!(&self.node().kind, NodeKind::Call(Callee::Item(item))
+                if item.kind == ItemKind::Constant);
+            let is_a_variable = matches!(&self.node().kind, NodeKind::Value(_));
+            let does = if is_a_constant || is_a_variable {
+                NoteId::Reads
+            } else {
+                NoteId::Calls
+            };
+            return (whole, of(does, whole));
+        };
+        (whole, of(NoteId::Calls, BodyNode::Expr(callee.into_raw())))
     }
 
     /// The code of the node, with the function that it stands in. A lambda and a block go by the function around them.
