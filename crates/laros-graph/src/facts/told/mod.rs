@@ -1,14 +1,15 @@
 //! An error of the graph in words: which code it is, and what it does there.
 
+mod around;
+
 use std::sync::Arc;
 
-use laros_base::{ItemKey, ItemKind, Name};
+use laros_base::{ItemKey, Name};
 use laros_diagnostics::messages::{E001, E002, E003, E004};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Link, Message, NoteId,
 };
-use laros_hir::visit::{BodyVisitor, walk_expr};
-use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt, ValueKind};
+use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt};
 use laros_types::DeclDb;
 
 use crate::body_graph::{
@@ -18,6 +19,7 @@ use crate::contexts::Context;
 
 use super::context_check::{GraphCase, GraphError};
 use super::seeds::is_exposed;
+use around::Around;
 
 /// The code of a declaration: its block, and the graph of that.
 #[derive(Debug, Clone)]
@@ -50,7 +52,7 @@ fn with_its_ends(
     let refused = Place::of(&error.refused_at, code_of);
     let (marked, what) = refused.does(op);
     let marked = refused.anchor(marked);
-    let around = refused.around();
+    let around = Around::of(&refused.code, refused.id, context);
     if error.from == error.refused_at {
         let does = match refused.which(db, op) {
             Some(which) => what.which(which.into()),
@@ -61,6 +63,7 @@ fn with_its_ends(
     let from = Place::of(&error.from, code_of);
     let (_, done) = from.does(op);
     if op == ContextOp::Waits
+        && !matches!(around, Around::Question(_))
         && from.calls_a_server(db)
         && let (Some(name), Some(server)) = (refused.name_of_callee(), from.name_of_callee())
     {
@@ -69,24 +72,6 @@ fn with_its_ends(
     }
     let does = what.which(done.said());
     Diagnostic::new(message(context, op, around, does), marked)
-}
-
-/// The code around something that's refused.
-enum Around {
-    Markup,
-    /// The start of a value of the component.
-    Value(Arg),
-    Code(NoteId),
-}
-
-impl Around {
-    fn said(self) -> Arg {
-        match self {
-            Self::Markup => NoteId::Markup.into(),
-            Self::Value(name) => name,
-            Self::Code(name) => name.into(),
-        }
-    }
 }
 
 /// What some code does, like "assigns `total`".
@@ -105,17 +90,23 @@ impl Doing {
 
 fn message(context: Context, op: ContextOp, around: Around, does: Arg) -> Message {
     let is_markup = matches!(around, Around::Markup);
+    let is_question = matches!(around, Around::Question(_));
     let who = around.said();
     let may_start_runs = context.rule().allows(ContextOp::StartRun);
     match op {
         ContextOp::State if context == Context::Effect => E001::Effect { who, does }.into(),
         ContextOp::State if context == Context::Task => E001::Task { who, does }.into(),
+        ContextOp::State if is_question => E001::Question { who, does }.into(),
         ContextOp::State => E001::ByItself { who, does }.into(),
+        ContextOp::StartRead | ContextOp::StartRun | ContextOp::CallWrite if is_question => {
+            E002::Question { who, does }.into()
+        }
         ContextOp::StartRead if is_markup => E002::Markup { does }.into(),
         ContextOp::StartRead => E002::Value { who, does }.into(),
         ContextOp::StartRun => E002::Run { who, does }.into(),
         ContextOp::CallWrite if may_start_runs => E002::Write { who, does }.into(),
         ContextOp::CallWrite => E002::WriteByItself { who, does }.into(),
+        ContextOp::Waits if is_question => E003::Question { who, does }.into(),
         ContextOp::Waits if is_markup => E003::Markup { does }.into(),
         ContextOp::Waits => E003::Waits { who, does }.into(),
         ContextOp::Dom if context == Context::Server => E004::Server { does }.into(),
@@ -152,26 +143,6 @@ impl<'a> Place<'a> {
             part: BodyPart::Block,
         };
         Anchor::Body { body, node }
-    }
-
-    fn around(&self) -> Around {
-        match self.id.body.place {
-            BodyPlace::Root if self.id.body.item.kind == ItemKind::Constant => {
-                Around::Code(NoteId::TopConstant)
-            }
-            BodyPlace::Root | BodyPlace::AfterResponse(_) => {
-                let value = value_around(&self.code.body, self.node().origin);
-                value.map_or(Around::Markup, Around::Value)
-            }
-            // Any other function has the context of whoever calls it.
-            BodyPlace::Function(_) | BodyPlace::Handed(_) | BodyPlace::Event(..) => {
-                Around::Code(NoteId::Handler)
-            }
-            BodyPlace::Effect(_) => Around::Code(NoteId::AnEffect),
-            BodyPlace::Mount(_) => Around::Code(NoteId::AMount),
-            BodyPlace::Cleanup(_) => Around::Code(NoteId::ACleanup),
-            BodyPlace::Timer(_) => Around::Code(NoteId::Timer),
-        }
     }
 
     /// What the node does to need `op`, and the code to mark for it.
@@ -251,53 +222,4 @@ impl<'a> Place<'a> {
             | NodeKind::Sink(_) => None,
         }
     }
-}
-
-/// What an error calls the value of the component that starts with the code `origin`. What's declared in a branch
-/// belongs to the markup.
-fn value_around(body: &Body, origin: Origin) -> Option<Arg> {
-    let Origin::Expr(code) = origin else {
-        return None;
-    };
-    body.blocks[body.root].stmts.iter().find_map(|&stmt| {
-        let Stmt::Value {
-            kind,
-            local,
-            init: Some(init),
-            ..
-        } = body.stmts[stmt]
-        else {
-            return None;
-        };
-        holds(body, init, code).then(|| match kind {
-            ValueKind::Derived => NoteId::ADerived.into(),
-            ValueKind::Source => NoteId::ASource.into(),
-            ValueKind::Const | ValueKind::Mut | ValueKind::UrlMut | ValueKind::LocalMut => {
-                let name = body.locals[local].name.clone();
-                Arg::Note(NoteId::FirstValue, [name.into()].into())
-            }
-        })
-    })
-}
-
-/// Whether `inner` stands somewhere in `outer`.
-fn holds(body: &Body, outer: ExprId, inner: ExprId) -> bool {
-    struct Search {
-        wanted: ExprId,
-        is_found: bool,
-    }
-    impl BodyVisitor for Search {
-        fn visit_expr(&mut self, body: &Body, expr: ExprId) {
-            self.is_found |= expr == self.wanted;
-            if !self.is_found {
-                walk_expr(self, body, expr);
-            }
-        }
-    }
-    let mut search = Search {
-        wanted: inner,
-        is_found: false,
-    };
-    search.visit_expr(body, outer);
-    search.is_found
 }

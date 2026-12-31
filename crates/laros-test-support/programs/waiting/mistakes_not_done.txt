@@ -70,13 +70,9 @@ A sign-up that gives the new member back
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
-A test for `.filter` that calls a function which changes state
-A test for `.filter` that counts beside it
 A test that provides the user and not who's signed in
 A timer that saves
 A webhook whose helper writes a time in the visitor's zone
-An action's function that calls another one which changes state
-An action's function that empties the input after it saved
 An answer in pieces that signs the visitor out through a helper
 An app that asks to be installed as soon as it can
 An export for admins that makes the id in its address owned

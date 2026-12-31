@@ -100,6 +100,11 @@ messages! {
                 "To wait for something, put it in an action, for example: `Action<Upload, string, JsError> read = action((Upload file) => file.text())`.",
             ],
         }
+        Question {
+            holes: [who, does],
+            text: "«who» can't wait, but this one «does»",
+            help: ["It only answers a question, and may run any number of times. Load what it needs before, and use that in it."],
+        }
         ForAServer {
             holes: [who, name, server],
             text: "«who» can't wait, but this one calls `«name»`, which calls the server function `«server»`",

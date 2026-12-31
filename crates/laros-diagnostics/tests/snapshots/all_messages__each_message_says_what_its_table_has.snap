@@ -2498,6 +2498,8 @@ E003.markup: A piece of markup can't wait, but this one «does»
 E003.waits: «who» can't wait, but this one «does»
     - To do something later, use a timer, for example: `after(3s) { shown = false }`.
     - To wait for something, put it in an action, for example: `Action<Upload, string, JsError> read = action((Upload file) => file.text())`.
+E003.question: «who» can't wait, but this one «does»
+    - It only answers a question, and may run any number of times. Load what it needs before, and use that in it.
 E003.for-a-server: «who» can't wait, but this one calls `«name»`, which calls the server function `«server»`
     - Call `«server»` here, where it gives you an `Async`, and give what's in it to `«name»`.
 E003.of-an-action: `«name»` is what the action `«action»` runs, so nothing else can call it

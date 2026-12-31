@@ -26,7 +26,7 @@ pub enum GraphCase {
 }
 
 /// What the nodes of `body`, whose facts are `facts`, do that their contexts don't allow. In a region that takes the
-/// context of the caller nothing is wrong yet.
+/// context of the caller nothing is wrong yet. A node has one error at most.
 #[must_use]
 pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
     let mut errors = Vec::new();
@@ -34,22 +34,25 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
         let Region::Fixed(context) = body.regions[node.region as usize] else {
             continue;
         };
-        for (elem, via_unknown) in facts.does.ops.iter() {
-            if let Elem::Own(Op::InContext(op)) = *elem
-                && !via_unknown
-                && !context.rule().allows(op)
-                && !is_about_the_place(context, op)
-            {
-                let refused_at = NodeId {
-                    body: body.id.clone(),
-                    index,
-                };
-                errors.push(GraphError {
-                    case: GraphCase::Context { context, op },
-                    from: refused_at.clone(),
-                    refused_at,
-                });
-            }
+        let refused = facts.does.ops.iter().filter_map(|(elem, via_unknown)| {
+            let Elem::Own(Op::InContext(op)) = *elem else {
+                return None;
+            };
+            let is_refused =
+                !via_unknown && !context.rule().allows(op) && !is_about_the_place(context, op);
+            is_refused.then_some(op)
+        });
+        // A call that changes data starts too, or is waited for. What to do about it goes by the change.
+        if let Some(op) = refused.min_by_key(|op| *op != ContextOp::CallWrite) {
+            let refused_at = NodeId {
+                body: body.id.clone(),
+                index,
+            };
+            errors.push(GraphError {
+                case: GraphCase::Context { context, op },
+                from: refused_at.clone(),
+                refused_at,
+            });
         }
     }
     errors
