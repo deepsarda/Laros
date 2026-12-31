@@ -11,6 +11,7 @@ mod errors_through_functions;
 mod layouts;
 mod left;
 mod links;
+mod names_in_names;
 mod routes;
 mod skeletons;
 mod skeletons_of_functions;

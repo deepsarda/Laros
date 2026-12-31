@@ -2,7 +2,8 @@
 //! (Compiler → 20. The parse-back check → A page inside its layouts: `layout_fit`). The everyday mistakes stand in
 //! `pages_in_layouts.txt` of `laros-test-support`.
 
-use laros_diagnostics::messages::{F059, H003};
+use laros_diagnostics::messages::{F059, H003, S208, T023};
+use laros_test_support::fuzz::in_time;
 
 use crate::routes::{Told, assert_errors, says};
 
@@ -165,4 +166,28 @@ fn pages_that_fit_in_all_their_layouts_have_no_error() {
         ),
     ];
     assert_errors(&files, &[]);
+}
+
+/// The markup of such a layout has no end, and the check of its pages has one.
+#[test]
+fn a_layout_that_shows_itself_is_checked_to_the_end() {
+    let component = "Root";
+    let rows = [
+        // The types wait until the layout has its `children`.
+        (
+            "<div><Root /></div>",
+            says(ROOT, "children", S208::NoChildren {}),
+        ),
+        (
+            "<main>@{children}</main>\n  <div><Root /></div>",
+            says(ROOT, "Root", T023::MissingChildren { component }),
+        ),
+    ];
+    for (markup, expected) in rows {
+        let root = format!("layout Root(Markup children) {{\n  {markup}\n}}");
+        let files = [(ROOT, &*root), (HOME, "page Home() {\n  <p>Hi</p>\n}")];
+        in_time("a layout that shows itself", &root, || {
+            assert_errors(&files, &[expected]);
+        });
+    }
 }

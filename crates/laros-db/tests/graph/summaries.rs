@@ -390,6 +390,27 @@ function void start() { ping(3) }
     }
 }
 
+/// "A fact can travel all the way round a ring of functions in one round", so a ring may have more functions than the 200
+/// rounds after which salsa gives up (Compiler → 13. The fact engine → Rounds, by salsa's fixed point).
+#[test]
+fn hundreds_of_functions_that_each_call_the_next_in_a_ring_all_do_what_one_of_them_does() {
+    const COUNT: usize = 205;
+    let file = "lib/ring.lr";
+    let function = |n: usize| {
+        let waits = if n == 0 { "sleep(1s)" } else { "" };
+        let next = (n + 1) % COUNT;
+        format!("function void f{n}() {{\n  {waits}\n  f{next}()\n}}\n")
+    };
+    let code: String = (0..COUNT).map(function).collect();
+    for first in [0, COUNT / 2, COUNT - 1] {
+        let db = checked(&[(file, &code)]);
+        for n in (first..COUNT).chain(0..first) {
+            let does = does(&db, file, &format!("f{n}"));
+            assert_eq!(does, "none | Waits | Waits | Waits", "f{n}, after f{first}");
+        }
+    }
+}
+
 /// "A callee of type `Unknown` gives nothing" (Compiler → 13. The fact engine → The carry rule: a summary across a
 /// call, step 1). What the other calls do stays as it is.
 #[test]

@@ -5,12 +5,14 @@
 //! - `handed_over.rs`: what's written between a component's tags, in a slot or in a prop, where the component shows it.
 //! - `in_one_body.rs`: a constant and the functions that give markup.
 //! - `showing_themselves.rs`: components that show themselves, or each other.
+//! - `layouts_in_layouts.rs`: a page in many layouts, one in the other.
 //! - `once_each.rs`: one error for each mistake, no matter how many components are between.
 //! - `random_components.rs`: a mistake is found exactly when a browser builds another page, whichever body is asked first.
 
 mod components;
 mod handed_over;
 mod in_one_body;
+mod layouts_in_layouts;
 mod once_each;
 mod random_components;
 mod showing_themselves;
