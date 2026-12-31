@@ -22,6 +22,7 @@ mod skeletons;
 mod skeletons_of_functions;
 mod skeletons_with_uses;
 mod summaries;
+mod texts_and_attributes;
 mod what_calls_are_given;
 mod what_calls_do;
 mod what_components_are_given;

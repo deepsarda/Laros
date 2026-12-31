@@ -13,7 +13,7 @@ const SHOWN: &str = "ui/shown.component.lr";
 const SHOWN_SRC: &str = "\
 component Shown(string tea, number left) {
   mut number count = 1
-  <h1>@{tea}</h1>
+  <h1>@{tea}: @{left}</h1>
   <button disabled=@{left == 0} on:click=@{() => count += 1}>Take one</button>
 }
 component Apart(string word) { <p>@{word}</p> }
@@ -103,11 +103,26 @@ fn what_a_handler_reads_changes_the_keys_and_no_part() {
     assert_eq!(ran, queries(SHOWN_AGAIN));
 }
 
+/// "The skeleton keeps the key formula of each text and each attribute of an element by itself" (What a skeleton holds). The
+/// `<h1>` depends on the same two as before, and each of its texts on the other one.
+#[test]
+fn two_texts_that_change_places_change_the_keys_and_no_part() {
+    let (ran, same) = after("@{tea}: @{left}", "@{left}: @{tea}");
+    assert_eq!(
+        same,
+        Same {
+            parts: true,
+            keys: false,
+        }
+    );
+    assert_eq!(ran, queries(SHOWN_AGAIN));
+}
+
 #[test]
 fn another_part_changes_both_and_leaves_the_component_beside_it_alone() {
     let (ran, same) = after(
-        "  <h1>@{tea}</h1>\n",
-        "  <h1>@{tea}</h1>\n  <p>@{left} left</p>\n",
+        "  <h1>@{tea}: @{left}</h1>\n",
+        "  <h1>@{tea}: @{left}</h1>\n  <p>@{left} left</p>\n",
     );
     assert_eq!(
         same,
