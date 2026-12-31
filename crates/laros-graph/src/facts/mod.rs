@@ -20,7 +20,7 @@ pub use does::{DenialKind, Failure, GiveUpKind, Op, Raised, SessionOp};
 pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, TermRoot};
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
-pub use told::told;
+pub use told::{CodeOf, told};
 
 /// Everything that's known of one node, or of one body.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]

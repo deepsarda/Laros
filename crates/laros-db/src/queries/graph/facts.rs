@@ -2,9 +2,10 @@
 
 use std::sync::Arc;
 
+use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::BodyId;
-use laros_graph::facts::{GraphError, ItemFacts, context_errors, facts_of, told};
+use laros_graph::facts::{CodeOf, GraphError, ItemFacts, context_errors, facts_of, told};
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
@@ -47,20 +48,21 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
 #[salsa::tracked(returns(clone))]
 pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let wrong = written_wrong(db, file, &front_end_diagnostics(db, file));
+    let code_of = |item: &ItemKey| {
+        let item = ItemId::new(db, item.clone());
+        let (body, graph) = (body(db, item), body_graph(db, item));
+        CodeOf { body, graph }
+    };
     let mut out = Vec::new();
     for item in file_items(db, file).all_items() {
         if wrong.contains(&item.key) {
             continue;
         }
-        let item_id = ItemId::new(db, item.key.clone());
-        for graph in &body_graph(db, item_id).bodies {
-            let errors = graph_errors(db, GraphScope::new(db, graph.id.clone()));
-            if errors.is_empty() {
-                continue;
-            }
-            let body = body(db, item_id);
+        let graph = body_graph(db, ItemId::new(db, item.key.clone()));
+        for body in &graph.bodies {
+            let errors = graph_errors(db, GraphScope::new(db, body.id.clone()));
             let errors = errors.iter();
-            out.extend(errors.map(|error| told(&DbDecl { db }, &body, graph, error)));
+            out.extend(errors.map(|error| told(&DbDecl { db }, &code_of, error)));
         }
     }
     out.into()

@@ -1,6 +1,8 @@
 //! An error of the graph in words: which code it is, and what it does there.
 
-use laros_base::ItemKind;
+use std::sync::Arc;
+
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{E001, E002, E003, E004};
 use laros_diagnostics::{Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Message, NoteId};
 use laros_hir::visit::{BodyVisitor, walk_expr};
@@ -8,29 +10,50 @@ use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt, ValueKind};
 use laros_types::DeclDb;
 
 use crate::body_graph::{
-    BodyGraph, BodyPlace, Callee, LinkKind, NodeId, NodeKind, Origin, StepKind,
+    BodyGraph, BodyPlace, Callee, ItemGraph, LinkKind, Node, NodeId, NodeKind, Origin, StepKind,
 };
 use crate::contexts::Context;
 
 use super::context_check::{GraphCase, GraphError};
 use super::seeds::is_exposed;
 
-/// The error for people. `graph` is the one that it was found in, and `body` the block of the same declaration.
-#[must_use]
-pub fn told(db: &dyn DeclDb, body: &Body, graph: &BodyGraph, error: &GraphError) -> Diagnostic {
-    let GraphCase::Context { context, op } = error.case;
-    let (marked, does) = does(db, body, graph, &error.refused_at, op);
-    let around = around(body, graph, &error.refused_at);
-    let message = message(context, op, around, does);
-    Diagnostic::new(message, at(&error.refused_at, marked))
+/// The code of a declaration: its block, and the graph of that.
+#[derive(Debug, Clone)]
+pub struct CodeOf {
+    pub body: Arc<Body>,
+    pub graph: Arc<ItemGraph>,
 }
 
-fn at(node: &NodeId, code: BodyNode) -> Anchor {
-    let body = BodyRef {
-        item: node.body.item.clone(),
-        part: BodyPart::Block,
-    };
-    Anchor::Body { body, node: code }
+/// The error for people. `code_of` gives the code of each declaration that it's about.
+#[must_use]
+pub fn told(
+    db: &dyn DeclDb,
+    code_of: &dyn Fn(&ItemKey) -> CodeOf,
+    error: &GraphError,
+) -> Diagnostic {
+    let GraphCase::Context { context, op } = error.case;
+    let refused = Place::of(&error.refused_at, code_of);
+    let (marked, what) = refused.does(op);
+    let marked = refused.anchor(marked);
+    let around = refused.around();
+    if error.from == error.refused_at {
+        let does = match refused.which(db, op) {
+            Some(which) => what.which(which.into()),
+            None => what.said(),
+        };
+        return Diagnostic::new(message(context, op, around, does), marked);
+    }
+    let from = Place::of(&error.from, code_of);
+    let (_, done) = from.does(op);
+    if op == ContextOp::Waits
+        && from.calls_a_server(db)
+        && let (Some(name), Some(server)) = (refused.name_of_callee(), from.name_of_callee())
+    {
+        let who = around.said();
+        return Diagnostic::new(E003::ForAServer { who, name, server }, marked);
+    }
+    let does = what.which(done.said());
+    Diagnostic::new(message(context, op, around, does), marked)
 }
 
 /// The code around something that's refused.
@@ -41,13 +64,33 @@ enum Around {
     Code(NoteId),
 }
 
+impl Around {
+    fn said(self) -> Arg {
+        match self {
+            Self::Markup => NoteId::Markup.into(),
+            Self::Value(name) => name,
+            Self::Code(name) => name.into(),
+        }
+    }
+}
+
+/// What some code does, like "assigns `total`".
+struct Doing(NoteId, Arg);
+
+impl Doing {
+    fn said(self) -> Arg {
+        Arg::Note(self.0, [self.1].into())
+    }
+
+    /// "calls `clear`, which assigns `text`".
+    fn which(self, does: Arg) -> Arg {
+        Arg::Note(NoteId::CallsWhich, [self.1, does].into())
+    }
+}
+
 fn message(context: Context, op: ContextOp, around: Around, does: Arg) -> Message {
     let is_markup = matches!(around, Around::Markup);
-    let who = match around {
-        Around::Markup => NoteId::Markup.into(),
-        Around::Value(name) => name,
-        Around::Code(name) => name.into(),
-    };
+    let who = around.said();
     let may_start_runs = context.rule().allows(ContextOp::StartRun);
     match op {
         ContextOp::State if context == Context::Effect => E001::Effect { who, does }.into(),
@@ -66,21 +109,116 @@ fn message(context: Context, op: ContextOp, around: Around, does: Arg) -> Messag
     }
 }
 
-fn around(body: &Body, graph: &BodyGraph, node: &NodeId) -> Around {
-    match node.body.place {
-        BodyPlace::Root if node.body.item.kind == ItemKind::Constant => {
-            Around::Code(NoteId::TopConstant)
+/// A node, and the code that it's in.
+struct Place<'a> {
+    id: &'a NodeId,
+    code: CodeOf,
+}
+
+impl<'a> Place<'a> {
+    fn of(id: &'a NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Self {
+        let code = code_of(&id.body.item);
+        Self { id, code }
+    }
+
+    fn graph(&self) -> &BodyGraph {
+        let mut bodies = self.code.graph.bodies.iter();
+        let graph = bodies.find(|graph| graph.id == self.id.body);
+        graph.expect("an error is about a node that its graph has")
+    }
+
+    fn node(&self) -> &Node {
+        &self.graph().nodes[self.id.index as usize]
+    }
+
+    fn anchor(&self, node: BodyNode) -> Anchor {
+        let body = BodyRef {
+            item: self.id.body.item.clone(),
+            part: BodyPart::Block,
+        };
+        Anchor::Body { body, node }
+    }
+
+    fn around(&self) -> Around {
+        match self.id.body.place {
+            BodyPlace::Root if self.id.body.item.kind == ItemKind::Constant => {
+                Around::Code(NoteId::TopConstant)
+            }
+            BodyPlace::Root | BodyPlace::AfterResponse(_) => {
+                let value = value_around(&self.code.body, self.node().origin);
+                value.map_or(Around::Markup, Around::Value)
+            }
+            // Any other function has the context of whoever calls it.
+            BodyPlace::Function(_) | BodyPlace::Event(..) => Around::Code(NoteId::Handler),
+            BodyPlace::Effect(_) => Around::Code(NoteId::AnEffect),
+            BodyPlace::Mount(_) => Around::Code(NoteId::AMount),
+            BodyPlace::Cleanup(_) => Around::Code(NoteId::ACleanup),
+            BodyPlace::Timer(_) => Around::Code(NoteId::Timer),
         }
-        BodyPlace::Root | BodyPlace::AfterResponse(_) => {
-            let origin = graph.nodes[node.index as usize].origin;
-            value_around(body, origin).map_or(Around::Markup, Around::Value)
+    }
+
+    /// What the node does to need `op`, and the code to mark for it.
+    fn does(&self, op: ContextOp) -> (BodyNode, Doing) {
+        let (body, origin) = (&self.code.body, self.node().origin);
+        let of = |note, code: BodyNode| Doing(note, Arg::Quote(self.anchor(code)));
+        if self.node().kind == NodeKind::Step(StepKind::Assign)
+            && let Origin::Stmt(stmt) = origin
+            && let Stmt::Assign { target, .. } = body.stmts[stmt]
+        {
+            let target = BodyNode::Expr(target.into_raw());
+            return (target, of(NoteId::Assigns, target));
         }
-        // Any other function has the context of whoever calls it.
-        BodyPlace::Function(_) | BodyPlace::Event(..) => Around::Code(NoteId::Handler),
-        BodyPlace::Effect(_) => Around::Code(NoteId::AnEffect),
-        BodyPlace::Mount(_) => Around::Code(NoteId::AMount),
-        BodyPlace::Cleanup(_) => Around::Code(NoteId::ACleanup),
-        BodyPlace::Timer(_) => Around::Code(NoteId::Timer),
+        let callee = self.callee();
+        let mut links = self.graph().links.iter();
+        let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == self.id.index);
+        if op == ContextOp::State
+            && writes
+            && let Some(callee) = callee
+            && let Expr::Field { base, .. } = body.exprs[callee]
+        {
+            let changed = BodyNode::Expr(base.into_raw());
+            return (changed, of(NoteId::Changes, changed));
+        }
+        let called = callee.map_or(origin.anchor(), |callee| BodyNode::Expr(callee.into_raw()));
+        (origin.anchor(), of(NoteId::Calls, called))
+    }
+
+    /// The name or the value in front of the parentheses of a call.
+    fn callee(&self) -> Option<ExprId> {
+        if let Origin::Expr(call) = self.node().origin
+            && let Expr::Call { callee, .. } = self.code.body.exprs[call]
+        {
+            Some(callee)
+        } else {
+            None
+        }
+    }
+
+    fn calls_a_server(&self, db: &dyn DeclDb) -> bool {
+        matches!(&self.node().kind, NodeKind::Call(Callee::Item(item)) if is_exposed(db, item))
+    }
+
+    /// What tells why a call needs `op`, where its name alone doesn't.
+    fn which(&self, db: &dyn DeclDb, op: ContextOp) -> Option<NoteId> {
+        match op {
+            _ if self.calls_a_server(db) => Some(NoteId::IsAServerFunction),
+            ContextOp::Waits => Some(NoteId::TakesTime),
+            ContextOp::CallWrite => Some(NoteId::DoesThat),
+            ContextOp::State | ContextOp::StartRead | ContextOp::StartRun | ContextOp::Dom => None,
+        }
+    }
+
+    /// The name that the called function is declared with.
+    fn name_of_callee(&self) -> Option<Name> {
+        match &self.node().kind {
+            NodeKind::Call(Callee::Item(item)) => item.name.ident().cloned(),
+            NodeKind::Call(Callee::Inner(id)) => self.code.body.inner[*id].name.clone(),
+            NodeKind::Call(_)
+            | NodeKind::Value(_)
+            | NodeKind::Part(_)
+            | NodeKind::Step(_)
+            | NodeKind::Sink(_) => None,
+        }
     }
 }
 
@@ -131,59 +269,4 @@ fn holds(body: &Body, outer: ExprId, inner: ExprId) -> bool {
     };
     search.visit_expr(body, outer);
     search.is_found
-}
-
-/// What the node does, like "assigns `total`", and the code to mark for it.
-fn does(
-    db: &dyn DeclDb,
-    body: &Body,
-    graph: &BodyGraph,
-    node: &NodeId,
-    op: ContextOp,
-) -> (BodyNode, Arg) {
-    let (kind, origin) = {
-        let node = &graph.nodes[node.index as usize];
-        (&node.kind, node.origin)
-    };
-    let quoted = |code: ExprId| Arg::Quote(at(node, BodyNode::Expr(code.into_raw())));
-    let marking = |note, code: ExprId| {
-        let marked = BodyNode::Expr(code.into_raw());
-        (marked, Arg::Note(note, [quoted(code)].into()))
-    };
-    if *kind == NodeKind::Step(StepKind::Assign)
-        && let Origin::Stmt(stmt) = origin
-        && let Stmt::Assign { target, .. } = body.stmts[stmt]
-    {
-        return marking(NoteId::Assigns, target);
-    }
-    let callee = if let Origin::Expr(call) = origin
-        && let Expr::Call { callee, .. } = body.exprs[call]
-    {
-        Some(callee)
-    } else {
-        None
-    };
-    let mut links = graph.links.iter();
-    let writes = links.any(|link| link.kind == LinkKind::Writes && link.from == node.index);
-    if op == ContextOp::State
-        && writes
-        && let Some(callee) = callee
-        && let Expr::Field { base, .. } = body.exprs[callee]
-    {
-        return marking(NoteId::Changes, base);
-    }
-    let why = match (kind, op) {
-        (NodeKind::Call(Callee::Item(item)), _) if is_exposed(db, item) => {
-            Some(NoteId::IsAServerFunction)
-        }
-        (_, ContextOp::Waits) => Some(NoteId::TakesTime),
-        (_, ContextOp::CallWrite) => Some(NoteId::DoesThat),
-        (_, ContextOp::State | ContextOp::StartRead | ContextOp::StartRun | ContextOp::Dom) => None,
-    };
-    let called = callee.map_or_else(|| Arg::Quote(at(node, origin.anchor())), quoted);
-    let does = match why {
-        Some(why) => Arg::Note(NoteId::CallsWhich, [called, why.into()].into()),
-        None => Arg::Note(NoteId::Calls, [called].into()),
-    };
-    (origin.anchor(), does)
 }
