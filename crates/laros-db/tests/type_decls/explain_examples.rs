@@ -474,7 +474,7 @@ const CASES: &[ExplainCase] = &[
     ExplainCase {
         code: Code::T047,
         path: "lib/a.lr",
-        breaking: "function string dashed(string text) {\n  return text.replaceAll(\" \", with: \"$1-\")\n}\n",
+        breaking: "function string dashed(string text) {\n  return text.replaceAll(regex(\" \"), with: \"$1-\")\n}\n",
         passing: "function string dashed(string text) {\n  return text.replaceAll(\" \", with: \"-\")\n}\n",
     },
     ExplainCase {

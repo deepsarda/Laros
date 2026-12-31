@@ -110,7 +110,7 @@ pub struct LibraryMarks {
     /// Its parameters that take only a text written right in the call: the `reason` of `reveal`.
     pub written_params: Vec<Name>,
     /// Its parameters whose text is put in as it's written, where JavaScript would read `$1` in it: the `with` of
-    /// `replaceAll`.
+    /// `replaceAll` with a `Regex` to find.
     pub literal_params: Vec<Name>,
     /// Its options that have no default. A call passes each by its name, like any other: the `key` of `crypto.hmac`.
     pub required_options: Vec<Name>,

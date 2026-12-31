@@ -23,11 +23,11 @@ function string skip(string text, number n) {}
 function string skipLast(string text, number n) {}
 function List<string> split(string text, string separator) {}
 function List<string> split(string text, Regex separator) {}
-function string replaceAll(string text, string find, @option @literal string with) {}
+function string replaceAll(string text, string find, @option string with) {}
 function string replaceAll(string text, Regex find, @option @literal string with) {}
 function string replaceAll(string text, string find, @option string with(RegexMatch m)) {}
 function string replaceAll(string text, Regex find, @option string with(RegexMatch m)) {}
-function string replaceFirst(string text, string find, @option @literal string with) {}
+function string replaceFirst(string text, string find, @option string with) {}
 function string replaceFirst(string text, Regex find, @option @literal string with) {}
 function string replaceFirst(string text, string find, @option string with(RegexMatch m)) {}
 function string replaceFirst(string text, Regex find, @option string with(RegexMatch m)) {}
