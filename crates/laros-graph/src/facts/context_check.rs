@@ -34,7 +34,7 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
         let Region::Fixed(context) = body.regions[node.region as usize] else {
             continue;
         };
-        let refused = facts.does.ops.iter().filter_map(|(elem, via_unknown)| {
+        let refused = facts.does.ctx_ops.iter().filter_map(|(elem, via_unknown)| {
             let Elem::Own(Op::InContext(op)) = *elem else {
                 return None;
             };

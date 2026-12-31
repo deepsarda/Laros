@@ -70,7 +70,7 @@ pub struct Does {
     pub ops: ElemSet<Op>,
     /// Those of `ops` that run inside the body's own request.
     pub in_request: ElemSet<Op>,
-    /// Those that each caller has to allow, since the body has no context of its own.
+    /// Those that a context has to allow: of a node the one that it stands in, and of a body that of each caller.
     pub ctx_ops: ElemSet<Op>,
     pub raises: ElemSet<Raised>,
     pub fails: ElemSet<Failure>,
@@ -190,5 +190,12 @@ impl Does {
             | self.ctx_ops.join(ctx_ops)
             | self.raises.join(raises)
             | self.fails.join(fails)
+    }
+
+    /// Adds `ops`, which the code does itself and which its context has to allow.
+    pub fn ask(&mut self, ops: &ElemSet<Op>) {
+        self.ops.join(ops);
+        self.in_request.join(ops);
+        self.ctx_ops.join(ops);
     }
 }

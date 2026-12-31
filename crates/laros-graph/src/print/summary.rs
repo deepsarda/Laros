@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
+use std::time::Duration;
 
 use laros_base::ItemKey;
 
@@ -11,7 +12,7 @@ use crate::facts::{
 };
 use crate::summary::Summary;
 
-use super::{context, name_of};
+use super::name_of;
 
 /// Writes out what the callers of the declaration `item` know of it, and of each function of a store. A fact that holds
 /// nothing is `none`.
@@ -34,11 +35,7 @@ fn facts_of(name: &str, summary: &Summary) -> String {
     let rows = [
         (
             "own_context",
-            own_context
-                .map(context)
-                .into_iter()
-                .map(str::to_owned)
-                .collect(),
+            own_context.iter().map(|it| format!("{it:?}")).collect(),
         ),
         ("key", texts(&facts.key.direct, input)),
         ("runs_on", excluded(&facts.runs_on)),
@@ -95,7 +92,7 @@ fn input(input: &Input) -> String {
         Input::Provided(of) => format!("Provided({})", of.name()),
         Input::Zone => "Zone".to_owned(),
         Input::Data(data) => {
-            let fresh = data.fresh.map(|time| format!(", fresh {time:?}"));
+            let fresh = data.fresh.map(|time| format!(", fresh {}", duration(time)));
             data_as("Data", data, &fresh.unwrap_or_default())
         }
         Input::Environment => "Environment".to_owned(),
@@ -140,6 +137,22 @@ fn term(term: &Term) -> String {
         let _ = write!(text, ".{field}");
     }
     text
+}
+
+/// `time` as it's written in the code: `10m`.
+fn duration(time: Duration) -> String {
+    let all = time.as_millis();
+    let units = [
+        ("d", 86_400_000),
+        ("h", 3_600_000),
+        ("m", 60_000),
+        ("s", 1000),
+    ];
+    let fits = units
+        .into_iter()
+        .find(|(_, unit)| all >= *unit && all.is_multiple_of(*unit));
+    let (unit, length) = fits.unwrap_or(("ms", 1));
+    format!("{}{unit}", all / length)
 }
 
 /// The places where it can't run, then what rules them out.

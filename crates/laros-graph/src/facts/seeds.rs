@@ -86,8 +86,7 @@ fn seeds(
         .map(|op| (Elem::Own(Op::InContext(op)), is_unknown))
         .collect();
     let mut facts = Facts::default();
-    facts.does.in_request = ops.clone();
-    facts.does.ops = ops;
+    facts.does.ask(&ops);
     facts
 }
 

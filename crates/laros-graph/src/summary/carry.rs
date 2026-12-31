@@ -16,7 +16,9 @@ pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) ->
     let mut facts = Facts::default();
     facts.key.direct = of.key.direct.clone();
     facts.knows = of.knows.clone();
-    facts.does.ops = only(&of.does.ops, |op| !matches!(op, Op::InContext(_)));
+    // What a context has to allow, that of the callee has allowed already.
+    let is_left = |op: &Op| callee.own_context.is_none() || !matches!(op, Op::InContext(_));
+    facts.does.ops = only(&of.does.ops, is_left);
     if is_shown(region) {
         facts.needs = of.needs.clone();
     }
@@ -26,20 +28,18 @@ pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) ->
         });
         let call = Elem::Own(Op::InContext(ContextOp::CallWrite));
         let calls = writes.iter().map(|(_, bit)| (call.clone(), bit));
-        facts.does.ops.join(&calls.collect());
+        facts.does.ask(&calls.collect());
         return facts;
     }
     facts.runs_on = of.runs_on.clone();
-    let asked = if callee.own_context.is_some() {
-        // Its own context has allowed the rest. But whoever calls it waits as long as it does.
+    facts.does.in_request = only(&of.does.in_request, is_left);
+    if callee.own_context.is_some() {
+        // But whoever calls it waits as long as it does.
         let waits = Op::InContext(ContextOp::Waits);
-        only(&of.does.ops, |op| *op == waits)
+        facts.does.ask(&only(&of.does.ops, |op| *op == waits));
     } else {
-        of.does.ctx_ops.clone()
-    };
-    facts.does.in_request = only(&of.does.in_request, |op| !matches!(op, Op::InContext(_)));
-    facts.does.in_request.join(&asked);
-    facts.does.ops.join(&asked);
+        facts.does.ctx_ops = of.does.ctx_ops.clone();
+    }
     facts
 }
 

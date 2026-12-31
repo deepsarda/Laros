@@ -11,7 +11,7 @@ use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Region,
 };
 use crate::facts::{
-    BrowserInput, Facts, Input, ItemFacts, Op, StateRef, Written, runs_elsewhere, travel,
+    BrowserInput, ElemSet, Facts, Input, ItemFacts, StateRef, Written, runs_elsewhere, travel,
 };
 
 use super::Summary;
@@ -190,11 +190,12 @@ fn whole(body: &BodyGraph, nodes: &[Facts]) -> Summary {
         facts.runs_on.join(&of.runs_on);
         facts.needs.join(&of.needs);
         facts.knows.join(&of.knows);
-        facts.does.join(&of.does);
-        if body.regions[node.region as usize] == Region::Callers {
-            let asked = only(&of.does.ops, |op| matches!(op, Op::InContext(_)));
-            facts.does.ctx_ops.join(&asked);
+        let mut does = of.does.clone();
+        if body.regions[node.region as usize] != Region::Callers {
+            // The context there is the one that has to allow them.
+            does.ctx_ops = ElemSet::default();
         }
+        facts.does.join(&does);
     }
     Summary {
         own_context: body.own_context,

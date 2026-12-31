@@ -43,10 +43,11 @@ pub fn an_op(is_it: impl Fn(&Op) -> bool) -> impl Fn(&BodyGraph, &Node, &Facts) 
         // What a context has to allow has been allowed in a region of its own, and the caller only waits for it.
         let is_asked = body.regions[node.region as usize] == Region::Callers;
         let counts = is_asked || body.own_context.is_some();
-        facts.does.ops.iter().any(|(elem, via_unknown)| {
-            let Elem::Own(op) = elem else { return false };
-            !via_unknown && is_it(op) && (counts || !matches!(op, Op::InContext(_)))
-        })
+        let does = &facts.does;
+        let others = does.ops.iter();
+        let others = others.filter(|(op, _)| !matches!(op, Elem::Own(Op::InContext(_))));
+        let mut all = others.chain(does.ctx_ops.iter().filter(|_| counts));
+        all.any(|(op, via_unknown)| matches!(op, Elem::Own(op) if !via_unknown && is_it(op)))
     }
 }
 
