@@ -20,6 +20,8 @@ page Todos() requires Viewer {
 
   <input field=@{title} aria-label="New todo" />
 }
+--- errors
+E001 routes/(app)/todos/page.lr:11
 --- answer
 body Todos/clear  own context: none
   n0  Step(assign)  title = ""  region 0 callers  ← Writes to Todos n0
@@ -52,6 +54,8 @@ page Todos() requires Viewer {
   <input field=@{title} aria-label="New todo" />
   <p>@{picked ?? "Nothing picked"}</p>
 }
+--- errors
+E001 routes/(app)/todos/page.lr:13
 --- answer
 GraphError { case: Context, refused_at: Todos/effect 0 n0 (clear()), from: Todos/clear n0 (title = ""), fact: Does }
 
