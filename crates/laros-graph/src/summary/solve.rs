@@ -11,7 +11,7 @@ use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Region,
 };
 use crate::facts::{
-    BrowserInput, ElemSet, Facts, Input, ItemFacts, StateRef, Written, runs_elsewhere, travel,
+    BrowserInput, ElemSet, Facts, Input, ItemFacts, Op, StateRef, Written, runs_elsewhere, travel,
 };
 
 use super::Summary;
@@ -23,6 +23,8 @@ pub struct Solved {
     pub bodies: Vec<SolvedBody>,
     /// Where the body of each function of a store stands in here.
     pub functions: Vec<(Name, usize)>,
+    /// Where the `after response` blocks stand in here.
+    pub after_response: Vec<usize>,
     /// What's written in front of the item.
     pub written: Written,
 }
@@ -36,8 +38,8 @@ pub struct SolvedBody {
 }
 
 impl Solved {
-    /// The item as its callers see it: its own block, and the functions of a store. What else stands in there is called
-    /// from inside, or runs later.
+    /// The item as its callers see it: its own block, the functions of a store, and what its `after response` blocks do,
+    /// though not as a part of the caller's request. What else stands in there is called from inside, or runs later.
     #[must_use]
     pub fn summary(&self) -> Summary {
         let functions = self.functions.iter();
@@ -47,6 +49,12 @@ impl Solved {
             functions: functions.collect(),
             ..self.seen_from_outside(0)
         };
+        for &block in &self.after_response {
+            // What a context has to allow, that of the block has allowed already.
+            let does = &self.bodies[block].whole.facts.does;
+            let does = only(&does.ops, |op| !matches!(op, Op::InContext(_)));
+            summary.facts.does.ops.join(&does);
+        }
         self.written.put_on(&mut summary.facts);
         summary
     }
@@ -141,9 +149,12 @@ pub fn solve(
     let bodies = bodies.map(|(nodes, whole)| SolvedBody { nodes, whole });
     let functions = graph.functions.iter();
     let functions = functions.filter_map(|(name, _)| Some((name.clone(), graph.function(name)?)));
+    let places = (0..).zip(&graph.bodies);
+    let blocks = places.filter(|(_, body)| matches!(body.id.place, BodyPlace::AfterResponse(_)));
     Solved {
         bodies: bodies.collect(),
         functions: functions.collect(),
+        after_response: blocks.map(|(at, _)| at).collect(),
         written: seeds.written,
     }
 }

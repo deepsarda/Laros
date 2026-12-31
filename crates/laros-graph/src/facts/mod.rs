@@ -71,7 +71,8 @@ impl<E> Default for Key<E> {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Does {
     pub ops: ElemSet<Op>,
-    /// Those of `ops` that run inside the body's own request.
+    /// Those of `ops` that run inside the body's own request: not what a call over the network does, nor what an
+    /// `after response` block does for whoever calls its function.
     pub in_request: ElemSet<Op>,
     /// Those that a context has to allow: of a node the one that it stands in, and of a body that of each caller.
     pub ctx_ops: ElemSet<Op>,

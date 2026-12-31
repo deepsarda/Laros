@@ -34,7 +34,7 @@ impl Doing {
             };
             let mut nodes = (0..).zip(&facts.nodes);
             nodes.find_map(|(index, facts)| {
-                let op = for_sure(&facts.does.in_request).find(|op| is_it(op))?;
+                let op = for_sure(&facts.does.ops).find(|op| is_it(op))?;
                 let body = body.id.clone();
                 Some((NodeId { body, index }, op))
             })

@@ -9,8 +9,8 @@ use laros_base::ItemKey;
 use laros_types::DeclDb;
 
 use crate::body_graph::{
-    BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId,
-    NodeKind, Region,
+    BodyGraph, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId, NodeKind,
+    Region,
 };
 use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, runs_elsewhere, tied_to};
 use crate::summary::Solved;
@@ -133,10 +133,12 @@ fn inside(
         NodeKind::Call(Callee::Item(item))
             if !runs_elsewhere(db, item, of.graph.context_of(body, call)) && !is_of_db(item) =>
         {
-            vec![BodyId {
-                item: item.clone(),
-                place: BodyPlace::Root,
-            }]
+            let graph = known(item).graph;
+            let ids = graph.bodies.iter().map(|body| &body.id);
+            // Its own block comes first, also in a way to what an `after response` in there does too.
+            let run =
+                ids.filter(|id| matches!(id.place, BodyPlace::Root | BodyPlace::AfterResponse(_)));
+            run.cloned().collect()
         }
         NodeKind::Call(Callee::OfStore(store, name)) => {
             let graph = known(store).graph;
