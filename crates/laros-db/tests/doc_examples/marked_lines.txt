@@ -541,8 +541,7 @@ component A(User user) {
 page Member(string email) { <h1>@{email}</h1> }
 
 === What a GET may do
-?? none
-   graph: what a call does, and who it knows. This one writes on a `@get`
+!! E006.answers-a-get  does: calls `db.carts.removeLine`, which writes `Carts`, name: removeFromCart, value: Viewer
 --- db/carts.lr
 import { ProductId, UserId, CartId } from "~/lib/a.server"
 tag Carts(@owner UserId owner)

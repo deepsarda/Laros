@@ -160,5 +160,13 @@ messages! {
                 "If it should only read, take this out. A function that saves something can call both, one after the other.",
             ],
         }
+        AnswersAGet {
+            holes: [name, value, does],
+            text: "`«name»` answers a `GET` and gets `«value»` from a cookie, but it «does»",
+            help: [
+                "Any other site can make a visitor's browser send a `GET`, and the cookie goes with it. Write `@post` instead of `@get`, or `@put`, `@patch` or `@delete`.",
+                "If it has to stay a `@get`, it can only read. Change something in another function, with `@post`.",
+            ],
+        }
     }
 }

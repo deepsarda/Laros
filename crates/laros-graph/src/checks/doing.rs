@@ -3,7 +3,7 @@
 use laros_base::ItemKey;
 use laros_diagnostics::{Anchor, Arg, Diagnostic, Link, Message, NoteId};
 
-use crate::body_graph::NodeId;
+use crate::body_graph::{BodyPlace, NodeId};
 use crate::chain::{Known, an_op, way_to};
 use crate::facts::{Elem, ElemSet, Op, SessionOp, TagRef, called_in, step};
 
@@ -20,20 +20,25 @@ pub(super) struct Doing {
 }
 
 impl Doing {
-    /// The first thing in the block of `item` that `is_it` says yes to, in written order.
+    /// The first thing that `is_it` says yes to: in the block of `item`, or else in an `after response` there.
     pub(super) fn first(
         app: &App<'_>,
         item: &ItemKey,
         is_it: &dyn Fn(&Op) -> bool,
     ) -> Option<Self> {
         let Known { graph, facts } = (app.known)(item);
-        let mut nodes = (0..).zip(&facts.bodies.first()?.nodes);
-        let (index, op) = nodes.find_map(|(index, facts)| {
-            let op = for_sure(&facts.does.in_request).find(|op| is_it(op))?;
-            Some((index, op))
+        let mut bodies = graph.bodies.iter().zip(&facts.bodies);
+        let (refused, op) = bodies.find_map(|(body, facts)| {
+            let (BodyPlace::Root | BodyPlace::AfterResponse(_)) = body.id.place else {
+                return None;
+            };
+            let mut nodes = (0..).zip(&facts.nodes);
+            nodes.find_map(|(index, facts)| {
+                let op = for_sure(&facts.does.in_request).find(|op| is_it(op))?;
+                let body = body.id.clone();
+                Some((NodeId { body, index }, op))
+            })
         })?;
-        let body = graph.bodies.first()?.id.clone();
-        let refused = NodeId { body, index };
         let way = way_to(app.db, app.known, &refused, &an_op(is_it));
         let way: Vec<Link> = way
             .iter()

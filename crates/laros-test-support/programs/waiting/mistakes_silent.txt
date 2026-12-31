@@ -5,7 +5,6 @@ A 404 for a post that the visitor hid on this device
 A `.map` that numbers its rows with a `mut` of the component
 A `?` behind a helper that can't fail
 A `?` behind a server function of the app that only works something out
-A `@get` that takes something out of the cart
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A `raise` in an `effect` that looks at a save
@@ -64,7 +63,6 @@ A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
-A rate that's kept once the answer has gone
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone
 A sign-in that believes whoever the browser says it is

@@ -69,7 +69,6 @@ A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
-A rate that's kept once the answer has gone
 A read from the database without its `?`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone

@@ -2578,6 +2578,9 @@ E005.through: An optimistic change can't read state, but this one «does»
 E006.marked-reads: `«name»` is marked `@reads`, but it «does»
     - If it's meant to change something, mark it `@writes`, for example: `«mark»`. Laros may run a function that only reads again at any time, and each time it would change something.
     - If it should only read, take this out. A function that saves something can call both, one after the other.
+E006.answers-a-get: `«name»` answers a `GET` and gets `«value»` from a cookie, but it «does»
+    - Any other site can make a visitor's browser send a `GET`, and the cookie goes with it. Write `@post` instead of `@get`, or `@put`, `@patch` or `@delete`.
+    - If it has to stay a `@get`, it can only read. Change something in another function, with `@post`.
 R001.missing: `«call»` can fail, so it needs a `?`
     - To hand the failure to whoever called this function, write a `?` behind the call, for example: `db.todos.all()?`.
       laros fix writes it
