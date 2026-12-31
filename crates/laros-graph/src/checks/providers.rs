@@ -11,6 +11,7 @@ use laros_types::decl::{Runs, clause_with, is_marked, may_use};
 use laros_types::{DeclDb, ItemSignatureKind, Provided, Ty, TypeDefId};
 
 use crate::body_graph::{Callee, ItemGraph, NodeKind, Origin, TypedBody};
+use crate::facts::{Clauses, come_with, def_of};
 use crate::signed_out::{GuestRun, run_without};
 
 /// A call in server code of a function that turns away whoever has no `value`.
@@ -28,7 +29,7 @@ pub fn needs_of_calls(db: &dyn DeclDb, item: &Item, graph: &ItemGraph) -> Vec<Ne
         return Vec::new();
     }
     let signature = db.signature(&item.key);
-    let there = come_with(db, signature.requires_and_uses().0);
+    let there = come_with(db, signature.requires_and_uses().0, Clauses::Requires);
     let needs = calls(graph).filter_map(|(call, callee)| {
         let signature = db.signature(callee);
         let mut required = signature.requires_and_uses().0.iter().filter_map(def_of);
@@ -59,7 +60,10 @@ pub fn uncovered(
     let tests: Vec<(BTreeSet<TypeDefId>, GuestRun)> = may_be_missing
         .filter_map(|ty| {
             let value = def_of(ty)?.as_item()?;
-            Some((come_with(db, [ty]), run_without(of, value)))
+            Some((
+                come_with(db, [ty], Clauses::Requires),
+                run_without(of, value),
+            ))
         })
         .collect();
     let is_tested = |need: &&NeedOfACall| {
@@ -163,32 +167,6 @@ fn calls(graph: &ItemGraph) -> impl Iterator<Item = (ExprId, &ItemKey)> {
             None
         }
     })
-}
-
-/// The types of `values`, and of everything that their providers require, through any chain: where there's an `Admin`,
-/// there's the `Viewer` that its provider asks for.
-fn come_with<'a>(db: &dyn DeclDb, values: impl IntoIterator<Item = &'a Ty>) -> BTreeSet<TypeDefId> {
-    let mut found = BTreeSet::new();
-    let mut waiting: Vec<TypeDefId> = values.into_iter().filter_map(def_of).cloned().collect();
-    while let Some(value) = waiting.pop() {
-        if let Some(provider) = db.provider_of(&value)
-            && !found.contains(&value)
-        {
-            let signature = db.signature(&provider);
-            let (requires, _) = signature.requires_and_uses();
-            waiting.extend(requires.iter().filter_map(def_of).cloned());
-        }
-        found.insert(value);
-    }
-    found
-}
-
-fn def_of(ty: &Ty) -> Option<&TypeDefId> {
-    if let Ty::Adt(value) = ty.behind_null() {
-        Some(&value.def)
-    } else {
-        None
-    }
 }
 
 /// Whether `@rateLimit(…, by: Ip)` stands in front of `item`.

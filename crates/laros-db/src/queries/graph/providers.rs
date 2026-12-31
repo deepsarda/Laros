@@ -5,6 +5,7 @@ use std::sync::Arc;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::TypedBody;
 use laros_graph::checks::{limits_without_an_address, needs_of_calls, uncovered};
+use laros_graph::facts;
 use laros_types::DeclDb;
 
 use crate::Db;
@@ -36,4 +37,12 @@ pub fn uncovered_calls<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnost
         errors.extend(uncovered(&decls, &declared, of, &needs));
     }
     errors.into()
+}
+
+/// Whether the provider `item` reads a cookie itself.
+///
+/// Firewall: whoever names its value in a clause is worked out again only once this changes.
+#[salsa::tracked(returns(copy))]
+pub fn reads_a_cookie<'db>(db: &'db dyn Db, item: ItemId<'db>) -> bool {
+    facts::reads_a_cookie(&body_graph(db, item))
 }

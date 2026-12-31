@@ -7,6 +7,7 @@
 mod context_check;
 mod does;
 mod key;
+mod knows;
 mod seeds;
 mod set;
 mod told;
@@ -20,6 +21,8 @@ use laros_types::TypeDefId;
 pub use context_check::{GraphCase, GraphError, context_errors};
 pub use does::{DenialKind, Failure, GiveUpKind, Op, Raised, SessionOp};
 pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, TermRoot};
+pub use knows::reads_a_cookie;
+pub(crate) use knows::{Clauses, come_with, def_of};
 pub(crate) use seeds::runs_elsewhere;
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};

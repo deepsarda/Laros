@@ -23,9 +23,13 @@ pub struct ItemFacts {
     pub written: Written,
 }
 
-/// Works out the facts of every node of `graph`.
+/// Works out the facts of every node of `graph`. `reads_a_cookie` says it of the block of a provider.
 #[must_use]
-pub fn facts_of(db: &dyn DeclDb, graph: &ItemGraph) -> ItemFacts {
+pub fn facts_of(
+    db: &dyn DeclDb,
+    graph: &ItemGraph,
+    reads_a_cookie: &dyn Fn(&ItemKey) -> bool,
+) -> ItemFacts {
     let bodies = graph.bodies.iter().map(|body| {
         let special = Special::of(graph, body);
         let nodes = (0..).zip(&body.nodes);
@@ -34,9 +38,10 @@ pub fn facts_of(db: &dyn DeclDb, graph: &ItemGraph) -> ItemFacts {
             .collect()
     });
     let item = graph.bodies.first().map(|block| &block.id.item);
+    let written = item.map(|item| Written::of(db, item, reads_a_cookie));
     ItemFacts {
         bodies: bodies.collect(),
-        written: item.map(|item| Written::of(db, item)).unwrap_or_default(),
+        written: written.unwrap_or_default(),
     }
 }
 

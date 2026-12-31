@@ -1,5 +1,5 @@
-//! What's written in front of a function about data: `@reads(Todos(owner: owner))`, `@fresh(10m)` (Compiler → 13. The
-//! fact engine → Key). For a function of `db/` that's all that a caller goes by, whatever its block does.
+//! What's written on a function: its marks about data, like `@reads(Todos(owner: owner))` and `@fresh(10m)`, and its
+//! clauses (Compiler → 13. The fact engine → Key). For a function of `db/` that's all that a caller goes by, whatever its block does.
 
 use std::time::Duration;
 
@@ -11,8 +11,9 @@ use laros_types::{DeclDb, ItemSignatureKind};
 
 use super::does::Op;
 use super::key::{ConstValue, DataRef, Input, TagRef, Term, TermRoot};
+use super::knows::known_by_clauses;
 use super::set::{Elem, ElemSet};
-use super::{Facts, Key};
+use super::{Facts, Key, Knowing};
 
 /// What stands in front of a function and counts for its callers, beside what its block does.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -22,12 +23,14 @@ pub struct Written {
     key: Option<Key>,
     /// How long `@fresh` lets an answer be held.
     fresh: Option<Duration>,
+    /// What its clauses say about who is signed in.
+    pub knows: ElemSet<Knowing>,
 }
 
 impl Written {
-    /// What's written on `item`.
+    /// What's written on `item`. `reads_a_cookie` says it of the block of a provider.
     #[must_use]
-    pub fn of(db: &dyn DeclDb, item: &ItemKey) -> Self {
+    pub fn of(db: &dyn DeclDb, item: &ItemKey, reads_a_cookie: &dyn Fn(&ItemKey) -> bool) -> Self {
         let marks = Marks::on(db, item);
         let mut ops = Vec::new();
         let mut key = None;
@@ -46,6 +49,7 @@ impl Written {
             ops: ops.into_iter().map(own).collect(),
             key,
             fresh: marks.fresh,
+            knows: known_by_clauses(db, item, reads_a_cookie),
         }
     }
 
@@ -53,6 +57,7 @@ impl Written {
     pub fn put_on(&self, facts: &mut Facts) {
         facts.does.ops.join(&self.ops);
         facts.does.in_request.join(&self.ops);
+        facts.knows.join(&self.knows);
         if let Some(key) = &self.key {
             facts.key = key.clone();
         }

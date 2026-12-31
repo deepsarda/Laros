@@ -18,7 +18,7 @@ use crate::queries::hir::{body, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
-use super::providers::uncovered_calls;
+use super::providers::{reads_a_cookie, uncovered_calls};
 use super::signed_out::given_to_everyone;
 use super::summary::summary;
 
@@ -35,7 +35,8 @@ pub fn body_facts<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Solved> {
     laros_base::maybe_grow(|| {
         let (decls, graph) = (DbDecl { db }, body_graph(db, item));
         let summary_of = |_: &Node, called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
-        let seeds = facts_of(&decls, &graph);
+        let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
+        let seeds = facts_of(&decls, &graph, &reads_a_cookie);
         Arc::new(solve(&decls, &graph, seeds, &summary_of))
     })
 }
