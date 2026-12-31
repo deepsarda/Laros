@@ -70,22 +70,15 @@ impl Walk<'_> {
         }
     }
 
-    /// Walks the arguments `args` of a call of `called`, and gives what each one is made from. Those that `isnt_read` says
-    /// yes to are made from nothing.
+    /// Walks the arguments `args` of a call that runs their functions in `contexts`, and gives what each one is made from.
+    /// Those that `isnt_read` says yes to are made from nothing.
     pub(super) fn read_args(
         &mut self,
-        called: &Callee,
-        on_a_value: bool,
         args: &[CallArg],
+        contexts: &[Option<Context>],
         isnt_read: impl Fn(ExprId) -> bool,
     ) -> Vec<Vec<Read>> {
-        let contexts = if let Callee::Api(called) = called {
-            self.contexts_fixed(called, on_a_value, args)
-        } else {
-            None
-        };
-        let contexts = contexts.unwrap_or_else(|| vec![None; args.len()]);
-        let args = args.iter().zip(contexts);
+        let args = args.iter().zip(contexts.iter().copied());
         let read = args.map(|(arg, context)| {
             let mut reads = Vec::new();
             match context {
@@ -105,9 +98,23 @@ impl Walk<'_> {
         read.collect()
     }
 
-    /// The context that the library's function `called` fixes for the functions in each of the arguments `args`, if it
+    /// The context that `called` fixes for the functions in each of the arguments `args`, if the library declares it and it
     /// fixes any. `on_a_value` says that its first parameter is the value before the dot.
-    fn contexts_fixed(
+    pub(super) fn contexts_fixed(
+        &self,
+        called: &Callee,
+        on_a_value: bool,
+        args: &[CallArg],
+    ) -> Vec<Option<Context>> {
+        let contexts = if let Callee::Api(called) = called {
+            self.contexts_of(called, on_a_value, args)
+        } else {
+            None
+        };
+        contexts.unwrap_or_else(|| vec![None; args.len()])
+    }
+
+    fn contexts_of(
         &self,
         called: &ItemKey,
         on_a_value: bool,

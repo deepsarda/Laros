@@ -48,7 +48,8 @@ impl Walk<'_> {
             Some(MemberRef::StdMember { updates: true, .. })
         );
         let ty = of.types.expr_ty.get(expr).cloned();
-        let passed = self.passed_to(&called, receiver, args);
+        let contexts = self.contexts_fixed(&called, receiver.is_some(), args);
+        let passed = self.passed_to(&called, receiver, args, &contexts);
         let steered = self.steered(&called, receiver, args);
         let node = if steered.is_empty() {
             self.call_node(called.clone(), passed.given.into(), cause, ty)
@@ -69,7 +70,7 @@ impl Walk<'_> {
             let reads = self.reads(value);
             self.take(kind, &reads, node, passed.receiver);
         }
-        let read = self.read_args(&called, receiver.is_some(), args, isnt_read);
+        let read = self.read_args(args, &contexts, isnt_read);
         for (reads, param) in read.iter().zip(passed.args) {
             self.take(kind, reads, node, param);
         }

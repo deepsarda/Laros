@@ -124,6 +124,9 @@ pub struct Given {
     pub term: Term,
     /// If it's a function, what a call of it calls. A choice like `isOpen ? hide : show` has several.
     pub functions: Box<[Callee]>,
+    /// The context that these run in, if a function of the library fixes it. In a `Task` or a `Handler` they run later, so
+    /// the call itself does nothing of what they do.
+    pub context: Option<Context>,
 }
 
 /// The code that a node or a link comes from.
