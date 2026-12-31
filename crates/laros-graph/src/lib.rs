@@ -20,3 +20,4 @@ pub mod links;
 pub mod places;
 pub mod print;
 pub mod routes;
+pub mod summary;

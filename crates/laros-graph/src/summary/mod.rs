@@ -1,0 +1,20 @@
+//! A body as its caller sees it, and what a call of it brings to the code around the call (Compiler → 13. The fact
+//! engine → Summaries, and The carry rule: a summary across a call).
+
+mod carry;
+mod solve;
+
+pub use solve::{Solved, SolvedBody, solve};
+
+use crate::contexts::Context;
+use crate::facts::Facts;
+
+/// What a caller has to know of a body. Nothing in it says where in the body something stands, so an edit in there that
+/// changes none of this ends here.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Summary {
+    /// What the body's place fixes. Without it, `facts.does.ctx_ops` has to be allowed where the call stands.
+    pub own_context: Option<Context>,
+    /// What all of its nodes read, do and need together.
+    pub facts: Facts,
+}

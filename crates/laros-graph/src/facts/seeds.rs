@@ -100,20 +100,22 @@ fn op_of_a_call(
     callee: &Callee,
     (index, node): (u32, &Node),
 ) -> Option<ContextOp> {
+    let region = body.regions[node.region as usize];
     let of_the_library = |runs: Runs| {
         let op = runs.op?;
         // A `mount` may start one that takes time, and its value is there later.
         let is_right = op.takes_time() && is_value_of_a_mount(body, index);
-        let region = body.regions[node.region as usize];
         let is_kept = region == Region::Fixed(Context::Initializer);
         (!is_right).then(|| op.in_a_call(is_kept))
     };
     match callee {
-        Callee::Item(item) if is_exposed(db, item) => Some(if node.ty.as_ref()?.is_live() {
-            ContextOp::StartRead
-        } else {
-            ContextOp::Waits
-        }),
+        Callee::Item(item) if is_exposed(db, item) || runs_elsewhere(db, item, region) => {
+            Some(if node.ty.as_ref()?.is_live() {
+                ContextOp::StartRead
+            } else {
+                ContextOp::Waits
+            })
+        }
         Callee::Api(key) => of_the_library(Runs::of(key)?),
         Callee::BuiltIn(name) => of_the_library(Runs::of_name(*name)?),
         // A prop that gives nothing back is there to change something of whoever gave it.
@@ -166,4 +168,21 @@ fn is_value_of_a_mount(body: &BodyGraph, index: u32) -> bool {
 pub(super) fn is_exposed(db: &dyn DeclDb, item: &ItemKey) -> bool {
     let signature = db.signature(item);
     matches!(&signature.kind, ItemSignatureKind::Function(sig) if sig.runs == decl::Runs::Exposed)
+}
+
+/// Whether a call of `item` in `region` runs its code in another place: on the server, or in a worker. Its answer comes
+/// from there, and what it does there is no business of the code around the call.
+pub(crate) fn runs_elsewhere(db: &dyn DeclDb, item: &ItemKey, region: Region) -> bool {
+    let signature = db.signature(item);
+    let ItemSignatureKind::Function(sig) = &signature.kind else {
+        return false;
+    };
+    match sig.runs {
+        decl::Runs::Exposed => !matches!(region, Region::Fixed(Context::Server | Context::Test)),
+        decl::Runs::Worker => !matches!(region, Region::Fixed(Context::Worker | Context::Test)),
+        decl::Runs::Server
+        | decl::Runs::Caller
+        | decl::Runs::Library
+        | decl::Runs::Foreign { .. } => false,
+    }
 }

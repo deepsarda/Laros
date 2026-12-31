@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
-use laros_graph::body_graph::BodyId;
-use laros_graph::facts::{CodeOf, GraphError, ItemFacts, context_errors, facts_of, told};
+use laros_graph::body_graph::{BodyId, Node};
+use laros_graph::facts::{CodeOf, GraphError, context_errors, facts_of, told};
+use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
 use crate::inputs::{ItemId, SourceFile};
@@ -14,6 +15,7 @@ use crate::queries::hir::{body, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
+use super::summary::summary;
 
 /// What's checked by itself: one body of a declaration.
 #[salsa::interned(debug)]
@@ -22,10 +24,24 @@ pub struct GraphScope<'db> {
     pub body: BodyId,
 }
 
-/// The facts of each node in the bodies of `item`.
-#[salsa::tracked(returns(clone))]
-pub fn body_facts<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemFacts> {
-    Arc::new(facts_of(&DbDecl { db }, &body_graph(db, item)))
+/// The facts of each node in the bodies of `item`, and of each body as a whole.
+#[salsa::tracked(returns(clone), cycle_initial = no_facts_yet)]
+pub fn body_facts<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Solved> {
+    laros_base::maybe_grow(|| {
+        let (decls, graph) = (DbDecl { db }, body_graph(db, item));
+        let summary_of = |_: &Node, called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
+        let seeds = facts_of(&decls, &graph);
+        Arc::new(solve(&decls, &graph, seeds, &summary_of))
+    })
+}
+
+fn no_facts_yet<'db>(
+    _db: &'db dyn Db,
+    _id: salsa::Id,
+    _last: Option<&Arc<Solved>>,
+    _item: ItemId<'db>,
+) -> Arc<Solved> {
+    Arc::default()
 }
 
 /// What the rules of the graph refuse in one body.
@@ -39,7 +55,7 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
     let (graph, facts) = (body_graph(db, item), body_facts(db, item));
     let bodies = graph.bodies.iter().zip(&facts.bodies);
     let here = bodies.filter(|(body, _)| body.id == *id);
-    here.flat_map(|(body, facts)| context_errors(body, facts))
+    here.flat_map(|(body, facts)| context_errors(body, &facts.nodes))
         .collect()
 }
 

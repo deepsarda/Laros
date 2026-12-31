@@ -18,6 +18,7 @@ use laros_types::TypeDefId;
 pub use context_check::{GraphCase, GraphError, context_errors};
 pub use does::{DenialKind, Failure, GiveUpKind, Op, Raised, SessionOp};
 pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, TermRoot};
+pub(crate) use seeds::runs_elsewhere;
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
 pub use told::{CodeOf, told};

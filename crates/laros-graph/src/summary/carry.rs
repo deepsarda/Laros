@@ -1,0 +1,61 @@
+//! What a call takes over from the summary of the body that it runs.
+
+use laros_hir::ContextOp;
+
+use crate::body_graph::Region;
+use crate::contexts::Context;
+use crate::facts::{Elem, ElemSet, Facts, Op};
+
+use super::Summary;
+
+/// The facts that a call in `region` gets from `callee`. A function that `runs_elsewhere` only gives its answer: it runs
+/// in a request of its own, or in a worker.
+pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) -> Facts {
+    let of = &callee.facts;
+    let mut facts = Facts::default();
+    facts.key.direct = of.key.direct.clone();
+    facts.knows = of.knows.clone();
+    facts.does.ops = only(&of.does.ops, |op| !matches!(op, Op::InContext(_)));
+    if is_shown(region) {
+        facts.needs = of.needs.clone();
+    }
+    if runs_elsewhere {
+        let writes = only(&of.does.ops, |op| {
+            matches!(op, Op::Write(_) | Op::Session(_) | Op::Cookie(_))
+        });
+        let call = Elem::Own(Op::InContext(ContextOp::CallWrite));
+        let calls = writes.iter().map(|(_, bit)| (call.clone(), bit));
+        facts.does.ops.join(&calls.collect());
+        return facts;
+    }
+    facts.runs_on = of.runs_on.clone();
+    let asked = if callee.own_context.is_some() {
+        // Its own context has allowed the rest. But whoever calls it waits as long as it does.
+        let waits = Op::InContext(ContextOp::Waits);
+        only(&of.does.ops, |op| *op == waits)
+    } else {
+        of.does.ctx_ops.clone()
+    };
+    facts.does.in_request = only(&of.does.in_request, |op| !matches!(op, Op::InContext(_)));
+    facts.does.in_request.join(&asked);
+    facts.does.ops.join(&asked);
+    facts
+}
+
+/// Whether code in `region` makes what a page shows, or may be called by such code. Only that hands on what it needs:
+/// server code has to have it itself, and a handler or an `effect` is refused once it runs.
+fn is_shown(region: Region) -> bool {
+    matches!(
+        region,
+        Region::Callers | Region::Fixed(Context::Pure | Context::Initializer)
+    )
+}
+
+/// The elements of `set` that `counts` says yes to, and those that only the caller can say.
+pub(super) fn only<E: Ord + Clone>(set: &ElemSet<E>, counts: impl Fn(&E) -> bool) -> ElemSet<E> {
+    let elems = set.iter().filter(|(elem, _)| match elem {
+        Elem::Own(elem) => counts(elem),
+        Elem::Slot(_) => true,
+    });
+    elems.map(|(elem, bit)| (elem.clone(), bit)).collect()
+}
