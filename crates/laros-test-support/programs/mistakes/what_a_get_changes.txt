@@ -1,0 +1,232 @@
+Another site can make a visitor's browser send a `GET`, and the visitor's cookies go with it. So a `@get` that knows its
+visitor by a cookie changes nothing.
+
+=== A `@get` that takes something out of the cart
+Row: E23.
+--- wrong, routes/api/cart/remove/route.server.lr
+import { Cart } from "~/lib/cart.server"
+@public @get
+expose function void «removeFromCart»(string product) uses Cart? {
+!! E006.answers-a-get  name: removeFromCart, value: Cart
+!!   does: calls `db.carts.remove`, which writes `Carts`
+  if (Cart != null) { db.carts.remove(Cart.id, product)? }
+}
+--- with lib/cart.server.lr
+cookie string cartId
+record Cart { string id }
+@provides
+function Cart? cart() {
+  string? id = cartId.value
+  return if (id == null) null else Cart { id: id }
+}
+--- with db/carts.lr
+tag Carts
+@writes(Carts)
+function void remove(string cart, string product) { log.info("taken out", cart: cart, product: product) }
+--- corrected
+import { Cart } from "~/lib/cart.server"
+@public @post
+expose function void removeFromCart(string product) uses Cart? {
+  if (Cart != null) { db.carts.remove(Cart.id, product)? }
+}
+--- lookalike, routes/api/posts/route.server.lr
+@public @get
+expose function List<string> listPosts() {
+  db.visits.add("posts")?
+  return ["Tea", "Coffee"]
+}
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { log.info("a visit", page: page) }
+
+=== A `@get` that marks the message as read, in a helper
+Row: E23.
+--- wrong, routes/api/inbox/[id]/route.server.lr
+import { UserId, Viewer } from "~/lib/identity.server"
+@get
+expose function string? «openMessage»(string id) requires Viewer {
+!! E006.answers-a-get  name: openMessage, value: Viewer
+!!   does: calls `markRead`, which writes `Messages`
+  string? text = db.messages.textOf(Viewer.userId, id)?
+  if (text != null) { markRead(Viewer.userId, id)? }
+  return text
+}
+function void markRead(UserId person, string id) { db.messages.setRead(person, id)? }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with db/messages.lr
+import { UserId } from "~/lib/identity.server"
+tag Messages
+@reads(Messages)
+function string? textOf(UserId person, string id) { return null }
+@reads(Messages)
+function number unread(UserId person) { return 0 }
+@writes(Messages)
+function void setRead(UserId person, string id) { log.info("read", message: id) }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+@post
+expose function string? openMessage(string id) requires Viewer {
+  string? text = db.messages.textOf(Viewer.userId, id)?
+  if (text != null) { markRead(Viewer.userId, id)? }
+  return text
+}
+function void markRead(UserId person, string id) { db.messages.setRead(person, id)? }
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+@get
+expose function string? openMessage(string id) requires Viewer {
+  number unread = db.messages.unread(Viewer.userId)?
+  log.info("opens a message", unread: unread)
+  return db.messages.textOf(Viewer.userId, id)?
+}
+
+=== A download that's counted in the database, for people who are signed in
+Row: E23.
+--- wrong, routes/invoices/[id]/lines.csv/route.server.lr
+import { Viewer } from "~/lib/identity.server"
+@get
+function Response «download»(Request req, string id) requires Viewer {
+!! E006.answers-a-get  name: download, value: Viewer
+!!   does: calls `db.invoices.countDownload`, which writes `Invoices`
+  db.invoices.countDownload(id)?
+  return Response(200, body: db.invoices.lines(id).join("\n")?, type: "text/csv")
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with db/invoices.lr
+tag Invoices
+@reads(Invoices)
+function List<string> lines(string id) { return ["Tea,2"] }
+@writes(Invoices)
+function void countDownload(string id) { log.info("a download", invoice: id) }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+@get
+function Response download(Request req, string id) requires Viewer {
+  log.info("a download", invoice: id)
+  return Response(200, body: db.invoices.lines(id).join("\n")?, type: "text/csv")
+}
+--- lookalike
+import { ApiClient } from "~/lib/clients.server"
+@get
+function Response download(Request req, string id) requires ApiClient {
+  db.invoices.countDownload(id)?
+  return Response(200, body: db.invoices.lines(id).join("\n")?, type: "text/csv")
+}
+--- with lib/clients.server.lr
+record ApiClient { string name }
+function string? clientOf(string key) { return if (key == "first") "Asha" else null }
+@provides
+function Result<ApiClient, Denial> apiClient(Request req) {
+  string? name = clientOf(req.header("x-api-key") ?? "")
+  if (name == null) { return Err(Unauthenticated) }
+  return Ok(ApiClient { name: name })
+}
+--- with db/invoices.lr
+tag Invoices
+@reads(Invoices)
+function List<string> lines(string id) { return ["Tea,2"] }
+@writes(Invoices)
+function void countDownload(string id) { log.info("a download", invoice: id) }
+
+=== A rate that's read with `@get`, and that remembers the currency in the cart
+Its `@reads` and its `@get` are both wrong, and it has one error.
+Row: E23.
+--- wrong, routes/api/rate/route.server.lr
+import { Cart } from "~/lib/cart.server"
+@public @get @reads(rates)
+expose function number rate(string currency) uses Cart? {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  if (Cart != null) { «db.carts.setCurrency(Cart.id, currency)»? }
+!! E006.marked-reads  name: rate, mark: @writes(rates)
+!!   does: calls `db.carts.setCurrency`, which writes `Carts`
+  return now
+}
+--- with lib/cart.server.lr
+cookie string cartId
+record Cart { string id }
+@provides
+function Cart? cart() {
+  string? id = cartId.value
+  return if (id == null) null else Cart { id: id }
+}
+--- with db/carts.lr
+tag Carts
+@writes(Carts)
+function void setCurrency(string cart, string currency) { log.info("a currency", cart: cart, currency: currency) }
+--- with app.config.lr
+config {
+  env { @masked string ratesKey }
+  destinations {
+    rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) }
+  }
+}
+--- corrected
+import { Cart } from "~/lib/cart.server"
+@public @post @writes(rates)
+expose function number rate(string currency) uses Cart? {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  if (Cart != null) { db.carts.setCurrency(Cart.id, currency)? }
+  return now
+}
+--- lookalike
+import { Cart } from "~/lib/cart.server"
+@public @get @reads(rates)
+expose function number rate(string currency) uses Cart? {
+  number now = http.get<number>("https://api.rates.example/latest", query: { "of": currency }).orBug("a fixed address")?
+  log.info("a rate", currency: currency, hasCart: Cart != null)
+  return now
+}
+
+=== A link that signs out whoever follows it
+From: PHP.
+Row: E23.
+--- wrong, routes/logout/route.server.lr
+import { Viewer } from "~/lib/identity.server"
+@get
+function Response «logout»(Request req) requires Viewer {
+!! E000.open  function: logout, clause: requires Viewer, cookie: the session, callee: session.clear
+  session.clear()
+  return Response.redirect("/")
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with routes/page.lr
+page Home() { <h1>Hello</h1> }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+@post
+function Response logout(Request req) requires Viewer {
+  session.clear()
+  return Response.redirect("/")
+}
+--- lookalike, routes/me.csv/route.server.lr
+import { Viewer } from "~/lib/identity.server"
+@get
+function Response me(Request req) requires Viewer {
+  return Response(200, body: "id\n@{Viewer.userId}", type: "text/csv")
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }

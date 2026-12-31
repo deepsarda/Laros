@@ -121,6 +121,44 @@ E001 ui/it.component.lr:8 An `effect` can't change state, but this one calls `cl
     );
 }
 
+/// The function promises to change nothing, so the error stands at its name, and not at a call.
+#[test]
+fn an_error_at_the_name_of_a_function_has_the_way_to_what_it_may_not_do() {
+    let route = "\
+import { Viewer } from \"~/lib/identity.server\"
+@get
+expose function void openMessage(string id) requires Viewer { markRead(id)? }
+function void markRead(string id) { db.messages.setRead(id)? }
+";
+    let identity = "\
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+";
+    let messages = "\
+tag Messages
+@writes(Messages)
+function void setRead(string id) { log.info(\"read\", message: id) }
+";
+    let files = [
+        ("routes/api/inbox/route.server.lr", route),
+        ("lib/identity.server.lr", identity),
+        ("db/messages.lr", messages),
+    ];
+    check(
+        &files,
+        "\
+E006 routes/api/inbox/route.server.lr:3 `openMessage` answers a `GET` and gets `Viewer` from a cookie, but it calls \
+`markRead`, which writes `Messages`
+  db.messages.setRead(id) in `markRead` routes/api/inbox/route.server.lr:4
+  markRead(id) in `openMessage` routes/api/inbox/route.server.lr:3
+",
+    );
+}
+
 /// Each call that isn't allowed is an error of its own, and all of them go the way that's written first.
 #[test]
 fn of_several_ways_the_one_written_first_is_shown() {

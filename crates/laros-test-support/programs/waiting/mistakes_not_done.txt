@@ -5,7 +5,6 @@ A 404 for a post that the visitor hid on this device
 A `.map` that numbers its rows with a `mut` of the component
 A `?` behind a helper that can't fail
 A `?` behind a server function of the app that only works something out
-A `@get` that takes something out of the cart
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A `raise` in an `effect` that looks at a save

@@ -1,5 +1,4 @@
-A function that only reads may run again at any time, and a `GET` may come from another site. So neither changes
-anything, and what does says so with `@writes` or `@post`.
+A function that only reads may run again at any time. So it changes nothing, and what does says so with `@writes`.
 
 === A list in `db/` that also counts who asked
 Row: E22.
@@ -329,85 +328,6 @@ expose function number sendParcel(string to) {
   ParcelRequest parcel = ParcelRequest { key: Idempotency.key, to: to }
   return http.post<number>("https://api.parcels.example/parcels", body: parcel).orBug("a fixed address")?
 }
-
-=== A `@get` that takes something out of the cart
-Row: E23.
---- wrong, routes/api/cart/remove/route.server.lr
-import { Cart } from "~/lib/cart.server"
-@public @get
-expose function void «removeFromCart»(string product) uses Cart? {
-!! E000.open  function: removeFromCart, clause: uses Cart, cookie: cartId, callee: db.carts.remove
-  if (Cart != null) { db.carts.remove(Cart.id, product)? }
-}
---- with lib/cart.server.lr
-cookie string cartId
-record Cart { string id }
-@provides
-function Cart? cart() {
-  string? id = cartId.value
-  return if (id == null) null else Cart { id: id }
-}
---- with db/carts.lr
-tag Carts
-@writes(Carts)
-function void remove(string cart, string product) { log.info("taken out", cart: cart, product: product) }
---- corrected
-import { Cart } from "~/lib/cart.server"
-@public @post
-expose function void removeFromCart(string product) uses Cart? {
-  if (Cart != null) { db.carts.remove(Cart.id, product)? }
-}
---- lookalike, routes/api/posts/route.server.lr
-@public @get
-expose function List<string> listPosts() {
-  db.visits.add("posts")?
-  return ["Tea", "Coffee"]
-}
---- with db/visits.lr
-tag Visits
-@writes(Visits)
-function void add(string page) { log.info("a visit", page: page) }
-
-=== A link that signs out whoever follows it
-From: PHP.
-Row: E23.
---- wrong, routes/logout/route.server.lr
-import { Viewer } from "~/lib/identity.server"
-@get
-function Response «logout»(Request req) requires Viewer {
-!! E000.open  function: logout, clause: requires Viewer, cookie: the session, callee: session.clear
-  session.clear()
-  return Response.redirect("/")
-}
---- with lib/identity.server.lr
-newtype UserId(string)
-@maxAge(8h) session Session
-record Session { UserId userId }
-record Viewer { UserId userId }
-@identity(user: userId)
-function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
---- with routes/page.lr
-page Home() { <h1>Hello</h1> }
---- corrected
-import { Viewer } from "~/lib/identity.server"
-@post
-function Response logout(Request req) requires Viewer {
-  session.clear()
-  return Response.redirect("/")
-}
---- lookalike, routes/me.csv/route.server.lr
-import { Viewer } from "~/lib/identity.server"
-@get
-function Response me(Request req) requires Viewer {
-  return Response(200, body: "id\n@{Viewer.userId}", type: "text/csv")
-}
---- with lib/identity.server.lr
-newtype UserId(string)
-@maxAge(8h) session Session
-record Session { UserId userId }
-record Viewer { UserId userId }
-@identity(user: userId)
-function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
 
 === A chat's answer that remembers its topic in a cookie
 Row: E32.
