@@ -2287,6 +2287,11 @@ T033.nothing-provides: No provider gives a `«value»`
 T033.nothing-provides-nor-identifies: No provider gives a `«value»`
     - If it's who is signed in, write a function in a `.server.lr` file that finds it for the session, for example: `@identity(user: userId) function «value»? current«value»(«session» data) { … }`.
     - Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.
+T033.provided-in-a-test: No provider gives a `«value»`, so nothing would get this one
+    - To sign somebody in, provide a `«viewer»`, for example: `provide «viewer» { … }`.
+    - To provide a `«value»` too, write a function for it in a `.server.lr` file, for example: `@provides function «value» find«value»() { … }`.
+T033.provided-with-nobody: No provider gives a `«value»`, so nothing would get this one
+    - Write a function for it in a `.server.lr` file, for example: `@provides function «value» find«value»() { … }`.
 T033.not-your-own: A `«value»` can't be provided, because it isn't a type of your own
     - Put it into a record, and provide that, for example: `record Visitor { «value» «function» }`.
 T033.provider-takes-the-request: `@provides` hands `«function»` the `Request` at most, so nothing would fill this parameter

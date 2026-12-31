@@ -84,6 +84,19 @@ messages! {
                 "Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.",
             ],
         }
+        ProvidedInATest {
+            holes: [value, viewer],
+            text: "No provider gives a `«value»`, so nothing would get this one",
+            help: [
+                "To sign somebody in, provide a `«viewer»`, for example: `provide «viewer» { … }`.",
+                "To provide a `«value»` too, write a function for it in a `.server.lr` file, for example: `@provides function «value» find«value»() { … }`.",
+            ],
+        }
+        ProvidedWithNobody {
+            holes: [value],
+            text: "No provider gives a `«value»`, so nothing would get this one",
+            help: ["Write a function for it in a `.server.lr` file, for example: `@provides function «value» find«value»() { … }`."],
+        }
         NotYourOwn {
             holes: [value, function],
             text: "A `«value»` can't be provided, because it isn't a type of your own",

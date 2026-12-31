@@ -8,9 +8,10 @@ use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T017, T018, T021, T028, T037};
+use laros_diagnostics::messages::{T017, T018, T021, T028, T033, T037};
 use laros_hir::{BlockId, BlockRole, Expr, ExprId, HeadEntry, Resolution, Stmt, StmtId, ValueKind};
 
+use crate::decl::DeclDb;
 use crate::fits::{FitSite, is_result_ty, std_adt_named};
 use crate::ty::Ty;
 
@@ -292,7 +293,8 @@ impl InferCtx<'_> {
                     Ty::Void
                 }
                 Stmt::Provide(e) => {
-                    let _ = self.type_expr(e, None);
+                    let ty = self.type_expr(e, None);
+                    self.check_provided(e, &ty);
                     Ty::Void
                 }
                 Stmt::Setting { value, nested, .. } => {
@@ -316,6 +318,21 @@ impl InferCtx<'_> {
                 }
             }
         })
+    }
+
+    /// Checks that a provider gives the type `ty` of the `value` that a test provides (Statements in a test, rule 8).
+    fn check_provided(&mut self, value: ExprId, ty: &Ty) {
+        let is_provided = matches!(ty, Ty::Adt(it) if self.db.provided(&it.def).is_some());
+        if is_provided || ty.contains_unknown() || *ty == Ty::Never {
+            return;
+        }
+        let ty = String::from(self.print_ty(ty));
+        if let Some(Ty::Adt(viewer)) = &self.db.signed_in().identity {
+            let viewer = viewer.def.name();
+            self.emit_expr(value, T033::ProvidedInATest { value: ty, viewer });
+        } else {
+            self.emit_expr(value, T033::ProvidedWithNobody { value: ty });
+        }
     }
 
     fn check_nested_function(&mut self, stmt_id: StmtId, ib_id: laros_hir::InnerBodyId) {
