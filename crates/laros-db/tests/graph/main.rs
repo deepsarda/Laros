@@ -13,5 +13,6 @@ mod left;
 mod links;
 mod routes;
 mod skeletons;
+mod skeletons_of_functions;
 mod skeletons_with_uses;
 mod summaries;
