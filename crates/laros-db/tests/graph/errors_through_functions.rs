@@ -316,6 +316,124 @@ E003 ui/it.component.lr:5 A handler can't wait, but this one calls `twice`, whic
     );
 }
 
+const IDENTITY: &str = "\
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+";
+const ROLES: &str = "\
+import { Viewer, UserId } from \"~/lib/identity.server\"
+record Admin { UserId userId }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  return Ok(Admin { userId: Viewer.userId })
+}
+";
+const ORDERS: &str = "\
+import { Viewer } from \"~/lib/identity.server\"
+import { Admin } from \"~/lib/roles.server\"
+expose function string myOrder() requires Viewer { return \"Tea for @{Viewer.userId}\" }
+expose function string anyOrder() requires Admin { return \"Tea, says @{Admin.userId}\" }
+@public @rateLimit(5 per 1m, by: Ip)
+expose function void refresh() { log.info(\"Fresh\") }
+";
+/// Functions of a shared file, which a server and a browser may run.
+const TEXTS: &str = "\
+import { myOrder, anyOrder, refresh } from \"~/lib/orders.server\"
+function string mine() { return myOrder()? }
+function string both() { return \"@{mine()?} @{anyOrder()?}\" }
+function void refreshAll() { refresh()? }
+";
+
+#[track_caller]
+fn check_calls_of_texts(overview: &str, wanted: &str) {
+    let files = [
+        ("lib/identity.server.lr", IDENTITY),
+        ("lib/roles.server.lr", ROLES),
+        ("lib/orders.server.lr", ORDERS),
+        ("lib/texts.lr", TEXTS),
+        ("lib/overview.server.lr", overview),
+    ];
+    check(&files, wanted);
+}
+
+/// The way stops at the function that `requires` the value. A test for it, and a clause that comes with it, cover the call.
+#[test]
+fn a_call_without_a_viewer_leads_through_a_shared_file_to_the_function_that_requires_one() {
+    let overview = "\
+import { Viewer } from \"~/lib/identity.server\"
+import { Admin } from \"~/lib/roles.server\"
+import { myOrder } from \"~/lib/orders.server\"
+import { mine, both } from \"~/lib/texts\"
+@public
+expose function string rightAtIt() { return myOrder() }
+@public
+expose function string overview() { return mine()? }
+@public
+expose function string tested() uses Viewer? {
+  if (Viewer == null) { return \"\" }
+  return mine()?
+}
+@public
+expose function string testedForAll() uses Admin? { return if (Admin != null) both()? else \"\" }
+expose function string forAll() requires Admin { return both()? }
+";
+    check_calls_of_texts(
+        overview,
+        "\
+A001 lib/overview.server.lr:6 `myOrder` requires `Viewer`, and `rightAtIt` is `@public`, so it also runs for callers without one
+A001 lib/overview.server.lr:8 `myOrder` requires `Viewer`, and `overview` is `@public`, so it also runs for callers without one
+  myOrder() in `mine` lib/texts.lr:2
+  mine() in `overview` lib/overview.server.lr:8
+",
+    );
+}
+
+/// A helper in a server's file has the error itself, at its call, so whoever calls it has none.
+#[test]
+fn a_helper_beside_the_server_functions_has_the_error_and_not_its_callers() {
+    let overview = "\
+import { mine } from \"~/lib/texts\"
+function string helper() { return \"Your order: @{mine()?}\" }
+@public
+expose function string overview() { return helper()? }
+";
+    check_calls_of_texts(
+        overview,
+        "\
+A001 lib/overview.server.lr:2 `myOrder` requires `Viewer`, and a helper function like `helper` can't require anything
+  myOrder() in `mine` lib/texts.lr:2
+  mine() in `helper` lib/overview.server.lr:2
+",
+    );
+}
+
+#[test]
+fn a_job_that_gets_to_a_viewer_and_to_an_address_through_others_has_an_error_for_each() {
+    let nightly = "\
+import { mine, refreshAll } from \"~/lib/texts\"
+@schedule(\"0 2 * * *\")
+function void nightly() {
+  refreshAll()?
+  log.info(\"The first\", order: mine()?)
+}
+";
+    check_calls_of_texts(
+        nightly,
+        "\
+A001 lib/overview.server.lr:4 `refresh` has a limit for each IP address, and `nightly` runs by itself, so there's no address
+  refresh() in `refreshAll` lib/texts.lr:4
+  refreshAll() in `nightly` lib/overview.server.lr:4
+A001 lib/overview.server.lr:5 `myOrder` requires `Viewer`, and `nightly` runs by itself, so there's never one
+  myOrder() in `mine` lib/texts.lr:2
+  mine() in `nightly` lib/overview.server.lr:5
+",
+    );
+}
+
 #[test]
 fn a_way_through_many_functions_needs_no_long_stack() {
     let functions = 1_000;

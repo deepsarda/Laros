@@ -1,0 +1,250 @@
+What a function needs of its caller, or of the request, a few calls away: a helper in a shared file hands it on, so the
+error stands at the call in the server code, and names the function at the end that needs it.
+
+=== A public overview, whose helper reads the orders of who's signed in
+Row: E27.
+--- wrong, lib/overview.server.lr
+import { firstOrder } from "~/lib/texts"
+@public
+expose function string overview() {
+  return «firstOrder()»?
+!! A001.public  function: overview, callee: myOrders, value: Viewer, requires: requires Viewer, uses: uses Viewer?
+}
+--- with lib/texts.lr
+import { myOrders } from "~/lib/orders.server"
+function string firstOrder() {
+  List<string> orders = myOrders()?
+  return orders.first ?? "Nothing yet"
+}
+--- with lib/orders.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> myOrders() requires Viewer { return ["Tea for @{Viewer.userId}"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+import { firstOrder } from "~/lib/texts"
+expose function string overview() requires Viewer {
+  return firstOrder()?
+}
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+import { firstOrder } from "~/lib/texts"
+@public
+expose function string overview() uses Viewer? {
+  if (Viewer != null) { return firstOrder()? }
+  return "Sign in to see your orders"
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+import { firstOrder } from "~/lib/texts"
+@public
+expose function string overview() uses Viewer? {
+  return if (Viewer == null) "Sign in to see your orders" else firstOrder()?
+}
+--- lookalike
+import { firstOrder } from "~/lib/texts"
+@public
+expose function string overview() {
+  return firstOrder()?
+}
+--- with lib/texts.lr
+import { newOrders } from "~/lib/orders.server"
+function string firstOrder() {
+  List<string> orders = newOrders()?
+  return orders.first ?? "Nothing yet"
+}
+--- with lib/orders.server.lr
+@public
+expose function List<string> newOrders() { return ["Tea"] }
+
+=== A test for somebody signed in, in front of a helper that reads a report for admins
+Row: E27.
+--- wrong, lib/overview.server.lr
+import { Viewer } from "~/lib/identity.server"
+import { shortReport } from "~/lib/texts"
+@public
+expose function string overview() uses Viewer? {
+  if (Viewer != null) { return «shortReport()»? }
+!! A001.public  function: overview, callee: fullReport, value: Admin, requires: requires Admin
+!!   uses: uses Viewer?, Admin?
+  return "Only admins may read it"
+}
+--- with lib/texts.lr
+import { fullReport, greeting } from "~/lib/reports.server"
+function string shortReport() { return fullReport().take(20)? }
+function string shortGreeting() { return greeting().take(20)? }
+--- with lib/reports.server.lr
+import { Viewer } from "~/lib/identity.server"
+import { Admin } from "~/lib/roles.server"
+expose function string fullReport() requires Admin { return "@{Admin.userId} may read it" }
+expose function string greeting() requires Viewer { return "Hi, @{Viewer.userId}" }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with lib/roles.server.lr
+import { Viewer, UserId } from "~/lib/identity.server"
+record Admin { UserId userId }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  if (Viewer.userId.value != "asha") { return Err(Forbidden) }
+  return Ok(Admin { userId: Viewer.userId })
+}
+--- corrected
+import { Admin } from "~/lib/roles.server"
+import { shortReport } from "~/lib/texts"
+@public
+expose function string overview() uses Admin? {
+  if (Admin != null) { return shortReport()? }
+  return "Only admins may read it"
+}
+--- lookalike
+import { Admin } from "~/lib/roles.server"
+import { shortGreeting } from "~/lib/texts"
+@public
+expose function string overview() uses Admin? {
+  if (Admin != null) { return shortGreeting()? }
+  return "Only admins may read it"
+}
+
+=== A nightly job that gets to a limit for each address through two helpers
+Row: E27.
+--- wrong, jobs/nightly.server.lr
+import { refreshAll } from "~/lib/refresh"
+@schedule("0 2 * * *")
+function void nightly() {
+  «refreshAll()»?
+!! A001.limit  function: nightly, callee: refreshNews
+}
+--- with lib/refresh.lr
+import { refreshNews } from "~/lib/news.server"
+function void refreshAll() { refreshFirst()? }
+function void refreshFirst() { refreshNews()? }
+--- with lib/news.server.lr
+@public @rateLimit(5 per 1m, by: Ip)
+expose function void refreshNews() { db.news.load()? }
+--- with db/news.lr
+tag News
+@writes(News)
+function void load() { }
+--- corrected
+@schedule("0 2 * * *")
+function void nightly() {
+  db.news.load()?
+}
+--- lookalike
+import { refreshAll } from "~/lib/refresh"
+@schedule("0 2 * * *")
+function void nightly() {
+  refreshAll()?
+}
+--- with lib/refresh.lr
+import { refreshNews } from "~/lib/news.server"
+function void refreshAll() { refreshFirst()? }
+function void refreshFirst() { refreshNews()? }
+--- with lib/news.server.lr
+@public @rateLimit(5 per 1m, by: Global)
+expose function void refreshNews() { db.news.load()? }
+--- with db/news.lr
+tag News
+@writes(News)
+function void load() { }
+--- lookalike
+import { refreshAll } from "~/lib/refresh"
+@public
+expose function void refreshNow() {
+  refreshAll()?
+}
+
+=== A provider that calls the provider of admins
+Row: E24.
+--- wrong, lib/shop.server.lr
+import { Admin, admin } from "~/lib/identity.server"
+record Shop { string name }
+@provides
+function Shop shop() {
+  Result<Admin, Denial> found = «admin()»
+!! A003.provider  function: shop, callee: admin, requires: requires Admin, uses: uses Admin?, value: Admin
+  return Shop { name: match (found) { Ok(Admin a) => "The shop of @{a.userId}"; Err(e) => "The shop" } }
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+record Admin { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@provides
+export function Result<Admin, Denial> admin() requires Viewer {
+  if (Viewer.userId.value != "asha") { return Err(Forbidden) }
+  return Ok(Admin { userId: Viewer.userId })
+}
+--- corrected
+import { Admin } from "~/lib/identity.server"
+record Shop { string name }
+@provides
+function Shop shop() uses Admin? {
+  return Shop { name: if (Admin == null) "The shop" else "The shop of @{Admin.userId}" }
+}
+--- corrected
+import { Admin } from "~/lib/identity.server"
+record Shop { string name }
+@provides
+function Result<Shop, Denial> shop() requires Admin {
+  return Ok(Shop { name: "The shop of @{Admin.userId}" })
+}
+--- lookalike
+import { Viewer, Admin, admin } from "~/lib/identity.server"
+expose function string shopName() requires Viewer {
+  Result<Admin, Denial> found = admin()
+  return match (found) { Ok(Admin a) => "The shop of @{a.userId}"; Err(e) => "The shop" }
+}
+
+=== A provider, whose helper asks another function who's signed in
+Row: E24.
+--- wrong, lib/team.server.lr
+import { nameOfUser } from "~/lib/texts.server"
+record Team { string name }
+@provides
+function Team team() {
+  return Team { name: "The team of @{«nameOfUser()»}" }
+!! A003.provider  function: team, callee: nameOfUser, requires: requires Viewer, uses: uses Viewer?, value: Viewer
+}
+--- with lib/texts.server.lr
+import { currentUser } from "~/lib/identity.server"
+export function string nameOfUser() { return currentUser() ?? "guests" }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+@public
+expose function string? currentUser() uses Viewer? { return Viewer?.userId.value }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+record Team { string name }
+@provides
+function Team team() uses Viewer? {
+  return Team { name: "The team of @{Viewer?.userId.value ?? "guests"}" }
+}
+--- lookalike
+import { nameOf } from "~/lib/texts.server"
+record Team { string name }
+@provides
+function Team team(Request req) {
+  return Team { name: "The team of @{nameOf(req.header("x-user"))}" }
+}
+--- with lib/texts.server.lr
+export function string nameOf(string? user) { return user ?? "guests" }
