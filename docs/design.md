@@ -25644,7 +25644,7 @@ error: TodoItem awaits getAssignee, and its row can be one .optimistic creates, 
          add.run(n).optimistic(todos, …)   Optimistic.create(Todo { … }) adds a row to todos
            → @for (Todo t of todos)        a row of TodoItem
            → TodoItem                      derived User who = await getAssignee(t.assignee)
-       Write match on getAssignee(t.assignee) with a Pending arm, so a new row shows before its data arrives.
+       Put the assignee in the list, like Todo { …, User who }, so a new row has it before anything arrives.
 ```
 
 Every message also carries its code, and follows the one message shape of every diagnostic. See API reference → **20.3 Diagnostics**.
@@ -25662,8 +25662,8 @@ warning: every page under ShopLayout waits for getMyCart (cart-badge.lr:3), and 
 
 | # | The warning | Why it can be wrong code |
 | --- | --- | --- |
-| 1 | **A read per row of a list**, when its argument comes from the row and the rows came from a read | One request per row. A `@for` over state or a fixed list, like a feed's page numbers, doesn't warn |
-| 2 | **An `await` per row of a list** | The list waits for its slowest row. In a list `.optimistic` can add to, it's an error (case 6) |
+| 1 | **A read per row of a list**, when its argument comes from the row and the rows came from a read | One request per row. A `@for` over state or a fixed list, like a feed's page numbers, doesn't warn. A read that's awaited has warning 2 alone |
+| 2 | **An `await` per row of a list** | The list waits for its slowest row. In a list `.optimistic` can add to, it's an error (case 6). **The advice is to put the value in the list**, since a `match` there would still be a read per row; where the read's argument doesn't come from the row, it's to read it above the loop |
 | 3 | **A part that opens only after its data arrives**, when nothing loads that read early | A click seems to do nothing until the read returns. The conditions are below |
 | 4 | **An `await` in a layout** | Every page under it waits for it |
 | 5 | **An app that runs writes and never shows `sources.outbox()`** | A save that fails with nothing on screen would go unseen |
@@ -25673,7 +25673,7 @@ warning: every page under ShopLayout waits for getMyCart (cart-badge.lr:3), and 
 
 ```
 warning: LikeButton awaits myLikes, and it's a row of `posts` (like-button.lr:3). On a first load one slow row holds up every row after it.
-         Put the likes in the list, or match it.
+         Put the likes in the list, so one read brings those of every row.
 ```
 
 Warnings 5 and 6. The first is about the whole app, so it names no file:
@@ -33124,7 +33124,7 @@ Every `url` field of one name on a page is the same value, whichever body declar
 
 | Warning | Fires when, on the route |
 | --- | --- |
-| **1. A read per row** | A read site placed under a `For` step whose argument part reaches that loop's `Row` (directly, or through a prop bound to the row), and whose loop's list holds a `Data` input in its `Direct` half: the rows came from a read. A loop over state or a fixed list doesn't warn |
+| **1. A read per row** | A read site placed under a `For` step whose argument part reaches that loop's `Row` (directly, or through a prop bound to the row), and whose loop's list holds a `Data` input in its `Direct` half: the rows came from a read. A loop over state or a fixed list doesn't warn, and neither does a read that's awaited, which has warning 2 or case 6: one line has one message |
 | **2. An `await` per row** | An awaited region under a `For` step. Inside a row `.optimistic` can create, it's case 6 instead |
 | **4. An `await` in a layout** | An awaited region in an instance whose owner is a layout |
 

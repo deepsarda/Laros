@@ -476,8 +476,7 @@ function void work(Order o) {
 }
 
 === Worked example: one mistake, from its fact to its message
-?? none
-   graph: what a context allows, here through the function `clear`
+!! E001.effect  does: calls `clear`, which assigns `title`, who: An `effect`
 --- lib/a.server.lr
 @maxAge(30d) session Session
 record Session { string userId }

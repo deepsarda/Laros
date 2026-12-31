@@ -122,7 +122,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 ### S4. The other checks of one body · ~1,800 lines
 - **Computes** nothing new. It asks the facts about places, labels, `?`, needs, who a provider knows, and owners. `raises` and `fails` go to type checking's `catch_report`, which then finishes its checks of a `<Boundary>`.
 - **Queries:** the finished `catch_report(item)`. `graph_errors` gets longer.
-- **Errors:** E14 to E35, E56, N1 to N9.
+- **Errors:** E14 to E35, E50, E56, N1 to N9.
 - **Owns:** `laros-graph/src/checks/`, a file for each group. **First piece:** `pg` in a `mount` (E14).
 - **It splits best**: labels, needs and `?` are three people's work once S3 is in.
 
@@ -168,7 +168,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 - **Before it begins**, the two plans of point 7 are written by hand.
 - **Computes** the copies and who answers, each part's two answers, templates, what must be known before the first byte, who starts each read and how it travels, and cache headers.
 - **Query:** `route_plan(route, host)`.
-- **Errors:** E50. **Owns:** `laros-graph/src/plan/`. **First piece:** the badge's row (P19), then the 9 parts (P22).
+- **Owns:** `laros-graph/src/plan/`. **First piece:** the badge's row (P19), then the 9 parts (P22).
 - **For the tester,** the server part, which is a read part that nothing in the browser changes:
   - The badge's `match (cart)` is one on a page without Add to cart, and ships on the product page.
   - `<p>@{p.details}</p>` behind a button in a `Done` arm isn't one, though a read reaches it: it opens without asking a server.
@@ -294,7 +294,7 @@ A code goes by its area (API, 20.3, "Codes"): `A` for access, `E` for effects (w
 | E47 | A page doesn't require what it renders, or doesn't repeat its layout's `requires` | Case 7 | | S10 |
 | E48 | A store without its element above it, like `uses Toasts` without `<Toasts>` | Case 8 | | S10 |
 | E49 | Two `url` fields of one name that differ | url and local, 3 | | S10 |
-| E50 | A provider's cookie comes after the first byte | Case 2 | | S11 |
+| E50 | A provider changes something: it saves, starts or clears a session, or sets a second cookie or one from another file. (Its own cookie always comes before the first byte, so that can't go wrong) | API, 6.3, rule 4. Graph, **No provider starts or clears a session** | | S4 |
 | E51 | A value that code in the browser reads can't travel | Case 1 | | S12 |
 | E52 | A client file's function in a part that a server fills | Case 3 | | S14 |
 | E53 | `@shared` or `@client` can't hold (6 conditions) | Case 9. Plan, **Pins: when, against which facts, and the error when one can't hold** | | S14 |

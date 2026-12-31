@@ -43,7 +43,6 @@ P36  the product page's plan on Node, and what changes on Vercel
 P37  the 11 schedules of the worked functions
 P38  the todo app, part by part
 
-E1   an `effect` or a task changes state, also through a function
 E3   a lambda for `filter` and the like changes state
 E4   an argument of `log` does something
 E5   a function that's kept isn't pure
@@ -81,7 +80,7 @@ E46  an awaited part in a row that `.optimistic` creates
 E47  a page doesn't require what it renders, or doesn't repeat its layout's `requires`
 E48  a store without its element above it
 E49  two `url` fields of one name that differ
-E50  a provider's cookie comes after the first byte
+E50  a provider changes something: it saves, starts or clears a session, or sets a cookie that isn't its own
 E51  a value that code in the browser reads can't travel
 E52  a client file's function in a part that a server fills
 E53  `@shared` or `@client` can't hold
