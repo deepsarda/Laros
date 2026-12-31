@@ -112,3 +112,48 @@ component Table(List<string> words, (string) => Markup row) {
         ],
     );
 }
+
+/// What a function gives is markup like a component's last line, also without a tag of its own.
+#[test]
+fn what_a_function_returns_is_a_part_where_a_component_would_have_one() {
+    check(
+        FILE,
+        "It",
+        "\
+component It(List<string> words, string word) {
+  <Table words=@{words} row=@{(string w) => badge(w)} />
+  <Table words=@{words} row=@{(string w) => if (w == word) <b>@{w}</b> else <i>Tea</i>} />
+}
+function Markup badge(string text) { return <b>@{text}</b> }
+component Table(List<string> words, (string) => Markup row) {
+  for (string w of words; key w) { <li>@{row(w)}</li> }
+}
+",
+        &[
+            "takes words, word",
+            "0 root Body It",
+            "1 use in 0 Use Table#0 row=body 3",
+            "2 use in 0 Use Table#1 row=body 5",
+            "3 root Body takes w",
+            "4 use in 3 Use badge#0",
+            "5 root Body takes w",
+            "6 if in 5 Part if#0",
+            "7 element in 6 If then › Part b#0",
+        ],
+    );
+    let either = "\
+function Markup it(string? text) {
+  return match (text) {
+    null     => <i>None</i>
+    string t => <b>@{t}</b>
+  }
+}
+";
+    let shown = [
+        "takes text",
+        "0 root Body it",
+        "1 match in 0 Part match text#0",
+        "2 element in 1 Arm string#0 › Part b#0",
+    ];
+    check("ui/it.lr", "it", either, &shown);
+}
