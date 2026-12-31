@@ -1,0 +1,187 @@
+What an `effect`, a `cleanup`, a `mount`, a timer and a `derived` can't do by themselves, each beside the nearest thing
+that it can.
+
+=== A `cleanup` that empties the input again
+Row: E1.
+--- wrong, ui/search.component.lr
+component Search(string topic) {
+  mut string text = ""
+  effect {
+    dom.document.title = "Search in @{topic}"
+  } cleanup {
+    «text» = ""
+!! E001.effect  who: A `cleanup`, does: assigns `text`
+  }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+}
+--- corrected, ui/topic.component.lr
+component Topic(string topic) {
+  <Search key=@{topic} topic=@{topic} />
+}
+component Search(string topic) {
+  mut string text = ""
+  effect {
+    dom.document.title = "Search in @{topic}"
+  }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+}
+--- lookalike
+component Search(string topic) {
+  mut string text = ""
+  effect {
+    dom.document.title = "Search in @{topic}"
+  } cleanup {
+    dom.document.title = "Our shop"
+  }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+}
+
+=== An `effect` that tells the parent how many stars there are
+From: React.
+Row: E1.
+--- wrong, ui/stars.component.lr
+component Stars(void rate(number stars)) {
+  mut number stars = 3
+  effect {
+    «rate(stars)»
+!! E001.effect  who: An `effect`, does: calls `rate`
+  }
+  <button on:click=@{() => stars += 1}>One more</button>
+  <p>@{stars} stars</p>
+}
+--- corrected
+component Stars(void rate(number stars)) {
+  mut number stars = 3
+  function void add() {
+    stars += 1
+    rate(stars)
+  }
+  <button on:click=@{() => add()}>One more</button>
+  <p>@{stars} stars</p>
+}
+--- lookalike
+component Stars(string inWords(number stars)) {
+  mut number stars = 3
+  effect {
+    dom.document.title = inWords(stars)
+  }
+  <button on:click=@{() => stars += 1}>One more</button>
+  <p>@{stars} stars</p>
+}
+
+=== An `effect` that loads what the page shows
+From: React.
+Row: E1.
+--- wrong, ui/todos.component.lr
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  mut Async<List<string>>? todos = null
+  effect {
+    «todos» = listTodos()
+!! E001.effect  who: An `effect`, does: assigns `todos`
+  }
+  match (todos) {
+    null | Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function List<string> listTodos() { return db.todos.all()? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return ["Buy tea"] }
+--- corrected
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  derived Async<List<string>> todos = listTodos()
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- lookalike
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  derived Async<List<string>> todos = listTodos()
+  effect {
+    dom.document.title = if (todos is Done) "Your todos" else "One moment"
+  }
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+
+=== A timer that sleeps before it goes on
+Row: E8.
+--- wrong, ui/slides.component.lr
+component Slides(List<string> names) {
+  mut number at = 0
+  mut boolean fading = false
+  every(5s) {
+    fading = true
+    «sleep(1s)»
+!! E003.waits  who: A timer
+!!   does: calls `sleep`, which takes time
+    at = (at + 1) % names.length
+    fading = false
+  }
+  <p class:fading=@{fading}>@{names[at] ?? nothing}</p>
+}
+--- corrected
+component Slides(List<string> names) {
+  mut number at = 0
+  mut boolean fading = false
+  every(5s) {
+    fading = true
+    after(1s) {
+      at = (at + 1) % names.length
+      fading = false
+    }
+  }
+  <p class:fading=@{fading}>@{names[at] ?? nothing}</p>
+}
+--- lookalike, lib/slides.server.lr
+@public
+expose function string nextSlide(string name) {
+  sleep(1s)
+  return "after @{name}"
+}
+
+=== A visit that's counted again for each page
+Row: E10.
+--- wrong, ui/visit.component.lr
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  derived Run visit = «count.run(page)»
+!! E002.run  who: A `derived`, does: calls `count.run`
+  <p>@{if (count.status is Done) "counted" else "counting"}</p>
+}
+--- with lib/visits.server.lr
+@public
+expose function void countVisit(string page) { db.visits.add(page)? }
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { }
+--- corrected
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  <button on:click=@{() => count.run(page)}>I was here</button>
+  <p>@{if (count.status is Done) "counted" else "not yet"}</p>
+}
+--- lookalike
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  derived boolean isCounted = count.status is Done
+  <button on:click=@{() => count.run(page)}>I was here</button>
+  <p>@{if (isCounted) "counted" else "not yet"}</p>
+}
