@@ -1,0 +1,276 @@
+//! Where each function of the library runs, and what else a call of it does: the column "Runs" of the names table,
+//! with what the chapters say of from where a function may be called (API reference → The names table).
+//!
+//! In [`TABLE`], `List` stands for every function of a list, and a row of its own counts more: that of `time.zone`,
+//! beside `time`. A function without a row is a panic, so nobody can forget one.
+//!
+//! What only a test has, like `clock.advance`, needs no row. It runs in none of the four places.
+
+use std::fmt;
+
+use laros_base::Name;
+
+use super::{LibraryFile, LibraryFunction, LibraryOwner, StdId, StdVisibility, find};
+use crate::body::TypeRef;
+use crate::item_tree::{ItemKey, ItemKind};
+
+/// The four places that run the code of an app (Compiler → 13. The fact engine → Runs on).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Place {
+    Build,
+    Server,
+    BrowserPage,
+    BrowserWorker,
+}
+
+impl Place {
+    pub const ALL: [Self; 4] = [
+        Self::Build,
+        Self::Server,
+        Self::BrowserPage,
+        Self::BrowserWorker,
+    ];
+}
+
+/// Some of the four places.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PlaceSet(u8);
+
+impl PlaceSet {
+    pub const NONE: Self = Self::of(&[]);
+    pub const ALL: Self = Self::of(&Place::ALL);
+    /// Where the code of a server file runs.
+    pub const SERVER: Self = Self::of(&[Place::Build, Place::Server]);
+    pub const PAGE: Self = Self::of(&[Place::BrowserPage]);
+    pub const WORKER: Self = Self::of(&[Place::BrowserWorker]);
+
+    #[must_use]
+    pub const fn of(places: &[Place]) -> Self {
+        let mut set = 0;
+        let mut at = 0;
+        while at < places.len() {
+            set |= 1 << places[at] as u8;
+            at += 1;
+        }
+        Self(set)
+    }
+
+    #[must_use]
+    pub const fn has(self, place: Place) -> bool {
+        self.0 & (1 << place as u8) != 0
+    }
+
+    #[must_use]
+    pub const fn or(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+}
+
+impl fmt::Debug for PlaceSet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let places = Place::ALL.iter().filter(|place| self.has(**place));
+        f.debug_set().entries(places).finish()
+    }
+}
+
+/// What code can do that not every context allows, one for each question that the contexts table answers
+/// (Compiler → 13. The fact engine → The contexts table, and the context check).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum ContextOp {
+    /// Changes state, or steers something as only a handler may: `todos.refresh()`, `navigate("/")`.
+    State,
+    /// Loads something from another place: `http.get(…)`, `photo.text()`.
+    StartRead,
+    /// Starts a run of an action or a form.
+    StartRun,
+    /// Sends something to another place: `http.post(…)`.
+    CallWrite,
+    /// Only takes time: `sleep(1s)`.
+    Waits,
+    /// Uses the page itself: `update.reload()`.
+    Dom,
+}
+
+impl ContextOp {
+    /// Whether a call that does it takes time, so the code waits for it wherever calls are waited for.
+    #[must_use]
+    pub fn takes_time(self) -> bool {
+        matches!(self, Self::StartRead | Self::CallWrite | Self::Waits)
+    }
+}
+
+/// What a function reads that nobody gave it, and that differs from one call to the next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Ambient {
+    Clock,
+    Zone,
+    Random,
+}
+
+/// What the graph knows of a function of the library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Runs {
+    pub places: PlaceSet,
+    pub op: Option<ContextOp>,
+    pub reads: Option<Ambient>,
+}
+
+impl Runs {
+    const fn on(places: PlaceSet) -> Self {
+        let (op, reads) = (None, None);
+        Self { places, op, reads }
+    }
+
+    const fn doing(places: PlaceSet, op: ContextOp) -> Self {
+        let op = Some(op);
+        Self {
+            op,
+            ..Self::on(places)
+        }
+    }
+
+    const fn reading(reads: Ambient) -> Self {
+        let reads = Some(reads);
+        Self {
+            reads,
+            ..Self::on(PlaceSet::ALL)
+        }
+    }
+
+    /// Those of the function `key`, however it's called or passed on. `None` for what isn't a function of the
+    /// library: one of the project or a package, a constant like `math.pi`, and `compare` of `Comparable`, where the
+    /// type of the value has the function that runs.
+    #[must_use]
+    pub fn of(key: &ItemKey) -> Option<Self> {
+        let is_a_function = key.kind == ItemKind::Function && key.container.is_none();
+        let file = LibraryFile::at(&key.file).filter(|_| is_a_function)?;
+        let name = key.name.ident()?.as_str();
+        let owner = file.owner();
+        if owner == LibraryOwner::Everywhere {
+            return Self::of_name(find(name)?);
+        }
+        let function = file.functions().iter().find(|it| it.key == *key);
+        let is_for_tests = function.is_some_and(|it| it.marks.is_for_tests)
+            || matches!(owner, LibraryOwner::Std(id) if id.visibility() == StdVisibility::Tests);
+        if is_for_tests {
+            return Some(Self::on(PlaceSet::NONE));
+        }
+        let on = function.and_then(|it| type_of_the_value(file, it));
+        Some(Self::named(on.map_or(name_of(owner), Name::as_str), name))
+    }
+
+    /// Those of a function that code calls by its name alone, like `navigate`. `None` for a name that isn't one.
+    #[must_use]
+    pub fn of_name(id: StdId) -> Option<Self> {
+        if !id.is_function() {
+            return None;
+        }
+        Some(match id.visibility() {
+            StdVisibility::Tests => Self::on(PlaceSet::NONE),
+            StdVisibility::Everywhere | StdVisibility::Config => Self::named(id.name(), id.name()),
+        })
+    }
+
+    fn named(owner: &str, name: &str) -> Self {
+        let row = Self::row(owner, name);
+        row.unwrap_or_else(|| panic!("`{name}` of `{owner}` has no row in the table of `runs.rs`"))
+    }
+
+    /// The row for `name` of `owner`, or for all of `owner`.
+    pub(super) fn row(owner: &str, name: &str) -> Option<Self> {
+        let full = format!("{owner}.{name}");
+        let has = |names: &str, wanted: &str| names.split(' ').any(|name| name == wanted);
+        let row_of = |wanted: &str| TABLE.iter().find(|(_, names)| has(names, wanted));
+        let (runs, _) = row_of(&full).or_else(|| row_of(owner))?;
+        Some(*runs)
+    }
+}
+
+/// The name of the type of the value that `function` is called on: `List`, and `BrowserHttp` for `http.browser`.
+fn type_of_the_value<'a>(file: &'a LibraryFile, function: &LibraryFunction) -> Option<&'a Name> {
+    let (body, _) = file.signature(&function.key)?;
+    let first = body.signature_types.params.first();
+    match &body.types[*first.filter(|_| function.on_a_value)?] {
+        TypeRef::Named { path, .. } => path.segments.last(),
+        TypeRef::Nullable(_) | TypeRef::Function { .. } | TypeRef::Missing => None,
+    }
+}
+
+fn name_of(owner: LibraryOwner) -> &'static str {
+    match owner {
+        LibraryOwner::Std(id) => id.name(),
+        LibraryOwner::Nullable => "T?",
+        LibraryOwner::Declaration(name) | LibraryOwner::Types(name) => name,
+        LibraryOwner::AnyValue
+        | LibraryOwner::Everywhere
+        | LibraryOwner::Attributes
+        | LibraryOwner::Head => "",
+    }
+}
+
+const PAGE_OR_SERVER: PlaceSet = PlaceSet::SERVER.or(PlaceSet::PAGE);
+const BROWSER: PlaceSet = PlaceSet::PAGE.or(PlaceSet::WORKER);
+
+/// Each name stands once, in the row of what it is.
+///
+/// Two rows differ from the names table, where a chapter says more. `http.browser.get<HttpResponse>(…)` gives an
+/// `HttpResponse` in the browser too (7.2), and a metric is recorded from server code only (16.2).
+const TABLE: &[(Runs, &str)] = &[
+    (
+        Runs::on(PlaceSet::ALL),
+        "Async.all Bytes Collection Currency Duration HttpResponse Instant Link List Map Money Percent PlainDate \
+         PlainDateTime PlainTime Rate Result Set Size T? TimeZone Url ZonedDateTime crypto.hash crypto.hmac \
+         crypto.safeEqual format html json log math number panic random.seeded regex same string text todo \
+         unreachable",
+    ),
+    (Runs::reading(Ambient::Clock), "time"),
+    (Runs::reading(Ambient::Zone), "time.zone"),
+    (Runs::reading(Ambient::Random), "random"),
+    (Runs::doing(PlaceSet::ALL, ContextOp::Waits), "sleep"),
+    (Runs::doing(PlaceSet::ALL, ContextOp::StartRead), "Upload"),
+    (
+        Runs::on(PAGE_OR_SERVER),
+        "Link.here Password Pii Session.clear action html.render html.sanitize link meta redirect untrack",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER),
+        "Async.settled Cookie Counter Gauge Histogram Request Response Result.orUnavailable Session \
+         Stream.mapError T.asOwner crypto report send serverFiles",
+    ),
+    (
+        Runs::doing(PlaceSet::SERVER, ContextOp::StartRead),
+        "http.get",
+    ),
+    (
+        Runs::doing(PlaceSet::SERVER, ContextOp::CallWrite),
+        "http push.send",
+    ),
+    // A worker's context allows the read, and no write.
+    (
+        Runs::doing(BROWSER, ContextOp::StartRead),
+        "BrowserHttp.get",
+    ),
+    (Runs::doing(BROWSER, ContextOp::CallWrite), "BrowserHttp"),
+    // Most of these make a live value, or shape one.
+    (
+        Runs::on(PlaceSet::PAGE),
+        "Action.for Async.debounce Async.poll Form.optimistic Optimistic Run Stream.debounce Stream.keepLast \
+         draftOf formFor sources",
+    ),
+    (
+        Runs::doing(PlaceSet::PAGE, ContextOp::State),
+        "Action.cancel Action.retry Async.refresh Async.retry BoundaryContext Draft.discard Draft.keepMine \
+         Draft.takeServer Form.reset Form.retry InstallPrompt OutboxEntry Stream.cancel Stream.refresh Stream.retry \
+         navigate prefetch",
+    ),
+    (
+        Runs::doing(PlaceSet::PAGE, ContextOp::StartRun),
+        "Action.run Draft.submit Form.submit",
+    ),
+    (
+        Runs::doing(PlaceSet::PAGE, ContextOp::Dom),
+        "AppUpdate Timer",
+    ),
+    (Runs::doing(PlaceSet::PAGE, ContextOp::Waits), "push"),
+    (Runs::on(PlaceSet::WORKER), "WorkerValue"),
+];

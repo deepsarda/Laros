@@ -4,6 +4,7 @@
 mod currency;
 mod keeps;
 mod library;
+mod runs;
 mod table;
 
 use std::fmt;
@@ -12,6 +13,7 @@ pub use currency::CurrencyId;
 pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
 pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryMarks, LibraryOwner};
 pub(crate) use library::{has_mark, text_argument};
+pub use runs::{Ambient, ContextOp, Place, PlaceSet, Runs};
 
 use keeps::Keeps;
 use table::STD_TABLE;
@@ -256,18 +258,11 @@ impl StdId {
     /// of an `Action` does (Language specification → Types → Live types, rules 1 and 6).
     #[must_use]
     pub fn is_steered_by(self, function: &str) -> bool {
-        const STEERS: [&str; 9] = [
-            "cancel",
-            "discard",
-            "keepMine",
-            "refresh",
-            "reset",
-            "retry",
-            "run",
-            "submit",
-            "takeServer",
-        ];
-        self.is_live() && STEERS.contains(&function)
+        let runs = Runs::row(self.name(), function).filter(|_| self.is_live());
+        matches!(
+            runs.and_then(|it| it.op),
+            Some(ContextOp::State | ContextOp::StartRun)
+        )
     }
 
     /// Whether it's a union that a `_` may end after an arm that names a case, since catching the rest is its
