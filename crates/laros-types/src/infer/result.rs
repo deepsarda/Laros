@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ArenaMap, ItemKey, Name};
-use laros_diagnostics::{Anchor, BodyPart, Diagnostic};
+use laros_diagnostics::{Anchor, BodyPart, Diagnostic, Message};
 use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
 
 use crate::cases::CasePath;
@@ -228,6 +228,9 @@ pub struct BodyTypes {
     /// A lambda that passes such a failure on is in here too. The call that takes it isn't, where the `?` in it leaves
     /// the function around: `Async.all(ids, (string id) => db.prices.of(id)?)`.
     pub may_fail: BTreeSet<ExprId>,
+    /// The error of each call on a line of its own that gives a value which nothing takes. It counts if the call does
+    /// nothing else, which only the graph knows.
+    pub idle_calls: BTreeMap<ExprId, Message>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
     pub field_reads: BTreeSet<ExprId>,
     /// Each name that only the expected type knows, like the `System` of `System { content: q }`. Name lookup's
@@ -260,6 +263,7 @@ impl BodyTypes {
             plain_try_sites,
             held_failures: _,
             may_fail: _,
+            idle_calls: _,
             field_reads: _,
             settled: _,
         } = self;

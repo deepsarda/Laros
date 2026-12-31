@@ -25,7 +25,6 @@ A function that deletes a project for any member
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
-A helper that starts a call for each item of a list with `Async.all`, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
 A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back

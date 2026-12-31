@@ -4,6 +4,7 @@
 mod clicks;
 mod doing;
 mod fails;
+mod idle;
 mod knowing;
 mod places;
 mod providers;
@@ -23,6 +24,7 @@ use crate::facts::{CodeOf, Facts, GraphError, context_errors, step};
 
 use fails::unhandled_failures;
 pub use fails::{nothing_to_pass_on, passes_a_failure_on, waits_for_its_calls};
+pub use idle::idle_calls;
 pub use knowing::{clauses_behind_identity, known_through_calls};
 pub use providers::{
     NeedOfACall, leave_out_tested, limits_without_an_address, needs_of_calls, uncovered,

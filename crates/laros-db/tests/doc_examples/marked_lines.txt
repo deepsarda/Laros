@@ -248,8 +248,7 @@ component A() {
 }
 
 === A value nothing uses
-?? none
-   graph: what a call does. This one only gives a value
+!! T017.new-value-to-update  call: names.appended("Ravi"), found: List<string>, name: names, update: append(…)
 --- lib/a.lr
 function void work() {
 «example»

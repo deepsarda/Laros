@@ -9,8 +9,6 @@ A boundary around a component that handles its own error
 A boundary that waits for an error of what's outside of it
 A button that adds a message to a store that nobody renders
 A button that saves again instead of trying again
-A call of a function in another file that does nothing but give a value
-A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
 A comment's author made owned while a reader waits for the answer
 A day in the visitor's time zone, worked out in `db/`
@@ -22,7 +20,6 @@ A function that deletes a project for any member
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
-A helper that starts a call for each item of a list with `Async.all`, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
 A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back
@@ -54,7 +51,6 @@ A quote picked by chance in a function of `db/`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A save that gives up on the whole page when the network is gone
 A sign-in that believes whoever the browser says it is
-A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
 A switch to another organization that believes the browser
@@ -82,5 +78,3 @@ The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
 Two lists on one page that both call their choice `shown`
 Two parts of a page that keep their order in the address
-`appended` alone on a line
-`with` alone on a line, to change a field

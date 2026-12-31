@@ -84,26 +84,33 @@ impl InferCtx<'_> {
     pub(super) fn type_line_of_markup(&mut self, line: ExprId) -> Ty {
         let (ty, value) = self.read_for(Some(SeveralIn::Page), |this| this.type_alone(line));
         let Some(value) = value else {
+            if self.is_call_for_a_value(line, &ty)
+                && let Some(message) = self.mistake_of_line(line, &self.unifier.resolve_deep(&ty))
+            {
+                self.types.idle_calls.insert(line, message);
+            }
             return ty;
         };
-        let mistake = |this: &Self, ty: &Ty| {
-            let (plain, _) = peel_pii(ty.behind_null());
-            let is_text = fits(this.db, plain, &Ty::STRING, FitSite::Normal).is_ok();
-            // The line itself is no example of what a tag can show, if `@{ }` can't show it either.
-            let example = this.can_show(ty).then(|| this.quote(line));
-            let shown = example.unwrap_or_else(|| Arg::Text("count".into()));
-            let found = Arg::Ty(this.print_ty(ty));
-            let is_shown = is_text || is_std_named(plain, "Markup");
-            (!is_shown).then(|| T028::NotOnItsOwn { found, shown }.into())
-        };
-        if let Some(mistake) = mistake(self, &value) {
+        if let Some(mistake) = self.mistake_of_line(line, &value) {
             self.emit_expr(line, mistake);
         } else if !matches!(self.body.exprs[line], Expr::Match { .. }) {
             // Each arm of a `match` is a line of its own, and checked already.
             self.check_each_value(line, &value, |this, value, ty| {
-                (this.mistake_of_shown(value, ty)).or_else(|| mistake(this, ty))
+                (this.mistake_of_shown(value, ty)).or_else(|| this.mistake_of_line(line, ty))
             });
         }
         ty
+    }
+
+    /// What's wrong with a value of `ty` that stands on the line `line` of markup, which shows only a text and markup.
+    fn mistake_of_line(&self, line: ExprId, ty: &Ty) -> Option<Message> {
+        let (plain, _) = peel_pii(ty.behind_null());
+        let is_text = fits(self.db, plain, &Ty::STRING, FitSite::Normal).is_ok();
+        // The line itself is no example of what a tag can show, if `@{ }` can't show it either.
+        let example = self.can_show(ty).then(|| self.quote(line));
+        let shown = example.unwrap_or_else(|| Arg::Text("count".into()));
+        let found = Arg::Ty(self.print_ty(ty));
+        let is_shown = is_text || is_std_named(plain, "Markup");
+        (!is_shown).then(|| T028::NotOnItsOwn { found, shown }.into())
     }
 }

@@ -1988,6 +1988,17 @@ T017.dropped-settled: Nothing looks at the list that `Async.settled` gives, so n
     - To leave when a call fails, use `Async.all`, with a `?` behind each call.
 T017.unused-value: This `«found»` isn't used
     - Save it in a variable, return it, or remove the expression if it isn't needed.
+T017.only-a-value: `«call»` only gives a `«found»`, and nothing uses it here
+    - Save it in a variable, return it, or take the line out.
+T017.new-value-to-update: `«call»` gives a new `«found»`, but nothing uses it here
+    - To change `«name»`, use `«name».«update»`.
+    - To keep the new value beside the old one, save it in a variable.
+T017.new-value-of-a-field: `«call»` gives a new `«found»`, but nothing uses it here
+    - To change `«name»`, write `«name».«field» = «value»`.
+    - To keep the new value beside the old one, save it in a variable.
+T017.new-value-to-assign: `«call»` gives a new `«found»`, but nothing uses it here
+    - To change `«name»`, write `«name» = «call»`.
+    - To keep the new value beside the old one, save it in a variable.
 T017.missing-return: This function returns `«expected»`, and not every path gives one
     - Return a value of type `«expected»` on every path through the function.
 T017.void-returns-value: This function returns `void`, so `return` can't give a value

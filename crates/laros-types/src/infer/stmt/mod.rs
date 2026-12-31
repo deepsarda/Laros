@@ -431,8 +431,11 @@ impl InferCtx<'_> {
 
     /// Types an expression whose value nothing takes, and says so.
     pub(super) fn type_unused(&mut self, expr_id: ExprId) -> Ty {
+        let mistakes = self.mistakes_so_far();
         let (ty, value) = self.type_alone(expr_id);
         match (value, &self.body.exprs[expr_id]) {
+            // A mistake inside the call comes first.
+            (None, _) if self.mistakes_so_far() == mistakes => self.keep_idle_call(expr_id, &ty),
             (None, _) | (_, Expr::Nothing) => {}
             (_, Expr::Element(_)) => self.emit_expr(expr_id, T028::TagNotUsed {}),
             (Some(value), _) => {

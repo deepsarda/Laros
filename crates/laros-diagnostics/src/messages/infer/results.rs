@@ -32,6 +32,39 @@ messages! {
             text: "This `«found»` isn't used",
             help: ["Save it in a variable, return it, or remove the expression if it isn't needed."],
         }
+        // A call on a line of its own that does nothing else.
+        OnlyAValue {
+            holes: [call, found],
+            text: "`«call»` only gives a `«found»`, and nothing uses it here",
+            help: ["Save it in a variable, return it, or take the line out."],
+        }
+        // `names.appended("Ravi")`, where `append` changes the list itself.
+        NewValueToUpdate {
+            holes: [call, found, name, update],
+            text: "`«call»` gives a new `«found»`, but nothing uses it here",
+            help: [
+                "To change `«name»`, use `«name».«update»`.",
+                "To keep the new value beside the old one, save it in a variable.",
+            ],
+        }
+        // `todo.with(done: true)`.
+        NewValueOfAField {
+            holes: [call, found, name, field, value],
+            text: "`«call»` gives a new `«found»`, but nothing uses it here",
+            help: [
+                "To change `«name»`, write `«name».«field» = «value»`.",
+                "To keep the new value beside the old one, save it in a variable.",
+            ],
+        }
+        // `names.sorted()`, which no other function does to the list itself.
+        NewValueToAssign {
+            holes: [call, found, name],
+            text: "`«call»` gives a new `«found»`, but nothing uses it here",
+            help: [
+                "To change `«name»`, write `«name» = «call»`.",
+                "To keep the new value beside the old one, save it in a variable.",
+            ],
+        }
         MissingReturn {
             holes: [expected],
             text: "This function returns `«expected»`, and not every path gives one",

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
-use laros_graph::checks::{broken_promises, nothing_to_pass_on};
+use laros_graph::checks::{broken_promises, idle_calls, nothing_to_pass_on};
 use laros_graph::facts::told;
 use laros_graph::stale::gone_stale;
 
@@ -13,7 +13,8 @@ use crate::inputs::ItemId;
 use crate::queries::hir::{self, body};
 use crate::queries::types::{DbDecl, infer};
 
-use super::facts::{code_of, known};
+use super::body::body_graph;
+use super::facts::{body_facts, code_of, known};
 use super::providers::uncovered_calls;
 use super::signed_out::given_to_everyone;
 use super::slots::page_diagnostics;
@@ -36,9 +37,12 @@ pub fn checks_of<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> {
     out.extend(gone_stale(key, &code_of));
     out.extend(broken_promises(&DbDecl { db }, key, &code_of, &known_of));
     let types = &infer(db, item).block;
-    let idle = nothing_to_pass_on(types, &body(db, item), &known_of(key));
+    let body = body(db, item);
+    let idle = nothing_to_pass_on(types, &body, &known_of(key));
     let idle = idle.iter();
     out.extend(idle.map(|it| told(&DbDecl { db }, &code_of, it, &[])));
+    let (graph, facts) = (body_graph(db, item), body_facts(db, item));
+    out.extend(idle_calls(&graph, &facts, &body, types));
     out.extend(uncovered_calls(db, item).iter().cloned());
     out.extend(page_diagnostics(db, key));
     out.into()

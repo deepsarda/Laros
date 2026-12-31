@@ -277,7 +277,7 @@ impl InferCtx<'_> {
     }
 
     /// Whether this code may change `target`: a `mut` that it owns, a part of one, or a part of a handle.
-    fn may_change(&self, target: ExprId) -> Result<(), Refused> {
+    pub(super) fn may_change(&self, target: ExprId) -> Result<(), Refused> {
         let behind_null = steps(self.body, target)
             .find(|&step| matches!(self.body.exprs[step], Expr::Field { optional: true, .. }));
         if let Some(step) = behind_null {

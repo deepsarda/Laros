@@ -38,6 +38,7 @@ mod stale;
 mod stmt;
 mod text;
 mod unify;
+mod unused;
 mod written;
 
 use std::cell::{OnceCell, RefCell};

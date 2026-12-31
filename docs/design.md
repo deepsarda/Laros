@@ -10254,8 +10254,8 @@ List<number> doubled = [1, 2, 3].map((number n) => n * 2)
 
 ```
 <!-- check returns a Result<Line, LineError>, and calls nothing outside -->
-items.map((Item i) => check(i))            <!-- a List<Result<Line, LineError>> -->
-items.map((Item i) => Ok(check(i)?))       <!-- the same type: the ? returns the Err from the lambda -->
+List<Result<Line, LineError>> checked = items.map((Item i) => check(i))
+List<Result<Line, LineError>> same = items.map((Item i) => Ok(check(i)?))    <!-- the ? returns the Err from the lambda -->
 items.map((Item i) => check(i)?)           <!-- error: the value is a Line, and the ? returns an Err -->
 ```
 
@@ -10623,13 +10623,14 @@ Each branch is a block, and the block's value is its last statement.
 ```
 mut List<string> names = ["Asha"]
 
-names.appended("Ravi")          <!-- error: appended returns a new list, and nothing uses it -->
+names.appended("Ravi")          <!-- error: it gives a new list, and nothing uses that -->
 names.append("Ravi")            <!-- fine: append updates names -->
 ```
 
 ```
-error: appended returns a new list, and nothing uses it here.
-       To update `names`, write names.append("Ravi"). To keep the new list, give it a name.
+error: `names.appended("Ravi")` gives a new `List<string>`, but nothing uses it here
+       - To change `names`, use `names.append(…)`.
+       - To keep the new value beside the old one, save it in a variable.
 ```
 
 One rule covers every value that would be thrown away:
@@ -13123,11 +13124,11 @@ error: Laros doesn't have `setTimeout`.
 `regex` takes its pattern as a **string literal**, so the compiler can check it:
 
 ```
-regex("^[a-z0-9-]+$")                    <!-- checked when you compile -->
-regex("^[a-z0-9-+$")                     <!-- error: the `[` is never closed -->
-regex("^\\d{3}-\\d{4}$")                 <!-- a backslash is written twice: this is the pattern ^\d{3}-\d{4}$ -->
-regex("^hello", ignoreCase: true)        <!-- a flag is a named argument -->
-regex(userInput)                         <!-- error: not a string literal -->
+Regex slug = regex("^[a-z0-9-]+$")                  <!-- checked when you compile -->
+Regex broken = regex("^[a-z0-9-+$")                 <!-- error: the `[` is never closed -->
+Regex phone = regex("^\\d{3}-\\d{4}$")              <!-- a backslash is written twice: this is the pattern ^\d{3}-\d{4}$ -->
+Regex greeting = regex("^hello", ignoreCase: true)  <!-- a flag is a named argument -->
+Regex typed = regex(userInput)                      <!-- error: not a string literal -->
 ```
 
 1. The argument is a string literal with no `@{}` in it. Anything else is a compile error, because there would be no pattern to check until the program runs.
@@ -13819,7 +13820,7 @@ record Product { ProductId id; string name; Money<Inr> price }
 Money<Inr> subtotal = cart.items.map((CartLine l) => l.price * l.quantity).sum()   <!-- ₹1,999.90 -->
 Money<Inr> gst = 18pct.of(subtotal, rounding: Nearest)                              <!-- ₹359.982 → ₹359.98 -->
 Money<Inr> total = subtotal + gst                                                   <!-- ₹2,359.88 -->
-format.money(total)                                                                 <!-- "₹2,359.88" -->
+string shown = format.money(total)                                                  <!-- "₹2,359.88" -->
 
 Money<Usd> fee = Money(500, Usd)
 Money<Inr> wrong = total + fee                                                      <!-- error: two currencies -->
