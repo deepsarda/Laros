@@ -202,6 +202,8 @@ pub enum ValueNode {
     /// An element of the page, by the name that `ref` gives it.
     Ref,
     Mount,
+    /// What a `@catch` names: the failure, and the `ctx` that can try again.
+    Caught,
     /// A value of the body around this one that the code in here reads. It has one node, made where it's first read.
     Captured,
     /// A value that isn't the declaration's own, like `Viewer`. Each place that reads it has a node.
@@ -375,6 +377,8 @@ pub enum Branch {
     Row,
     /// An arm of a `match`, by its place among those that are written.
     Arm(u32),
+    /// The `@catch` of a `<Boundary>`. What's between the tags beside it is in no branch.
+    Catch,
 }
 
 /// What decides the context of a piece of the body.

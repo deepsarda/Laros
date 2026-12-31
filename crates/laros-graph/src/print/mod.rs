@@ -160,6 +160,7 @@ fn print_body(
                     Branch::Else => write!(name, "(else)"),
                     Branch::Row => write!(name, "(row)"),
                     Branch::Arm(at) => write!(name, "(arm {at})"),
+                    Branch::Catch => write!(name, "(catch)"),
                 };
             }
             name.push_str(marks_of(link));
@@ -251,6 +252,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                 }
                 ValueNode::Dom => "dom",
                 ValueNode::Param => "param",
+                ValueNode::Caught => "caught",
                 ValueNode::Live => "live",
                 ValueNode::Const => "const",
                 ValueNode::Mut => "mut",

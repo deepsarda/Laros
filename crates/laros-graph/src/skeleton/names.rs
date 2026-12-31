@@ -126,6 +126,7 @@ pub(super) fn of_branch(body: &Body, around: Origin, branch: Branch) -> Step {
         Branch::Else => Step::new(StepKind::If, [Name::new("else")]),
         Branch::Row => Step::new(StepKind::For, tested(body, around)),
         Branch::Arm(at) => arm(body, around, at as usize),
+        Branch::Catch => Step::new(StepKind::Boundary, [Name::new("catch")]),
     }
 }
 

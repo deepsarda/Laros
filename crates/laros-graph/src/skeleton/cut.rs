@@ -103,6 +103,7 @@ fn worked_out(at: At, bodies: &Bodies<'_>, keys: &[Vec<Key<Hole>>]) -> Key<Hole>
             ValueNode::Param
             | ValueNode::Const
             | ValueNode::Derived
+            | ValueNode::Caught
             | ValueNode::Captured
             | ValueNode::Named(_)
             | ValueNode::Function(_)

@@ -173,12 +173,24 @@ impl Walk<'_> {
                     self.uses(&reads, line);
                 }
             }
+            &Stmt::Catch {
+                error_local,
+                retry_local,
+                block,
+            } => {
+                let boundary = self.around.part;
+                self.decided(boundary.as_slice(), Branch::Catch, |this| {
+                    for named in [error_local, retry_local].into_iter().flatten() {
+                        this.declare(ValueNode::Caught, named, None);
+                    }
+                    this.block(block, true, &mut Vec::new());
+                });
+            }
             // The rows of the walk table that aren't built yet.
             Stmt::Mock { .. }
             | Stmt::Provide(_)
             | Stmt::Setting { .. }
-            | Stmt::EnvDefault { .. }
-            | Stmt::Catch { .. } => {}
+            | Stmt::EnvDefault { .. } => {}
             Stmt::Break | Stmt::Continue | Stmt::Style(_) | Stmt::Refused(_) | Stmt::Missing => {}
         }
     }

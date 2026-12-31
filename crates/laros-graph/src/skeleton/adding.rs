@@ -138,11 +138,9 @@ impl<'a> Adding<'a> {
         }
         let (outer, prop, branch) = around.expect("the body has a spot from the start");
         let node = &self.graph.nodes[outer as usize];
-        let branch = if node.kind == NodeKind::Part(PartKind::Boundary) {
-            Some(names::of_content())
-        } else {
-            branch.map(|branch| names::of_branch(self.bodies.body, node.origin, branch))
-        };
+        let branch = branch.map(|branch| names::of_branch(self.bodies.body, node.origin, branch));
+        let is_boundary = node.kind == NodeKind::Part(PartKind::Boundary);
+        let branch = branch.or_else(|| is_boundary.then(names::of_content));
         let spot = Spot {
             parent: self.placed[&outer],
             fills: prop.cloned(),
