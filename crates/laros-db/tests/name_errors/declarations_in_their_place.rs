@@ -485,7 +485,7 @@ fn a_mut_stands_in_every_block_of_a_function() {
         "if (open) {\n  mut number n = 0\n  n += 1\n}",
         "for (number one of [1, 2]) {\n  mut number n = one\n  n += 1\n}",
         "while (open) {\n  mut number n = 0\n  n += 1\n}",
-        "[1, 2].map((number one) => {\n  mut number n = one\n  n += 1\n  return n\n})",
+        "List<number> more = [1, 2].map((number one) => {\n  mut number n = one\n  n += 1\n  return n\n})",
     ]);
     COMPONENT.assert_no_errors(&[
         "effect {\n  mut number n = 0\n  if (open) { n += 1 }\n  log.debug(\"n\", n: n)\n}",

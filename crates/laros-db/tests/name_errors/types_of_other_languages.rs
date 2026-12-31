@@ -88,9 +88,9 @@ fn a_lambdas_parameter_gets_laross_name_for_its_type() {
     for name in NAMES {
         let expected = no_foreign_type(name);
         for marked in [
-            "function void f(List<string> l) { l.map((«T» a) => 1) }\n",
-            "function void f(List<string> l) { l.map((List<«T»> a) => 1) }\n",
-            "function void f(List<string> l) { l.map((string s, «T» a) => { f(l) }) }\n",
+            "function List<number> f(List<string> l) { return l.map((«T» a) => 1) }\n",
+            "function List<number> f(List<string> l) { return l.map((List<«T»> a) => 1) }\n",
+            "function void f(List<string> l) { l.forEach((string s, «T» a) => { f(l) }) }\n",
         ] {
             assert_named("lib/a.lr", marked, name, &expected);
         }
@@ -102,9 +102,9 @@ fn a_lambdas_parameter_gets_laross_name_for_its_type() {
 #[test]
 fn a_lambdas_parameter_of_an_unknown_lowercase_type_is_one_unknown_type() {
     for marked in [
-        "function void f(List<string> l) { l.map((«foo» a) => 1) }\n",
-        "function void f(List<string> l) { l.map((string s, «foo» a) => a) }\n",
-        "function void f(List<string> l) { l.map((List<«foo»> a) => { f(l) }) }\n",
+        "function List<number> f(List<string> l) { return l.map((«foo» a) => 1) }\n",
+        "function List<string> f(List<string> l) { return l.map((string s, «foo» a) => a) }\n",
+        "function void f(List<string> l) { l.forEach((List<«foo»> a) => { f(l) }) }\n",
     ] {
         assert_errors(&[("lib/a.lr", marked)], &[no_type("foo")]);
     }

@@ -262,7 +262,7 @@ fn a_name_behind_the_wrong_word_is_shared_as_it_is_without_it() {
             "routes/page.lr",
             concat!(
                 "import { twice } from \"~/lib/a.client\"\n",
-                "page Home() { <button on:click=@{() => twice(2)}>twice</button> }\n",
+                "page Home() {\n  mut number n = 1\n  <button on:click=@{() => n = twice(n)}>@{n}</button>\n}\n",
             ),
         ),
     ]);

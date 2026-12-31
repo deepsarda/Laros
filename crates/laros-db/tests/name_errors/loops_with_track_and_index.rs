@@ -21,9 +21,9 @@ fn loops_with_a_key_and_names_like_track_and_index_have_no_error() {
         "  <ul>@for (number index of List.range(0, 3); key index) { <li>@{index}</li> }</ul>\n",
         "}\n",
         "function void f(List<Track> tracks) {\n",
-        "  for (Track track of tracks) { idOf(track) }\n",
+        "  for (Track track of tracks) { log.info(idOf(track)) }\n",
         "  number index = 0\n",
-        "  idOf(tracks[index])\n",
+        "  log.info(idOf(tracks[index]))\n",
         "}\n",
     );
     let called = concat!(

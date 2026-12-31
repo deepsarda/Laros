@@ -191,12 +191,12 @@ component It(string id) {
   derived Stream<string> told = ask(id)
   match (teas) {
     Pending(p)  => <i>@{if (p.slow) \"Slow\" else \"Wait\"}</i>
-    Failed      => nothing
+    Failed      => <i>No teas</i>
     Done(names) => <b>@{names.length}</b>
   }
   match (told) {
     Pending(p) => <i>@{p.partial}</i>
-    Failed     => nothing
+    Failed     => <i>No answer</i>
     Done(all)  => <b>@{all}</b>
   }
   <p class:busy=@{add.status is Pending}>@{id.length}</p>

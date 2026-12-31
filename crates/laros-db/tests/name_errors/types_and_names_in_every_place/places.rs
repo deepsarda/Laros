@@ -92,7 +92,7 @@ pub(super) const PLACES: &[Place] = &[
     place("a `source`", COMPONENT, IN_A_COMPONENT).after("source "),
     place("a `local mut`", COMPONENT, IN_A_COMPONENT).after("local mut "),
     place("a `url mut`", COMPONENT, IN_A_COMPONENT).after("url mut "),
-    place("a `ref`", COMPONENT, "component C() {\n  ref §\n  string below = a\n  <p>@{below}</p>\n}\n"),
+    place("a `ref`", COMPONENT, "component C() {\n  ref §\n  string below = \"\"\n  <button on:click=@{() => g(a)}>@{below}</button>\n}\nfunction void g(string s) { }\n"),
     place("a `mount`", COMPONENT, "component C() {\n  mount § = v()\n  string below = a\n  <p>@{below}</p>\n}\nfunction string v() { return \"\" }\n"),
     place("a cookie", SERVER, "cookie §\nrecord Below { string s }\n"),
     place("a metric", SERVER, "metric §\nrecord Below { string s }\n"),

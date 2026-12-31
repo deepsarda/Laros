@@ -115,7 +115,7 @@ fn the_details_of_a_state_and_the_cases_of_the_platform_need_no_arm_of_their_own
             "match (post) {
               Pending(_)   => nothing
               Done(p, _)   => <p>@{p.title}</p>
-              Failed(_, _) => nothing
+              Failed(_, _) => <p>We couldn't load that post.</p>
             }",
             // One reason to wait doesn't ask for the others, and neither does one kind of failure.
             "match (waiting) {
@@ -275,7 +275,7 @@ fn a_bare_raise_stands_in_a_failed_arm() {
             (
                 "match (status) {
                   null | Pending | Done => «raise»
-                  Failed                => nothing
+                  Failed                => <p>It isn't saved.</p>
                 }",
                 outside(),
             ),

@@ -42,10 +42,10 @@ fn assert_undeclared(path: &str, file: &str, lines: &[&str]) {
     }
 }
 
-/// A function with a value of each kind in scope.
+/// A function with a value of each kind in scope. `g` logs, so a call of it may stand alone.
 const FUNCTION: &str = concat!(
     "record R { number a }\n",
-    "function number g(number b) { return b }\n",
+    "function number g(number b) { log.debug(\"g\"); return b }\n",
     "function void f(number n, List<number> l, R r, boolean c) {\n",
     "  LINE\n",
     "}\n",

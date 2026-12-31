@@ -192,7 +192,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
                 "lib/a.lr",
                 concat!(
                     "import * as b from \"./b\"\n",
-                    "function void f(b.Color a) { b.make(); b.size(); b.«mak»() }\n",
+                    "function number f(b.Color a) { b.make(); b.«mak»(); return b.size() }\n",
                 ),
             ),
         ],

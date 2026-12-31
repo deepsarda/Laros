@@ -71,11 +71,11 @@ fn a_misspelled_if_after_an_else_is_one_error_and_is_not_undeclared() {
     }
 }
 
-/// Functions whose names are near to a keyword that takes parentheses and a block.
+/// Functions whose names are near to a keyword that takes parentheses and a block. Each logs, so a call may stand alone.
 const NEAR: &str = concat!(
-    "function boolean iff(boolean a) { return a }\n",
-    "function number evry(Duration d) { return 1 }\n",
-    "function number swich(string s) { return 1 }\n",
+    "function boolean iff(boolean a) { log.debug(\"iff\"); return a }\n",
+    "function number evry(Duration d) { log.debug(\"evry\"); return 1 }\n",
+    "function number swich(string s) { log.debug(\"swich\"); return 1 }\n",
 );
 
 /// Calls of the functions above: alone, as an argument, in the parentheses of a statement with a block,
@@ -171,7 +171,7 @@ fn a_parameter_or_a_variable_named_like_a_keyword_is_read_and_called_with_no_err
             "  if (n > 1) {{ save() }}\n",
             "}}\n",
             "function void declare(boolean a) {{\n",
-            "  (boolean) => boolean iff = (boolean b) => b\n",
+            "  (boolean) => boolean iff = (boolean b) => {{ log.debug(\"iff\"); return b }}\n",
             "  mut number evry = 1\n",
             "  evry += 1\n",
             "  iff(a)\n",
@@ -187,7 +187,7 @@ fn a_parameter_or_a_variable_named_like_a_keyword_is_read_and_called_with_no_err
 /// may have one as its name" (Statements of other languages).
 const BORROWED: &str = concat!(
     "function void loop() { }\n",
-    "function boolean unless(boolean a) { return !a }\n",
+    "function boolean unless(boolean a) { log.debug(\"unless\"); return !a }\n",
     "function boolean until(boolean a, () => void run) {\n  run()\n  return a\n}\n",
 );
 

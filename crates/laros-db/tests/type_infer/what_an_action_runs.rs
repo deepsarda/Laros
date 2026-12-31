@@ -115,7 +115,12 @@ fn the_type_has_the_input_the_value_the_errors_and_the_progress_of_the_function(
 /// Nobody knows which of the two types is meant, so what's done with the action has no error of its own.
 #[test]
 fn an_action_declared_with_other_types_than_its_function_has_one_error() {
-    let shown = "match (importing.status) { null | Done => nothing; Failed => raise; Pending(p) => <p>@{p.partial.done}</p> }";
+    let shown = "match (importing.status) {
+      null | Done    => nothing
+      Pending(p)     => <p>@{p.partial.done}</p>
+      Failed(GaveUp) => <button on:click=@{() => importing.retry()}>Try again</button>
+      Failed         => raise
+    }";
     let run = "function void go(string csv) { importing.run(csv) }";
     let right = "Action<string, number, SaveError, Progress>";
     let rows = [
@@ -294,6 +299,7 @@ fn an_error_of_the_function_stands_in_app_in_the_status() {
                   null | Pending | Done => nothing
                   Failed({full}) => <p>The list is full</p>
                   Failed(App(Closed)) => <p>The list is closed</p>
+                  Failed(GaveUp) => <button on:click=@{{() => save.retry()}}>Try again</button>
                   Failed(e) => raise e
                 }}"
             )

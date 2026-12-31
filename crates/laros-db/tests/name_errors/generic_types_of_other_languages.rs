@@ -93,7 +93,7 @@ const PLACES: [&str; 9] = [
     "record R { § a; string b }\n",
     "union U = A(§ a) | B\n",
     "function void f(((§) => number) a) { }\n",
-    "function void f(List<User> l) { l.map((§ a) => 1) }\n",
+    "function List<number> f(List<User> l) { return l.map((§ a) => 1) }\n",
     "record R { List<§> a }\n",
     "record R { Map<string, §>? a }\n",
     "function void f(Set<Map<string, List<§>>> a) { }\n",

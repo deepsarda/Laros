@@ -61,9 +61,20 @@ fn calls(db: &LarosDb, name: &str) -> Vec<String> {
 const TODOS: &str = "\
 union Sort = Newest | Oldest
 record Todo { string owner }
-impl Todo { function boolean isOf(string who) { return self.owner == who } }
-function List<Todo> todosOf(string owner, Sort sort = Newest, number up = 3) { return [] }
-function number countOf(List<Todo> all, (Todo) => boolean keep) { return all.filter(keep).length }
+impl Todo {
+  function boolean isOf(string who) {
+    log.debug(\"Asked\")
+    return self.owner == who
+  }
+}
+function List<Todo> todosOf(string owner, Sort sort = Newest, number up = 3) {
+  log.debug(\"Asked\")
+  return []
+}
+function number countOf(List<Todo> all, (Todo) => boolean keep) {
+  log.debug(\"Asked\")
+  return all.filter(keep).length
+}
 ";
 
 /// Checks the calls of `it`, whose parameters are a todo, the name of its owner and whether something is open.
