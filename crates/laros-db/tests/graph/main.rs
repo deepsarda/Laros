@@ -9,6 +9,7 @@ mod constants;
 mod contexts_of_declarations;
 mod errors_in_lambdas;
 mod errors_through_functions;
+mod functions_of_stores;
 mod graphs_of_live_values;
 mod keys;
 mod keys_of_parts;
