@@ -104,6 +104,7 @@ component Save() {
   <button on:click=@{() => saving.run()}>Save</button>
   match (saving.status) {
     null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => saving.retry()}>Try again</button>
     Failed => raise
   }
 }

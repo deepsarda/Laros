@@ -83,7 +83,10 @@ function void nightly() {
 }
 --- with lib/orders.server.lr
 import { Viewer } from "~/lib/identity.server"
-expose function void cleanUp() requires Viewer { db.orders.removeOld()? }
+expose function void cleanUp() requires Viewer {
+  log.info("cleaning up", by: Viewer.userId)
+  db.orders.removeOld()?
+}
 --- with db/orders.lr
 tag Orders
 @writes(Orders)
@@ -354,7 +357,9 @@ test "Asha has one todo" {
 record User { string name }
 --- with lib/todos.server.lr
 import { Viewer } from "~/lib/identity.server"
-expose function List<string> listTodos() requires Viewer { return ["Buy tea"] }
+expose function List<string> listTodos() requires Viewer {
+  return if (Viewer.userId.value == "asha") ["Buy tea"] else []
+}
 --- with lib/identity.server.lr
 newtype UserId(string)
 @maxAge(8h) session Session

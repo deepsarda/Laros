@@ -22,7 +22,7 @@ import { Viewer } from "~/lib/identity.server"
 record Author { string name; Pii<string> email }
 record Post { string title; Author author }
 expose function Post getPost(string slug) requires Viewer {
-  return Post { title: slug, author: Author { name: "Asha", email: "asha@example.com" } }
+  return Post { title: "@{slug}, for @{Viewer.userId}", author: Author { name: "Asha", email: "asha@example.com" } }
 }
 --- with lib/identity.server.lr
 newtype UserId(string)

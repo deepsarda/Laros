@@ -549,7 +549,7 @@ function Result<Viewer, Denial> viewer() { return Err(Forbidden) }
 import { Viewer } from "~/identity.server"
 
 expose function string first() requires Viewer {
-  return "Buy milk"
+  return "Buy milk, @{Viewer.userId}"
 }
 --- lookalike
 import { Viewer } from "~/identity.server"

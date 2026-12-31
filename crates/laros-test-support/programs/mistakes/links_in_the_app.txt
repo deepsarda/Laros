@@ -222,6 +222,7 @@ page NewPost() {
     null | Pending => nothing
     Done => redirect(«"/post"»)
 !! F066.near  address: /post, near: /posts
+    Failed(GaveUp) => <button on:click=@{() => add.retry()}>Try again</button>
     Failed => raise
   }
 }
@@ -242,6 +243,7 @@ page NewPost() {
   match (add.status) {
     null | Pending => nothing
     Done => redirect("/posts")
+    Failed(GaveUp) => <button on:click=@{() => add.retry()}>Try again</button>
     Failed => raise
   }
 }
@@ -253,6 +255,7 @@ page NewPost() {
   match (add.status) {
     null | Pending => nothing
     Done => redirect("https://social.example.com/post")
+    Failed(GaveUp) => <button on:click=@{() => add.retry()}>Try again</button>
     Failed => raise
   }
 }

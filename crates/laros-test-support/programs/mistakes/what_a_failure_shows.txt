@@ -1,0 +1,204 @@
+Warnings about what a page does with a failure: it shows nothing, it gives up although the person could try again, or it
+saves a second time instead of sending the first save again. `@allow` with a reason takes each one away.
+
+=== A failed save that shows nothing
+Row: N1.
+--- wrong, routes/page.lr
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    «Failed» => nothing
+!! R000.open  lint: failedArmDoesNothing, value: add.status
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(GaveUp) => <p>That didn't work. <button on:click=@{() => add.retry()}>Try again</button></p>
+    Failed => raise
+  }
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+@allow(failedArmDoesNothing, "the outbox in the layout shows it")
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed => nothing
+  }
+}
+
+=== A number in a header that's simply gone when its read fails
+Row: N1.
+--- wrong, ui/stock-badge.component.lr
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived Async<number> count = teasInStock()
+  match (count) {
+    Pending => <span>…</span>
+    «Failed» => nothing
+!! R000.open  lint: failedArmDoesNothing, value: count
+    Done(n) => <span>@{n}</span>
+  }
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+--- corrected
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived Async<number> count = teasInStock()
+  match (count) {
+    Pending => <span>…</span>
+    Failed => <span title="We couldn't count them">?</span>
+    Done(n) => <span>@{n}</span>
+  }
+}
+--- lookalike
+import { teasInStock } from "~/lib/teas.server"
+component StockBadge() {
+  derived Async<number> count = teasInStock()
+  match (count) {
+    Pending => nothing
+    Failed => raise
+    Done(n) => <span>@{n}</span>
+  }
+}
+
+=== A save that gives up on the whole page when the network is gone
+Row: N2.
+--- wrong, routes/page.lr
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    «Failed» => raise
+!! R000.open  lint: failedArmRaisesGaveUp, action: add
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(GaveUp) => <p>That didn't work. <button on:click=@{() => add.retry()}>Try again</button></p>
+    Failed => raise
+  }
+}
+--- lookalike
+import { signIn, SignIn } from "~/lib/accounts.server"
+page Home() {
+  Form<SignIn, void> f = formFor(signIn)
+  <form action=@{f}>
+    <label>Name <input field=@{f.name} /></label>
+    <label>Password <input type="password" field=@{f.password} /></label>
+    <button>Sign in</button>
+  </form>
+  match (f.status) {
+    null | Pending => nothing
+    Done => <p>Welcome!</p>
+    Failed => raise
+  }
+}
+--- with lib/accounts.server.lr
+record SignIn { string name; Password password }
+@public
+expose function void signIn(SignIn who) { log.info("signed in", name: who.name) }
+--- lookalike
+import { teasInStock } from "~/lib/teas.server"
+page Home() {
+  derived Async<number> count = teasInStock()
+  match (count) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(n) => <p>@{n} teas</p>
+  }
+}
+--- with lib/teas.server.lr
+@public
+expose function number teasInStock() { return 12 }
+
+=== A button that saves again instead of trying again
+From: React.
+Row: N3.
+--- wrong, routes/page.lr
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(GaveUp, f) => <button on:click=@{() => «add.run(f.input)»}>Try again</button>
+!! R000.open  lint: runInFailedArm, action: add
+    Failed => raise
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- after the quick fix
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run("Buy tea")}>Buy tea</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(GaveUp, f) => <button on:click=@{() => add.retry()}>Try again</button>
+    Failed => raise
+  }
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+page Home() {
+  mut string title = "Buy tea"
+  Action<string, void> add = action(addTodo)
+  <input field=@{title} aria-label="Todo" />
+  <button on:click=@{() => add.run(title)}>Add it</button>
+  match (add.status) {
+    null | Pending => nothing
+    Done => <p>It's on your list.</p>
+    Failed(GaveUp, f) => {
+      <button on:click=@{() => add.retry()}>Try again</button>
+      <button on:click=@{() => title = f.input}>Change it</button>
+    }
+    Failed => raise
+  }
+}

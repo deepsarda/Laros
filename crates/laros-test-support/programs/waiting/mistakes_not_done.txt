@@ -13,6 +13,7 @@ A badge in a layout that waits for its number
 A boundary around a component that handles its own error
 A boundary that waits for an error of what's outside of it
 A button that adds a message to a store that nobody renders
+A button that saves again instead of trying again
 A button that saves straight into the database
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
@@ -23,9 +24,11 @@ A comment's author made owned while a reader waits for the answer
 A component that reads the database
 A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
+A failed save that shows nothing
 A field read from the database's answer, with `?.` and no `?` behind it
 A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
+A function that deletes a project for any member
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
@@ -47,6 +50,7 @@ A layout whose page stands in a component's branch
 A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
 A link that signs out whoever follows it
+A list for members that doesn't look at who asks
 A list in `db/` that also counts who asked
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
@@ -61,6 +65,7 @@ A new todo that's shown at once, but waits for a name
 A nightly job that calls a function for people who are signed in
 A nightly job that calls a function with a limit for each address
 A nightly mail with the time in the visitor's zone
+A number in a header that's simply gone when its read fails
 A page for everyone that shows a list for members
 A page of a member's area that doesn't say so itself
 A permission for messages that's asked for after the settings have loaded
@@ -79,9 +84,12 @@ A quote picked by chance in a function of `db/`
 A rate from another service, kept in the app's own database
 A read from the database without its `?`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
+A save that gives up on the whole page when the network is gone
+A sign-in that believes whoever the browser says it is
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
+A switch to another organization that believes the browser
 A test of a button without the store around it
 A test that provides the user and not who's signed in
 A timer that saves

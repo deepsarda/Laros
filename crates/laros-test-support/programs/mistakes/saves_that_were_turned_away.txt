@@ -10,6 +10,7 @@ page Article() {
   <button on:click=@{() => post.run("Nice")}>Post it</button>
   match (post.status) {
     null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => post.retry()}>Try again</button>
     «Failed» => raise
 !! T025.open  cases: Failed(Denied(Unauthenticated)), callee: postComment, needs: Viewer, page: Article
   }
@@ -32,6 +33,7 @@ page Article() {
   match (post.status) {
     null | Pending | Done => nothing
     Failed(Denied(Unauthenticated)) => <p>Sign in to comment.</p>
+    Failed(GaveUp) => <button on:click=@{() => post.retry()}>Try again</button>
     Failed => raise
   }
 }
@@ -43,6 +45,7 @@ page Article() requires Viewer {
   <button on:click=@{() => post.run("Nice")}>Post it</button>
   match (post.status) {
     null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => post.retry()}>Try again</button>
     Failed => raise
   }
 }
@@ -100,6 +103,7 @@ page Team() {
   <button on:click=@{() => send.run("Ravi")}>Invite Ravi</button>
   match (send.status) {
     null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => send.retry()}>Try again</button>
     «Failed» => raise
 !! T025.open  cases: Failed(Denied(Limited)), callee: invite, limited: sendMail
   }
@@ -119,6 +123,7 @@ page Team() {
   match (send.status) {
     null | Pending | Done => nothing
     Failed(Denied(Limited(Duration wait))) => <p>Try again in @{format.duration(wait)}.</p>
+    Failed(GaveUp) => <button on:click=@{() => send.retry()}>Try again</button>
     Failed => raise
   }
 }
@@ -129,6 +134,7 @@ page Team() {
   <button on:click=@{() => send.run("Ravi")}>Invite Ravi</button>
   match (send.status) {
     null | Pending | Done => nothing
+    Failed(GaveUp) => <button on:click=@{() => send.retry()}>Try again</button>
     Failed => raise
   }
 }

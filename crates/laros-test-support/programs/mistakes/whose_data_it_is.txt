@@ -147,6 +147,7 @@ Row: E28.
 --- wrong, lib/comments.server.lr
 import { UserId, Viewer } from "~/lib/identity.server"
 expose function void reply(string comment, string text) requires Viewer {
+  log.info("replied", by: Viewer.userId, to: comment)
   UserId? author = db.comments.authorOf(comment)?
   if (author != null) {
     Owned<UserId> owner = «author.asOwner("they get a note about the reply")»
@@ -174,6 +175,7 @@ function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
 --- corrected
 import { UserId, Viewer } from "~/lib/identity.server"
 expose function void reply(string comment, string text) requires Viewer {
+  log.info("replied", by: Viewer.userId, to: comment)
   after response {
     UserId? author = db.comments.authorOf(comment)?
     if (author != null) {
@@ -196,7 +198,7 @@ Row: E28.
 import { UserId, Viewer } from "~/lib/identity.server"
 import { notifyAuthor } from "~/lib/notes.server"
 expose function void reply(UserId author, string text) requires Viewer {
-  «notifyAuthor(author, text)»?
+  «notifyAuthor(author, "@{Viewer.userId}: @{text}")»?
 !! A000.open  function: reply, visitor: Viewer, helper: notifyAuthor
 }
 --- with lib/notes.server.lr
@@ -220,7 +222,7 @@ function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
 import { UserId, Viewer } from "~/lib/identity.server"
 import { notifyAuthor } from "~/lib/notes.server"
 expose function void reply(UserId author, string text) requires Viewer {
-  after response { notifyAuthor(author, text)? }
+  after response { notifyAuthor(author, "@{Viewer.userId}: @{text}")? }
 }
 --- lookalike
 import { UserId } from "~/lib/identity.server"

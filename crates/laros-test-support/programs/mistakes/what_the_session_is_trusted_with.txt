@@ -1,0 +1,191 @@
+Warnings about who may do what: a function that asks who you are and never uses it, and a session that takes over what
+the browser sent. `@allow` with a reason takes each one away.
+
+=== A list for members that doesn't look at who asks
+Row: N4.
+--- wrong, lib/projects.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> «listProjects»() requires Viewer { return db.projects.all()? }
+!! A000.open  lint: missingAuthorizationCheck, function: listProjects, needs: Viewer
+--- with db/projects.lr
+import { UserId } from "~/lib/identity.server"
+tag Projects
+@reads(Projects)
+function List<string> all() { return [] }
+@reads(Projects)
+function List<string> ofPerson(UserId user) { return ["The project of @{user}"] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> listProjects() requires Viewer { return db.projects.ofPerson(Viewer.userId)? }
+--- lookalike
+import { Admin } from "~/lib/staff.server"
+expose function List<string> listProjects() requires Admin { return db.projects.all()? }
+--- with lib/staff.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Admin { string name }
+@provides
+function Result<Admin, Denial> admin() requires Viewer {
+  return if (Viewer.userId.value == "asha") Ok(Admin { name: "Asha" }) else Err(Forbidden)
+}
+--- with db/projects.lr
+tag Projects
+@reads(Projects)
+function List<string> all() { return [] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+@allow(missingAuthorizationCheck, "every member sees every project")
+expose function List<string> listProjects() requires Viewer { return db.projects.all()? }
+--- with db/projects.lr
+tag Projects
+@reads(Projects)
+function List<string> all() { return [] }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+expose function List<string> listProjects() requires Viewer { return db.projects.ofPerson(Viewer.userId)? }
+expose function string firstProject() requires Viewer { return listProjects().first ?? "Nothing yet" }
+
+=== A function that deletes a project for any member
+Row: N4.
+--- wrong, lib/projects.server.lr
+import { Viewer } from "~/lib/identity.server"
+expose function void «deleteProject»(string id) requires Viewer { db.projects.remove(id)? }
+!! A000.open  lint: missingAuthorizationCheck, function: deleteProject, needs: Viewer
+--- with db/projects.lr
+import { UserId } from "~/lib/identity.server"
+tag Projects
+@writes(Projects)
+function void remove(string id) { }
+@writes(Projects)
+function void removeOf(UserId owner, string id) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+expose function void deleteProject(string id) requires Viewer { db.projects.removeOf(Viewer.userId, id)? }
+--- lookalike
+import { Viewer, UserId } from "~/lib/identity.server"
+function boolean mayDelete(UserId user, string id) { return id.startsWith(user.value) }
+expose function void deleteProject(string id) requires Viewer {
+  if (mayDelete(Viewer.userId, id)) { db.projects.remove(id)? }
+}
+--- with db/projects.lr
+tag Projects
+@writes(Projects)
+function void remove(string id) { }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== A switch to another organization that believes the browser
+Row: N5.
+--- wrong, lib/switch.server.lr
+import { Viewer, Session, OrgId } from "~/lib/identity.server"
+expose function void switchOrg(OrgId org) requires Viewer {
+  session.update(Session { userId: Viewer.userId, orgId: «org» })
+!! A000.open  lint: claimIntoSession, field: orgId, function: switchOrg
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+newtype OrgId(string)
+@maxAge(8h) session Session
+record Session { UserId userId; OrgId? orgId = null }
+record Viewer { UserId userId; OrgId? orgId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId, orgId: data.orgId } }
+--- with db/orgs.lr
+import { UserId, OrgId } from "~/lib/identity.server"
+tag Orgs
+@reads(Orgs)
+function boolean isMember(UserId user, OrgId org) { return org.value.startsWith(user.value) }
+--- corrected
+import { Viewer, Session, OrgId } from "~/lib/identity.server"
+expose function void switchOrg(OrgId org) requires Viewer {
+  if (db.orgs.isMember(Viewer.userId, org)?) {
+    session.update(Session { userId: Viewer.userId, orgId: org })
+  }
+}
+--- lookalike
+import { Viewer, Session } from "~/lib/identity.server"
+expose function void leaveOrg() requires Viewer {
+  session.update(Session { userId: Viewer.userId, orgId: null })
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+newtype OrgId(string)
+@maxAge(8h) session Session
+record Session { UserId userId; OrgId? orgId = null }
+record Viewer { UserId userId; OrgId? orgId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId, orgId: data.orgId } }
+
+=== A sign-in that believes whoever the browser says it is
+Row: N5.
+--- wrong, lib/sign-in.server.lr
+import { Session, UserId } from "~/lib/identity.server"
+@public
+expose function void signIn(UserId user) {
+  session.start(Session { userId: «user» })
+!! A000.open  lint: claimIntoSession, field: userId, function: signIn
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with db/users.lr
+import { UserId } from "~/lib/identity.server"
+tag Codes
+@reads(Codes)
+function UserId? byCode(string code) { return if (code == "1234") UserId("asha") else null }
+--- corrected
+import { Session, UserId } from "~/lib/identity.server"
+@public
+expose function void signIn(string code) {
+  UserId? user = db.users.byCode(code)?
+  if (user != null) { session.start(Session { userId: user }) }
+}
+--- lookalike
+import { Session, UserId } from "~/lib/identity.server"
+@public
+expose function void startAsGuest() {
+  session.start(Session { userId: UserId(random.uuid()) })
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
