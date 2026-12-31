@@ -13,8 +13,6 @@ A boundary that waits for an error of what's outside of it
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
-A click that calls a function of the component, and that one saves
-A click that calls a function of the server which saves
 A comment's author made owned while a reader waits for the answer
 A day in the visitor's time zone, worked out in `db/`
 A field read from the database's answer, with `?.` and no `?` behind it
@@ -63,7 +61,6 @@ A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
 A test that provides the user and not who's signed in
-A timer that saves
 A webhook whose helper writes a time in the visitor's zone
 An answer in pieces that signs the visitor out through a helper
 An export for admins that makes the id in its address owned

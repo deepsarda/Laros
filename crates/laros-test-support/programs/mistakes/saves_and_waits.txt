@@ -261,7 +261,8 @@ component Cart(List<string> teas) {
   mut boolean sent = false
   <button on:click=@{() => {
     «orderAll(teas)»
-!! E003.for-a-server  who: A handler, name: orderAll, server: order
+!! E002.write  who: A handler
+!!   does: calls `orderAll`, which calls `order`
     sent = true
   }}>Order</button>
   if (sent) { <p>Thank you</p> }

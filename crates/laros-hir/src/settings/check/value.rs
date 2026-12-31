@@ -9,7 +9,7 @@ use laros_syntax::values_of_runtime_text;
 
 use crate::body::{Body, CallArg, Expr, ExprId, MapKey, Stmt, TypeRef, TypeRefId};
 use crate::filled_text::{FilledText, holes_of, in_a_hole};
-use crate::literal::{DurationUnit, Literal};
+use crate::literal::{Literal, milliseconds};
 use crate::resolve::Resolution;
 use crate::scope::FileBinding;
 use crate::settings::table::{LEVELS, NOT_PUBLIC};
@@ -451,14 +451,4 @@ fn env_type_edit(
     };
     let word = if has_word { "" } else { word };
     Some(format!("{word} {written}").trim_start().to_owned())
-}
-
-const fn milliseconds(unit: DurationUnit) -> f64 {
-    match unit {
-        DurationUnit::Ms => 1.0,
-        DurationUnit::S => 1000.0,
-        DurationUnit::M => 60_000.0,
-        DurationUnit::H => 3_600_000.0,
-        DurationUnit::D => 86_400_000.0,
-    }
 }

@@ -11,6 +11,7 @@ mod seeds;
 mod set;
 mod told;
 mod travel;
+mod written;
 
 use laros_base::{ItemKey, Name};
 use laros_hir::Place;
@@ -25,6 +26,7 @@ pub use set::{Elem, ElemSet, Slot};
 pub(crate) use told::step;
 pub use told::{CodeOf, told};
 pub use travel::{Travels, travel};
+pub use written::Written;
 
 /// Everything that's known of one node, or of one body.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
@@ -126,6 +128,19 @@ pub enum Label {
 }
 
 impl Facts {
+    /// The same for a caller that passes `arg(i)` as the parameter `i`.
+    #[must_use]
+    pub fn filled(&self, arg: &dyn Fn(u32) -> Term) -> Self {
+        let mut facts = self.clone();
+        for key in [&mut facts.key.direct, &mut facts.key.via_arg] {
+            *key = key.map(|input| input.filled(arg));
+        }
+        for ops in [&mut facts.does.ops, &mut facts.does.in_request] {
+            *ops = ops.map(|op| op.filled(arg));
+        }
+        facts
+    }
+
     /// Adds what `other` holds to each fact, and says whether that changed anything.
     pub fn join(&mut self, other: &Self) -> bool {
         let Self {

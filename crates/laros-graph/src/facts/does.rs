@@ -3,7 +3,7 @@
 use laros_hir::ContextOp;
 use laros_types::TypeDefId;
 
-use super::key::DataRef;
+use super::key::{DataRef, Term};
 
 /// One thing that code does beside giving a value.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -22,6 +22,25 @@ pub enum Op {
     IdempotencyKey,
     RateLimit,
     Reports(TypeDefId),
+}
+
+impl Op {
+    /// The same for a caller that passes `arg(i)` as the parameter `i`.
+    #[must_use]
+    pub fn filled(&self, arg: &dyn Fn(u32) -> Term) -> Self {
+        match self {
+            Self::Read(data) => Self::Read(data.filled(arg)),
+            Self::Write(data) => Self::Write(data.filled(arg)),
+            Self::Session(_)
+            | Self::Cookie(_)
+            | Self::InContext(_)
+            | Self::Outside
+            | Self::AsOwner
+            | Self::IdempotencyKey
+            | Self::RateLimit
+            | Self::Reports(_) => self.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

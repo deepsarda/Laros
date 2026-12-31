@@ -78,6 +78,16 @@ impl<E: Ord> ElemSet<E> {
         true
     }
 
+    /// The set of what `change` makes of each element. What a slot stands for stays.
+    #[must_use]
+    pub fn map(&self, change: impl Fn(&E) -> E) -> Self {
+        let elems = self.elems.iter().map(|(elem, bit)| match elem {
+            Elem::Own(elem) => (Elem::Own(change(elem)), *bit),
+            Elem::Slot(slot) => (Elem::Slot(slot.clone()), *bit),
+        });
+        elems.collect()
+    }
+
     /// The same elements as they leave code whose type isn't known.
     #[must_use]
     pub fn through_unknown(self) -> Self {

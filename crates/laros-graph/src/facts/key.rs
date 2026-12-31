@@ -30,6 +30,16 @@ pub enum Input {
 }
 
 impl Input {
+    /// The same for a caller that passes `arg(i)` as the parameter `i`.
+    #[must_use]
+    pub fn filled(&self, arg: &dyn Fn(u32) -> Term) -> Self {
+        if let Self::Data(data) = self {
+            Self::Data(data.filled(arg))
+        } else {
+            self.clone()
+        }
+    }
+
     /// Which row of the table of inputs it has. `None` as long as that depends on the place of a call.
     #[must_use]
     pub const fn kind(&self) -> Option<InputKind> {
@@ -77,6 +87,18 @@ pub struct DataRef {
     pub fresh: Option<Duration>,
 }
 
+impl DataRef {
+    /// The same for a caller that passes `arg(i)` as the parameter `i`.
+    #[must_use]
+    pub fn filled(&self, arg: &dyn Fn(u32) -> Term) -> Self {
+        let args = self.args.iter().map(|term| term.filled(arg)).collect();
+        Self {
+            args,
+            ..self.clone()
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TagRef {
     /// That of a bare `@reads()` or `@writes()`.
@@ -112,6 +134,20 @@ impl Term {
         let is_any = root == TermRoot::Any;
         let path = path.into_iter().filter(|_| !is_any).collect();
         Self { root, path }
+    }
+
+    /// The one that nobody knows.
+    #[must_use]
+    pub fn any() -> Self {
+        Self::new(TermRoot::Any, [])
+    }
+
+    fn filled(&self, arg: &dyn Fn(u32) -> Self) -> Self {
+        let TermRoot::Param(param) = self.root else {
+            return self.clone();
+        };
+        let Self { root, path } = arg(param);
+        Self::new(root, path.into_iter().chain(self.path.iter().cloned()))
     }
 
     #[must_use]

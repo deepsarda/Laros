@@ -11,12 +11,14 @@ use crate::body_graph::{
 };
 use crate::contexts::Context;
 
-use super::{Elem, ElemSet, Facts, Op};
+use super::{Elem, ElemSet, Facts, Op, Written};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemFacts {
     pub bodies: Vec<Vec<Facts>>,
+    /// What's written in front of the item.
+    pub written: Written,
 }
 
 /// Works out the facts of every node of `graph`.
@@ -28,8 +30,10 @@ pub fn facts_of(db: &dyn DeclDb, graph: &ItemGraph) -> ItemFacts {
             .map(|(index, node)| seeds(db, graph, body, (index, node)))
             .collect()
     });
+    let item = graph.bodies.first().map(|block| &block.id.item);
     ItemFacts {
         bodies: bodies.collect(),
+        written: item.map(|item| Written::of(db, item)).unwrap_or_default(),
     }
 }
 

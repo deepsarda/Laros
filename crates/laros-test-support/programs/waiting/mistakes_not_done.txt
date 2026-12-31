@@ -13,7 +13,6 @@ A boundary that waits for an error of what's outside of it
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
-A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
 A click that calls the function of an action
 A comment's author made owned while a reader waits for the answer

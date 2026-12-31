@@ -5,6 +5,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
+use std::time::Duration;
 
 use laros_syntax::lexer::Unit;
 pub use laros_syntax::lexer::{DurationUnit, SizeUnit};
@@ -57,6 +58,16 @@ impl fmt::Debug for NumberBits {
     }
 }
 
+pub(crate) const fn milliseconds(unit: DurationUnit) -> f64 {
+    match unit {
+        DurationUnit::Ms => 1.0,
+        DurationUnit::S => 1000.0,
+        DurationUnit::M => 60_000.0,
+        DurationUnit::H => 3_600_000.0,
+        DurationUnit::D => 86_400_000.0,
+    }
+}
+
 /// Decoded literal value stored in HIR (Compiler → 10. The front end → Bodies).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Literal {
@@ -80,6 +91,15 @@ pub enum Literal {
 }
 
 impl Literal {
+    /// The time that `10m` stands for. `None` for a literal of another kind, and one whose number has an error.
+    #[must_use]
+    pub fn duration(&self) -> Option<Duration> {
+        let Self::Duration { value, unit } = self else {
+            return None;
+        };
+        Duration::try_from_secs_f64(value.to_f64()? * milliseconds(*unit) / 1000.0).ok()
+    }
+
     /// `value` of `unit`.
     pub(crate) const fn with_unit(value: NumberBits, unit: Unit) -> Self {
         match unit {

@@ -4,14 +4,15 @@ use laros_hir::ContextOp;
 
 use crate::body_graph::Region;
 use crate::contexts::Context;
-use crate::facts::{Elem, ElemSet, Facts, Op};
+use crate::facts::{Elem, ElemSet, Facts, Op, Term};
 
 use super::Summary;
 
 /// The facts that a call in `region` gets from `callee`. A function that `runs_elsewhere` only gives its answer: it runs
 /// in a request of its own, or in a worker.
 pub(super) fn carried(callee: &Summary, runs_elsewhere: bool, region: Region) -> Facts {
-    let of = &callee.facts;
+    // Nobody knows yet which value stands for which parameter.
+    let of = callee.facts.filled(&|_| Term::any());
     let mut facts = Facts::default();
     facts.key.direct = of.key.direct.clone();
     facts.knows = of.knows.clone();

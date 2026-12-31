@@ -10,7 +10,9 @@ use laros_types::DeclDb;
 use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Region,
 };
-use crate::facts::{BrowserInput, Facts, Input, ItemFacts, Op, StateRef, runs_elsewhere, travel};
+use crate::facts::{
+    BrowserInput, Facts, Input, ItemFacts, Op, StateRef, Written, runs_elsewhere, travel,
+};
 
 use super::Summary;
 use super::carry::{carried, only};
@@ -19,6 +21,8 @@ use super::carry::{carried, only};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Solved {
     pub bodies: Vec<SolvedBody>,
+    /// What's written in front of the item.
+    pub written: Written,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -45,6 +49,7 @@ impl Solved {
                     | Input::Browser(BrowserInput::Value(StateRef::Local(_)))
             )
         });
+        self.written.put_on(&mut summary.facts);
         summary
     }
 }
@@ -95,6 +100,7 @@ pub fn solve(
     let bodies = bodies.map(|(nodes, whole)| SolvedBody { nodes, whole });
     Solved {
         bodies: bodies.collect(),
+        written: seeds.written,
     }
 }
 
