@@ -11,7 +11,8 @@ use laros_hir::{CallArg, ExprId, LibraryFunction, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer, worked_out,
+    FitResult, FitSite, across, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer,
+    worked_out,
 };
 use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
@@ -229,8 +230,9 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, mistake);
         }
         // The expected type says what they leave open.
-        if let Some(expected) = expected.and_then(|ty| self.expected_inside(expr_id, ty)) {
-            self.unifier.solve_vars(&ret, expected);
+        let inside = expected.and_then(|ty| self.expected_inside(expr_id, ty));
+        if let Some(inside) = inside {
+            self.unifier.solve_vars(&ret, inside);
         }
         for param in &mut params {
             param.ty = called.asks_for(&param.name, &param.ty);
@@ -241,12 +243,11 @@ impl InferCtx<'_> {
         let is_open = |ty| self.unifier.resolve_deep(ty).contains_var();
         let open: Vec<bool> = targs.iter().map(is_open).collect();
         // `string b = Set()` has the error of that place: no type parameter would make it fit.
-        let is_misfit = expected.is_some_and(|expected| self.is_misfit(&ret, expected));
+        let is_misfit = inside.is_some_and(|inside| self.is_misfit(expr_id, &ret, inside));
         has_mistake |= is_misfit;
         // What such an argument leaves unknown is no mistake of its own.
         let errors_before = self.diagnostics.len();
         for (value, ty) in waiting {
-            let ty = if is_misfit { Ty::Unknown } else { ty };
             self.check_value(value, &ty, &read);
         }
         if has_open_key(&sig.return_ty) {
@@ -450,13 +451,15 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Whether no type parameter that's still open in `given` could make it fit `expected`.
-    fn is_misfit(&self, given: &Ty, expected: &Ty) -> bool {
+    /// Whether no type parameter that's still open in what's `given` by the `call` could make it fit `expected`.
+    fn is_misfit(&self, call: ExprId, given: &Ty, expected: &Ty) -> bool {
         let [given, expected] = [given, expected].map(|ty| self.unifier.resolve_deep(ty));
         let (given, expected) = (given.behind_null(), expected.behind_null());
+        let border = self.border_of(call, given, expected);
         !matches!(given, Ty::Var(_))
             && !expected.contains_var()
             && fits(self.db, given, expected, FitSite::Normal) == FitResult::Mismatch
+            && across(self.db, given, expected, border).is_err()
     }
 
     /// The type of the function `key` as a value, not called: `label` in `names.map(label)`.

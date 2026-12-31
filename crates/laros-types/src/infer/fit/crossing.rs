@@ -19,9 +19,24 @@ use super::super::InferCtx;
 use super::super::member::written_path;
 
 impl InferCtx<'_> {
-    /// Whether `value` is given to a package or to another service, which get no label.
+    /// Whether `value` is given to a package or to another service, which get no label. An object of a package that's
+    /// written right there isn't asked, nor is a list of them: each field is.
     pub(in crate::infer) fn goes_out(&self, value: ExprId) -> bool {
+        self.is_given_away(value) && !self.is_asked_by_field(value)
+    }
+
+    fn is_given_away(&self, value: ExprId) -> bool {
         self.joined.contains(&value) || self.sent.contains(&value)
+    }
+
+    fn is_asked_by_field(&self, value: ExprId) -> bool {
+        let is_field = |it: &ExprId| self.in_objects.contains(it) && self.is_given_away(*it);
+        let is_object = |it: &ExprId| written_parts(self.body, *it).iter().any(is_field);
+        if let Expr::List(items) = &self.body.exprs[value] {
+            !items.is_empty() && items.iter().all(is_object)
+        } else {
+            is_object(&value)
+        }
     }
 
     /// Notes that `args` are passed on by a call that may have the text of a `Password`, also in an object that's
@@ -30,10 +45,7 @@ impl InferCtx<'_> {
         let mut left: Vec<ExprId> = args.iter().map(|arg| arg.value).collect();
         while let Some(value) = left.pop() {
             self.passed_on.insert(value);
-            left.extend(written_entries(self.body, value));
-            if let Expr::Record { fields, .. } = &self.body.exprs[value] {
-                left.extend(fields.iter().map(|(_, value)| value));
-            }
+            left.extend(written_parts(self.body, value));
         }
     }
 
@@ -275,6 +287,10 @@ impl InferCtx<'_> {
         // Of a list or braces that are written right here, it's an entry that has the label.
         let mut is_told = false;
         for entry in written_entries(self.body, expr_id) {
+            if self.is_asked_by_field(entry) {
+                is_told = true;
+                continue;
+            }
             let ty = self
                 .types
                 .expr_ty
@@ -306,6 +322,15 @@ impl InferCtx<'_> {
             },
         );
         true
+    }
+}
+
+/// The values in the list or the braces that `value` writes, also in those behind the name of a type.
+fn written_parts(body: &Body, value: ExprId) -> Vec<ExprId> {
+    if let Expr::Record { fields, .. } = &body.exprs[value] {
+        fields.iter().map(|&(_, value)| value).collect()
+    } else {
+        written_entries(body, value)
     }
 }
 
