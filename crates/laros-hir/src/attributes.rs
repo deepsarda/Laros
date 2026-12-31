@@ -259,17 +259,28 @@ const LIBRARY: &str = "Library";
 #[must_use]
 pub fn check_attributes(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     let in_library = LibraryFile::at(file).is_some();
+    let is_route_file = classify_file_kind(file).kind == FileKind::RouteServer;
     let mut errors = Vec::new();
-    // Worked out once for all attributes of a declaration, since it goes through each of them.
+    // Worked out once for all attributes of a declaration, since each of the two goes through all of them.
     let (mut declaration, mut stands_on) = (None, Vec::new());
+    // The name of the function they're in front of, where an HTTP method would make no route of it.
+    let mut unrouted: Option<String> = None;
     for attribute in root.descendants().filter_map(ast::Attribute::cast) {
         let parent = attribute.syntax().parent();
         if parent != declaration {
             let node = parent.as_ref();
             stands_on = node.map_or_else(Vec::new, |it| places_of(it, in_library));
+            let function = parent.clone().and_then(ast::FunctionDecl::cast);
+            let function = function.filter(|_| !is_route_file);
+            unrouted = function.and_then(|it| Some(it.name_def()?.syntax().text().to_string()));
             declaration = parent;
         }
-        errors.extend(check_attribute(file, &attribute, &stands_on));
+        errors.extend(check_attribute(
+            file,
+            &attribute,
+            &stands_on,
+            unrouted.as_deref(),
+        ));
     }
     errors
 }
@@ -279,6 +290,7 @@ fn check_attribute(
     file: &FilePath,
     written: &ast::Attribute,
     stands_on: &[&str],
+    unrouted: Option<&str>,
 ) -> Option<Diagnostic> {
     let token = written.name_ref()?.syntax().first_token()?;
     let name = token.text();
@@ -314,12 +326,10 @@ fn check_attribute(
         ));
     }
     if METHODS.contains(&name)
-        && classify_file_kind(file).kind != FileKind::RouteServer
-        && let Some(function) = written.syntax().parent().and_then(ast::FunctionDecl::cast)
+        && let Some(function) = unrouted
     {
-        let function = function.name_def()?;
-        let function = function.syntax().text().to_string();
         let attribute = format!("@{name}");
+        let function = function.to_owned();
         let message = F068 {
             attribute,
             function,

@@ -122,11 +122,11 @@ union SameSite = Strict | None
 @on(Declarations) @later function void deprecated(string reason, Name? replacedBy = null) {}
 
 <!-- For the library's own files: `body`, `json` and `form` say what a function writes its arguments as, `leaves` and
-     `passed` that they leave the app, `plain` that a parameter takes no label, `written` that it takes only a text written
-     there, `option` that it has a name, `test` that only a test calls it, `mocks` that it stands in for a call, `events`
-     that a tag takes `on:`, `holds` lists the types that an attribute can check, `updates` names the function
-     that changes a `mut`, `many` takes the items of its list one by one, and `later` marks what isn't in this version
-     yet. -->
+     `passed` that they leave the app, `plain` that a parameter takes no label, `literal` that a parameter's text is
+     put in as it's written, without reading `$1` in it, `written` that it takes only a text written there, `option`
+     that it has a name, `test` that only a test calls it, `mocks` that it stands in for a call, `events` that a tag
+     takes `on:`, `holds` lists the types that an attribute can check, `updates` names the function that changes a
+     `mut`, `many` takes the items of its list one by one, and `later` marks what isn't in this version yet. -->
 @on(Library) @many function void on(List<AttributePlace> places) {}
 @on(Library) @many function void holds(List<string> types) {}
 @on(Library) function void updates(string name) {}
@@ -139,6 +139,7 @@ union SameSite = Strict | None
 @on(Library) function void passed() {}
 @on(Library) function void plain() {}
 @on(Library) function void written() {}
+@on(Library) function void literal() {}
 @on(Library) function void option() {}
 @on(Library) function void test() {}
 @on(Library) function void mocks() {}
