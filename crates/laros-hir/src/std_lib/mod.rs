@@ -109,6 +109,10 @@ impl StdId {
     pub const ACTION: Self = Self::must("action");
     /// The built-in `formFor(task, ...)`.
     pub const FORM_FOR: Self = Self::must("formFor");
+    /// `redirect("/blog")`, which ends a page and sends the visitor elsewhere.
+    pub const REDIRECT: Self = Self::must("redirect");
+    /// `navigate("/blog")`, which goes there from a handler.
+    pub const NAVIGATE: Self = Self::must("navigate");
     /// The module made from the files in `db/`.
     pub const DB: Self = Self::must("db");
     /// The module made from the project's collections.

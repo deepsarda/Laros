@@ -3,15 +3,21 @@
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKind};
+use laros_diagnostics::BodyPart;
+use laros_graph::body_graph::TypedBody;
+use laros_graph::links::{self, LinkSite};
 use laros_graph::routes::{Answer, RouteTable};
 use laros_hir::{FileKind, ProjectModules, classify_file_kind};
 
 use crate::Db;
-use crate::inputs::FolderPathId;
+use crate::inputs::{FolderPathId, ItemId};
 use crate::laros_file as laros;
 use crate::queries::files::files_in;
-use crate::queries::hir::laros_file_at;
+use crate::queries::hir::{
+    body, body_resolution, laros_file_at, signature_body, signature_resolution,
+};
 use crate::queries::project::config_file;
+use crate::queries::types::infer;
 
 /// The app's routes and all else that answers an address: from the names of the files under `routes/` and `static/`, and
 /// of the declarations in a route's file, and from the `redirects` of the config. It never reads a body, so nothing runs
@@ -45,4 +51,23 @@ pub fn route_table(db: &dyn Db) -> Arc<RouteTable> {
         others.extend(redirects.map(|(address, at)| Answer::of_redirect(address, at)));
     }
     Arc::new(RouteTable::new(&declared, others))
+}
+
+/// The links that `item` writes to places in the app, those of its signature first.
+#[salsa::tracked(returns(clone))]
+pub fn link_sites<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[LinkSite]> {
+    let types = infer(db, item);
+    let signature = TypedBody {
+        body: &signature_body(db, item),
+        names: &signature_resolution(db, item),
+        types: &types.signature,
+    };
+    let block = TypedBody {
+        body: &body(db, item),
+        names: &body_resolution(db, item),
+        types: &types.block,
+    };
+    let mut sites = links::link_sites(BodyPart::Signature, signature);
+    sites.extend(links::link_sites(BodyPart::Block, block));
+    sites.into()
 }
