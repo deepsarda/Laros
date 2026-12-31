@@ -1,0 +1,71 @@
+//! A skeleton as text, for `laros inspect` and the tests.
+
+use std::fmt::{self, Write as _};
+
+use crate::body_graph::PartKind;
+
+use super::model::{Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind};
+
+/// `Part match cart#0`. A step that has no second one beside it needs no number.
+impl fmt::Display for Step {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (word, is_numbered) = match self.kind {
+            StepKind::Insert => ("Insert", true),
+            StepKind::Children => ("Children", true),
+            StepKind::Body => ("Body", false),
+            StepKind::For => ("For", false),
+            StepKind::If => ("If", false),
+            StepKind::Arm => ("Arm", true),
+            StepKind::Part => ("Part", true),
+        };
+        f.write_str(word)?;
+        // `match add.status`: what a part is, and then what it tests.
+        let own = usize::from(self.kind == StepKind::Part);
+        for (at, name) in self.name.iter().enumerate() {
+            let before = if at <= own { ' ' } else { '.' };
+            write!(f, "{before}{name}")?;
+        }
+        if is_numbered {
+            write!(f, "#{}", self.nth)?;
+        }
+        Ok(())
+    }
+}
+
+/// Writes out `shape`: what it takes and what it requires, then a line for each part, with the part that it's in and the
+/// steps from there.
+#[must_use]
+pub fn print_shape(shape: &SkeletonShape) -> String {
+    let mut out = String::new();
+    let takes: Vec<&str> = shape.bound.iter().map(|it| it.name.as_str()).collect();
+    let requires: Vec<&str> = shape.gate.iter().map(|it| it.name()).collect();
+    for (word, names) in [("takes", takes), ("requires", requires)] {
+        if !names.is_empty() {
+            let _ = writeln!(out, "{word}  {}", names.join(", "));
+        }
+    }
+    for (at, part) in shape.parts.iter().enumerate() {
+        let kind = match part.kind {
+            SkeletonKind::Root => "root",
+            SkeletonKind::Part(PartKind::Element) => "element",
+            SkeletonKind::Part(PartKind::If) => "if",
+            SkeletonKind::Part(PartKind::For) => "for",
+            SkeletonKind::Part(PartKind::Match) => "match",
+            SkeletonKind::Part(PartKind::Text) => "text",
+            SkeletonKind::Part(PartKind::Insertion) => "insertion",
+        };
+        let parent = part
+            .parent
+            .map_or_else(String::new, |it| format!("in {it}"));
+        let steps: Vec<String> = part.steps.iter().map(Step::to_string).collect();
+        let steps = steps.join(" › ");
+        let is_opaque = |it: &Insert| it.part as usize == at && it.value == Inserted::Opaque;
+        let opaque = if shape.inserts.iter().any(is_opaque) {
+            "  (made when it runs)"
+        } else {
+            ""
+        };
+        let _ = writeln!(out, "{at:>3}  {kind:<9} {parent:<6}  {steps}{opaque}");
+    }
+    out
+}

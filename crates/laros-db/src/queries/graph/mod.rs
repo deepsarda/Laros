@@ -5,4 +5,5 @@ pub mod body;
 pub mod calls;
 pub mod facts;
 pub mod routes;
+pub mod skeleton;
 pub mod summary;
