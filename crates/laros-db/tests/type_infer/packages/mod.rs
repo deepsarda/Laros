@@ -8,6 +8,7 @@
 
 mod a_case_without_its_unions_name;
 mod a_field_that_can_only_be_one_text;
+mod a_generic_type_in_front_of_braces;
 mod a_package_imported_whole;
 mod answers_with_data_and_error;
 mod braces_behind_the_name_of_their_type;
