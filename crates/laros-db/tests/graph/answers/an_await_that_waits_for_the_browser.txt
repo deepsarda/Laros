@@ -1,0 +1,59 @@
+A component awaits a read, and on one page only the browser knows what the read is asked with: Compiler → 14. Keys and the
+route graph → Worked example: the graph's example page → One that fails: an `await` from a stand-in, through a prop.
+
+- `lastOpened` is a `local` field, so the read's argument is `Saved(lastOpened)` there, with somebody signed in and with
+  nobody.
+- `if (lastOpened != null)` narrows it, so the prop gets an `EmailId`. The one error is about where the value is known.
+
+=== mail: /inbox
+--- routes/inbox/page.lr
+import { Viewer } from "~/identity.server"
+import { EmailId } from "~/ui/email"
+import { EmailPreview } from "~/ui/email-preview.component"
+
+page Inbox() requires Viewer {
+  local mut EmailId? lastOpened = null
+  if (lastOpened != null) {
+    <EmailPreview id=@{lastOpened} />
+  }
+}
+--- answer
+GraphError { case: ServerCantFinish, refused_at: EmailPreview n1 (await getEmail(id)), from: Inbox n0 (lastOpened), fact: Key }
+scope  Route(/inbox)
+chain  lastOpened                              a local field             (routes/inbox/page.lr:6)
+         → <EmailPreview id=@{lastOpened} />  binds id                  (routes/inbox/page.lr:8)
+         → getEmail(id)                       takes id as its argument  (ui/email-preview.component.lr:5)
+         → await getEmail(id)                                           (ui/email-preview.component.lr:5)
+
+=== mail: /inbox
+With a `match` in place of the `await`, a server sends the arm `Pending`, and the browser starts the read.
+--- routes/inbox/page.lr
+import { Viewer } from "~/identity.server"
+import { EmailId } from "~/ui/email"
+import { EmailPreview } from "~/ui/email-preview.component"
+
+page Inbox() requires Viewer {
+  local mut EmailId? lastOpened = null
+  if (lastOpened != null) {
+    <EmailPreview id=@{lastOpened} />
+  }
+}
+--- ui/email-preview.component.lr
+import { Email, EmailId } from "./email"
+import { getEmail } from "./email.server"
+
+component EmailPreview(EmailId id) {
+  derived Async<Email> email = getEmail(id)
+  match (email) {
+    Pending   => <p>Loading the email…</p>
+    Failed(e) => raise e
+    Done(e)   => <article><h2>@{e.subject}</h2></article>
+  }
+}
+--- answer
+no error of the graph
+
+=== mail: /mail/[id]
+The same component with the `id` in the address, which a server knows.
+--- answer
+no error of the graph

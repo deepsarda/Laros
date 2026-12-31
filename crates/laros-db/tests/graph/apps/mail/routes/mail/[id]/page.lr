@@ -1,0 +1,7 @@
+import { Viewer } from "~/identity.server"
+import { EmailId } from "~/ui/email"
+import { EmailPreview } from "~/ui/email-preview.component"
+
+page OneEmail(EmailId id) requires Viewer {
+  <EmailPreview id=@{id} />
+}

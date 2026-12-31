@@ -1,0 +1,7 @@
+import { Email, EmailId } from "./email"
+import { getEmail } from "./email.server"
+
+component EmailPreview(EmailId id) {
+  derived Email email = await getEmail(id)
+  <article><h2>@{email.subject}</h2></article>
+}

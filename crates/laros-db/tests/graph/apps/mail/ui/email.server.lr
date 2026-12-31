@@ -1,0 +1,4 @@
+import { Email, EmailId } from "./email"
+import { Viewer } from "~/identity.server"
+
+expose function Email getEmail(EmailId id) requires Viewer { return db.emails.of(Viewer.userId, id)? }

@@ -1,0 +1,5 @@
+import { Viewer } from "~/identity.server"
+
+page Inbox() requires Viewer {
+  <h1>Your mail</h1>
+}

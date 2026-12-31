@@ -1,0 +1,125 @@
+A component gets a record that's built from two reads, and shows one field of it: Compiler → 14. Keys and the route graph →
+Worked example: the graph's example page → A key finer than it needs to be, and why never coarser.
+
+A value has one key, not one for each field. So the `<h1>` is keyed by who is signed in, though it only shows the product's
+name. It never comes out too coarse that way.
+
+=== product_page: <h1> in HeadingLine, on /product/[id]
+--- routes/product/[id]/page.lr
+import { getProduct, getStock, recentlyViewed, getReviews, getMyCart } from "./product.server"
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart, CartAdd, CartError, withItem } from "~/shop/cart"
+import { addToCart } from "~/shop/cart.server"
+import { RecentList, ReviewList } from "~/ui/lists.component"
+
+page ProductPage(ProductId id) {
+  Async<Product, ProductError> product = getProduct(id)
+  derived Stock stock = await getStock(id)
+  Async<List<Product>?> recent = recentlyViewed()
+  Async<List<Review>> reviews = getReviews(id)
+
+  match (product) {
+    Pending               => <article class="loading"><h1>Loading…</h1></article>
+    Failed(App(NotFound)) => notFound
+    Failed(e)             => raise e
+    Done(p)               => <article>
+      <HeadingLine heading=@{Heading { title: p.name, seen: seenBefore(recent, p.id) }} />
+      <p>@{stock.count} in stock</p>
+      <AddToCart product=@{p} />
+    </article>
+  }
+
+  match (recent) {
+    Pending                  => <aside class="loading"></aside>
+    Failed(e)                => raise e
+    Done(null)               => nothing
+    Done(List<Product> list) => <RecentList products=@{list} />
+  }
+
+  match (reviews) {
+    Pending    => <p>Loading reviews…</p>
+    Failed(e)  => raise e
+    Done(list) => <ReviewList reviews=@{list} />
+  }
+}
+
+component AddToCart(Product product) {
+  Async<Cart?> cart = getMyCart()
+  Action<CartAdd, Cart, CartError> add = action(addToCart, by: (CartAdd a) => a.productId)
+  <button on:click=@{() => add.run(CartAdd { productId: product.id })
+      .optimistic(cart, (Cart? c) => withItem(c, product.id))}>Add to cart</button>
+}
+
+record Heading { string title; boolean seen }
+
+component HeadingLine(Heading heading) {
+  <h1>@{heading.title}</h1>
+}
+
+function boolean seenBefore(Async<List<Product>?> recent, ProductId id) {
+  return match (recent) {
+    Pending | Failed | Done(null) => false
+    Done(List<Product> list)      => list.any((Product p) => p.id == id)
+  }
+}
+--- answer
+part     <h1> in HeadingLine, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use HeadingLine#0 › Body HeadingLine › Part h1#0
+key      signed in:   Identity(Viewer), Data(Products, [id], fresh 10m), Data(Views, [Viewer.userId]); via_arg Url(id)
+         signed out:  Presence, Data(Products, [id], fresh 10m); via_arg Url(id)
+
+=== product_page: <h1> in HeadingLine, on /product/[id]
+It gets what it shows and no more, so everybody shares it.
+--- routes/product/[id]/page.lr
+import { getProduct, getStock, recentlyViewed, getReviews, getMyCart } from "./product.server"
+import { Product, ProductError, ProductId, Review, Stock } from "~/shop/catalog"
+import { Cart, CartAdd, CartError, withItem } from "~/shop/cart"
+import { addToCart } from "~/shop/cart.server"
+import { RecentList, ReviewList } from "~/ui/lists.component"
+
+page ProductPage(ProductId id) {
+  Async<Product, ProductError> product = getProduct(id)
+  derived Stock stock = await getStock(id)
+  Async<List<Product>?> recent = recentlyViewed()
+  Async<List<Review>> reviews = getReviews(id)
+
+  match (product) {
+    Pending               => <article class="loading"><h1>Loading…</h1></article>
+    Failed(App(NotFound)) => notFound
+    Failed(e)             => raise e
+    Done(p)               => <article>
+      <HeadingLine title=@{p.name} />
+      <p>@{stock.count} in stock</p>
+      <AddToCart product=@{p} />
+    </article>
+  }
+
+  match (recent) {
+    Pending                  => <aside class="loading"></aside>
+    Failed(e)                => raise e
+    Done(null)               => nothing
+    Done(List<Product> list) => <RecentList products=@{list} />
+  }
+
+  match (reviews) {
+    Pending    => <p>Loading reviews…</p>
+    Failed(e)  => raise e
+    Done(list) => <ReviewList reviews=@{list} />
+  }
+}
+
+component AddToCart(Product product) {
+  Async<Cart?> cart = getMyCart()
+  Action<CartAdd, Cart, CartError> add = action(addToCart, by: (CartAdd a) => a.productId)
+  <button on:click=@{() => add.run(CartAdd { productId: product.id })
+      .optimistic(cart, (Cart? c) => withItem(c, product.id))}>Add to cart</button>
+}
+
+component HeadingLine(string title) {
+  <h1>@{title}</h1>
+}
+--- answer
+part     <h1> in HeadingLine, on /product/[id]
+path     Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use HeadingLine#0 › Body HeadingLine › Part h1#0
+key      signed in:   Data(Products, [id], fresh 10m); via_arg Url(id)
+         signed out:  Data(Products, [id], fresh 10m); via_arg Url(id)

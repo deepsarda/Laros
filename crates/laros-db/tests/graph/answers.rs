@@ -43,7 +43,7 @@ type Answer = (
 
 const SUMMARIES: &str = "summaries_of_the_product_page";
 
-const ANSWERS: [Answer; 16] = [
+const ANSWERS: [Answer; 18] = [
     ("P1", SUMMARIES, Some("getMyCart"), None),
     ("P2", "body_graph_of_the_cart_badge", None, Some(body_graph)),
     ("P3", SUMMARIES, Some("getProduct"), None),
@@ -65,6 +65,8 @@ const ANSWERS: [Answer; 16] = [
     ("P14", "reads_of_the_product_page", None, None),
     ("P15", "keys_of_the_parts_of_the_product_page", None, None),
     ("P16", "route_graph_of_the_product_page", None, None),
+    ("P17", "a_record_built_from_two_reads", None, None),
+    ("P18", "an_await_that_waits_for_the_browser", None, None),
 ];
 
 fn body_graph(db: &LarosDb, name: &str) -> String {

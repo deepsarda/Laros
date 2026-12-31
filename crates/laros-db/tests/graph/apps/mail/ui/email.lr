@@ -1,0 +1,3 @@
+newtype EmailId(string)
+
+record Email { EmailId id; string subject }

@@ -1,0 +1,5 @@
+config {
+  target: Node
+  env { @masked string databaseUrl }
+  db { packages: ["drizzle-orm", "postgres"] }
+}

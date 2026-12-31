@@ -1,0 +1,10 @@
+import { Email, EmailId } from "~/ui/email"
+import { UserId } from "~/identity.server"
+import { connect, Database, emailOf } from "~/bindings/db.ts"
+
+tag Emails(@owner UserId owner, EmailId id)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Emails(owner: owner, id: id))
+function Email of(UserId owner, EmailId id) { return emailOf(conn, owner.value, id.value)? }
