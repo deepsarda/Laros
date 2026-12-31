@@ -135,7 +135,10 @@ pub fn skeleton_of(
                 is_read: node.kind == NodeKind::Part(PartKind::Match)
                     && matches_an_answer(node.origin, body, types),
             };
-            if let Origin::Element(element) = node.origin {
+            // The `on:sent=…` of a component is one of its props.
+            if node.kind == NodeKind::Part(PartKind::Element)
+                && let Origin::Element(element) = node.origin
+            {
                 part.key.join(&cut_of(element, &bodies, &all));
                 part.reasons = reasons::of_element(body, element);
             }
