@@ -328,8 +328,9 @@ fn each_missing_name_is_looked_up_once_for_all_files_and_what_they_declare_is_re
 /// A component can't call what a server file only `export`s. The word is no part of what an import finds,
 /// so the names of a file that imports the function come out equal, and none of its bodies is resolved again.
 /// The types in `f` are worked out again, since a call of an exposed function can fail on its way to the server, and
-/// with them the graph of `f`. So are those in `total`, whose own signature says the word, and its graph, since what's
-/// written in front of a function also says where its code runs. Both come out the same, so nothing past them runs.
+/// with them the graph of `f`. So are those in `total`, whose own signature says the word, and its graph and its facts,
+/// since what's written on a function also says where its code runs and who it knows. All three come out the same, so
+/// nothing past them runs.
 #[test]
 fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_stay() {
     let server = "export function number total() { return 1 }\n";
@@ -362,6 +363,7 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
                     "lowered_body_pair",
                     "infer",
                     "body_graph",
+                    "body_facts",
                 ],
             ),
             ALL_NAMES,

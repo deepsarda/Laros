@@ -360,6 +360,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "link_checks",
         "body_graph",
         "body_facts",
+        "uncovered_calls",
         "callees",
         "checks_of",
     ];
