@@ -277,3 +277,32 @@ fn the_parts_of_the_cart_badge_depend_on_the_cart() {
     ];
     assert_eq!(of_parts.collect::<Vec<_>>(), wanted);
 }
+
+/// "Body-level `after` code" is a reason too, and so is `every`. It shows nothing, so it's no part itself.
+#[test]
+fn a_timer_that_starts_with_a_component_is_a_reason_and_no_part() {
+    check(
+        "\
+component It(string tea) {
+  mut number count = 0
+  every(1s) { count += 1 }
+  <p>@{tea}</p>
+}
+",
+        &["key 0 Body It none +Timer", "key 1 Part p#0 Bound(0 tea)"],
+    );
+}
+
+/// "Its lambda reads `product.id` (a prop: joins with `cut: true`), steers `add` and `cart` (live values: nothing) … So the
+/// button's formula is one `BoundUse` of `product`."
+#[test]
+fn the_add_to_cart_button_depends_on_its_product_and_not_on_the_cart_that_it_changes() {
+    let db = app("product_page", &[]);
+    let keys = keys(&db, "AddToCart");
+    let of_parts = keys.lines().filter(|line| line.starts_with("key "));
+    let wanted = [
+        "key 0 Body AddToCart none",
+        "key 1 Part button#0 Cut(0 product) +Handler",
+    ];
+    assert_eq!(of_parts.collect::<Vec<_>>(), wanted);
+}
