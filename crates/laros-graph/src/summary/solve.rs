@@ -68,8 +68,41 @@ impl Solved {
     }
 }
 
-/// Adds to `seeds`, which each node of `graph` has by itself, what the calls bring and what each value is made from.
-/// `summary_of` gives the summary of the item that a node calls.
+/// Adds to `seeds`, which each node of `graph` has by itself, what a call of another declaration brings to it. Nothing
+/// has got from one node to another yet. `summary_of` gives the summary of the item that a node calls.
+#[must_use]
+pub fn own(
+    db: &dyn DeclDb,
+    graph: &ItemGraph,
+    mut seeds: ItemFacts,
+    summary_of: &dyn Fn(&Node, &ItemKey) -> Arc<Summary>,
+) -> ItemFacts {
+    for (body, nodes) in graph.bodies.iter().zip(&mut seeds.bodies) {
+        for (node, facts) in body.nodes.iter().zip(nodes) {
+            let NodeKind::Call(callee) = &node.kind else {
+                continue;
+            };
+            let region = body.regions[node.region as usize];
+            if let Callee::Item(item) = callee {
+                let elsewhere = runs_elsewhere(db, item, region);
+                facts.join(&carried(
+                    &summary_of(node, item).filled(),
+                    elsewhere,
+                    region,
+                ));
+            } else if let Callee::OfStore(store, name) = callee {
+                let of_store = summary_of(node, store);
+                let mut functions = of_store.functions.iter();
+                if let Some((_, function)) = functions.find(|(it, _)| it == name) {
+                    facts.join(&carried(&function.filled(), false, region));
+                }
+            }
+        }
+    }
+    seeds
+}
+
+/// Adds to `seeds` what [`own`] does, and then what the calls inside the item bring and what each value is made from.
 #[must_use]
 pub fn solve(
     db: &dyn DeclDb,
@@ -77,12 +110,11 @@ pub fn solve(
     seeds: ItemFacts,
     summary_of: &dyn Fn(&Node, &ItemKey) -> Arc<Summary>,
 ) -> Solved {
+    let seeds = own(db, graph, seeds, summary_of);
     let places = graph.bodies.iter().enumerate();
     let places = places.map(|(at, body)| (body.id.place, at));
     let mut solving = Solving {
-        db,
         places: places.collect(),
-        summary_of,
         wholes: vec![Summary::default(); seeds.bodies.len()],
         nodes: seeds.bodies,
     };
@@ -121,20 +153,21 @@ pub fn solve(
     }
 }
 
-struct Solving<'a> {
-    db: &'a dyn DeclDb,
+struct Solving {
     places: HashMap<BodyPlace, usize>,
-    summary_of: &'a dyn Fn(&Node, &ItemKey) -> Arc<Summary>,
     nodes: Vec<Vec<Facts>>,
     wholes: Vec<Summary>,
 }
 
-impl Solving<'_> {
-    /// Brings in what the calls of `body` run, as far as that's known, and says whether its own callers get more by it.
+impl Solving {
+    /// Brings in what the functions of the item do that `body` calls, and says whether its own callers get more by it.
     fn body(&mut self, at: usize, body: &BodyGraph) -> bool {
         for (index, node) in body.nodes.iter().enumerate() {
-            let region = body.regions[node.region as usize];
-            if let Some(brought) = self.brought(node, region) {
+            if let NodeKind::Call(Callee::Inner(function)) = node.kind
+                && let Some(&place) = self.places.get(&BodyPlace::Function(function))
+            {
+                let region = body.regions[node.region as usize];
+                let brought = carried(&self.wholes[place], false, region);
                 self.nodes[at][index].join(&brought);
             }
         }
@@ -142,42 +175,6 @@ impl Solving<'_> {
         let is_new = whole != self.wholes[at];
         self.wholes[at] = whole;
         is_new
-    }
-
-    /// What the call `node` in `region` brings from the code that it runs. `None` where that's no code of the project,
-    /// or only the caller knows which.
-    fn brought(&self, node: &Node, region: Region) -> Option<Facts> {
-        let NodeKind::Call(callee) = &node.kind else {
-            return None;
-        };
-        match callee {
-            Callee::Item(item) => {
-                let summary = (self.summary_of)(node, item);
-                Some(carried(
-                    &summary,
-                    runs_elsewhere(self.db, item, region),
-                    region,
-                ))
-            }
-            &Callee::Inner(function) => {
-                let place = *self.places.get(&BodyPlace::Function(function))?;
-                Some(carried(&self.wholes[place], false, region))
-            }
-            Callee::OfStore(store, name) => {
-                let summary = (self.summary_of)(node, store);
-                let mut functions = summary.functions.iter();
-                let (_, function) = functions.find(|(it, _)| it == name)?;
-                Some(carried(function, false, region))
-            }
-            Callee::Api(_)
-            | Callee::BuiltIn(_)
-            | Callee::Imported(_)
-            | Callee::Package(_)
-            | Callee::Param(_)
-            | Callee::Method { .. }
-            | Callee::Held
-            | Callee::Unknown => None,
-        }
     }
 }
 

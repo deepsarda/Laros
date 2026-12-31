@@ -4,12 +4,12 @@
 mod carry;
 mod solve;
 
-pub use solve::{Solved, SolvedBody, solve};
+pub use solve::{Solved, SolvedBody, own, solve};
 
 use laros_base::Name;
 
 use crate::contexts::Context;
-use crate::facts::Facts;
+use crate::facts::{Facts, Term};
 
 /// What a caller has to know of a body. Nothing in it says where in the body something stands, so an edit in there that
 /// changes none of this ends here.
@@ -21,4 +21,15 @@ pub struct Summary {
     pub facts: Facts,
     /// The functions of a store, which other declarations call by their name.
     pub functions: Vec<(Name, Summary)>,
+}
+
+impl Summary {
+    /// The summary for one call. Nobody knows yet which value stands for which parameter.
+    fn filled(&self) -> Self {
+        Self {
+            own_context: self.own_context,
+            facts: self.facts.filled(&|_| Term::any()),
+            functions: Vec::new(),
+        }
+    }
 }
