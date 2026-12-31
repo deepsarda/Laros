@@ -43,7 +43,7 @@ pub(crate) const COMPONENTS: [&str; 8] = [
 const INTERFACES: [&str; 2] = ["Comparable", "Live"];
 
 #[rustfmt::skip]
-const FUNCTIONS: [&str; 22] = [
+pub(crate) const FUNCTIONS: [&str; 22] = [
     "action", "draftOf", "formFor", "hreflang", "latest", "link", "messages", "meta", "navigate", "panic",
     "prefetch", "redirect", "regex", "render", "report", "request", "same", "send", "sleep", "todo", "unreachable",
     "untrack",

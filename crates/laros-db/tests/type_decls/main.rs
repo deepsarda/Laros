@@ -8,6 +8,7 @@ mod a_currency_behind_its_dot;
 mod checks_in_front_of_a_field;
 mod defaults_of_parameters;
 mod each_name_of_the_library_as_a_type;
+mod each_name_of_the_library_as_a_value;
 mod errors_in_a_written_type;
 mod errors_in_an_impl;
 mod explain_examples;

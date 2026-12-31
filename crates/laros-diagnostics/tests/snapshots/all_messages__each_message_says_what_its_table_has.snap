@@ -216,7 +216,7 @@ S035.messages: `«word»` isn't in this version of Laros yet
 S035.component: The type `Component` isn't in this version of Laros yet
     - To take something that's already a tag, like `<Card />`, use the type `Markup`.
     - To choose between components, write a `match` with a tag for each one, for example: `match (isOpen) { true => <Open />; false => <Closed /> }`.
-S035.type: The type `«name»` isn't in this version of Laros yet
+S035.type: `«name»` isn't in this version of Laros yet
     - Take it out for now. It's planned for a later one.
 S037: This is a curly quote `«found»`, and Laros only knows the straight one, `"`
     - Write `"` instead. Documents and chats turn quotes into curly ones by themselves.

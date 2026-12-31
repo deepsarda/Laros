@@ -91,11 +91,11 @@ fn the_type_of_the_visitors_language_is_an_error_too() {
             "component Greeting() uses «Locale» { <p>Hello</p> }",
             no_locale(),
         ),
-        // What it gives there isn't known.
+        // In code too, and what it gives there isn't known.
         (
             COMPONENT,
-            "component Greeting() uses «Locale» { <p>@{if (Locale.code == \"hi\") \"नमस्ते\" else \"Hello\"}</p> }",
-            no_locale(),
+            "component Greeting() uses «Locale» { <p>@{if («Locale».code == \"hi\") \"नमस्ते\" else \"Hello\"}</p> }",
+            [no_locale(), no_locale()].concat(),
         ),
     ]);
 }
