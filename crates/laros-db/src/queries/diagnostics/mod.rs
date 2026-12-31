@@ -184,8 +184,7 @@ pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagno
     place_all(&shown_in_project(db), &DbLocate::new(db), command)
 }
 
-/// The diagnostics of the whole project that people see, across both tiers. An error of the project counts for its
-/// line like one of the file, so it can take the place of one that [`shown_diagnostics`] has.
+/// The diagnostics of the whole project that people see, across both tiers.
 #[must_use]
 pub fn shown_in_project(db: &dyn Db) -> Vec<Diagnostic> {
     let locate = DbLocate::new(db);
@@ -216,11 +215,18 @@ pub fn shown_in_project(db: &dyn Db) -> Vec<Diagnostic> {
     all
 }
 
-/// The diagnostics of `file` that people see, of [all it has](diagnostics_in_project). It reads where
-/// code stands, so it's no query: only what shows errors asks for it.
+/// The diagnostics of `file` that people see: those that [`shown_in_project`] has for it. It reads where code stands,
+/// so it's no query: only what shows errors asks for it.
 #[must_use]
 pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
-    as_shown(db, file, diagnostics_in_project(db, file))
+    let path = file.source().path(db);
+    let mut found = diagnostics_in_project(db, file);
+    for error in project_and_route_diagnostics(db).iter() {
+        if error.anchor.file() == Some(path) {
+            found.push(error.clone());
+        }
+    }
+    as_shown(db, file, found)
 }
 
 /// What people see of `found` in `file`: `@allow` suppression, [one for a line](one_per_line), and rename
