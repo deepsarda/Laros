@@ -21,6 +21,35 @@ pub struct SkeletonShape {
     pub gate: Vec<TypeDefId>,
 }
 
+impl SkeletonShape {
+    /// The parts in the part `at`, with those further in. They're all right behind it.
+    pub fn inside(&self, at: u32) -> impl Iterator<Item = (u32, &ShapePart)> {
+        let behind = (at + 1..).zip(&self.parts[at as usize + 1..]);
+        behind.take_while(move |(_, it)| it.parent >= Some(at))
+    }
+
+    /// Whether the tag at the part `at` has markup of its own for `prop`.
+    #[must_use]
+    pub fn is_filled(&self, at: u32, prop: &Name) -> bool {
+        let mut parts = self.inside(at);
+        parts.any(|(_, it)| it.parent == Some(at) && it.fills.as_ref() == Some(prop))
+    }
+
+    /// What the part `at` shows, if that's another body.
+    #[must_use]
+    pub fn use_at(&self, at: u32) -> Option<&ShapeUse> {
+        let found = self.uses.binary_search_by_key(&at, |it| it.part);
+        found.ok().map(|it| &self.uses[it])
+    }
+
+    /// The value that the part `at` shows, if that's one of `Markup`.
+    #[must_use]
+    pub fn inserted_at(&self, at: u32) -> Option<Inserted> {
+        let found = self.inserts.binary_search_by_key(&at, |it| it.part);
+        found.ok().map(|it| self.inserts[it].value)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShapePart {
     pub kind: SkeletonKind,
@@ -113,12 +142,14 @@ pub struct Passed {
     pub value: Handed,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Handed {
     /// `footer=@{footer}`: one of the values that the declaration's bodies take, by its place among them.
     Bound(u32),
     /// `row=@{(Person p) => <td>@{p.name}</td>}`: a function that's written in the declaration, by its root.
     Body(u32),
+    /// `row=@{badge}`: a function of the app, whatever it gives.
+    Item(ItemKey),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

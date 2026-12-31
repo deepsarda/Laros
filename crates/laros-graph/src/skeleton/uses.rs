@@ -1,12 +1,12 @@
 //! The parts that show another body: the tag of a component, and a call of a function that gives markup.
 
-use laros_base::{ItemName, Name};
-use laros_hir::{AttrPrefix, AttrValue};
+use laros_base::{ItemKind, ItemName, Name};
+use laros_hir::{AttrPrefix, AttrValue, BodyResolution, Resolution};
 
 use crate::body_graph::{BodyGraph, BodyPlace, Callee, Link, NodeKind, Origin, PartKind};
 
 use super::bodies::Bodies;
-use super::model::{Passed, UseCallee};
+use super::model::{Handed, Passed, UseCallee};
 
 /// What the part `at` shows, which is made from `reads`, and what a function is called that no tag names. `None` for a part
 /// that shows no other body, or something that only exists when the program runs.
@@ -80,12 +80,14 @@ pub(super) fn is_of_a_tag(at: u32, graph: &BodyGraph) -> bool {
 }
 
 /// The markup that the component of the tag `origin` gets as it is, like `footer=@{footer}`, and the functions of this
-/// declaration that give it some, like `row=@{(Person p) => <td>@{p.name}</td>}`. `reads` lead to the component's call.
+/// declaration that give it some, like `row=@{(Person p) => <td>@{p.name}</td>}`. So are those of the app that stand there by
+/// their `names`. `reads` lead to the component's call.
 pub(super) fn passed_on(
     origin: Origin,
     reads: &[&Link],
     place: BodyPlace,
     bodies: &Bodies<'_>,
+    names: &BodyResolution,
 ) -> Vec<Passed> {
     let body = bodies.body;
     let Origin::Element(element) = origin else {
@@ -102,6 +104,12 @@ pub(super) fn passed_on(
         for value in body.values_of(value) {
             let mut reads = reads.iter().filter(|it| it.cause == Origin::Expr(value));
             let handed = reads.find_map(|it| bodies.held_at((place, it.from)));
+            let handed = handed.or_else(|| {
+                let Some(Resolution::Item(item)) = names.expr_resolutions.get(value) else {
+                    return None;
+                };
+                (item.kind == ItemKind::Function).then(|| Handed::Item(item.clone()))
+            });
             passed.extend(handed.map(|value| Passed {
                 prop: attr.name.clone(),
                 value,

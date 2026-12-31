@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
+use laros_hir::BodyResolution;
 
 use crate::body_graph::{BodyGraph, BodyPlace, ItemGraph, Link, NodeKind, Origin, PartKind};
 
@@ -19,6 +20,7 @@ struct Adding<'a> {
     shape: &'a mut SkeletonShape,
     graph: &'a BodyGraph,
     bodies: &'a Bodies<'a>,
+    names: &'a BodyResolution,
     stands: Stands<'a>,
     /// The awaited values that each place waits for.
     waiting: BTreeMap<Place<'a>, Vec<u32>>,
@@ -53,6 +55,7 @@ pub(super) fn add_parts(
     item: &ItemKey,
     (all, graph): (&ItemGraph, &BodyGraph),
     bodies: &Bodies<'_>,
+    names: &BodyResolution,
 ) {
     let place = graph.id.place;
     let name = if let ItemName::Ident(name) = &item.name
@@ -79,6 +82,7 @@ pub(super) fn add_parts(
         shape,
         graph,
         bodies,
+        names,
         stands,
         waiting,
         placed: BTreeMap::new(),
@@ -108,7 +112,7 @@ impl<'a> Adding<'a> {
             let mut passed = Vec::new();
             if kind == PartKind::Use {
                 let props = self.stands.made_from(uses::call_of(index));
-                passed = uses::passed_on(origin, props, place, self.bodies);
+                passed = uses::passed_on(origin, props, place, self.bodies, self.names);
                 own.is_keyed = names::is_keyed(self.bodies.body, origin);
             } else {
                 // `@{card("Disk", used)}`: a function shows its body as a component does.

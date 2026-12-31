@@ -10,7 +10,7 @@ use laros_graph::summary::own;
 
 use crate::Db;
 use crate::inputs::ItemId;
-use crate::queries::hir::body;
+use crate::queries::hir::{body, body_resolution};
 use crate::queries::types::{DbDecl, infer, signature};
 
 use super::body::body_graph;
@@ -26,7 +26,7 @@ pub fn skeleton_shape<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<Ske
     let shape = shape_of(
         item.key(db),
         &signature(db, item),
-        &body(db, item),
+        (&body(db, item), &body_resolution(db, item)),
         &body_graph(db, item),
     );
     shape.map(Arc::new)

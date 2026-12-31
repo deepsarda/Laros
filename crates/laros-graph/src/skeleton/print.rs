@@ -42,6 +42,24 @@ impl fmt::Display for Step {
     }
 }
 
+impl SkeletonKind {
+    /// What a part is called in a print.
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            SkeletonKind::Root => "root",
+            SkeletonKind::Await(_) => "await",
+            SkeletonKind::Part(PartKind::Element) => "element",
+            SkeletonKind::Part(PartKind::If) => "if",
+            SkeletonKind::Part(PartKind::For) => "for",
+            SkeletonKind::Part(PartKind::Match) => "match",
+            SkeletonKind::Part(PartKind::Text) => "text",
+            SkeletonKind::Part(PartKind::Insertion) => "insertion",
+            SkeletonKind::Part(PartKind::Use) => "use",
+            SkeletonKind::Part(PartKind::Boundary) => "boundary",
+        }
+    }
+}
+
 /// Writes out what each part of `shape` depends on by `skeleton`, what makes it ship by itself, and the reads that a
 /// `Read(…)` in there names. Below an element stands each of its texts and attributes that depends on less than all of
 /// it. Below a part that shows a component or a function of the project stands what it gives each of the parameters, by
@@ -128,18 +146,6 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         }
     }
     for (at, part) in shape.parts.iter().enumerate() {
-        let kind = match part.kind {
-            SkeletonKind::Root => "root",
-            SkeletonKind::Await(_) => "await",
-            SkeletonKind::Part(PartKind::Element) => "element",
-            SkeletonKind::Part(PartKind::If) => "if",
-            SkeletonKind::Part(PartKind::For) => "for",
-            SkeletonKind::Part(PartKind::Match) => "match",
-            SkeletonKind::Part(PartKind::Text) => "text",
-            SkeletonKind::Part(PartKind::Insertion) => "insertion",
-            SkeletonKind::Part(PartKind::Use) => "use",
-            SkeletonKind::Part(PartKind::Boundary) => "boundary",
-        };
         let parent = part
             .parent
             .map_or_else(String::new, |it| format!("in {it}"));
@@ -150,9 +156,10 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         let is_opaque = |it: &Insert| it.part as usize == at && it.value == Inserted::Opaque;
         let passed = shape.uses.iter().filter(|it| it.part as usize == at);
         let passed = passed.flat_map(|it| &it.passed).map(|it| {
-            let value = match it.value {
-                Handed::Bound(at) => shape.bound[at as usize].name.to_string(),
+            let value = match &it.value {
+                Handed::Bound(at) => shape.bound[*at as usize].name.to_string(),
                 Handed::Body(root) => format!("body {root}"),
+                Handed::Item(item) => name_of(item),
             };
             format!("  {}={value}", it.prop)
         });
@@ -167,7 +174,8 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
         let params = params.map_or_else(String::new, |it| format!("  takes {it}"));
         let _ = writeln!(
             out,
-            "{at:>3}  {kind:<9} {parent:<6}  {fills}{steps}{params}{passed}{opaque}"
+            "{at:>3}  {:<9} {parent:<6}  {fills}{steps}{params}{passed}{opaque}",
+            part.kind.word()
         );
     }
     out
