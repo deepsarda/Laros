@@ -117,6 +117,35 @@ component Todos() {
   }
 }
 
+=== A `mount` that reads a file and takes its text apart at once
+Row: E8.
+--- wrong, ui/preview.component.lr
+component Preview(Upload file) {
+  mount List<string> lines = «file.text()».split("\n")
+!! E003.waits  who: A `mount`
+!!   does: calls `file.text`, which takes time
+  effect { dom.document.title = "@{lines.length} lines" }
+  <p>@{file.name}</p>
+}
+--- corrected
+component Preview(Upload file) {
+  mount Async<string, JsError> text = file.text()
+  match (text) {
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody can read this file.</p>
+    Done(all) => <p>@{all.split("\n").length} lines</p>
+  }
+}
+--- lookalike
+component Preview() {
+  mount Async<string, HttpError> notes = http.browser.get<string>("https://notes.example/today")
+  match (notes) {
+    Pending => <p>One moment</p>
+    Failed => <p>No notes today.</p>
+    Done(all) => <p>@{all.split("\n").length} lines</p>
+  }
+}
+
 === A timer that sleeps before it goes on
 Row: E8.
 --- wrong, ui/slides.component.lr
