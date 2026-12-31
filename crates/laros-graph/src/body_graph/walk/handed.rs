@@ -93,6 +93,10 @@ impl Walk<'_> {
                 Some(context) => {
                     let place = BodyPlace::Handed(arg.value);
                     self.read_handed(arg.value, place, context, &mut reads);
+                    // Code that runs later adds nothing to who hands it over but what picks it.
+                    if matches!(context, Context::Handler | Context::Task) {
+                        reads.retain(|read| read.is_condition);
+                    }
                 }
                 None => self.read(arg.value, &mut reads),
             }
