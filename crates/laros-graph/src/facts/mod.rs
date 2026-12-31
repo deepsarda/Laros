@@ -10,6 +10,7 @@ mod key;
 mod seeds;
 mod set;
 mod told;
+mod travel;
 
 use laros_base::{ItemKey, Name};
 use laros_hir::Place;
@@ -22,6 +23,7 @@ pub(crate) use seeds::runs_elsewhere;
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
 pub use told::{CodeOf, told};
+pub use travel::{Travels, travel};
 
 /// Everything that's known of one node, or of one body.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
@@ -38,12 +40,21 @@ pub struct Facts {
 }
 
 /// What a value depends on.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
-pub struct Key {
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Key<E = Input> {
     /// What it's made of.
-    pub direct: ElemSet<Input>,
+    pub direct: ElemSet<E>,
     /// What only the arguments of a read were made of: they say which answer it is, and the answer has its own key.
-    pub via_arg: ElemSet<Input>,
+    pub via_arg: ElemSet<E>,
+}
+
+impl<E> Default for Key<E> {
+    fn default() -> Self {
+        Self {
+            direct: ElemSet::default(),
+            via_arg: ElemSet::default(),
+        }
+    }
 }
 
 /// What code does.
@@ -136,7 +147,7 @@ impl Facts {
     }
 }
 
-impl Key {
+impl<E: Ord + Clone> Key<E> {
     /// See [`Facts::join`].
     pub fn join(&mut self, other: &Self) -> bool {
         let Self { direct, via_arg } = other;
