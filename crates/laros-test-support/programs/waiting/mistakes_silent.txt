@@ -5,14 +5,12 @@ A `.map` that numbers its rows with a `mut` of the component
 A `log` line that loads what it shows
 A `log` line with a function that also changes state
 A `match` on a function of the component that loads
-A `match` that loads what it shows
 A `mut` whose first value loads
 A call of a function in another file that does nothing but give a value
 A call of an own function that does nothing but give a value
 A click that calls a function of another file which waits
 A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
-A click that sleeps, to hide a note again
 A component that calls a plain function which loads
 A constant that needs itself through another file
 A constant whose function reads the constant
@@ -41,10 +39,8 @@ A page with a heading, in a layout's paragraph
 A plain value from a function that calls another one, which reads a store
 A plain value from a function that reads a prop
 A plain value from a function that reads the state
-A read that starts inside an `if` of the page
 A row's text from a function that counts the rows
 A save that starts in a function which the component's first value needs
-A save that starts with the component
 A sorted list that nothing uses
 A test for `.filter` that calls a function which changes state
 A test for `.filter` that counts beside it

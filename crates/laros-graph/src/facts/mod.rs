@@ -4,17 +4,23 @@
 //! Each fact is a set that only grows: joining two never takes anything out, so the order in which the engine reaches
 //! the nodes changes nothing.
 
+mod context_check;
 mod does;
 mod key;
+mod seeds;
 mod set;
+mod told;
 
 use laros_base::{ItemKey, Name};
 use laros_hir::Place;
 use laros_types::TypeDefId;
 
+pub use context_check::{GraphCase, GraphError, context_errors};
 pub use does::{DenialKind, Failure, GiveUpKind, Op, Raised, SessionOp};
 pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, TermRoot};
+pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
+pub use told::told;
 
 /// Everything that's known of one node, or of one body.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]

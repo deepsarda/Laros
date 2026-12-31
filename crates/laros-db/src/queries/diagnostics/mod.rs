@@ -137,7 +137,11 @@ pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic
 
 /// The declarations of `file` with one of the syntax errors in `found`. What the types say there may only follow from
 /// it: in `let amount = 0`, `amount` is no variable.
-fn written_wrong(db: &dyn Db, file: SourceFile, found: &[Diagnostic]) -> HashSet<ItemKey> {
+pub(super) fn written_wrong(
+    db: &dyn Db,
+    file: SourceFile,
+    found: &[Diagnostic],
+) -> HashSet<ItemKey> {
     let errors = found.iter().filter(|error| error.code().is_syntax());
     let in_an_item = errors.filter_map(|error| match &error.anchor {
         Anchor::Item { item, .. } => Some(item.clone()),

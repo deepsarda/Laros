@@ -1,0 +1,67 @@
+//! What the graph knows of each node of a body, and what's wrong with it.
+
+use std::sync::Arc;
+
+use laros_diagnostics::Diagnostic;
+use laros_graph::body_graph::BodyId;
+use laros_graph::facts::{GraphError, ItemFacts, context_errors, facts_of, told};
+
+use crate::Db;
+use crate::inputs::{ItemId, SourceFile};
+use crate::queries::diagnostics::{front_end_diagnostics, written_wrong};
+use crate::queries::hir::{body, file_items};
+use crate::queries::types::DbDecl;
+
+use super::body::body_graph;
+
+/// What's checked by itself: one body of a declaration.
+#[salsa::interned(debug)]
+pub struct GraphScope<'db> {
+    #[returns(ref)]
+    pub body: BodyId,
+}
+
+/// The facts of each node in the bodies of `item`.
+#[salsa::tracked(returns(clone))]
+pub fn body_facts<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemFacts> {
+    Arc::new(facts_of(&DbDecl { db }, &body_graph(db, item)))
+}
+
+/// What the rules of the graph refuse in one body.
+///
+/// Firewall: it names a node by its number, so it comes out equal as long as the body has the same nodes and does the
+/// same.
+#[salsa::tracked(returns(clone))]
+pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphError]> {
+    let id = at.body(db);
+    let item = ItemId::new(db, id.item.clone());
+    let (graph, facts) = (body_graph(db, item), body_facts(db, item));
+    let bodies = graph.bodies.iter().zip(&facts.bodies);
+    let here = bodies.filter(|(body, _)| body.id == *id);
+    here.flat_map(|(body, facts)| context_errors(body, facts))
+        .collect()
+}
+
+/// What the graphs of the declarations in `file` have wrong, in their order. As the types, they wait until a
+/// declaration is written right.
+#[salsa::tracked(returns(clone))]
+pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
+    let wrong = written_wrong(db, file, &front_end_diagnostics(db, file));
+    let mut out = Vec::new();
+    for item in file_items(db, file).all_items() {
+        if wrong.contains(&item.key) {
+            continue;
+        }
+        let item_id = ItemId::new(db, item.key.clone());
+        for graph in &body_graph(db, item_id).bodies {
+            let errors = graph_errors(db, GraphScope::new(db, graph.id.clone()));
+            if errors.is_empty() {
+                continue;
+            }
+            let body = body(db, item_id);
+            let errors = errors.iter();
+            out.extend(errors.map(|error| told(&DbDecl { db }, &body, graph, error)));
+        }
+    }
+    out.into()
+}

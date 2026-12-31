@@ -65,6 +65,11 @@ messages! {
             text: "«who» can't change data by itself, but this one «does»",
             help: ["Put it in an action, which knows when it's saved and what went wrong, for example: `Action<string, void> add = action(addTodo)`. Then write `add.run(title)` here."],
         }
+        WriteByItself {
+            holes: [who, does],
+            text: "«who» can't change data by itself, but this one «does»",
+            help: ["Put it in an action, for example: `Action<string, void> add = action(addTodo)`. Then start it when somebody does something, for example: `on:click=@{() => add.run(title)}`."],
+        }
         Log {
             holes: [does],
             text: "A field of a `log` line can't start a call, but this one «does»",
@@ -82,6 +87,11 @@ messages! {
         }
     }
     E003 {
+        Markup {
+            holes: [does],
+            text: "A piece of markup can't wait, but this one «does»",
+            help: ["Put it above the markup, for example: `derived Async<string, JsError> text = file.text()`. Then show it with a `match`."],
+        }
         Waits {
             holes: [who, does],
             text: "«who» can't wait, but this one «does»",

@@ -18,6 +18,7 @@ use crate::Db;
 use crate::inputs::NameId;
 use crate::laros_file::{self as laros, LarosFile, laros_files};
 
+use super::graph::facts::graph_diagnostics_for;
 use super::hir::bodies_of;
 
 /// Every name that a Laros file of the project declares at its top level, with the files that do.
@@ -37,7 +38,7 @@ pub fn files_with_name<'db>(db: &'db dyn Db, name: NameId<'db>) -> Arc<[Declared
     declared_names(db).called(name.name(db)).collect()
 }
 
-/// Every front-end diagnostic of `file`, like [`laros::front_end_diagnostics`]. The ones about a name that's
+/// Every diagnostic of `file`: [`laros::file_diagnostics`], then those of its graphs. The ones about a name that's
 /// found nowhere say here which files of the project have it, and how it's reached there. Where that takes an
 /// import from the only one, their edit writes it.
 ///
@@ -45,6 +46,7 @@ pub fn files_with_name<'db>(db: &'db dyn Db, name: NameId<'db>) -> Arc<[Declared
 #[must_use]
 pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
     let mut found = laros::file_diagnostics(db, file).to_vec();
+    found.extend(graph_diagnostics_for(db, file.source()).iter().cloned());
     if found.is_empty() {
         return found;
     }

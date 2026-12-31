@@ -97,6 +97,17 @@ impl ContextOp {
     pub fn takes_time(self) -> bool {
         matches!(self, Self::StartRead | Self::CallWrite | Self::Waits)
     }
+
+    /// What a call of a function that does it counts as. One that takes time is waited for, unless its `Async` `is_kept`:
+    /// where a live value starts, and as the value of a `mount`.
+    #[must_use]
+    pub fn in_a_call(self, is_kept: bool) -> Self {
+        if self.takes_time() && !is_kept {
+            Self::Waits
+        } else {
+            self
+        }
+    }
 }
 
 /// What a function reads that nobody gave it, and that differs from one call to the next.
