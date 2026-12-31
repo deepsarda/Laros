@@ -399,8 +399,8 @@ impl InferCtx<'_> {
                 let _ = self.type_expr(val, None);
             }
             (Some(val), expected) => {
-                if let Some(Together::Settled(held)) = &mut self.scope.together {
-                    held.insert(val);
+                if let Some(Together::Settled) = self.scope.together {
+                    self.holds_failures_of(self.body.values_of(val));
                 }
                 self.scope.of_lambda.returned.push(val);
                 if self.scope.of_lambda.gives_back {

@@ -221,6 +221,9 @@ pub struct BodyTypes {
     pub quoted_props: BTreeMap<(ElementId, u32), Ty>,
     /// Plain-value `call()?` sites handed to Phase 3's fact engine.
     pub plain_try_sites: Vec<PlainTrySite>,
+    /// Each value whose failure an `Async.settled` holds, so that no `?` goes behind it: the `charge(a)` of
+    /// `Async.settled(charge(a), charge(b))`.
+    pub held_failures: BTreeSet<ExprId>,
     /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
     pub field_reads: BTreeSet<ExprId>,
     /// Each name that only the expected type knows, like the `System` of `System { content: q }`. Name lookup's
@@ -251,6 +254,7 @@ impl BodyTypes {
             tag_type_args,
             quoted_props,
             plain_try_sites,
+            held_failures: _,
             field_reads: _,
             settled: _,
         } = self;

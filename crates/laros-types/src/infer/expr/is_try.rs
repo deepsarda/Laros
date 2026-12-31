@@ -14,7 +14,6 @@ use crate::packages::is_told_by_javascript;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::super::call::Together;
 use super::super::case_pat::{Written, names_in_front};
 use super::super::cases_left::{CasesLeft, Narrowed, VALUE, way_into};
 use super::super::narrow::{NarrowEnv, Narrowing, Place};
@@ -241,9 +240,7 @@ impl InferCtx<'_> {
         operand: ExprId,
         expected: Option<&Ty>,
     ) -> Ty {
-        if let Some(Together::Settled(held)) = &self.scope.together
-            && held.contains(&expr_id)
-        {
+        if self.types.held_failures.contains(&expr_id) {
             self.emit_expr(expr_id, T019::InSettled {});
             self.type_expr(operand, None);
             return Ty::Unknown;

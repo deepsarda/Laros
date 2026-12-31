@@ -155,20 +155,8 @@ impl InferCtx<'_> {
 
     /// Whether `value` comes from a call that may fail for reasons of the platform, itself or down its
     /// chain of members, methods and items: `listNotes()[0]` (The ? operator, rule 4).
-    pub(super) fn may_fail(&self, mut value: ExprId) -> bool {
-        while !self.failing_calls.contains(&value) {
-            // The member of `listNotes().first()` is what's called.
-            if let Expr::Call { callee, .. } = self.body.exprs[value] {
-                value = callee;
-            }
-            let (Expr::ChainEnd(inner)
-            | Expr::Field { base: inner, .. }
-            | Expr::Index { base: inner, .. }) = self.body.exprs[value]
-            else {
-                return false;
-            };
-            value = inner;
-        }
-        true
+    pub(super) fn may_fail(&self, value: ExprId) -> bool {
+        let mut chain = self.body.chain_of(value);
+        chain.any(|it| self.failing_calls.contains(&it))
     }
 }

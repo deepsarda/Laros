@@ -2,7 +2,6 @@
 //! calls together, and Types → Combining reads). What they give depends on the body they stand in, so no file of the
 //! library declares them.
 
-use std::collections::BTreeSet;
 use std::slice::from_ref;
 
 use laros_base::Name;
@@ -18,19 +17,19 @@ use super::super::expr::said_by;
 use super::super::near_names::name_in;
 
 /// What starts code together with other code.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub(in crate::infer) enum Together {
     /// `Async.all`
     All,
-    /// `Async.settled`, with the calls whose failures it holds. A `?` would pass one on.
-    Settled(BTreeSet<ExprId>),
+    /// `Async.settled`, which holds each failure.
+    Settled,
 }
 
 impl Together {
     pub(in crate::infer) fn callee(&self) -> &'static str {
         match self {
             Self::All => "Async.all",
-            Self::Settled(_) => "Async.settled",
+            Self::Settled => "Async.settled",
         }
     }
 }
@@ -221,8 +220,14 @@ impl InferCtx<'_> {
         is_unused: bool,
         expected: Option<&Ty>,
     ) -> Ty {
-        let held = || Together::Settled(values.iter().copied().collect());
-        let started = if settles { held() } else { Together::All };
+        let started = if settles {
+            for &value in values {
+                self.holds_failures_of(self.body.values_of(value));
+            }
+            Together::Settled
+        } else {
+            Together::All
+        };
         let around = self.scope.together.replace(started);
         let ty = if settles {
             let mut outcomes = Vec::with_capacity(values.len());
@@ -242,6 +247,11 @@ impl InferCtx<'_> {
         };
         self.scope.together = around;
         ty
+    }
+
+    /// Notes that an `Async.settled` gives what goes wrong in `values`, as a value of its list.
+    pub(in crate::infer) fn holds_failures_of(&mut self, values: Vec<ExprId>) {
+        self.types.held_failures.extend(values);
     }
 
     /// The calls of an `Async.all` whose values are kept, where `expected` is wanted.
@@ -313,9 +323,11 @@ impl InferCtx<'_> {
         let function = Ty::func([item], gives.clone());
         let mut last = None;
         if let Expr::Lambda(lambda) = self.body.exprs[run] {
-            last = self.last_stmt_expr(self.body.inner[lambda].block);
+            let block = self.body.inner[lambda].block;
+            last = self.last_stmt_expr(block);
             let started = if settles {
-                Together::Settled(last.into_iter().collect())
+                self.holds_failures_of(self.body.values_of_block(block));
+                Together::Settled
             } else {
                 Together::All
             };

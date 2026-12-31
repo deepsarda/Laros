@@ -34,6 +34,21 @@ impl Body {
         self.ends_of(self.given_by_block(block), |it| self.given_by(it))
     }
 
+    /// `value`, and what's in front of it in its chain of calls, members and items: `db.notes.all()[0]` goes down to `db`.
+    pub fn chain_of(&self, value: ExprId) -> impl Iterator<Item = ExprId> {
+        std::iter::successors(Some(value), |&at| {
+            if let Expr::Call { callee: inner, .. }
+            | Expr::ChainEnd(inner)
+            | Expr::Field { base: inner, .. }
+            | Expr::Index { base: inner, .. } = self.exprs[at]
+            {
+                Some(inner)
+            } else {
+                None
+            }
+        })
+    }
+
     fn ends_of(
         &self,
         mut left: Vec<ExprId>,
