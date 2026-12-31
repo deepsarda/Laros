@@ -34,8 +34,11 @@ pub struct ShapePart {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SkeletonKind {
-    /// The body itself. The graph has no node for it.
+    /// The body itself. The graph has no node for it, and none for an `Await`.
     Root,
+    /// All that waits for an awaited value, by the value's place among those of the declaration. It's never shown without
+    /// what's in it, and what stands around it doesn't wait.
+    Await(u32),
     Part(PartKind),
 }
 
@@ -67,6 +70,8 @@ pub enum StepKind {
     If,
     /// An arm of a `match`.
     Arm,
+    /// All that waits for an awaited value.
+    Await,
     /// What a `<Boundary>` has between its tags.
     Boundary,
     /// The part itself.

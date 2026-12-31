@@ -38,13 +38,13 @@ pub fn skeleton_shape<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<Ske
 /// Firewall: a value that comes from nowhere new, or a reworded text, leaves it equal.
 #[salsa::tracked(returns(clone))]
 pub fn part_skeleton<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<PartSkeleton>> {
-    skeleton_shape(db, item)?;
+    let shape = skeleton_shape(db, item)?;
     let (decls, graph) = (DbDecl { db }, body_graph(db, item));
     let summary_of = |_: &Node, called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
     let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
     let seeds = facts_of(&decls, &graph, &reads_a_cookie);
     let own = own(&decls, &graph, seeds, &summary_of);
     let code = (&*body(db, item), &infer(db, item).block);
-    let skeleton = skeleton_of(&decls, item.key(db), code, &graph, &own);
+    let skeleton = skeleton_of(&decls, item.key(db), code, &graph, &own, &shape);
     Some(Arc::new(skeleton))
 }

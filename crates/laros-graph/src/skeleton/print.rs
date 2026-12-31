@@ -20,6 +20,7 @@ impl fmt::Display for Step {
             StepKind::For => ("For", false),
             StepKind::If => ("If", false),
             StepKind::Arm => ("Arm", true),
+            StepKind::Await => ("Await", false),
             StepKind::Boundary => ("Boundary", false),
             StepKind::Part => ("Part", true),
         };
@@ -100,6 +101,7 @@ pub fn print_shape(shape: &SkeletonShape) -> String {
     for (at, part) in shape.parts.iter().enumerate() {
         let kind = match part.kind {
             SkeletonKind::Root => "root",
+            SkeletonKind::Await(_) => "await",
             SkeletonKind::Part(PartKind::Element) => "element",
             SkeletonKind::Part(PartKind::If) => "if",
             SkeletonKind::Part(PartKind::For) => "for",

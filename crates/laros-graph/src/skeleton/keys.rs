@@ -5,12 +5,16 @@ use laros_base::ItemKey;
 use laros_hir::{Body, Expr};
 use laros_types::{BodyTypes, DeclDb, Ty};
 
-use crate::body_graph::{BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region};
+use crate::body_graph::{
+    BodyGraph, BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region,
+};
 use crate::contexts::Context;
-use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, is_exposed, travel};
+use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, Travels as _, is_exposed, travel};
 
+use super::awaits::made_with;
 use super::bodies::{Bodies, is_part};
 use super::cut::cut_of;
+use super::model::{SkeletonKind, SkeletonShape};
 use super::reasons::{self, OwnReason};
 use super::uses;
 
@@ -43,8 +47,8 @@ pub struct SkeletonPart {
     pub key: Key<Hole>,
     /// Each once, in the order of [`OwnReason`].
     pub reasons: Vec<OwnReason>,
-    /// Whether it's a `match` on an answer, or on a stream of them. Only a server fills such a part, unless something in
-    /// the browser changes what it shows.
+    /// Whether it's a `match` on an answer or on a stream of them, or waits for one. Only a server fills such a part,
+    /// unless something in the browser changes what it shows.
     pub is_read: bool,
 }
 
@@ -58,7 +62,8 @@ pub struct ReadSite {
     pub argument: ElemSet<Hole>,
 }
 
-/// Works out what the parts of `item` depend on. `own` is what each node of `graph` brings by itself.
+/// Works out what the parts of `shape` depend on, which is that of `item`. `own` is what each node of `graph` brings by
+/// itself.
 #[must_use]
 pub fn skeleton_of(
     db: &dyn DeclDb,
@@ -66,6 +71,7 @@ pub fn skeleton_of(
     (body, types): (&Body, &BodyTypes),
     graph: &ItemGraph,
     own: &ItemFacts,
+    shape: &SkeletonShape,
 ) -> PartSkeleton {
     let bodies = Bodies::of(item, body, graph);
     let mut reads = Vec::new();
@@ -92,7 +98,9 @@ pub fn skeleton_of(
         });
         all.push(nodes.collect());
     }
-    settle(graph, &bodies, &mut all);
+    // What a function takes itself reaches a call of it by the arguments.
+    let is_taken = |hole: &Hole, root| matches!(hole, Hole::Bound(bound) if Some(bodies.bound()[*bound as usize].root) == root);
+    settle(graph, &bodies, &mut all, is_taken);
     let reads = reads
         .into_iter()
         .map(|((at, index), callee, function)| ReadSite {
@@ -133,7 +141,39 @@ pub fn skeleton_of(
             parts.push(part);
         }
     }
-    PartSkeleton { parts, reads }
+    let mut parts = parts.into_iter();
+    let parts = shape.parts.iter().map(|part| {
+        if let SkeletonKind::Await(at) = part.kind {
+            let root = bodies.place_of(BodyPlace::Root);
+            return SkeletonPart {
+                key: awaited(
+                    bodies.awaited()[at as usize],
+                    &graph.bodies[root],
+                    &all[root],
+                ),
+                reasons: Vec::new(),
+                is_read: true,
+            };
+        }
+        parts.next().expect("a shape has the nodes of its graph")
+    });
+    PartSkeleton {
+        parts: parts.collect(),
+        reads,
+    }
+}
+
+/// What the reads depend on that the `derived` at the node `value` waits for.
+fn awaited(value: u32, graph: &BodyGraph, keys: &[Key<Hole>]) -> Key<Hole> {
+    let mut key = Key::default();
+    for link in graph.links.iter().filter(|link| link.is_awaited) {
+        if made_with(link, graph) == Some(value)
+            && let Some(brought) = keys[link.from as usize].along(link)
+        {
+            key.join(&brought);
+        }
+    }
+    key
 }
 
 /// Whether the `match` at `origin` has an arm for each state of an answer.
@@ -171,8 +211,13 @@ fn read_by<'a>(db: &dyn DeclDb, node: &'a Node, region: Region) -> Option<&'a It
 }
 
 /// Lets `keys` travel, and brings what a function of the declaration depends on to each call of it, until neither changes
-/// anything.
-fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
+/// anything. What `is_taken` by the function with that root stays there.
+pub(super) fn settle<E: Ord + Clone>(
+    graph: &ItemGraph,
+    bodies: &Bodies<'_>,
+    keys: &mut [Vec<Key<E>>],
+    is_taken: impl Fn(&E, Option<u32>) -> bool,
+) {
     let mut is_settled = false;
     while !is_settled {
         is_settled = !travel(graph, keys);
@@ -182,13 +227,9 @@ fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
                     continue;
                 };
                 let called = BodyPlace::Function(function);
-                // What it takes reaches the call by the arguments.
                 let root = bodies.root_of(called);
-                let is_taken = |bound: u32| Some(bodies.bound()[bound as usize].root) == root;
-                let direct = all_of(
-                    &keys[bodies.place_of(called)],
-                    |hole| !matches!(hole, Hole::Bound(bound) if is_taken(*bound)),
-                );
+                let of = &keys[bodies.place_of(called)];
+                let direct = all_of(of, |it| !is_taken(it, root));
                 let via_arg = ElemSet::default();
                 let brought = Key { direct, via_arg };
                 is_settled &= !keys[at][index].join(&brought);
@@ -198,10 +239,10 @@ fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
 }
 
 /// What the nodes of one body depend on together, as far as `counts` says yes.
-pub(super) fn all_of(keys: &[Key<Hole>], counts: impl Fn(&Hole) -> bool) -> ElemSet<Hole> {
+pub(super) fn all_of<E: Ord + Clone>(keys: &[Key<E>], counts: impl Fn(&E) -> bool) -> ElemSet<E> {
     let all = keys.iter().flat_map(|key| key.direct.iter());
     let all = all.filter(|(elem, _)| match elem {
-        Elem::Own(hole) => counts(hole),
+        Elem::Own(own) => counts(own),
         Elem::Slot(_) => true,
     });
     all.map(|(elem, bit)| (elem.clone(), bit)).collect()

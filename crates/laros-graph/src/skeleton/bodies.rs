@@ -7,9 +7,11 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::Body;
 use laros_types::{Ty, is_std_named};
 
-use crate::body_graph::{BodyPlace, ItemGraph, LinkEnd, Node, NodeKind, Origin, ValueNode};
+use crate::body_graph::{BodyPlace, ItemGraph, LinkEnd, Node, NodeKind, ValueNode};
 
+use super::awaits::awaited_in;
 use super::model::{Bound, BoundKind, Handed};
+use super::names;
 
 /// A node of one of the bodies.
 pub(super) type At = (BodyPlace, u32);
@@ -25,6 +27,8 @@ pub(super) struct Bodies<'a> {
     bound: Vec<Bound>,
     /// The place of each parameter in `bound`.
     bound_at: HashMap<At, u32>,
+    /// The nodes of the values that the declaration's own block awaits.
+    awaited: Vec<u32>,
     /// The node of the body around it that a captured value comes from.
     around: HashMap<At, At>,
 }
@@ -52,6 +56,7 @@ impl<'a> Bodies<'a> {
         let mut bound = Vec::new();
         let mut bound_at = HashMap::new();
         let mut parts = 0;
+        let mut awaited = Vec::new();
         for graph in &graph.bodies {
             let place = graph.id.place;
             let own = graph.nodes.iter().filter(|it| is_part(it)).count();
@@ -66,6 +71,10 @@ impl<'a> Bodies<'a> {
                     bound.push(Bound { root, kind, name });
                 }
             }
+            if place == BodyPlace::Root {
+                awaited = awaited_in(graph);
+                parts += number(awaited.len());
+            }
             parts += 1 + number(own);
         }
         let places = graph.bodies.iter().enumerate();
@@ -77,6 +86,7 @@ impl<'a> Bodies<'a> {
             roots,
             bound,
             bound_at,
+            awaited,
             around,
         }
     }
@@ -103,6 +113,11 @@ impl<'a> Bodies<'a> {
     /// The place of the parameter `at` among those.
     pub(super) fn bound_at(&self, at: At) -> Option<u32> {
         self.bound_at.get(&at).copied()
+    }
+
+    /// The node of each value that the declaration awaits, in written order. Each has a part that waits for it.
+    pub(super) fn awaited(&self) -> &[u32] {
+        &self.awaited
     }
 
     /// Where the body at `place` stands in the graph.
@@ -143,7 +158,7 @@ impl<'a> Bodies<'a> {
     }
 }
 
-fn number(at: usize) -> u32 {
+pub(super) fn number(at: usize) -> u32 {
     u32::try_from(at).expect("fewer than 2^32 parts, and fewer parameters")
 }
 
@@ -158,11 +173,7 @@ fn bound_by(
     if node.kind != NodeKind::Value(ValueNode::Param) {
         return None;
     }
-    let name = if let Origin::Local(local) = node.origin {
-        body.locals[local].name.clone()
-    } else {
-        Name::missing()
-    };
+    let name = names::declared(body, node.origin).unwrap_or_else(Name::missing);
     let kind = if place != BodyPlace::Root {
         BoundKind::MarkupParam
     } else if name.as_str() == "children" {

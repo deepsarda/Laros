@@ -47,6 +47,15 @@ fn tag(body: &Body, origin: Origin) -> Name {
     }
 }
 
+/// The name of the value that's declared at `origin`.
+pub(super) fn declared(body: &Body, origin: Origin) -> Option<Name> {
+    if let Origin::Local(local) = origin {
+        Some(body.locals[local].name.clone())
+    } else {
+        None
+    }
+}
+
 /// The names that an `if` or a `match` tests, like `add.status`, or that of a loop's row.
 fn tested(body: &Body, origin: Origin) -> Vec<Name> {
     if let Origin::Stmt(stmt) = origin

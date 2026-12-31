@@ -1,5 +1,7 @@
 //! What a route needs to know of one body to place it (Compiler → 14. Keys and the route graph → Part skeletons).
 
+mod adding;
+mod awaits;
 mod bodies;
 mod cut;
 mod keys;
@@ -8,6 +10,7 @@ mod names;
 mod print;
 mod reasons;
 mod shape;
+mod stands;
 mod uses;
 
 pub use keys::{Hole, PartSkeleton, ReadSite, SkeletonPart, skeleton_of};

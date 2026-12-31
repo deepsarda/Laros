@@ -18,8 +18,17 @@ pub(super) fn cut_of(
     bodies: &Bodies<'_>,
     keys: &[Vec<Key<Hole>>],
 ) -> Key<Hole> {
-    let mut run = handlers_of(element, bodies);
     let mut cut = Key::default();
+    for from in read_by_handlers(element, bodies) {
+        cut.join(&worked_out(from, bodies, keys));
+    }
+    cut
+}
+
+/// The nodes outside of the handlers of `element` whose values they read.
+pub(super) fn read_by_handlers(element: ElementId, bodies: &Bodies<'_>) -> Vec<At> {
+    let mut run = handlers_of(element, bodies);
+    let mut read = Vec::new();
     let mut next = 0;
     while let Some(&place) = run.get(next) {
         next += 1;
@@ -34,12 +43,13 @@ pub(super) fn cut_of(
                 if !run.contains(&called) {
                     run.push(called);
                 }
-            } else if !run.contains(&from.0) {
-                cut.join(&worked_out(from, bodies, keys));
+            } else {
+                read.push(from);
             }
         }
     }
-    cut
+    read.retain(|from| !run.contains(&from.0));
+    read
 }
 
 /// The code that the events of `element` run.
