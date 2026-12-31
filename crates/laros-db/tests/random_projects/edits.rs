@@ -12,9 +12,10 @@ use std::collections::BTreeMap;
 
 use laros_base::FilePath;
 use laros_db::LarosDb;
-use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng, mutate};
+use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng, assert_passes, mutate};
 
 use crate::answers::Comparing;
+use crate::code_in_places::edited_code_in_places;
 use crate::linked::edited_linked_project;
 use crate::neutral_edits::{add_a_line, is_neutral};
 use crate::pipeline::{Observation, Order, ProjectFile, database, is_clean, observe};
@@ -149,6 +150,9 @@ fn check_edit(
     }
 
     exercised.push("edited");
+    if after.has_an_error_of_the_graph() {
+        exercised.push("an error of the graph");
+    }
     if before.report_difference(&after).is_some() {
         exercised.push("an edit that changes the report");
     }
@@ -218,4 +222,35 @@ fn an_edit_settles_and_unsettles_names_in_other_files_as_a_fresh_database_does()
     let summary = run.run(edited_linked_project, check_edits);
     summary.assert_share("an error that goes away in another file", 5);
     summary.assert_share("an error that appears in another file", 5);
+}
+
+#[test]
+fn an_edit_of_what_code_does_changes_the_errors_as_in_a_fresh_database() {
+    let run = Fuzz::new("edited code in places", CASES / 2);
+    let summary = run.run(edited_code_in_places, check_edits);
+    summary.assert_share("an error of the graph", 3);
+    summary.assert_share("an edit that changes the report", 6);
+    summary.assert_share("an error that goes away in another file", 40);
+    summary.assert_share("an error that appears in another file", 20);
+    summary.assert_share("a line added where it changes no meaning", 5);
+}
+
+/// Salsa panicked at the second edit, in `summary`: "returned the same value, but the previous execution changed at R6 and
+/// the new execution changed at R5".
+#[test]
+fn a_function_that_calls_itself_for_a_moment_gives_what_a_fresh_database_does() {
+    for [before, between] in [
+        ["function void a() { b() }\n", "function void a() { a() }\n"],
+        [
+            "function void b() { log.info(\"b\") }\nfunction void a() { b(); log.info(\"a\") }\n",
+            "function void b() { log.info(\"b\") }\nfunction void a() { b(); a() }\n",
+        ],
+    ] {
+        let files = vec![
+            (String::from("lib/a.lr"), before.to_owned()),
+            (edited("lib/a.lr", 1), between.to_owned()),
+            (edited("lib/a.lr", 2), before.to_owned()),
+        ];
+        assert_passes(&Input { files }, check_edits);
+    }
 }

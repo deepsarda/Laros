@@ -2,8 +2,13 @@
 //! a call, waits or changes the page, in an `effect`, a handler, the markup. Some do it through functions of another
 //! file, which call each other. So the graph has an error in nearly half of them, and in hardly any other random
 //! project.
+//!
+//! An edit puts another piece of code into one of the places, or adds a line that changes no meaning.
 
 use laros_test_support::fuzz::{Input, Rng};
+
+use crate::edits::edited;
+use crate::neutral_edits::add_a_line;
 
 const TOOLS: &str = "lib/tools.lr";
 const COMPONENT: &str = "ui/names.component.lr";
@@ -94,6 +99,36 @@ pub(crate) fn code_in_places(rng: &mut Rng) -> Input {
     Input {
         files: files.into(),
     }
+}
+
+/// A project, and up to three edits, one after the other.
+pub(crate) fn edited_code_in_places(rng: &mut Rng) -> Input {
+    let mut all = FILES.map(|(path, text)| codes(rng, path, text));
+    let texts = FILES.iter().zip(&all);
+    let mut files: Vec<(String, String)> = texts
+        .map(|((path, text), codes)| ((*path).to_owned(), with_codes(text, codes)))
+        .collect();
+    let edits = rng.between(1, 3);
+    for edit in 1..=edits {
+        // What the functions of `TOOLS` do counts for the other files too. The first file has no place.
+        let of_tools = FILES.iter().position(|(path, _)| *path == TOOLS);
+        let any = rng.between(1, FILES.len() - 1);
+        let nth = of_tools.filter(|_| rng.one_in(2)).unwrap_or(any);
+        let ((path, text), codes) = (FILES[nth], &mut all[nth]);
+        let after = if edit == edits && rng.one_in(2) {
+            add_a_line(rng, &with_codes(text, codes))
+        } else {
+            let place = rng.below(codes.len());
+            let sign = text.matches(SIGNS).nth(place).expect("a sign");
+            let old = codes[place].clone();
+            while codes[place] == old {
+                codes[place] = code(rng, path, sign);
+            }
+            with_codes(text, codes)
+        };
+        files.push((edited(path, edit), after));
+    }
+    Input { files }
 }
 
 /// Code for each place in `text`, one of [`FILES`], in their order.
