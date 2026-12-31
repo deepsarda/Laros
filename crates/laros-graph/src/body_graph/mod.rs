@@ -4,7 +4,7 @@ mod model;
 mod walk;
 
 pub use model::{
-    BodyGraph, BodyId, BodyPlace, Branch, Callee, ItemGraph, Link, LinkEnd, LinkKind, Named, Node,
-    NodeId, NodeKind, OnFailure, Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
+    BodyGraph, BodyId, BodyPlace, Branch, Callee, Given, ItemGraph, Link, LinkEnd, LinkKind, Named,
+    Node, NodeId, NodeKind, OnFailure, Origin, PartKind, Region, SinkKind, StepKind, ValueNode,
 };
 pub use walk::{TypedBody, graph_of};

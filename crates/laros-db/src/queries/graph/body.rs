@@ -19,7 +19,8 @@ const MOST_CODE: usize = 50;
 
 /// The nodes and links of the block of `item`.
 ///
-/// Firewall: it comes out equal after a comment, and after a change of a literal or of a text in the markup.
+/// Firewall: it comes out equal after a comment, and after a change of a text in the markup, or of a literal that no call
+/// is given.
 #[salsa::tracked(returns(clone))]
 pub fn body_graph<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemGraph> {
     let key = item.key(db);

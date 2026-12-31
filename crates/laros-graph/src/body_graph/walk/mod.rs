@@ -6,6 +6,7 @@ mod blocks;
 mod bodies;
 mod calls;
 mod failures;
+mod given;
 mod handed;
 mod markup;
 mod reads;
@@ -20,10 +21,11 @@ use laros_hir::{
 use laros_types::{BodyTypes, DeclDb, ItemSignatureKind, Ty};
 
 use crate::contexts::Context;
+use crate::facts::{Term, TermRoot};
 
 use super::model::{
-    BodyPlace, Branch, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Origin, Region,
-    ValueNode,
+    BodyPlace, Branch, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Origin,
+    Region, ValueNode,
 };
 use bodies::{Capture, Draft, Gives, Making, Source, functions_of};
 use failures::on_failure_in;
@@ -53,6 +55,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         locals: ArenaMap::new(),
         homes: ArenaMap::new(),
         captures: Vec::new(),
+        terms: ArenaMap::new(),
         deciding: Vec::new(),
         entered: 0,
         around: Around::default(),
@@ -61,8 +64,9 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
     let has_one_region = !item.kind.has_component_body();
     let region = has_one_region.then(|| own.map_or(Region::Callers, Region::Fixed));
     walk.body_at(BodyPlace::Root, region, own, None, |walk| {
-        for &param in &of.body.params {
+        for (at, &param) in (0..).zip(&of.body.params) {
             walk.declare(ValueNode::Param, param, None);
+            walk.terms.insert(param, Term::new(TermRoot::Param(at), []));
         }
         let gives = if let ItemSignatureKind::Function(function) = &db.signature(item).kind {
             Gives::of(&function.return_ty)
@@ -132,6 +136,9 @@ struct Walk<'a> {
     /// The body that declares each function of a block, which code may name in front of it.
     homes: ArenaMap<LocalId, usize>,
     captures: Vec<Capture>,
+    /// Which value a name stands for, where the code says it: a parameter of the declaration, and a constant that's set
+    /// to one or to `Viewer`.
+    terms: ArenaMap<LocalId, Term>,
     /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
     deciding: Vec<(u32, Branch)>,
     /// How many pieces of code the walk has gone into.
@@ -211,6 +218,7 @@ impl Walk<'_> {
             region,
             ty,
             on_failure: None,
+            given: Box::default(),
         });
         if let Some(part) = self.around.part.filter(|_| is_part) {
             self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);
@@ -224,31 +232,28 @@ impl Walk<'_> {
 
     fn link(&mut self, kind: LinkKind, from: u32, to: LinkEnd, cause: Cause) {
         let body = self.here;
-        self.bodies[body].links.push(Draft {
-            kind,
-            from: Source::Node { body, node: from },
-            to,
-            fields: Vec::new(),
-            is_awaited: false,
-            is_condition: false,
-            cause,
-        });
+        let from = Source::Node { body, node: from };
+        let draft = Draft::plain(kind, from, to, cause);
+        self.bodies[body].links.push(draft);
     }
 
     /// Links the node to each value that it's made from.
     fn uses(&mut self, reads: &[Read], node: u32) {
-        self.take(LinkKind::Uses, reads, node);
+        self.take(LinkKind::Uses, reads, node, None);
     }
 
-    fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32) {
+    /// The same for a call whose `param` gets the values.
+    fn take(&mut self, kind: LinkKind, reads: &[Read], node: u32, param: Option<u32>) {
         let links = reads.iter().map(|read| Draft {
-            kind,
             from: read.from,
-            to: LinkEnd::Node(node),
-            fields: read.fields.clone(),
-            is_awaited: read.is_awaited,
-            is_condition: read.is_condition,
-            cause: read.cause,
+            link: Link {
+                fields: read.fields.as_slice().into(),
+                is_awaited: read.is_awaited,
+                is_condition: read.is_condition,
+                param,
+                ..Link::plain(kind, LinkEnd::Node(node), read.cause.origin)
+            },
+            place: read.cause.place,
         });
         self.bodies[self.here].links.extend(links);
     }
@@ -284,6 +289,12 @@ impl Walk<'_> {
         };
         let region = self.around.region;
         let region = region.unwrap_or_else(|| self.region(Region::Fixed(context)));
+        if kind == ValueKind::Const
+            && let Some(init) = init
+        {
+            let term = self.term_of(init);
+            self.terms.insert(local, term);
+        }
         let kind = match kind {
             _ if is_live => ValueNode::Live,
             ValueKind::Const => ValueNode::Const,

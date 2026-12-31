@@ -70,28 +70,32 @@ impl Walk<'_> {
         }
     }
 
-    /// Walks the arguments `args` of a call of `called`.
+    /// Walks the arguments `args` of a call of `called`, and gives what each one is made from.
     pub(super) fn read_args(
         &mut self,
         called: &Callee,
         on_a_value: bool,
         args: &[CallArg],
-        reads: &mut Vec<Read>,
-    ) {
+    ) -> Vec<Vec<Read>> {
         let contexts = if let Callee::Api(called) = called {
             self.contexts_fixed(called, on_a_value, args)
         } else {
             None
         };
         let contexts = contexts.unwrap_or_else(|| vec![None; args.len()]);
-        for (arg, context) in args.iter().zip(contexts) {
+        let args = args.iter().zip(contexts);
+        let read = args.map(|(arg, context)| {
+            let mut reads = Vec::new();
             match context {
                 Some(context) => {
-                    self.read_handed(arg.value, BodyPlace::Handed(arg.value), context, reads);
+                    let place = BodyPlace::Handed(arg.value);
+                    self.read_handed(arg.value, place, context, &mut reads);
                 }
-                None => self.read(arg.value, reads),
+                None => self.read(arg.value, &mut reads),
             }
-        }
+            reads
+        });
+        read.collect()
     }
 
     /// The context that the library's function `called` fixes for the functions in each of the arguments `args`, if it

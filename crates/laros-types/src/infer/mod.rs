@@ -70,6 +70,7 @@ pub use result::{
 
 use assign::{Code, RunningCode, StepUse};
 use call::InnerFunction;
+pub use call::places_of;
 use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
 use expr::TypeFrom;

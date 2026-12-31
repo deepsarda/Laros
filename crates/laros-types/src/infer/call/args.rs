@@ -36,19 +36,26 @@ impl AskedParam {
     }
 }
 
-/// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
-/// parameter, and for each one without a name behind one that's lost to an error. An option that has its name in the
-/// call is for no other argument.
+/// What [`places_of`] says for `params`.
 pub(super) fn params_of(params: &[AskedParam], args: &[CallArg]) -> Vec<Option<usize>> {
+    let params = params.iter().map(|it| (it.name.clone(), it.is_option));
+    places_of(&params.collect::<Vec<_>>(), args)
+}
+
+/// The place of the parameter that each argument is for: by its name, or by its place. `None` where there's no such
+/// parameter, and for each one without a name behind one that's lost to an error. An option that has its name in the
+/// call is for no other argument. Each of the `params` has its name, and whether it's an option.
+#[must_use]
+pub fn places_of(params: &[(Name, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
     let is_named = |name| args.iter().any(|arg| arg.name.as_ref() == Some(name));
-    let is_free = |at: &usize| !(params[*at].is_option && is_named(&params[*at].name));
+    let is_free = |at: &usize| !(params[*at].1 && is_named(&params[*at].0));
     let mut places = (0..params.len()).filter(is_free);
     let mut has_lost = false;
     let param_of = |arg: &CallArg| {
         has_lost |= arg.is_lost();
         match &arg.name {
             _ if arg.is_lost() => None,
-            Some(name) => params.iter().position(|param| param.name == *name),
+            Some(name) => params.iter().position(|(param, _)| param == name),
             None if has_lost => None,
             None => places.next(),
         }

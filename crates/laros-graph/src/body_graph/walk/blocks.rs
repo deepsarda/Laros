@@ -261,8 +261,9 @@ impl Walk<'_> {
     pub(super) fn arms(&mut self, value: ExprId, arms: &[MatchArm], reads: &mut Vec<Read>) {
         let matched = self.reads(value);
         let by = self.nodes_of(&matched);
+        let term = self.term_of(value);
         for (at, arm) in arms.iter().enumerate() {
-            self.bind(arm.pat, &matched);
+            self.bind(arm.pat, &matched, &term);
             self.decided(&by, Branch::Arm(number(at)), |this| match arm.body {
                 MatchArmBody::Expr(value) => this.read(value, reads),
                 MatchArmBody::Block(block) => this.block(block, false, reads),

@@ -1,5 +1,6 @@
-//! The graph as data. Nothing in it holds a position or a text of the code: a node and a link say by an id of the
-//! body where they come from, so a comment, another number or another word in the markup leaves the graph equal.
+//! The graph as data. Nothing in it holds a position, and of the code's texts and numbers only those that a call gives,
+//! which may say what it reads. A node and a link say by an id of the body where they come from. So a comment, another
+//! word in the markup or another number in a sum leaves the graph equal.
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::BodyNode;
@@ -7,6 +8,7 @@ use laros_hir::{ElementId, ExprId, FileBinding, InnerBodyId, LocalId, StdId, Stm
 use laros_types::Ty;
 
 use crate::contexts::Context;
+use crate::facts::Term;
 
 /// The graphs of one declaration's bodies, in written order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +104,8 @@ pub struct Node {
     /// What the code around a call does if the platform fails it, like a database that's down. `None` where nothing says
     /// it.
     pub on_failure: Option<OnFailure>,
+    /// What a call gives each parameter, in the order of the declaration, and then the `self` of a method.
+    pub given: Box<[Given]>,
 }
 
 /// What becomes of a failure of the platform behind the call that has it.
@@ -111,6 +115,15 @@ pub enum OnFailure {
     Passed,
     /// It ends here: in a `match` on the call, or in the list of an `Async.settled`.
     Handled,
+}
+
+/// What a call gives one parameter. The default is one that's left out, or that nothing is known of.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Given {
+    /// Which value it is, like `Viewer.userId`.
+    pub term: Term,
+    /// If it's a function, what a call of it calls. A choice like `isOpen ? hide : show` has several.
+    pub functions: Box<[Callee]>,
 }
 
 /// The code that a node or a link comes from.
@@ -274,7 +287,25 @@ pub struct Link {
     pub is_awaited: bool,
     /// Whether the value only picks which one is used, like the `open` of `if (open) "a" else "b"`.
     pub is_condition: bool,
+    /// Which parameter of a call gets the value, by its place in [`Node::given`].
+    pub param: Option<u32>,
     pub cause: Origin,
+}
+
+impl Link {
+    /// One that says nothing more than what depends on what.
+    pub(super) fn plain(kind: LinkKind, to: LinkEnd, cause: Origin) -> Self {
+        Self {
+            kind,
+            from: 0,
+            to,
+            fields: Box::default(),
+            is_awaited: false,
+            is_condition: false,
+            param: None,
+            cause,
+        }
+    }
 }
 
 /// What a link reaches.

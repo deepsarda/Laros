@@ -157,8 +157,9 @@ impl Walk<'_> {
         let cause = self.enter(Origin::Expr(expr));
         self.part(PartKind::Match, cause, |this, part| {
             let matched = this.shown_by(value, part, reads);
+            let term = this.term_of(value);
             for (at, arm) in arms.iter().enumerate() {
-                this.bind(arm.pat, &matched);
+                this.bind(arm.pat, &matched, &term);
                 this.branch(part, Branch::Arm(number(at)), |this| match arm.body {
                     MatchArmBody::Expr(value) => this.shown(value, reads),
                     MatchArmBody::Block(block) => this.block(block, true, reads),
@@ -210,11 +211,18 @@ impl Walk<'_> {
             };
             // What the library's components call to show something, like the `row=` of a `<VirtualList>`, shows markup.
             let shows = matches!(called, Callee::Api(_)).then_some(Context::Pure);
-            let call = (!is_boundary).then(|| this.call_node(called, cause, None));
+            let props = this.params_of(&called).unwrap_or_default();
+            let given = this.given_props(&props, element);
+            let call = (!is_boundary).then(|| this.call_node(called, given, cause, None));
             for (at, attr) in (0..).zip(&element.attrs) {
                 let is_key = attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key";
                 let reads = this.passed(&attr.name, |this| this.reads_of((id, at), attr, shows));
-                this.uses(&reads, call.filter(|_| !is_key).unwrap_or(part));
+                if let Some(call) = call.filter(|_| !is_key) {
+                    let prop = props.iter().position(|(name, _)| *name == attr.name);
+                    this.take(LinkKind::Uses, &reads, call, prop.map(number));
+                } else {
+                    this.uses(&reads, part);
+                }
             }
             this.passed(&Name::new("children"), |this| this.children(element, None));
         });
@@ -231,10 +239,10 @@ impl Walk<'_> {
         let Making { graph, links, .. } = &mut self.bodies[body];
         if graph.nodes[node as usize].kind == NodeKind::Part(PartKind::Use) {
             let part = Source::Node { body, node };
-            let straight = links[from..].iter_mut().filter(|link| {
-                link.kind == LinkKind::Inside && link.from == part && link.fields.is_empty()
+            let straight = links[from..].iter_mut().filter(|it| {
+                it.link.kind == LinkKind::Inside && it.from == part && it.link.fields.is_empty()
             });
-            straight.for_each(|link| link.fields.push(prop.clone()));
+            straight.for_each(|it| it.link.fields = [prop.clone()].into());
         }
         result
     }

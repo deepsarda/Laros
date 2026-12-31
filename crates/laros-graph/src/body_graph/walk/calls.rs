@@ -7,7 +7,9 @@ use laros_hir::{
 use laros_types::decl::Runs;
 use laros_types::{ItemSignatureKind, MemberRef, Ty};
 
-use super::super::model::{BodyId, BodyPlace, Callee, LinkEnd, LinkKind, NodeId, NodeKind, Origin};
+use super::super::model::{
+    BodyId, BodyPlace, Callee, Given, LinkEnd, LinkKind, NodeId, NodeKind, Origin,
+};
 use super::bodies::Source;
 use super::reads::Read;
 use super::{Cause, Walk};
@@ -45,18 +47,21 @@ impl Walk<'_> {
             Some(MemberRef::StdMember { updates: true, .. })
         );
         let ty = of.types.expr_ty.get(expr).cloned();
-        let node = self.call_node(called.clone(), cause, ty);
-        let mut given = Vec::new();
-        if let Some(value) = held_in.or(receiver) {
-            self.read(value, &mut given);
-        }
-        self.read_args(&called, receiver.is_some(), args, &mut given);
+        let passed = self.passed_to(&called, receiver, args);
+        let node = self.call_node(called.clone(), passed.given.into(), cause, ty);
         let kind = if is_exposed {
             LinkKind::Argument
         } else {
             LinkKind::Uses
         };
-        self.take(kind, &given, node);
+        if let Some(value) = held_in.or(receiver) {
+            let reads = self.reads(value);
+            self.take(kind, &reads, node, passed.receiver);
+        }
+        let read = self.read_args(&called, receiver.is_some(), args);
+        for (reads, param) in read.iter().zip(passed.args) {
+            self.take(kind, reads, node, param);
+        }
         if let Some(changed) = receiver.filter(|_| updates) {
             self.writes(node, changed, cause);
         }
@@ -64,7 +69,13 @@ impl Walk<'_> {
     }
 
     /// Makes the node of a call. One of the project's code has a link to the body that runs.
-    pub(super) fn call_node(&mut self, called: Callee, cause: Cause, ty: Option<Ty>) -> u32 {
+    pub(super) fn call_node(
+        &mut self,
+        called: Callee,
+        given: Box<[Given]>,
+        cause: Cause,
+        ty: Option<Ty>,
+    ) -> u32 {
         let body = match &called {
             Callee::Item(item) => Some(BodyId {
                 item: item.clone(),
@@ -82,9 +93,10 @@ impl Walk<'_> {
             | Callee::Unknown => None,
         };
         let node = self.node(NodeKind::Call(called), cause, ty);
+        let made = &mut self.bodies[self.here].graph.nodes[node as usize];
+        made.given = given;
         if let Origin::Expr(call) = cause.origin {
-            let on_failure = self.on_failure.get(call).copied();
-            self.bodies[self.here].graph.nodes[node as usize].on_failure = on_failure;
+            made.on_failure = self.on_failure.get(call).copied();
         }
         if let Some(body) = body {
             self.link(LinkKind::Calls, node, LinkEnd::Body(body), cause);
@@ -93,7 +105,7 @@ impl Walk<'_> {
     }
 
     /// What the call `expr` calls, by the name or value `callee`. `None` where it calls nothing and builds a value.
-    fn callee(&self, expr: ExprId, callee: ExprId) -> Option<Callee> {
+    pub(super) fn callee(&self, expr: ExprId, callee: ExprId) -> Option<Callee> {
         let of = self.of;
         if of.types.cases.contains_key(&expr) {
             return None;

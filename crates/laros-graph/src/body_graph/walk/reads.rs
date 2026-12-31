@@ -14,6 +14,7 @@ use super::super::model::{
 };
 use super::bodies::{Gives, Source};
 use super::{Cause, Context, Walk};
+use crate::facts::Term;
 
 /// A node whose value some code reads.
 #[derive(Debug, Clone)]
@@ -96,7 +97,7 @@ impl Walk<'_> {
         if let Some(outside) = self.outside(expr) {
             let ty = of.types.expr_ty.get(expr).cloned();
             let node = if let NodeKind::Call(constant) = outside {
-                self.call_node(constant, cause, ty)
+                self.call_node(constant, Box::default(), cause, ty)
             } else {
                 self.node(outside, cause, ty)
             };
@@ -297,11 +298,13 @@ impl Walk<'_> {
     }
 
     /// Lets the names of `pat` stand for the value that it matches, which is made from `matched`.
-    pub(super) fn bind(&mut self, pat: PatId, matched: &[Read]) {
+    /// `term` says which value is matched.
+    pub(super) fn bind(&mut self, pat: PatId, matched: &[Read], term: &Term) {
         let of = self.of;
         let bound = match &of.body.pats[pat] {
             Pat::Bind(local) | Pat::Typed { local, .. } => {
                 self.locals.insert(*local, waited(matched));
+                self.terms.insert(*local, term.clone());
                 return;
             }
             // What a state holds is the live value's data. What another case holds is a part of the value that no
@@ -312,15 +315,21 @@ impl Walk<'_> {
             Pat::Case { .. } => matched.iter().map(Read::closed).collect(),
             Pat::Or(_) | Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => matched.to_vec(),
         };
+        let is_whole = matches!(of.body.pats[pat], Pat::Or(_));
+        let term = if is_whole {
+            term.clone()
+        } else {
+            Term::default()
+        };
         for &inside in of.body.pats[pat].inside() {
-            laros_base::maybe_grow(|| self.bind(inside, &bound));
+            laros_base::maybe_grow(|| self.bind(inside, &bound, &term));
         }
     }
 }
 
 /// Whether the member is a part of the data in front of the dot. The `length` of a list isn't, since it's worked out from
 /// all of it, but what a live value has is: a part that shows an action's `status` reads nothing else of the action.
-fn is_a_field(member: &MemberRef) -> bool {
+pub(super) fn is_a_field(member: &MemberRef) -> bool {
     match member {
         MemberRef::Field {
             owner: TypeDefId::Std(library),

@@ -59,25 +59,19 @@ pub(super) fn is_markup(ty: &Ty) -> bool {
 /// A link before it's known where a function that it comes from is declared, since code may name one in front of it.
 #[derive(Debug)]
 pub(super) struct Draft {
-    pub(super) kind: LinkKind,
+    /// Where `link` starts.
     pub(super) from: Source,
-    pub(super) to: LinkEnd,
-    pub(super) fields: Vec<Name>,
-    pub(super) is_awaited: bool,
-    pub(super) is_condition: bool,
-    pub(super) cause: Cause,
+    pub(super) link: Link,
+    /// The place of its cause among the code of the body.
+    pub(super) place: u32,
 }
 
 impl Draft {
-    fn of_capture(from: Source, to: LinkEnd, fields: Vec<Name>, cause: Cause) -> Self {
+    pub(super) fn plain(kind: LinkKind, from: Source, to: LinkEnd, cause: Cause) -> Self {
         Self {
-            kind: LinkKind::Uses,
             from,
-            to,
-            fields,
-            is_awaited: false,
-            is_condition: false,
-            cause,
+            link: Link::plain(kind, to, cause.origin),
+            place: cause.place,
         }
     }
 }
@@ -229,10 +223,12 @@ impl Walk<'_> {
             .map_or(Region::Callers, |&it| Region::Fixed(it));
         let place = BodyPlace::Function(id);
         self.body_at(place, Some(region), None, Some(node), |this| {
-            for &(param, _) in &inner.params {
-                let mut defaults = inner.param_defaults.iter();
-                let default = defaults.find(|(of, _)| *of == param);
-                this.declare(ValueNode::Param, param, default.map(|&(_, value)| value));
+            let params = inner.params.iter();
+            let params = params.map(|&(it, _)| (it, this.declare(ValueNode::Param, it, None)));
+            let params: BTreeMap<_, _> = params.collect();
+            for (param, default) in &inner.param_defaults {
+                let reads = this.reads(*default);
+                this.uses(&reads, params[param]);
             }
             this.body(inner.block, gives);
         });
@@ -326,6 +322,7 @@ impl Walk<'_> {
             region: 0,
             ty,
             on_failure: None,
+            given: Box::default(),
         });
         let to = LinkEnd::Inner(NodeId {
             body: graph.id.clone(),
@@ -334,7 +331,7 @@ impl Walk<'_> {
         self.bodies[at].captured.insert(from, node);
         self.bodies[around]
             .links
-            .push(Draft::of_capture(outer, to, Vec::new(), cause));
+            .push(Draft::plain(LinkKind::Uses, outer, to, cause));
         Some(node)
     }
 
@@ -354,18 +351,10 @@ impl Walk<'_> {
                     ..
                 },
             )| {
-                links.sort_by_key(|link| (link.cause.place, link.kind));
-                let links = links.into_iter().filter_map(|link| {
-                    let (body, from) = placed(&declared, link.from)?;
-                    (body == at).then_some(Link {
-                        kind: link.kind,
-                        from,
-                        to: link.to,
-                        fields: link.fields.into_boxed_slice(),
-                        is_awaited: link.is_awaited,
-                        is_condition: link.is_condition,
-                        cause: link.cause.origin,
-                    })
+                links.sort_by_key(|draft| (draft.place, draft.link.kind));
+                let links = links.into_iter().filter_map(|draft| {
+                    let (body, from) = placed(&declared, draft.from)?;
+                    (body == at).then_some(Link { from, ..draft.link })
                 });
                 graph.links = links.collect();
                 // The action may stand behind the function that's its task.
@@ -401,8 +390,9 @@ impl Walk<'_> {
                 && held.insert((at, from, capture.fields.clone()))
             {
                 let to = LinkEnd::Node(value);
-                let link = Draft::of_capture(from, to, capture.fields.clone(), capture.cause);
-                self.bodies[around].links.push(link);
+                let mut draft = Draft::plain(LinkKind::Uses, from, to, capture.cause);
+                draft.link.fields = capture.fields.as_slice().into();
+                self.bodies[around].links.push(draft);
             }
             at = around;
         }

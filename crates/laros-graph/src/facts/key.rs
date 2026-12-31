@@ -126,6 +126,13 @@ pub enum TermRoot {
     Any,
 }
 
+impl Default for Term {
+    /// Any value.
+    fn default() -> Self {
+        Self::any()
+    }
+}
+
 impl Term {
     /// The fields `path` of `root`, outermost first.
     #[must_use]

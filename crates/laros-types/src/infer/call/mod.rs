@@ -31,6 +31,7 @@ use super::InferCtx;
 use super::expr::said_by;
 
 pub(in crate::infer) use args::AskedParam;
+pub use args::places_of;
 pub(in crate::infer) use function::{Called, InnerFunction};
 pub(in crate::infer) use together::Together;
 pub(in crate::infer) use type_params::TypeParams;
