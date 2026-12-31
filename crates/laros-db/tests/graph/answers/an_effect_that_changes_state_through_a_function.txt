@@ -22,9 +22,9 @@ page Todos() requires Viewer {
 }
 --- answer
 body Todos/clear  own context: none
-  n0  Step(assign)  title = ""  region 0 callers  ← Writes to title in Todos
+  n0  Step(assign)  title = ""  region 0 callers  ← Writes to Todos n0
 links, in written order:
-  n0→title in Todos  Writes  title = ""
+  n0→Todos n0  Writes  title = ""
 body Todos/effect 0  own context: none; every region fixed
   n0  Call(Inner clear)  clear()  region 0 effect  ← Calls to Todos/clear
 links, in written order:
