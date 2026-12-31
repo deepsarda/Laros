@@ -1,6 +1,8 @@
 //! What each node of a body adds to the facts by itself (Compiler → 13. The fact engine → Seeds, op by op). Nothing
 //! travels along the links yet.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use laros_base::ItemKey;
 use laros_hir::{ContextOp, Runs};
 use laros_types::{DeclDb, ItemSignatureKind, Ty, decl};
@@ -25,9 +27,10 @@ pub struct ItemFacts {
 #[must_use]
 pub fn facts_of(db: &dyn DeclDb, graph: &ItemGraph) -> ItemFacts {
     let bodies = graph.bodies.iter().map(|body| {
+        let special = Special::of(graph, body);
         let nodes = (0..).zip(&body.nodes);
         nodes
-            .map(|(index, node)| seeds(db, graph, body, (index, node)))
+            .map(|(index, node)| seeds(db, body, &special, (index, node)))
             .collect()
     });
     let item = graph.bodies.first().map(|block| &block.id.item);
@@ -37,15 +40,36 @@ pub fn facts_of(db: &dyn DeclDb, graph: &ItemGraph) -> ItemFacts {
     }
 }
 
+/// What the links of a body say about its nodes. They're read once, since a body has as many links as nodes, or more.
+struct Special {
+    /// Those that [change state](changing_state).
+    changing: BTreeSet<u32>,
+    /// Those that are [the value of a `mount`](values_of_a_mount).
+    mounted: BTreeSet<u32>,
+}
+
+impl Special {
+    fn of(graph: &ItemGraph, body: &BodyGraph) -> Self {
+        Self {
+            changing: changing_state(graph, body),
+            mounted: values_of_a_mount(body),
+        }
+    }
+}
+
 fn seeds(
     db: &dyn DeclDb,
-    graph: &ItemGraph,
     body: &BodyGraph,
+    special: &Special,
     (index, node): (u32, &Node),
 ) -> Facts {
-    let changes = changes_state(graph, body, index).then_some(ContextOp::State);
+    let changes = special.changing.contains(&index);
+    let changes = changes.then_some(ContextOp::State);
     let does = match &node.kind {
-        NodeKind::Call(callee) => op_of_a_call(db, body, callee, (index, node)),
+        NodeKind::Call(callee) => {
+            let is_mounted = special.mounted.contains(&index);
+            op_of_a_call(db, body, callee, node, is_mounted)
+        }
         NodeKind::Step(StepKind::Assign | StepKind::Raise | StepKind::NotFound)
         | NodeKind::Value(_)
         | NodeKind::Part(_)
@@ -62,12 +86,11 @@ fn seeds(
     facts
 }
 
-/// Whether the node `index` of `body` changes state: a variable of the component itself, or a field of a form there.
-fn changes_state(graph: &ItemGraph, body: &BodyGraph, index: u32) -> bool {
-    let mut links = body.links.iter();
-    links.any(|link| {
+/// The nodes of `body` that change state: a variable of the component itself, or a field of a form there.
+fn changing_state(graph: &ItemGraph, body: &BodyGraph) -> BTreeSet<u32> {
+    let writes = body.links.iter().filter(|it| it.kind == LinkKind::Writes);
+    let changes = writes.filter(|link| {
         let changed = match &link.to {
-            _ if link.kind != LinkKind::Writes || link.from != index => return false,
             LinkEnd::Node(there) => NodeId {
                 body: body.id.clone(),
                 index: *there,
@@ -82,7 +105,8 @@ fn changes_state(graph: &ItemGraph, body: &BodyGraph, index: u32) -> bool {
                     ValueNode::Mut | ValueNode::UrlMut | ValueNode::LocalMut | ValueNode::Live
                 ))
             )
-    })
+    });
+    changes.map(|link| link.from).collect()
 }
 
 fn node_of<'a>(graph: &'a ItemGraph, node: &NodeId) -> Option<&'a Node> {
@@ -102,13 +126,14 @@ fn op_of_a_call(
     db: &dyn DeclDb,
     body: &BodyGraph,
     callee: &Callee,
-    (index, node): (u32, &Node),
+    node: &Node,
+    is_mounted: bool,
 ) -> Option<ContextOp> {
     let region = body.regions[node.region as usize];
     let of_the_library = |runs: Runs| {
         let op = runs.op?;
         // A `mount` may start one that takes time, and its value is there later.
-        let is_right = op.takes_time() && is_value_of_a_mount(body, index);
+        let is_right = op.takes_time() && is_mounted;
         let is_kept = region == Region::Fixed(Context::Initializer);
         (!is_right).then(|| op.in_a_call(is_kept))
     };
@@ -138,35 +163,34 @@ fn op_of_a_call(
     }
 }
 
-/// Whether the node `index` gives a live value that is the one of the `mount` that `body` makes, also behind an `if` or a
-/// `match`, or that goes into it: `Async.all(a.text(), b.text())`.
-fn is_value_of_a_mount(body: &BodyGraph, index: u32) -> bool {
-    let is_live = |node: u32| {
-        let ty = body.nodes[node as usize].ty.as_ref();
-        ty.is_some_and(Ty::is_live)
+/// The nodes that give a live value which is the one of the `mount` that `body` makes, also behind an `if` or a `match`,
+/// or which goes into it: `Async.all(a.text(), b.text())`.
+fn values_of_a_mount(body: &BodyGraph) -> BTreeSet<u32> {
+    let mut found = BTreeSet::new();
+    let Some(result) = body.result else {
+        return found;
     };
-    if !matches!(body.id.place, BodyPlace::Mount(_)) || !is_live(index) {
-        return false;
+    if !matches!(body.id.place, BodyPlace::Mount(_)) {
+        return found;
     }
-    let mut held = vec![index];
-    let mut next = 0;
-    while let Some(&from) = held.get(next) {
-        for link in &body.links {
-            let LinkEnd::Node(to) = link.to else { continue };
-            let is_whole = link.fields.is_empty() && !link.is_condition;
-            if link.kind != LinkKind::Uses || link.from != from || !is_whole {
-                continue;
-            }
-            if Some(to) == body.result {
-                return true;
-            }
-            if is_live(to) && !held.contains(&to) {
-                held.push(to);
-            }
+    let mut made_from: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for link in &body.links {
+        let is_whole = link.fields.is_empty() && !link.is_condition;
+        let ty = body.nodes[link.from as usize].ty.as_ref();
+        if let LinkEnd::Node(to) = link.to
+            && link.kind == LinkKind::Uses
+            && is_whole
+            && ty.is_some_and(Ty::is_live)
+        {
+            made_from.entry(to).or_default().push(link.from);
         }
-        next += 1;
     }
-    false
+    let mut next = vec![result];
+    while let Some(made) = next.pop() {
+        let parts = made_from.remove(&made).unwrap_or_default();
+        next.extend(parts.into_iter().filter(|&part| found.insert(part)));
+    }
+    found
 }
 
 /// Whether `item` is a function that a server runs and the browser may call.
