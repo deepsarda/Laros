@@ -319,6 +319,15 @@ messages! {
             help: ["Give what's here another address."],
         }
     }
+    // `folder` is in `[...name]`, and `file` is the path that this file would have beside it.
+    F065 {
+        holes: [name, folder, file],
+        text: "`[...«name»]` takes all the rest of an address, so the folder `«folder»` inside it can't be reached",
+        help: [
+            "For an address of its own, put `«folder»` beside `[...«name»]`: `«file»`.",
+            "If only one part of the address is open, call the folder `[«name»]`, without the dots.",
+        ],
+    }
     F029 {
         Database {
             holes: [name, right],

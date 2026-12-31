@@ -48,6 +48,11 @@ macro_rules! file_content_codes {
                 severity: Error,
                 explain: "Each address of your app has one answer, and Laros knows it when it builds. The folders under `routes/` make the address, but two kinds of folder don't tell addresses apart. One in parentheses, like `(app)`, only groups pages, so `(app)/pricing` and `(marketing)/pricing` are both `/pricing`. And what's in brackets is a name for you: `blog/[id]` and `blog/[slug]` both answer `/blog/hello`. A plain name does count, so `blog/new` beside `blog/[slug]` is fine, and `/blog/new` goes to the first. A file in `static/`, a redirect of `app.config.lr` and a function like one with `@get` answer addresses too. A page is a `GET`, so a function with `@post` can share its address.",
             }
+            F065 {
+                meaning: "a route's file in a folder inside one like `[...path]`",
+                severity: Error,
+                explain: "A folder like `[...path]` takes everything that's left of an address: `docs/[...path]/page.lr` answers `/docs/setup`, `/docs/setup/install` and any longer one. So nothing is left for a folder inside it. A folder with a plain name goes beside it, and Laros tries that one first: `docs/edit/page.lr` answers `/docs/edit`, and `[...path]` all the others.",
+            }
         }
     };
 }

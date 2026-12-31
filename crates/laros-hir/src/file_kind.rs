@@ -5,10 +5,11 @@
 use laros_base::FilePath;
 use laros_diagnostics::{
     Anchor, Change, Code, Diagnostic, Edit, Message, NoteId,
-    messages::{F014, F015, F016, F019, F020, F052},
+    messages::{F014, F015, F016, F019, F020, F052, F065},
 };
 
 use crate::database_name::{database_name, is_plain_name, plain_name_for};
+use crate::route_segment::RouteSegment;
 
 /// The semantic kind of a project file, determined strictly from its path: a kind of Laros
 /// source, or [`FileKind::Ignored`] for every file that isn't one.
@@ -130,7 +131,7 @@ impl FileKind {
 }
 
 /// Output of classifying a file path: its [`FileKind`] and the errors of its name and folder
-/// (`F014` to `F020`, and `F052`).
+/// (`F014` to `F020`, `F052` and `F065`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FileKindResult {
     pub kind: FileKind,
@@ -258,7 +259,8 @@ pub(crate) fn is_kind_ending(word: &str) -> bool {
 
 /// Classifies a project-relative [`FilePath`] into its [`FileKind`] and reports the errors of
 /// its name and folder: a kind in the wrong folder (`F014` to `F019`), a name in another letter
-/// case (`F020`, with a safe `Change::Rename`), and a database file no code can name (`F052`).
+/// case (`F020`, with a safe `Change::Rename`), a database file no code can name (`F052`), and a route's
+/// file that no address leads to (`F065`).
 #[must_use]
 pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
     let segments: Vec<&str> = path.segments().collect();
@@ -397,6 +399,8 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
         if !is_in_place && !in_root_static {
             let message = out_of_place(whole.kind, file_name);
             diagnostics.extend(message.map(|message| of_file(path, message)));
+        } else if whole.kind.is_route_file() {
+            diagnostics.extend(behind_the_rest(path));
         }
         whole.kind
     } else if let Some((_, end_kind, _)) = matched_ending {
@@ -406,6 +410,23 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
     };
 
     FileKindResult { kind, diagnostics }
+}
+
+/// `F065` for the file `path` of a route, when it's in a folder inside of one like `[...path]`: that takes all the rest of
+/// an address, so nothing is left for the folder in it.
+fn behind_the_rest(path: &FilePath) -> Option<Diagnostic> {
+    let address = RouteSegment::of_file(path);
+    let mut behind = address
+        .iter()
+        .skip_while(|it| !matches!(it, RouteSegment::TheRest(_)));
+    let (rest, folder) = (behind.next()?, behind.next()?);
+    let beside = path.as_str().replacen(&format!("/{rest}/"), "/", 1);
+    let message = F065 {
+        name: rest.param()?.clone(),
+        folder: folder.to_string(),
+        file: beside,
+    };
+    Some(of_file(path, message))
 }
 
 /// `F052` for the database file `path`, when what it's called isn't one plain name, so server

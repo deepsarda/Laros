@@ -261,6 +261,7 @@ F061  an `impl` for a type of another file, of a package or of Laros
 F062  an import of a package whose saved types can't be read
 F063  an import from a binding file whose types Laros can't read
 F064  an address that something else answers already
+F065  a route's file in a folder inside one like `[...path]`
 
 # G — Configuration
 G001  a name in the config that's no setting of its block
