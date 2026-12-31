@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{E001, E002, E003, E004};
-use laros_diagnostics::{Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Message, NoteId};
+use laros_diagnostics::{
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic, Link, Message, NoteId,
+};
 use laros_hir::visit::{BodyVisitor, walk_expr};
 use laros_hir::{Body, ContextOp, Expr, ExprId, Stmt, ValueKind};
 use laros_types::DeclDb;
@@ -24,9 +26,22 @@ pub struct CodeOf {
     pub graph: Arc<ItemGraph>,
 }
 
-/// The error for people. `code_of` gives the code of each declaration that it's about.
+/// The error for people. `code_of` gives the code of each declaration that it's about, and `way` leads from its one end
+/// to the other. If they differ, each node on it has a line under the error, from the code that does it to the call.
 #[must_use]
 pub fn told(
+    db: &dyn DeclDb,
+    code_of: &dyn Fn(&ItemKey) -> CodeOf,
+    error: &GraphError,
+    way: &[NodeId],
+) -> Diagnostic {
+    let steps = way.iter().rev().filter(|_| way.len() > 1);
+    let steps: Vec<Link> = steps.map(|node| Place::of(node, code_of).step()).collect();
+    with_its_ends(db, code_of, error).with_chain(steps)
+}
+
+/// The error without the way between its two ends.
+fn with_its_ends(
     db: &dyn DeclDb,
     code_of: &dyn Fn(&ItemKey) -> CodeOf,
     error: &GraphError,
@@ -183,6 +198,20 @@ impl<'a> Place<'a> {
         }
         let called = callee.map_or(origin.anchor(), |callee| BodyNode::Expr(callee.into_raw()));
         (origin.anchor(), of(NoteId::Calls, called))
+    }
+
+    /// The code of the node, with the function that it stands in. A lambda goes by the declaration around it.
+    fn step(&self) -> Link {
+        let own = if let BodyPlace::Function(id) = self.id.body.place {
+            self.code.body.inner[id].name.clone()
+        } else {
+            None
+        };
+        let name = own.or_else(|| self.id.body.item.name.ident().cloned());
+        Link {
+            at: self.anchor(self.node().origin.anchor()),
+            note: Arg::Note(NoteId::StandsIn, name.into_iter().map(Arg::from).collect()),
+        }
     }
 
     /// The name or the value in front of the parentheses of a call.

@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
-use laros_graph::body_graph::{BodyId, Node};
-use laros_graph::facts::{CodeOf, GraphError, context_errors, facts_of, told};
+use laros_graph::body_graph::{BodyId, Node, NodeId};
+use laros_graph::chain::{Known, way_to};
+use laros_graph::facts::{CodeOf, GraphCase, GraphError, context_errors, facts_of, told};
 use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
@@ -55,8 +56,23 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
     let (graph, facts) = (body_graph(db, item), body_facts(db, item));
     let bodies = graph.bodies.iter().zip(&facts.bodies);
     let here = bodies.filter(|(body, _)| body.id == *id);
-    here.flat_map(|(body, facts)| context_errors(body, &facts.nodes))
-        .collect()
+    let errors = here.flat_map(|(body, facts)| context_errors(body, &facts.nodes));
+    let errors = errors.map(|error| {
+        let from = way_of(db, &error).pop().unwrap_or(error.from);
+        GraphError { from, ..error }
+    });
+    errors.collect()
+}
+
+/// The way from what `error` refuses to the code that does it, through each function between them.
+fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
+    let GraphCase::Context { op, .. } = error.case;
+    let known = |item: &ItemKey| {
+        let item = ItemId::new(db, item.clone());
+        let (graph, facts) = (body_graph(db, item), body_facts(db, item));
+        Known { graph, facts }
+    };
+    way_to(&DbDecl { db }, &known, &error.refused_at, op)
 }
 
 /// What the graphs of the declarations in `file` have wrong, in their order. As the types, they wait until a
@@ -78,7 +94,7 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
         for body in &graph.bodies {
             let errors = graph_errors(db, GraphScope::new(db, body.id.clone()));
             let errors = errors.iter();
-            out.extend(errors.map(|error| told(&DbDecl { db }, &code_of, error)));
+            out.extend(errors.map(|it| told(&DbDecl { db }, &code_of, it, &way_of(db, it))));
         }
     }
     out.into()

@@ -13,6 +13,7 @@
 
 pub mod body_graph;
 pub mod calls;
+pub mod chain;
 pub mod contexts;
 pub mod facts;
 pub mod inputs;
