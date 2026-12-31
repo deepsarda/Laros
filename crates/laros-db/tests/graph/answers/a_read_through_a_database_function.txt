@@ -4,24 +4,30 @@ fact engine → The carry rule: a summary across a call.
 === todos: forUser
 --- answer
 summary(forUser)
-  own_context  Server
-  key          Data(Todos, [Param(0)])
-  runs_on      excludes BrowserPage, BrowserWorker: DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
-  does.ops     Read(Todos, [Param(0)]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        none
-  params       [ owner: not a function ]
-  written      @reads(Todos(owner: owner))
+  own_context      Server
+  key              Data(Todos, [Param(0)])
+  runs_on          excludes BrowserPage, BrowserWorker: DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
+  does.ops         Read(Todos, [Param(0)]), Waits
+  does.in_request  Read(Todos, [Param(0)]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            none
+  params           [ owner: not a function ]
+  written          @reads(Todos(owner: owner))
 
 === todos: listTodos
 --- answer
 summary(listTodos)
-  own_context  Server
-  key          Identity(Viewer), Data(Todos, [Viewer.userId])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
-  does.ops     Read(Todos, [Viewer.userId]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        Provider(Viewer)
-  knows        Identity(Viewer), CookieVia(Viewer), Session
-  written      requires Viewer
+  own_context      Server
+  key              Identity(Viewer), Data(Todos, [Viewer.userId])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(todosOf)
+  does.ops         Read(Todos, [Viewer.userId]), Waits
+  does.in_request  Read(Todos, [Viewer.userId]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            Provider(Viewer)
+  knows            Identity(Viewer), CookieVia(Viewer), Session
+  written          requires Viewer

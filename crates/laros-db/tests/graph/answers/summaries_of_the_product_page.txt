@@ -11,62 +11,77 @@ fact (all five).
 === product_page: getProduct
 --- answer
 summary(getProduct)
-  own_context  Server
-  key          Data(Products, [Param(0)], fresh 10m)
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(productById)
-  does.ops     Read(Products, [Param(0)]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        none
-  params       [ id: not a function ]
-  written      @public, @fresh(10m)
+  own_context      Server
+  key              Data(Products, [Param(0)], fresh 10m)
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(productById)
+  does.ops         Read(Products, [Param(0)]), Waits
+  does.in_request  Read(Products, [Param(0)]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            none
+  params           [ id: not a function ]
+  written          @public, @fresh(10m)
 
 === product_page: getStock
 --- answer
 summary(getStock)
-  own_context  Server
-  key          Data(Stocks, [Param(0)], fresh 30s)
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(stockOf)
-  does.ops     Read(Stocks, [Param(0)]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        none
-  params       [ id: not a function ]
-  written      @public, @fresh(30s)
+  own_context      Server
+  key              Data(Stocks, [Param(0)], fresh 30s)
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(stockOf)
+  does.ops         Read(Stocks, [Param(0)]), Waits
+  does.in_request  Read(Stocks, [Param(0)]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            none
+  params           [ id: not a function ]
+  written          @public, @fresh(30s)
 
 === product_page: getReviews
 --- answer
 summary(getReviews)
-  own_context  Server
-  key          Data(Reviews, [Param(0)])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(reviewsOf)
-  does.ops     Read(Reviews, [Param(0)]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        none
-  params       [ id: not a function ]
-  written      @public
+  own_context      Server
+  key              Data(Reviews, [Param(0)])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(reviewsOf)
+  does.ops         Read(Reviews, [Param(0)]), Waits
+  does.in_request  Read(Reviews, [Param(0)]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            none
+  params           [ id: not a function ]
+  written          @public
 
 === product_page: recentlyViewed
 --- answer
 summary(recentlyViewed)
-  own_context  Server
-  key          Identity(Viewer), Data(Views, [Viewer.userId])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(viewedBy)
-  does.ops     Read(Views, [Viewer.userId]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        Identity(Viewer), CookieVia(Viewer), Session
-  written      @public, uses Viewer?
+  own_context      Server
+  key              Identity(Viewer), Data(Views, [Viewer.userId])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(connect), Package(viewedBy)
+  does.ops         Read(Views, [Viewer.userId]), Waits
+  does.in_request  Read(Views, [Viewer.userId]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            Identity(Viewer), CookieVia(Viewer), Session
+  written          @public, uses Viewer?
 
 === product_page: getMyCart
 --- answer
 summary(getMyCart)
-  own_context  Server
-  key          Identity(Viewer), Data(Carts, [Viewer.userId])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(cartOf), Package(connect)
-  does.ops     Read(Carts, [Viewer.userId]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
-  needs        none
-  knows        Identity(Viewer), CookieVia(Viewer), Session
-  written      @public, uses Viewer?
+  own_context      Server
+  key              Identity(Viewer), Data(Carts, [Viewer.userId])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(cartOf), Package(connect)
+  does.ops         Read(Carts, [Viewer.userId]), Waits
+  does.in_request  Read(Carts, [Viewer.userId]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs            none
+  knows            Identity(Viewer), CookieVia(Viewer), Session
+  written          @public, uses Viewer?

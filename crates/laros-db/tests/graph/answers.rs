@@ -26,7 +26,7 @@ use laros_db::LarosDb;
 use laros_test_support::files_below;
 
 use crate::apps::{app, errors_of};
-use crate::printers::{graph, graph_with_errors};
+use crate::printers::{graph, graph_with_errors, summaries, what_it_does};
 
 /// Prints what a block asks about, of the project.
 type Print = fn(&LarosDb, &str) -> String;
@@ -43,15 +43,25 @@ type Answer = (
 const SUMMARIES: &str = "summaries_of_the_product_page";
 
 const ANSWERS: [Answer; 18] = [
-    ("P1", SUMMARIES, Some("getMyCart"), None),
+    ("P1", SUMMARIES, Some("getMyCart"), Some(summaries)),
     ("P2", "body_graph_of_the_cart_badge", None, Some(graph)),
-    ("P3", SUMMARIES, Some("getProduct"), None),
-    ("P4", "a_read_through_a_database_function", None, None),
+    ("P3", SUMMARIES, Some("getProduct"), Some(summaries)),
+    (
+        "P4",
+        "a_read_through_a_database_function",
+        None,
+        Some(summaries),
+    ),
     ("P5", "a_callback_that_filter_calls", None, None),
     ("P6", "functions_that_call_each_other", None, None),
-    ("P7", SUMMARIES, None, None),
+    ("P7", SUMMARIES, None, Some(summaries)),
     ("P8", "keys_of_the_product_page", None, None),
-    ("P9", "what_the_bodies_of_the_product_page_do", None, None),
+    (
+        "P9",
+        "what_the_bodies_of_the_product_page_do",
+        None,
+        Some(what_it_does),
+    ),
     (
         "P10",
         "an_effect_that_changes_state_through_a_function",

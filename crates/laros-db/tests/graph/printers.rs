@@ -1,11 +1,15 @@
 //! What prints the answers of `answers.rs`, each for what a block asks about.
 
+use std::sync::Arc;
+
 use laros_base::ItemKind;
 use laros_db::graph::body::{body_graph, printed_graph};
-use laros_db::graph::facts::{GraphScope, graph_errors};
+use laros_db::graph::facts::{GraphScope, body_facts, graph_errors};
+use laros_db::graph::summary::summary;
 use laros_db::{Db, ItemId, LarosDb, file_items};
 use laros_graph::body_graph::NodeId;
 use laros_graph::facts::{GraphCase, GraphError};
+use laros_graph::print::print_summary;
 
 /// The declaration `name` of the project.
 fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
@@ -25,6 +29,33 @@ fn item<'db>(db: &'db LarosDb, name: &str) -> ItemId<'db> {
 /// The graph of a declaration.
 pub(crate) fn graph(db: &LarosDb, name: &str) -> String {
     printed_graph(db, item(db, name))
+}
+
+/// What the callers of a declaration know of it.
+pub(crate) fn summaries(db: &LarosDb, name: &str) -> String {
+    let item = item(db, name);
+    print_summary(item.key(db), &summary(db, item))
+}
+
+/// What a declaration does, or one body inside it, like `AddToCart/lambda 1`.
+pub(crate) fn what_it_does(db: &LarosDb, asked: &str) -> String {
+    let item = item(db, asked.split('/').next().expect("a name"));
+    let facts = if asked.contains('/') {
+        let bodies = printed_bodies(db, item);
+        let at = bodies.iter().position(|(name, _)| name == asked);
+        let at = at.unwrap_or_else(|| panic!("no body {asked}"));
+        Arc::new(body_facts(db, item).bodies[at].whole.clone())
+    } else {
+        summary(db, item)
+    };
+    let text = print_summary(item.key(db), &facts);
+    let rows = ["does.ops", "does.in_request", "does.raises"];
+    let is_asked = |line: &&str| {
+        line.split_whitespace()
+            .next()
+            .is_some_and(|it| rows.contains(&it))
+    };
+    text.lines().filter(is_asked).collect::<Vec<_>>().join("\n")
 }
 
 /// The graphs of the bodies in `asked`, like `Todos/clear`, and then what's wrong in their declaration.

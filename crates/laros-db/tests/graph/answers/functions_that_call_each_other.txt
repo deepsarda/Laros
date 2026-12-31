@@ -8,47 +8,59 @@ fact engine → Recursion: bodies that call each other, solved in rounds.
 === lists: archiveUp
 --- answer
 summary(archiveUp), in 3 rounds
-  own_context  Server
-  key          none
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(connect)
-  does.ops     Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
-  needs        none
-  knows        none
-  params       [ l: not a function ]
+  own_context      Server
+  key              none
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(connect)
+  does.ops         Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.in_request  Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs            none
+  knows            none
+  params           [ l: not a function ]
 
 === lists: archiveAll
 --- answer
 summary(archiveAll)
-  own_context  Server
-  key          none
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(connect)
-  does.ops     Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
-  needs        none
-  knows        none
-  params       [ root: not a function ]
+  own_context      Server
+  key              none
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(connect)
+  does.ops         Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.in_request  Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs            none
+  knows            none
+  params           [ root: not a function ]
 
 === lists: archiveList
 --- answer
 summary(archiveList), in 3 rounds
-  own_context  Server
-  key          Data(Lists, [Param(0).id]), Data(Lists, [Any])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
-  does.ops     Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
-  needs        none
-  knows        none
-  params       [ l: not a function ]
+  own_context      Server
+  key              Data(Lists, [Param(0).id]), Data(Lists, [Any])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
+  does.ops         Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.in_request  Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs            none
+  knows            none
+  params           [ l: not a function ]
 
 === lists: archiveChildren
 --- answer
 summary(archiveChildren), in 3 rounds
-  own_context  Server
-  key          Data(Lists, [Param(0).id]), Data(Lists, [Any])
-  runs_on      excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
-  does.ops     Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Any]), Waits
-  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
-  needs        none
-  knows        none
-  params       [ l: not a function ]
+  own_context      Server
+  key              Data(Lists, [Param(0).id]), Data(Lists, [Any])
+  runs_on          excludes BrowserPage, BrowserWorker: ServerFile, DbCall, SecretEnv(databaseUrl), Package(archiveIn), Package(childrenIn), Package(connect)
+  does.ops         Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Any]), Waits
+  does.in_request  Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Any]), Waits
+  does.ctx_ops     none
+  does.raises      none
+  does.fails       GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs            none
+  knows            none
+  params           [ l: not a function ]
