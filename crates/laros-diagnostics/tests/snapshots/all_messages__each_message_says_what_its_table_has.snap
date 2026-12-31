@@ -2507,6 +2507,11 @@ A002.circle: `«function»` needs a `«needs»` first, and there's no `«needs»
     - If both need the same thing, like a header of the `Request`, give that a provider of its own, and name it in both.
 A002.itself: `«function»` gives the `«value»`, so it can't need one first
     - Take `«value»` out of the clause.
+A003.provider: `«function»` calls `«callee»`, which knows who is signed in, and a provider only learns that from its own clauses
+    - To turn away callers who aren't signed in, write `«requires»` in front of the `{`, and read `«value»` instead.
+    - To let them through, write `«uses»` there.
+A003.identity: `«function»` says who is signed in, so it depends on the session alone, and `«callee»` reads `«value»`
+    - Call `«callee»` in a provider that has `requires «viewer»`.
 E001.effect: «who» can't change state, but this one «does»
     - To work a value out from others, use `derived`, for example: `derived number total = price * amount`.
     - To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.

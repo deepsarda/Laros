@@ -60,4 +60,19 @@ messages! {
             help: ["Take `«value»` out of the clause."],
         }
     }
+    A003 {
+        Provider {
+            holes: [function, callee, requires, uses, value],
+            text: "`«function»` calls `«callee»`, which knows who is signed in, and a provider only learns that from its own clauses",
+            help: [
+                "To turn away callers who aren't signed in, write `«requires»` in front of the `{`, and read `«value»` instead.",
+                "To let them through, write `«uses»` there.",
+            ],
+        }
+        Identity {
+            holes: [function, callee, value, viewer],
+            text: "`«function»` says who is signed in, so it depends on the session alone, and `«callee»` reads `«value»`",
+            help: ["Call `«callee»` in a provider that has `requires «viewer»`."],
+        }
+    }
 }

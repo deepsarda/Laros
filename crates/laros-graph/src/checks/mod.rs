@@ -1,6 +1,7 @@
 //! What a function promises, held against what its code does: a file for each group of rules, like who may call what.
 
 mod doing;
+mod knowing;
 mod providers;
 mod writes;
 
@@ -11,6 +12,7 @@ use laros_types::DeclDb;
 use crate::chain::Known;
 use crate::facts::CodeOf;
 
+pub use knowing::{clauses_behind_identity, known_through_calls};
 pub use providers::{NeedOfACall, limits_without_an_address, needs_of_calls, uncovered};
 
 /// What the checks read of the app.

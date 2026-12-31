@@ -17,6 +17,11 @@ macro_rules! access_codes {
                 severity: Error,
                 explain: "What a provider names behind `requires` or `uses` is there before the provider runs, so the providers of those values run first. If `team` requires a `Member`, and `member` requires a `Team`, each of them waits for the other. Mostly one of the two clauses isn't needed. If both providers start from the same thing, like a header of the `Request` or who is signed in, a third provider can read that, and both name it.",
             }
+            A003 {
+                meaning: "provider that learns who is signed in from a function that it calls",
+                severity: Error,
+                explain: "Who is signed in decides who may see an answer that's kept, so it has to stand where everybody sees it: in the clauses of the provider. With `requires Viewer` or `uses Viewer?` on `team`, everything that needs a `Team` is kept for each person. If `team` only calls a function that reads `Viewer`, nothing says so. The function with `@identity` can't have clauses at all, since it makes the `Viewer`. So it can't call a function that has some, either.",
+            }
         }
     };
 }

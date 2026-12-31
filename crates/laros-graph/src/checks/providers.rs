@@ -17,7 +17,7 @@ use crate::signed_out::{GuestRun, run_without};
 /// A call in server code of a function that turns away whoever has no `value`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NeedOfACall {
-    call: ExprId,
+    pub(super) call: ExprId,
     callee: ItemKey,
     value: TypeDefId,
 }
@@ -156,7 +156,7 @@ fn is_server_code(db: &dyn DeclDb, item: &Item) -> bool {
 }
 
 /// The calls of the project's own functions in all bodies of `graph`.
-fn calls(graph: &ItemGraph) -> impl Iterator<Item = (ExprId, &ItemKey)> {
+pub(super) fn calls(graph: &ItemGraph) -> impl Iterator<Item = (ExprId, &ItemKey)> {
     let nodes = graph.bodies.iter().flat_map(|body| &body.nodes);
     nodes.filter_map(|node| {
         if let (NodeKind::Call(Callee::Item(callee)), Origin::Expr(call)) =
@@ -183,7 +183,7 @@ fn is_limited_by_address(db: &dyn DeclDb, item: &ItemKey) -> bool {
     })
 }
 
-fn at_call(item: &ItemKey, call: ExprId, error: Message) -> Diagnostic {
+pub(super) fn at_call(item: &ItemKey, call: ExprId, error: Message) -> Diagnostic {
     let body = BodyRef {
         item: item.clone(),
         part: BodyPart::Block,
@@ -192,6 +192,6 @@ fn at_call(item: &ItemKey, call: ExprId, error: Message) -> Diagnostic {
     Diagnostic::new(error, Anchor::Body { body, node })
 }
 
-fn name_of(item: &ItemKey) -> Name {
+pub(super) fn name_of(item: &ItemKey) -> Name {
     item.name.ident().cloned().unwrap_or_else(Name::missing)
 }

@@ -1,12 +1,16 @@
-//! What a function needs of whoever calls it, and doesn't ask for.
+//! What a function needs of whoever calls it, or learns about them, and doesn't say.
 
 use std::sync::Arc;
 
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::TypedBody;
-use laros_graph::checks::{limits_without_an_address, needs_of_calls, uncovered};
+use laros_graph::checks::{
+    clauses_behind_identity, known_through_calls, limits_without_an_address, needs_of_calls,
+    uncovered,
+};
 use laros_graph::facts;
 use laros_types::DeclDb;
+use laros_types::decl::is_marked;
 
 use crate::Db;
 use crate::inputs::ItemId;
@@ -14,8 +18,10 @@ use crate::queries::hir::{body, body_resolution};
 use crate::queries::types::{DbDecl, infer};
 
 use super::body::body_graph;
+use super::facts::body_facts;
 
-/// The errors of the calls in `item` that only work for some people, or with an address, where it also runs without.
+/// The errors of the calls in `item` that its clauses don't cover: one that only works for some people, or with an
+/// address, where `item` also runs without, and one that tells a provider who is signed in.
 ///
 /// Firewall: it reads the block only where a call needs something that the clauses of `item` leave open.
 #[salsa::tracked(returns(clone))]
@@ -36,6 +42,13 @@ pub fn uncovered_calls<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnost
         };
         errors.extend(uncovered(&decls, &declared, of, &needs));
     }
+    if is_marked(&declared, "provides") {
+        let facts = body_facts(db, item);
+        errors.extend(known_through_calls(
+            &decls, &declared, &graph, &facts, &needs,
+        ));
+    }
+    errors.extend(clauses_behind_identity(&decls, &declared, &graph));
     errors.into()
 }
 
