@@ -5,6 +5,7 @@ use laros_hir::{
     Attr, AttrPrefix, AttrValue, BinaryOp, BlockId, Element, ElementId, ElseBranch, Expr, ExprId,
     LocalId, MarkupChild, MatchArm, MatchArmBody, Resolution, StdId,
 };
+use laros_types::Ty;
 
 use super::super::model::{
     BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind,
@@ -38,7 +39,9 @@ impl Walk<'_> {
             }
             Expr::Block(block) => self.block(*block, true, reads),
             // They show nothing themselves.
+            _ if of.types.expr_ty.get(expr) == Some(&Ty::Void) => self.read(expr, reads),
             Expr::Element(_)
+            | Expr::Timer { .. }
             | Expr::Raise(_)
             | Expr::NotFound
             | Expr::Nothing
@@ -61,7 +64,6 @@ impl Walk<'_> {
             | Expr::EmptyBraces
             | Expr::Record { .. }
             | Expr::Str { .. }
-            | Expr::Timer { .. }
             | Expr::SelfValue => {
                 let mut value = expr;
                 let mut other = None;
