@@ -3,6 +3,8 @@
 //! In a layout, what's below it stands in place of its `children`: the next layout, or the page. So it's checked as the
 //! use of a component is, and the elements of each layout around it count.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{ItemKey, Name};
@@ -11,26 +13,24 @@ use crate::fits::{Bodies, FitMisfit, Unfit, fit_checks, unfit_in};
 use crate::misfits::Misfit;
 use crate::shape::{MarkupShape, ShapeKind};
 
-/// A route's layouts, the outermost first, and its page.
+/// A layout, and what's below it on its route: the next layouts, and the page. Whatever a layout shows, each step down is
+/// a shorter route, so the check ends.
 struct InLayouts<'a> {
     route: &'a [ItemKey],
     bodies: &'a dyn Bodies,
+    known: &'a Known,
 }
 
-impl InLayouts<'_> {
-    /// What stands in place of the `children` of `item`, if that's one of the layouts.
-    fn below(&self, item: &ItemKey) -> Option<&ItemKey> {
-        let place = self.route.iter().position(|it| it == item)?;
-        self.route.get(place + 1)
-    }
-}
+/// What of a layout doesn't fit in an element, by the length of the route from the layout on. Without it, layouts that
+/// show their `children` at two places would double the work, each one again.
+type Known = RefCell<BTreeMap<(usize, Name), Arc<[Unfit]>>>;
 
 impl Bodies for InLayouts<'_> {
     fn shape(&self, item: &ItemKey) -> Option<Arc<MarkupShape>> {
         let shape = self.bodies.shape(item)?;
-        Some(match self.below(item) {
-            Some(below) => Arc::new(filled(&shape, below)),
-            None => shape,
+        Some(match self.route {
+            [layout, below, ..] if layout == item => Arc::new(filled(&shape, below)),
+            _ => shape,
         })
     }
 
@@ -39,10 +39,18 @@ impl Bodies for InLayouts<'_> {
     }
 
     fn unfit_in(&self, item: &ItemKey, element: &Name) -> Arc<[Unfit]> {
-        match self.below(item) {
-            Some(_) => unfit_in(item, element, self).into(),
-            None => self.bodies.unfit_in(item, element),
+        let route = match self.route {
+            [_, below @ ..] if below.len() > 1 && below[0] == *item => below,
+            // The page at the end, a component, or a layout that's shown with a tag.
+            _ => return self.bodies.unfit_in(item, element),
+        };
+        let asked = (route.len(), element.clone());
+        if let Some(known) = self.known.borrow().get(&asked) {
+            return known.clone();
         }
+        let unfit: Arc<[Unfit]> = unfit_in(item, element, &InLayouts { route, ..*self }).into();
+        self.known.borrow_mut().insert(asked, unfit.clone());
+        unfit
     }
 }
 
@@ -68,7 +76,15 @@ pub fn layout_fit(route: &[ItemKey], bodies: &dyn Bodies) -> Vec<(MarkupShape, F
     let Some(shape) = bodies.shape(layout) else {
         return Vec::new();
     };
-    let mut misfits = fit_checks(layout, &InLayouts { route, bodies });
+    let known = &Known::default();
+    let mut misfits = fit_checks(
+        layout,
+        &InLayouts {
+            route,
+            bodies,
+            known,
+        },
+    );
     // The others are between the layout and a component of its own.
     misfits.retain(|it| matches!(shape.nodes[it.nodes[0]].kind, ShapeKind::Insert(_)));
     let named = misfits.into_iter().filter_map(|misfit| {
