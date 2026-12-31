@@ -1,4 +1,58 @@
-The addresses that the folders of `routes/` make: each has one answer.
+The addresses that the folders of `routes/` make: what fills a page's parameter, one answer for each address, and
+folders that no address can lead to.
+
+=== A page's parameter with another name than its folder
+Row: E37.
+--- wrong, routes/blog/[slug]/page.lr
+page Post(«string id») {
+!! T044.other-folder  name: id, folder: slug
+  <h1>@{id}</h1>
+}
+--- corrected
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}
+--- corrected, routes/blog/[id]/page.lr
+page Post(string id) {
+  <h1>@{id}</h1>
+}
+--- lookalike, routes/shop/[category]/[id]/page.lr
+page Product(string id) {
+  <h1>@{id}</h1>
+}
+
+=== What stands behind the `?` of an address, as a page's parameter
+Row: E37.
+--- wrong, routes/search/page.lr
+page Search(«string q») {
+!! T044.no-folder  name: q
+  <h1>Results for @{q}</h1>
+}
+--- corrected
+page Search() {
+  url mut string q = ""
+  <h1>Results for @{q}</h1>
+}
+--- lookalike, routes/search/[q]/page.lr
+page Search(string q) {
+  <h1>Results for @{q}</h1>
+}
+
+=== The address that wasn't found, as a parameter
+Row: E37.
+--- wrong, routes/not-found.lr
+page NotFound(«string path») {
+!! T044.no-folder  name: path
+  <h1>Nothing at @{path}</h1>
+}
+--- corrected
+page NotFound() {
+  <h1>Nothing here</h1>
+}
+--- lookalike, routes/docs/[...path]/not-found.lr
+page NoDocs(List<string> path) {
+  <h1>Nothing at @{path.join("/")}</h1>
+}
 
 === Two pages for one address, in two groups
 Row: E38.
@@ -223,4 +277,105 @@ page Plans() {
 --- with routes/pricing/europe/page.lr
 page Europe() {
   <h1>Prices in Europe</h1>
+}
+
+=== A folder behind one that takes the rest of the address
+Row: E39.
+--- wrong, routes/docs/[...path]/edit/page.lr
+!! F065  name: path, folder: edit, file: routes/docs/edit/page.lr
+page EditDoc(List<string> path) {
+  <h1>Edit @{path.join("/")}</h1>
+}
+--- corrected, routes/docs/edit/[...path]/page.lr
+page EditDoc(List<string> path) {
+  <h1>Edit @{path.join("/")}</h1>
+}
+--- lookalike, routes/docs/[section]/edit/page.lr
+page EditDoc(string section) {
+  <h1>Edit @{section}</h1>
+}
+
+=== The last part of an address, behind one that takes all of them
+Row: E39.
+--- wrong, routes/files/[...folders]/[name]/page.lr
+!! F065  name: folders, folder: [name], file: routes/files/[name]/page.lr
+page File(List<string> folders, string name) {
+  <h1>@{name}</h1>
+  <p>In @{folders.join("/")}</p>
+}
+--- corrected, routes/files/[...path]/page.lr
+page File(List<string> path) {
+  <h1>@{path.last ?? ""}</h1>
+}
+--- lookalike, routes/files/[folder]/[name]/page.lr
+page File(string folder, string name) {
+  <h1>@{name}</h1>
+  <p>In @{folder}</p>
+}
+
+=== A page for what isn't found that takes a number
+Row: E43.
+--- wrong, routes/invoices/[id]/not-found.lr
+page NoInvoice(«number» id) {
+!! T044.not-found  name: id, ty: number
+  <h1>There's no invoice @{id}</h1>
+}
+--- corrected
+page NoInvoice(string id) {
+  <h1>There's no invoice @{id}</h1>
+}
+--- lookalike, routes/invoices/[id]/page.lr
+page Invoice(number id) {
+  <h1>Invoice @{id}</h1>
+}
+--- with routes/invoices/[id]/not-found.lr
+page NoInvoice(string id) {
+  <h1>There's no invoice @{id}</h1>
+}
+
+=== A page for what isn't found that takes the same id as the page beside it
+Row: E43.
+--- wrong, routes/orders/[id]/not-found.lr
+import { OrderId } from "~/lib/orders"
+page NoOrder(«OrderId» id) {
+!! T044.not-found  name: id, ty: OrderId
+  <h1>There's no order @{id.value}</h1>
+}
+--- with lib/orders.lr
+newtype OrderId(string)
+--- with routes/orders/[id]/page.lr
+import { OrderId } from "~/lib/orders"
+page Order(OrderId id) {
+  <h1>Order @{id.value}</h1>
+}
+--- corrected
+page NoOrder(string id) {
+  <h1>There's no order @{id}</h1>
+}
+--- lookalike, routes/orders/[id]/page.lr
+import { OrderId } from "~/lib/orders"
+page Order(OrderId id) {
+  <h1>Order @{id.value}</h1>
+}
+--- with lib/orders.lr
+newtype OrderId(string)
+--- with routes/orders/not-found.lr
+page NoOrder() {
+  <h1>There's no such order</h1>
+}
+
+=== A page for who may not see a page, with a parameter
+Row: E43.
+--- wrong, routes/orders/[id]/forbidden.lr
+page NotYours(«string id») {
+!! T044.forbidden  name: id
+  <h1>Order @{id} isn't yours</h1>
+}
+--- corrected
+page NotYours() {
+  <h1>This order isn't yours</h1>
+}
+--- lookalike, routes/orders/[id]/not-found.lr
+page NoOrder(string id) {
+  <h1>There's no order @{id}</h1>
 }

@@ -11,12 +11,12 @@ use laros_diagnostics::{Diagnostic, Locate, Message, NoSource};
 use laros_graph::routes::{Route, RouteKind};
 use laros_hir::RouteSegment;
 
-fn path(path: &str) -> FilePath {
+pub(super) fn path(path: &str) -> FilePath {
     FilePath::new(path).expect("a valid path")
 }
 
 /// A project of `files`, by their paths.
-fn project(files: &[(&str, &str)]) -> LarosDb {
+pub(super) fn project(files: &[(&str, &str)]) -> LarosDb {
     let mut db = LarosDb::new();
     for &(file, text) in files {
         db.set_file(path(file), text);
@@ -31,15 +31,15 @@ fn declared(db: &LarosDb, file: &str) -> ItemKey {
     first.expect("a declaration").key.clone()
 }
 
-fn plain(name: &str) -> RouteSegment {
+pub(super) fn plain(name: &str) -> RouteSegment {
     RouteSegment::Plain(Name::new(name))
 }
 
-fn param(name: &str) -> RouteSegment {
+pub(super) fn param(name: &str) -> RouteSegment {
     RouteSegment::Param(Name::new(name))
 }
 
-fn the_rest(name: &str) -> RouteSegment {
+pub(super) fn the_rest(name: &str) -> RouteSegment {
     RouteSegment::TheRest(Name::new(name))
 }
 
@@ -226,7 +226,7 @@ fn the_table_is_the_same_in_whatever_order_the_files_come() {
 }
 
 /// An error as a reader sees it: its file, the text that it marks, what's wrong and what to do.
-type Told = [String; 4];
+pub(super) type Told = [String; 4];
 
 fn told(db: &LarosDb, errors: &[Diagnostic]) -> Vec<Told> {
     let locate = DbLocate::new(db);
@@ -246,7 +246,7 @@ fn told(db: &LarosDb, errors: &[Diagnostic]) -> Vec<Told> {
     each.collect()
 }
 
-fn says(file: &str, marked: &str, message: impl Into<Message>) -> Told {
+pub(super) fn says(file: &str, marked: &str, message: impl Into<Message>) -> Told {
     let message = message.into();
     let (wrong, help) = (message.text(&NoSource), message.help(&NoSource));
     [file.to_owned(), marked.to_owned(), wrong, help]
@@ -260,7 +260,7 @@ fn has_a_page(file: &str, name: &str, address: &str, first: &str) -> Told {
 
 /// Checks that a project whose files are `files` has the errors `expected`, and no other.
 #[track_caller]
-fn assert_errors(files: &[(&str, &str)], expected: &[Told]) {
+pub(super) fn assert_errors(files: &[(&str, &str)], expected: &[Told]) {
     let db = project(files);
     assert_eq!(told(&db, &shown_in_project(&db)), expected);
 }

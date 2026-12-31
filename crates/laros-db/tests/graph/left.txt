@@ -80,13 +80,9 @@ E33  `provide` of a type that no provider returns
 E34  `notFound`, `raise` or `redirect` where nothing can carry it out
 E35  `@get` outside of `route.server.lr`, a tag named like a destination
 E36  a `@public` endpoint can hand a `Pii` to a visitor who isn't signed in
-E37  a page's parameter that no folder names
-E38  two pages for one address
-E39  a folder inside a catch-all
 E40  a link that leads nowhere
 E41  a layout doesn't place `children` exactly once outside of branches
 E42  a page's element doesn't fit where its layout puts it
-E43  a parameter of `not-found.lr` that's no `string`
 E44  a status, a `head` or a redirect is decided by something that a server doesn't know
 E45  an `await` that a server can't finish
 E46  an awaited part in a row that `.optimistic` creates

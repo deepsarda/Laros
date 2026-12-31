@@ -38,6 +38,8 @@ TheCookie: the cookie
 TheMetric: the metric
 TheDeclaration: the declaration
 AFunction: a function
+AFile: a file
+ARedirect: a redirect
 AComponent: a component
 APage: a page
 ALayout: a layout

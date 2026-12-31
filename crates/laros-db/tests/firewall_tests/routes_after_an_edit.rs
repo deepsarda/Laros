@@ -13,8 +13,10 @@ const HOME: &str = "routes/page.lr";
 const LAYOUT: &str = "routes/(shop)/layout.lr";
 const TEAS: &str = "routes/(shop)/teas/page.lr";
 const PRICE: &str = "routes/(shop)/teas/price.component.lr";
+const ORDERS: &str = "routes/orders/route.server.lr";
+const CONFIG: &str = "app.config.lr";
 
-const PROJECT: [(&str, &str); 4] = [
+const PROJECT: [(&str, &str); 6] = [
     (HOME, "page Home() {\n  <h1>Tea</h1>\n}\n"),
     (
         LAYOUT,
@@ -34,10 +36,18 @@ page Teas() {
         PRICE,
         "component Price(number amount) {\n  <b>@{amount}</b>\n}\n",
     ),
+    (
+        ORDERS,
+        "@public @post\nfunction Response create(Request req) {\n  return Response(201)\n}\n",
+    ),
+    (
+        CONFIG,
+        "config {\n  redirects {\n    \"/tea\": \"/teas\"\n  }\n}\n",
+    ),
 ];
 
-/// What gives the routes and their errors. The files are those under `routes/`.
-const FILES: (&str, &[&str]) = ("routes/", &["files_in"]);
+/// What gives the routes and their errors. Each list of files is the one of its folder.
+const FILES: [(&str, &[&str]); 2] = [("routes/", &["files_in"]), ("static/", &["files_in"])];
 const ROUTES: (&str, &[&str]) = ("", &["route_table"]);
 const ERRORS: (&str, &[&str]) = ("", &["project_and_route_diagnostics"]);
 
@@ -70,17 +80,18 @@ fn project() -> LarosDb {
     db
 }
 
-/// Does `edit`, and asks for the errors and the routes again. Gives what ran of [`FILES`], [`ROUTES`] and [`ERRORS`].
+/// [`FILES`], [`ROUTES`] and [`ERRORS`].
+fn all_of_them() -> Vec<(String, String)> {
+    queries(&[FILES[0], FILES[1], ROUTES, ERRORS])
+}
+
+/// Does `edit`, and asks for the errors and the routes again. Gives what ran of [`all_of_them`].
 fn ran_after(db: &mut LarosDb, edit: impl FnOnce(&mut LarosDb)) -> Vec<(String, String)> {
     edit(db);
     let _ = (errors(db), route_table(db));
-    let keys = Keys::default().folder(db, "routes");
-    let of_the_routes = [FILES, ROUTES, ERRORS];
+    let keys = Keys::default().folder(db, "routes").folder(db, "static");
     let mut ran = executed_queries(db, &keys);
-    ran.retain(|(query, key)| {
-        let of = |(folder, names): &(&str, &[&str])| key == folder && names.contains(&&**query);
-        of_the_routes.iter().any(of)
-    });
+    ran.retain(|it| all_of_them().contains(it));
     ran
 }
 
@@ -93,7 +104,7 @@ fn write(db: &mut LarosDb, path: &str, from: &str, to: &str) {
 }
 
 #[test]
-fn a_change_inside_a_page_a_layout_or_a_component_works_out_no_route_again() {
+fn a_change_inside_a_page_a_component_or_a_function_works_out_no_route_again() {
     let edits = [
         // The text of a page, and a comment and an empty line above it.
         (HOME, "Tea", "Tea for everyone"),
@@ -103,6 +114,11 @@ fn a_change_inside_a_page_a_layout_or_a_component_works_out_no_route_again() {
         (HOME, "Home() {", "Home() {\n  url mut string q = \"\""),
         (LAYOUT, "<main>", "<header>Tea</header><main>"),
         (PRICE, "<b>", "<b class=\"price\">"),
+        // What a function answers, and a comment above the redirects.
+        (ORDERS, "Response(201)", "Response(204)"),
+        (CONFIG, "config", "<!-- What moved. -->\nconfig"),
+        // Where a redirect leads says nothing about what answers its own address.
+        (CONFIG, "\"/teas\"", "\"/\""),
     ];
     for (path, from, to) in edits {
         let mut db = project();
@@ -127,7 +143,7 @@ fn a_new_file_beside_the_routes_works_out_no_route_again() {
         let ran = ran_after(&mut db, |db| {
             db.set_file(fp(path), text);
         });
-        assert_eq!(ran, queries(&[FILES]), "{path}");
+        assert_eq!(ran, queries(&FILES), "{path}");
         assert_eq!(pages(&db), [HOME, TEAS]);
     }
 }
@@ -141,13 +157,31 @@ fn what_stands_beside_the_pages_leaves_the_routes_equal() {
         let logo = "component Logo() { <b>Tea</b> }\n";
         db.set_file(fp("routes/logo.component.lr"), logo);
     });
-    assert_eq!(a_component, queries(&[FILES, ROUTES]));
+    assert_eq!(a_component, queries(&[FILES[0], FILES[1], ROUTES]));
     assert_eq!(pages(&db), [HOME, TEAS]);
 
     let above = "function string tea() { return \"tea\" }\npage";
     let a_function = ran_after(&mut db, |db| write(db, HOME, "page", above));
     assert_eq!(a_function, queries(&[ROUTES]));
     assert_eq!(pages(&db), [HOME, TEAS]);
+}
+
+/// "Two things that answer one URL with one method are a build error", so each of them is a part of the list.
+#[test]
+fn a_function_a_file_and_a_redirect_that_come_work_out_the_routes_again() {
+    let mut db = project();
+    let get = "@public @get\nfunction Response all(Request req) { return Response(200) }\n\n@public @post";
+    let a_function = ran_after(&mut db, |db| write(db, ORDERS, "@public @post", get));
+    assert_eq!(a_function, queries(&[ROUTES, ERRORS]));
+
+    let a_file = ran_after(&mut db, |db| {
+        db.set_file(fp("static/logo.svg"), "<svg></svg>");
+    });
+    assert_eq!(a_file, all_of_them());
+
+    let a_redirect = ran_after(&mut db, |db| write(db, CONFIG, "/tea\"", "/old-teas\""));
+    assert_eq!(a_redirect, queries(&[ROUTES, ERRORS]));
+    assert_eq!(errors(&db), []);
 }
 
 #[test]
@@ -157,11 +191,11 @@ fn a_page_that_comes_goes_moves_or_is_called_something_else_works_out_the_routes
     let comes = ran_after(&mut db, |db| {
         db.set_file(fp(news), "page News() { <h1>News</h1> }\n");
     });
-    assert_eq!(comes, queries(&[FILES, ROUTES, ERRORS]));
+    assert_eq!(comes, all_of_them());
     assert_eq!(pages(&db), [HOME, news, TEAS]);
 
     let goes = ran_after(&mut db, |db| assert!(db.remove_file(&fp(news))));
-    assert_eq!(goes, queries(&[FILES, ROUTES, ERRORS]));
+    assert_eq!(goes, all_of_them());
     assert_eq!(pages(&db), [HOME, TEAS]);
 
     let about = "routes/about/page.lr";
@@ -170,7 +204,7 @@ fn a_page_that_comes_goes_moves_or_is_called_something_else_works_out_the_routes
         assert!(db.remove_file(&fp(HOME)));
         db.set_file(fp(about), text);
     });
-    assert_eq!(moves, queries(&[FILES, ROUTES, ERRORS]));
+    assert_eq!(moves, all_of_them());
     assert_eq!(pages(&db), [about, TEAS]);
 
     // No file came or went, and the route is another one, since its page's name is what it's known by.
@@ -199,7 +233,7 @@ fn the_error_at_a_second_page_moves_with_both_pages_and_goes_with_one_of_them() 
     let twice = ran_after(&mut db, |db| {
         db.set_file(fp(SECOND), "page AllTeas() { <h1>Teas</h1> }\n");
     });
-    assert_eq!(twice, queries(&[FILES, ROUTES, ERRORS]));
+    assert_eq!(twice, all_of_them());
     assert_eq!(errors(&db), [second_page(1, 2)]);
 
     let above = "<!-- For everybody. -->\npage";
@@ -211,6 +245,6 @@ fn the_error_at_a_second_page_moves_with_both_pages_and_goes_with_one_of_them() 
     assert_eq!(errors(&db), [second_page(2, 3)]);
 
     let goes = ran_after(&mut db, |db| assert!(db.remove_file(&fp(TEAS))));
-    assert_eq!(goes, queries(&[FILES, ROUTES, ERRORS]));
+    assert_eq!(goes, all_of_them());
     assert_eq!(errors(&db), []);
 }

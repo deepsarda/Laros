@@ -277,8 +277,8 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
 }
 
 /// Adding or removing a file that isn't Laros changes the project's file list, so what reads
-/// the list runs again: each file's lookup, the files of `db/` and of `routes/`, the content files, and the `env`
-/// names, which look for a config file in another letter case, since this project has none. Each
+/// the list runs again: each file's lookup, the files of `db/`, `routes/` and `static/`, the content files, and the
+/// `env` names and the routes, which look for a config file in another letter case, since this project has none. Each
 /// comes out the same, so no Laros file is parsed again, and nothing past them runs, the
 /// project's modules included.
 #[test]
@@ -303,11 +303,12 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         .fold(Keys::files(&db, &files), |keys, path| keys.items(&db, path))
         .path(&db, CONFIG)
         .folder(&db, "db")
-        .folder(&db, "routes");
+        .folder(&db, "routes")
+        .folder(&db, "static");
     // Priming reads each of the three files once, lowers, resolves and type-checks each of their four
     // declarations once, block and signature, reads the exports of the one file imported, and
     // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
-    // files and the config file's `env` names. The routes are listed once, from the files of `routes/`.
+    // files and the config file's `env` names. The routes are listed once, from the files of `routes/` and `static/`.
     let file: &[&str] = &[
         "file_at",
         "file_kind",
@@ -355,6 +356,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("Home", item),
             ("db/", &["files_in"]),
             ("routes/", &["files_in"]),
+            ("static/", &["files_in"]),
             (CONFIG, &["file_at"]),
             (
                 "",
@@ -386,7 +388,11 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                 (CONFIG, &["file_at"]),
                 ("db/", &["files_in"]),
                 ("routes/", &["files_in"]),
-                ("", &["content_files", "env_names", "once_per_app"]),
+                ("static/", &["files_in"]),
+                (
+                    "",
+                    &["content_files", "env_names", "once_per_app", "route_table"],
+                ),
             ]),
             "{edit}"
         );

@@ -1288,6 +1288,15 @@ F064.page-of-other-names: `«address»` already has a page, in `«place»`
     - If they aren't, put one of them in another folder. `«other»` and `«own»` stand for the same part of an address, whatever they're called.
 F064.in-place-of-a-page: `«address»` already has a `«file»`, in `«place»`
     - Take one of them out. A folder in parentheses, like `(app)`, isn't part of the address, so both are for the same pages.
+F064.anything-else: `«address»` already has «what», in `«place»`
+    - Move one of them to another address, or take it out.
+F064.function: `«method» «address»` already goes to `«other»`, in `«place»`
+    - An address has one function for each method. Put this one in another folder, or take one of them out.
+F064.laros: Laros needs `«address»` for itself, for the pages' own code and data
+    - Give what's here another address.
+F065: `[...«name»]` takes all the rest of an address, so the folder `«folder»` inside it can't be reached
+    - For an address of its own, put `«folder»` beside `[...«name»]`: `«file»`.
+    - If only one part of the address is open, call the folder `[«name»]`, without the dots.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name
@@ -2408,6 +2417,10 @@ T043.kept-by-a-tag: `«component»` keeps `«name»` as state, and here `«param
     - Pass `«component»` a value that isn't a `Password`, or bind the input to a form field.
 T044.takes-the-rest: The folder `[...«name»]` takes all the rest of an address, so `«name»` has to be a `List<string>`
     - Write `List<string> «name»`. For `/setup/install`, it holds `setup` and `install`.
+T044.not-found: `«name»` has to be a `string` here, because this page also shows when it's anything but a `«ty»`
+    - Write `string «name»`.
+T044.forbidden: The page in a `forbidden.lr` takes no parameters
+    - Take `«name»` out.
 T044.other-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
     - Call it `«folder»`, like the folder in brackets.
     - Or rename that folder after it.
