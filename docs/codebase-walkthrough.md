@@ -661,7 +661,7 @@ CI runs formatting, Clippy, all tests and the `xtask` checks on Linux and Window
 
 ### Start on the graph
 
-What to build is in the [implementation plan, phase 3](./implementation-plan.md#phase-3--the-graph-fact-engine--page-plan-laros-graph). In the spec, start with The graph → 20. Nodes and bodies, which explains the words. How the compiler builds it is in Compiler, from 13. The fact engine on.
+What to build, in which order and when it's done is in the [plan of the graph](./graph-plan.md). In the spec, start with The graph → 20. Nodes and bodies, which explains the words. How the compiler builds it is in Compiler, from 13. The fact engine on.
 
 This is what the stages before it hand you:
 
