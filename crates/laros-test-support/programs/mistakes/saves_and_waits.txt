@@ -130,6 +130,39 @@ component Draft() {
   <p>@{words} words</p>
 }
 
+=== A draft that an `effect` saves at each change
+From: React.
+Row: E7.
+--- wrong, ui/draft.component.lr
+import { saveDraft } from "~/lib/drafts.server"
+component Draft() {
+  mut string text = ""
+  <textarea field=@{text} aria-label="Your draft"></textarea>
+  effect { «saveDraft(text)» }
+!! E002.write-by-itself  who: An `effect`
+!!   does: calls `saveDraft`, which does
+}
+--- with lib/drafts.server.lr
+@public
+expose function void saveDraft(string text) { db.drafts.save(text)? }
+--- with db/drafts.lr
+tag Drafts
+@writes(Drafts)
+function void save(string text) { }
+--- corrected
+import { saveDraft } from "~/lib/drafts.server"
+component Draft() {
+  mut string text = ""
+  Action<string, void> save = action(saveDraft)
+  <textarea field=@{text} on:change=@{() => save.run(text)} aria-label="Your draft"></textarea>
+}
+--- lookalike
+component Draft() {
+  mut string text = ""
+  <textarea field=@{text} aria-label="Your draft"></textarea>
+  effect { log.debug("the draft", length: text.length) }
+}
+
 === A click that sleeps, to hide a note again
 Row: E8.
 --- wrong, ui/note.component.lr

@@ -12,6 +12,7 @@ A click that calls a function of the component, and that one saves
 A click that calls a function of the server which saves
 A click that calls the function of an action
 A component that calls a plain function which loads
+A draft that an `effect` saves at each change
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
 A lambda that changes state, for a function that calls it inside `.filter`

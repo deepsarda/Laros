@@ -388,10 +388,7 @@ component Card(number width) {
 }
 --- corrected
 component Card(number width) {
-  mut boolean wide = false
-  effect {
-    wide = width > 100
-  }
+  derived boolean wide = width > 100
   <p class:wide=@{wide}>@{width}</p>
 }
 --- lookalike

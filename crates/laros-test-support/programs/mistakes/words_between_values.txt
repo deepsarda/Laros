@@ -72,8 +72,7 @@ component Clock() {
 }
 --- corrected
 component Clock() {
-  mut number width = 0
-  effect { width = 1 }
+  source number width = sources.windowSize().width
   <p>@{width}</p>
 }
 --- lookalike

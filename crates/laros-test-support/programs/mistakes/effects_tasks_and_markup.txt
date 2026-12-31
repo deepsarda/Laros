@@ -250,6 +250,35 @@ component Reviews(string product) {
   }
 }
 
+=== The text of a file, read where it's shown
+Row: E2.
+--- wrong, ui/preview.component.lr
+component Preview(Upload file) {
+  match («file.text()») {
+!! E003.markup
+!!   does: calls `file.text`, which takes time
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody can read it</p>
+    Done(text) => <pre>@{text}</pre>
+  }
+}
+--- corrected
+component Preview(Upload file) {
+  derived Async<string, JsError> loaded = file.text()
+  match (loaded) {
+    Pending => <p>One moment</p>
+    Failed => <p>Nobody can read it</p>
+    Done(text) => <pre>@{text}</pre>
+  }
+}
+--- lookalike
+component Preview(Upload file) {
+  match (file.name.split(".").last) {
+    null => nothing
+    string ending => <p>@{ending}</p>
+  }
+}
+
 === A read that starts inside an `if` of the page
 Row: E2.
 --- wrong, ui/details.component.lr
