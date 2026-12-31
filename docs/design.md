@@ -32690,11 +32690,12 @@ pub struct SkelPart {
     kind: SkelKind,                   // Root, an awaited region, or The fact engine's PartKind: an element, an if, for or match, a text, a use, a <Boundary>
     parent: Option<u32>,              // the part it sits in, in this body: by Inside links, and Control from a branch
     steps: SmallVec<[Step; 2]>,       // the steps between its parent and itself, outermost first (below, under Steps)
-    key: KeyFormula,
-    own_reasons: ShipReasons,         // a handler, a ref, a mount or effect, a binding, a @client pin, a client file
+    key: Key<Hole>,                   // its key formula (below)
+    own_reasons: ShipReasons,         // a handler, a ref, a mount, an effect, a timer. A binding needs none, since its State is in the key, and a pin on the whole declaration is in its signature
     read_part: bool,                  // a match on a live value (a read, a stream), or an awaited region: a server part, unless the browser changes it (below)
+    args: Vec<UseArg>,                // what it gives the body that it shows: a component's props, or the arguments of a call that inserts another body's markup
 }
-pub struct Bound { kind: BoundKind, name: Name, body: InnerBodyId, index: u32, ty: Ty, default: Option<KeyFormula> }
+pub struct Bound { kind: BoundKind, name: Name, body: InnerBodyId, index: u32, ty: Ty, default: Option<Key<Hole>> }
 pub enum BoundKind { Prop, Children, MarkupParam }  // a component's prop; a layout's or component's children; a markup lambda's parameter
 ```
 
@@ -32703,17 +32704,18 @@ The records it holds, each explained in the subsection that uses it:
 ```rust
 pub enum SkelKind { Root, Await(u32), Part(PartKind) }
     // Root: one per body that renders markup, parts[0]; Await: an awaited region, by its value's place among the awaited ones
-pub struct ReadSite { callee: ItemId, args: Box<[Term]>, function: ElemSet<Input>, argument: KeyFormula }
-    // function: the call node's `direct` in The fact engine; argument: what its arguments bring, all in the argument half
+pub struct ReadSite { callee: ItemId, function: ElemSet<Input>, argument: ElemSet<Hole> }
+    // function: the call node's `direct` in The fact engine, with the terms of its arguments filled in; argument: what those are made of, from both halves
 pub struct Prefetch { handler: InnerBodyId, callee: ItemId, nth: u16 }   // for the plan's warning 3 and a read's id only
 pub struct StoreField { name: Name, read: Option<u32> }                  // read: the read site its Async initializer starts
-pub struct Use { part: u32, callee: UseCallee, args: Box<[UseArg]>, keyed: bool }
-pub enum UseCallee { Component(ItemId), MarkupFunction(ItemId), FunctionProp(u32), Unknown }
-pub struct UseArg { bound: u32, term: Term, key: KeyFormula, browser_made: bool }
-    // bound: which of the callee's bound values it fills; term: by the carry rule's table; browser_made: a live value or state
+pub struct Use { part: u32, callee: UseCallee, passed: Vec<Passed> }   // passed: the markup it gets as it is, like `footer=@{footer}`, and the functions that give it some
+pub enum UseCallee { Item(ItemId), Library(ItemId), Bound(u32), Inner(u32), Unknown }   // a component or a function; a built-in; a function prop; a function of this body
+pub struct UseArg { term: Term, key: Key<Hole>, cut: Key<Hole> }
+    // one for each parameter, in the order of the declaration, an empty one where nothing is given; term: by the carry rule's table;
+    // key: what a Bound of it stands for in there; cut: what a Cut of it does (below)
 pub struct Insert { part: u32, value: Inserted }   // part: the insertion's own
 pub enum Inserted { Bound(u32), Opaque }     // a Markup prop or children; markup the compiler can't follow
-pub struct FirstByteSink { part: u32, kind: SinkKind, decided_by: KeyFormula }   // SinkKind: Status, Head, Redirect
+pub struct FirstByteSink { part: u32, kind: SinkKind, decided_by: Key<Hole> }   // SinkKind: Status, Head, Redirect
 pub struct Optimistic { target: OptimisticTarget, creates: bool }
     // target: Read(site), Bound(value), or StoreField(store, name), resolved like an await's; creates: reaches Optimistic.create
 pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
@@ -32721,38 +32723,40 @@ pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
 
 **The skeleton holds node indices** (each `SkelPart` and each site knows its `NodeId` through `skeleton_anchors`, below), so errors can be anchored. **Its shape holds none**: `skeleton_shape(item)` is the same data without anchors or key formulas, which is all the route graph reads. That split is what lets an edit that moves nodes around but keeps the shape stop before placement (below, under **Queries, and what an edit rebuilds**).
 
-**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds a part for each awaited region** (below, under **Awaited regions**). **It adds one more kind, which needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
+**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds a part for each awaited region** (below, under **Awaited regions**). **It adds one more kind, which needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula holds the inputs of all of the body's own code, and no `Read` and no `Bound`: the parts that show those have them. Every placed part has a parent up to the route's root.
 
 #### A part's key formula
 
-A part's key is everything it depends on (key rule 1), and inside one body **The fact engine** has worked out all of it except what comes from outside. A **key formula** keeps the two apart:
+A part's key is everything it depends on (key rule 1), and inside one body **The fact engine** has worked out all of it except what comes from outside. A **key formula** keeps the two apart. It's The fact engine's `Key`, both halves of it, over **holes** in place of inputs:
 
 ```rust
-pub struct KeyFormula {
-    closed: Key,                              // what the body fixes by itself: The fact engine's Key, read sites left out
-    reads: SmallVec<[(u32, Half); 2]>,        // the read sites of this body whose key it takes
-    bound: SmallVec<[BoundUse; 2]>,           // the bound values whose key it takes
-    rows: SmallVec<[u32; 1]>,                 // the `for` parts whose row value reaches it
+pub enum Hole {
+    Input(Input),    // what the body fixes by itself
+    Read(u32),       // what the answer of this read site depends on
+    Bound(u32),      // what this bound value depends on
+    Cut(u32),        // the same for a bound value that a handler of the part reads (below)
 }
-pub enum Half { Direct, Argument }            // Direct: by use, each half into its own; Argument: the whole key into the argument half
-pub struct BoundUse { bound: u32, half: Half, cut: bool }   // cut: only through a handler's read (below)
 ```
 
-**It's worked out by running the key's travel again, with three more kinds of element.** The skeleton's pass walks the body graph with **The fact engine**'s rules for how each link moves a key (its section, under **Key**, "How each link moves a key"), over elements that are either an input or one of these:
+*Example first.* The `<p>` that shows `stock.count` has `Read(1)` in its direct half, where `1` is the read site `getStock(id)`. In a component that gets the `id` as a prop, the formula is `Read(0)`, and `Bound(0)` in the argument half: the `id` says which answer it is.
 
-| Element | Seeded at | Travels |
+**It's worked out by running the key's travel again, over holes.** The skeleton's pass walks the body graph with **The fact engine**'s rules for how each link moves a key (its section, under **Key**, "How each link moves a key"):
+
+| Hole | Seeded at | Travels |
 | --- | --- | --- |
-| **A read site**, `Read(i)` | The read's call node, **in place of** the read's key | Like a key: along `Uses` keeping its half, into the argument half along `Argument` |
+| **An input**, `Input(…)` | Every node that brings it by itself, or by what it calls | As in The fact engine: along `Uses` keeping its half, into the argument half along `Argument` |
+| **A read site**, `Read(i)` | The read's call node, **in place of** the read's key | The same |
 | **A bound value**, `Bound(j)` | The bound value's own node: a prop's, a markup lambda's parameter's | The same |
-| **A row**, `Row(p)` | The row variable's node of the `for` part `p` | The same. Only the warnings below read it |
 
-The inputs travel as they do in **The fact engine**, so `closed` is the node's own `Key` there, less what read sites brought. Each part then reads its formula off its node: its inputs into `closed`, its `Read`, `Bound` and `Row` elements into the three lists, each with the half it arrived in. The same is kept for every node a route resolves: each component use's arguments, each read site's arguments, each first-byte sink, each `await`.
+A part's formula is what its node holds in the end. The same is kept for every node a route resolves: what each component use gives, each read site's arguments, each first-byte sink, each `await`. Warning 1 (below) brings one hole more: `Row(p)`, seeded at the row variable of the `for` part `p`.
 
-*Why a read site is a hole, not its key.* Two things about a read are decided on the route: its admission and its signed-out view. Keeping `Read(i)` as a hole lets the route put the right function part in, in each view, and lets `.optimistic` find every part that shows the read (a `Direct` arrival of `Read(i)`), with no second pass over the body.
+*Why a read site is a hole, not its key.* Two things about a read are decided on the route: its admission and its signed-out view. Keeping `Read(i)` as a hole lets the route put the right function part in, in each view, and lets `.optimistic` find every part that shows the read (a `Read(i)` in the direct half), with no second pass over the body.
 
-*Why only these three.* Everything else a part depends on is fixed by its body: a `mut`, a `local` field, a store field, a source, the clock in render code. Those are seeds, and they're in `closed`.
+*Why nothing else is a hole.* Everything else a part depends on is fixed by its body: a `mut`, a `local` field, a store field, a source, the clock in render code. Those are inputs.
 
-**A prop's default** is a formula too: a default sees the parameters written before it (Language specification → **Declarations**, under **Scope**, rule 6), so its formula can hold `Bound` elements of earlier props, and of nothing else. A prop the caller leaves out is resolved through its default's formula, in the same instance.
+**A part that shows what a call gives, like `@{foot()}`, has the call's key**: which markup it gets is up to what the function reads. A function of the same body brings what it reads around itself, and one of another declaration brings its summary's key and that of its arguments. What stands in the markup are parts of the function's own body, each with a key of its own.
+
+**A prop's default** is a formula too: a default sees the parameters written before it (Language specification → **Declarations**, under **Scope**, rule 6), so its formula can hold a `Bound` of an earlier prop, and of nothing else. A prop the caller leaves out is resolved through its default's formula, in the same instance.
 
 #### What the cut adds to a part's key
 
@@ -32761,11 +32765,11 @@ A handler's lambda is a body of its own, and nothing in the component **calls** 
 1. For each part that holds an `on:` attribute, take every handler lambda on it, and every inner body of the same item those lambdas call.
 2. Find each node of the item's **render** regions (initializers, markup, a value declaration's code) that has a `Uses` link to a captured node of one of those bodies: those are the values the handlers read from around them.
 3. **Leave out every value the browser makes** (The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**, cut rule 1): a `mut`, a store field, a `url` or `local` field, a live value (a read's `Async`, a stream, an action, a form, a draft), a source, a `ref`, a `mount` value, a boundary's `ctx`, a worker call. A handler that **steers** one of them reads nothing (rule 1, last bullet), and the walk made a `Writes` link, which carries no key.
-4. **Join the formula of every value left** into the part's formula, in the `Direct` half.
+4. **Join the formula of every value left** into the part's formula, each half into its own.
 
-A **prop** can't be sorted at step 3: whether it's a live value depends on what the caller binds. So a prop a handler reads joins as a `BoundUse` with `cut: true`, and the route leaves it out when the binding is a value the browser makes (below, under **Route keys**).
+A **prop** can't be sorted at step 3: whether it's a live value depends on what the caller binds. So a prop a handler reads joins as a hole of its own, `Cut(j)`. **Each use says twice what it gives as the prop**: its `key`, for a part that shows the prop, and its `cut`, by the four steps above, for a handler. For `size=@{count + p.tags.length}` with a `mut` `count`, the `key` is that state and the product's data, and the `cut` the product's data alone. A function that's passed, as in `on:sent=@{() => add(p.id)}`, has as its `cut` what its code reads from around it. *Why the use says it, and not the route:* only the body that wrote the value knows what it's made of, and a prop that's passed on is a `Cut` of the prop above it, with nothing more to follow.
 
-*In the example*, `AddToCart`'s button holds `on:click`. Its lambda reads `product.id` (a prop: joins with `cut: true`), steers `add` and `cart` (live values: nothing), and builds a `CartAdd` record (a literal: nothing). So the button's formula is one `BoundUse` of `product`, in the `Direct` half. On the product page, `product` is bound to `p`, whose key is `getProduct(id)`'s, so the button is keyed by the product's data, with `Url(id)` in its argument half: The graph → **Inputs and keys**, under **Keys in the example**, "the build, and `product.id` through the cut".
+*In the example*, `AddToCart`'s button holds `on:click`. Its lambda reads `product.id` (a prop: joins as `Cut(product)`), steers `add` and `cart` (live values: nothing), and builds a `CartAdd` record (a literal: nothing). So the button's formula is `Cut(product)` alone, in the direct half. On the product page, `product` is bound to `p`, whose key is `getProduct(id)`'s, so the button is keyed by the product's data, with `Url(id)` in its argument half: The graph → **Inputs and keys**, under **Keys in the example**, "the build, and `product.id` through the cut".
 
 #### Steps: how each part is named in its body
 
@@ -32937,9 +32941,9 @@ pub struct ReadRef { function: ItemId, args: Box<[Term]> }   // a read, as the r
 
 **Resolving one formula, in one instance, in one view:**
 
-1. **`closed`**: each input as it is, with its `Param` terms filled through the instance's bindings (above, under **The terms of a key, filled on a route**), and a local's State as `LocalState`. **No `Clock`, `Random` or `ZoneRead` reaches here**: The fact engine resolves them at the call in render code, to `Browser` for the clock and randomness and to `Zone` for the zone (its section, under **Key**, "Clock, Random and ZoneRead are resolved where the place is known"), so a `time.zone()` a helper reads arrives as `Zone` and a `time.now()` in a component as `Browser`, and the checks below read them so.
-2. **Each `(Read(i), half)`**: the read's key on this route (below), added by its half: `Direct` puts the function part into `direct` and the argument part into `argument`; `Argument` puts both into `argument`.
-3. **Each `BoundUse`**: by its binding. `Arg`: resolve the caller's `UseArg` formula, in the caller's instance and the same view, and add it by its half, except that a `cut` use adds nothing when the argument is `browser_made` (above, under **What the cut adds to a part's key**). `Default`: resolve the default's formula here. `Markup` and `Next` bring no key: inserted markup keeps its own key, and a part around it doesn't read it (The graph → **Pages: copies and the two answers**, under **The filled-at rules**, "What an arm reads that is finer than its part is a part of its own").
+1. **Each `Input`**: as it is, with its `Param` terms filled through the instance's bindings (above, under **The terms of a key, filled on a route**), and a local's State as `LocalState`. **No `Clock`, `Random` or `ZoneRead` reaches here**: The fact engine resolves them at the call in render code, to `Browser` for the clock and randomness and to `Zone` for the zone (its section, under **Key**, "Clock, Random and ZoneRead are resolved where the place is known"), so a `time.zone()` a helper reads arrives as `Zone` and a `time.now()` in a component as `Browser`, and the checks below read them so.
+2. **Each `Read(i)`**: the read's key on this route (below), by the half it stands in: from the direct half, the function part goes into `direct` and the argument part into `argument`; from the argument half, both go into `argument`.
+3. **Each `Bound(j)` and `Cut(j)`**: by its binding. `Arg`: resolve what the caller's `UseArg` says, the `key` for a `Bound` and the `cut` for a `Cut` (above, under **What the cut adds to a part's key**), in the caller's instance and the same view. From the direct half, each half goes into its own; from the argument half, both go into `argument`. `Default`: resolve the default's formula here. `Markup` and `Next` bring no key: inserted markup keeps its own key, and a part around it doesn't read it (The graph → **Pages: copies and the two answers**, under **The filled-at rules**, "What an arm reads that is finer than its part is a part of its own").
 4. **Each element keeps its bit**, and an element a term filled from an argument of type `Unknown` gets it, as across a call.
 
 **A component use's own part** holds the key of its `key=`. **Its props' arguments count for it too, unless the component is placed as an instance**: then each reaches the parts that read the prop, through its binding (step 3), and `<Card name=@{p.name} body=@{article.body} />` keeps the article out of what the name depends on. Everywhere else no part inside takes them, so the use's part does: a built-in like `<Image>` or `<Markdown>`, an imported SVG, a component that can't be resolved, a use that refers back to its own component, and one the fallback leaves unplaced (below, under **Queries, and what an edit rebuilds**). *For example*, `<Image src=@{if (Group is NewPricing) newHero else oldHero} alt="Prices" />` depends on the experiment's group, so no shared copy holds it.
@@ -33693,7 +33697,7 @@ pub enum CutSource { Bound(u32, u32), Value(u32, NodeId), Read(u32, u32), Start(
 
 **Which values travel.** For each part that ships, in some copy:
 
-1. **What its handlers read from the render**: the cut's sources the skeleton found (**Keys and the route graph**, under **What the cut adds to a part's key**). A prop among them travels unless its binding is `browser_made` there. **A prop whose value is a function, a `Markup` value or a live value** (a lambda written at the use included) **isn't a cut value but a made value**: it travels as the code that makes it, with its captures as data (The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**, its table's row **What travels how?**; **Lowering and the emitters: the two output forms**, under **Values that cross into a frontier**). Its captures that are data are cut values in their turn.
+1. **What its handlers read from the render**: the cut's sources the skeleton found (**Keys and the route graph**, under **What the cut adds to a part's key**). A prop among them travels unless what the caller passes has an empty `cut` there. **A prop whose value is a function, a `Markup` value or a live value** (a lambda written at the use included) **isn't a cut value but a made value**: it travels as the code that makes it, with its captures as data (The graph → **Pages: copies and the two answers**, under **The cut, and what a copy keeps**, its table's row **What travels how?**; **Lowering and the emitters: the two output forms**, under **Values that cross into a frontier**). Its captures that are data are cut values in their turn.
 2. **The props and render values its browser code reads**, when a server's render computed them: "A prop read by code that ships travels, even when the caller wrote a literal" (same section, the table's last row).
 3. **The value of each read it shows**, where a server filled the part: "A read's value arrives with a part that shows it". A read's state details never travel.
 4. **A starting value a server computed**: a `mut` started from a prop, like a counter's `count` from its `start`. A `mut` with a constant start travels as code, and a store field's start doesn't travel (cut rule 1, first bullet).
