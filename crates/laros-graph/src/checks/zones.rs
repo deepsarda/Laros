@@ -30,8 +30,11 @@ pub(super) fn zone_without_a_visitor(app: &App<'_>, item: &ItemKey) -> Option<Di
     let caller = caller_of(app, item)?;
     let graph = (app.known)(item).graph;
     let start = graph.bodies.iter().find_map(|body| {
+        // What a function in the block does is said there, and not at a call of it.
+        let is_inner = |node: &Node| matches!(node.kind, NodeKind::Call(Callee::Inner(_)));
         let mut nodes = (0..).zip(&body.nodes);
-        let (index, _) = nodes.find(|(_, node)| leads_to_the_zone(app, body, node))?;
+        let (index, _) =
+            nodes.find(|(_, node)| !is_inner(node) && leads_to_the_zone(app, body, node))?;
         let body = body.id.clone();
         Some(NodeId { body, index })
     })?;

@@ -13,6 +13,8 @@ use crate::inputs::InputKind;
 pub enum Input {
     /// A path parameter, or the first value of a `url` field.
     Url(Name),
+    /// The path of the address, `Location.path`.
+    Path,
     Presence,
     Admission(TypeDefId),
     Identity(TypeDefId),
@@ -40,11 +42,22 @@ impl Input {
         }
     }
 
+    /// Whether it's a variable of the declaration itself, which is no input of any other code.
+    #[must_use]
+    pub const fn is_its_own(&self) -> bool {
+        matches!(
+            self,
+            Self::State(StateRef::Local(_))
+                | Self::Saved(StateRef::Local(_))
+                | Self::Browser(BrowserInput::Value(StateRef::Local(_)))
+        )
+    }
+
     /// Which row of the table of inputs it has. `None` as long as that depends on the place of a call.
     #[must_use]
     pub const fn kind(&self) -> Option<InputKind> {
         Some(match self {
-            Self::Url(_) => InputKind::Url,
+            Self::Url(_) | Self::Path => InputKind::Url,
             Self::Presence => InputKind::Presence,
             Self::Admission(_) => InputKind::Admission,
             Self::Identity(_) => InputKind::Identity,
@@ -73,9 +86,13 @@ pub enum StateRef {
 /// What only the browser has.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum BrowserInput {
-    /// A source, a worker's answer, a file that somebody picked.
+    /// A source, or what a `mount` made.
     Value(StateRef),
     Ambient(Ambient),
+    /// What code gives that only the browser runs, like a function of a worker, or what stands in a picked file.
+    Answer,
+    /// What stands behind the `#` of the address, `Location.hash`.
+    Hash,
 }
 
 /// Data by its tag: which rows a read is of, or a write changes.

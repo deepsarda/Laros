@@ -18,6 +18,8 @@ use crate::contexts::Context;
 
 use super::effects::{Effects, cookies_of};
 use super::fails::{self, fails_by_itself};
+use super::inputs::{Inputs, reads_of_the_hash};
+use super::site::Site;
 use super::{Elem, ElemSet, Exclusion, Facts, Op, RunsOnSeed, Written, is_of_db};
 
 /// The facts of each node, in the order of the bodies and the nodes of its [`ItemGraph`].
@@ -26,24 +28,30 @@ pub struct ItemFacts {
     pub bodies: Vec<Vec<Facts>>,
     /// What's written in front of the item.
     pub written: Written,
+    /// Where its code runs, by which a call in it knows whose clock a function reads.
+    pub site: Site,
 }
 
-/// Works out the facts of every node of `graph`. `reads_a_cookie` says it of the block of a provider.
+/// Works out the facts of every node of `graph`, which is that of `item`. `reads_a_cookie` says it of the block of a provider.
 #[must_use]
 pub fn facts_of(
     db: &dyn DeclDb,
+    item: &ItemKey,
     graph: &ItemGraph,
     reads_a_cookie: &dyn Fn(&ItemKey) -> bool,
 ) -> ItemFacts {
-    let item = graph.bodies.first().map(|block| &block.id.item);
-    let effects = item.map(|item| Effects::new(db, item));
+    let site = Site::of(db, item, graph);
+    let effects = Effects::new(db, item);
+    let inputs = Inputs::new(db, item, graph, site);
     let bodies = graph.bodies.iter().map(|body| {
         let special = Special::of(graph, body);
+        let of_the_hash = reads_of_the_hash(body);
         let cookies = cookies_of(body);
         let nodes = (0..).zip(&body.nodes);
         let nodes = nodes.map(|(index, node)| {
             let mut facts = seeds(db, (graph, body), &special, (index, node));
-            if let (NodeKind::Call(callee), Some(effects)) = (&node.kind, &effects) {
+            facts.key.direct = inputs.of((graph, body), &of_the_hash, (index, node));
+            if let NodeKind::Call(callee) = &node.kind {
                 let does = effects.of_a_call(callee, cookies.get(&index).copied());
                 let is_unknown = node.ty == Some(Ty::Unknown);
                 let does = does.into_iter().map(|op| (Elem::Own(op), is_unknown));
@@ -55,14 +63,14 @@ pub fn facts_of(
         });
         nodes.collect()
     });
-    let written = item.map(|item| Written::of(db, item, reads_a_cookie));
-    let mut written = written.unwrap_or_default();
+    let mut written = Written::of(db, item, reads_a_cookie);
     if graph.is_unfinished {
         written.fails.join(&fails::unknown());
     }
     ItemFacts {
         bodies: bodies.collect(),
         written,
+        site,
     }
 }
 
@@ -260,7 +268,7 @@ fn node_of<'a>(graph: &'a ItemGraph, node: &NodeId) -> Option<&'a Node> {
 }
 
 /// Whether `node` stands straight in the body of a component, a page, a layout or a store.
-fn is_of_a_component(node: &NodeId) -> bool {
+pub(super) fn is_of_a_component(node: &NodeId) -> bool {
     node.body.place == BodyPlace::Root && node.body.item.kind.has_component_body()
 }
 

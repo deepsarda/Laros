@@ -43,7 +43,7 @@ pub(super) fn facts_with(
 ) -> Solved {
     let (decls, graph) = (DbDecl { db }, body_graph(db, item));
     let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
-    let seeds = facts_of(&decls, &graph, &reads_a_cookie);
+    let seeds = facts_of(&decls, item.key(db), &graph, &reads_a_cookie);
     solve(&decls, &graph, seeds, &|_: &Node, called| {
         summary_of(called)
     })

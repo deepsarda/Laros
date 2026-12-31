@@ -123,9 +123,13 @@ pub fn skeleton_of(
         if bodies.root_of(graph.id.place).is_none() {
             continue;
         }
-        // The body around its parts depends on all that its own code reads. A read has parts that show it.
+        // The body around its parts depends on all that its own code reads. A read has parts that show it, and so has a
+        // variable of the body.
         let direct = keys.iter().map(|key| &key.direct);
-        let direct = all_of(direct, |hole| matches!(hole, Hole::Input(_)));
+        let direct = all_of(
+            direct,
+            |hole| matches!(hole, Hole::Input(input) if !input.is_its_own()),
+        );
         let via_arg = ElemSet::default();
         let reasons = if graph.id.place == BodyPlace::Root {
             reasons::of_block(body)

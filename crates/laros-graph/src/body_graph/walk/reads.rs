@@ -349,13 +349,14 @@ impl Walk<'_> {
 }
 
 /// Whether the member is a part of the data in front of the dot. The `length` of a list isn't, since it's worked out from
-/// all of it, but what a live value has is: a part that shows an action's `status` reads nothing else of the action.
+/// all of it, but what a live value has is: a part that shows an action's `status` reads nothing else of the action. And
+/// a server knows `Location.path`, but not `Location.hash`.
 pub(super) fn is_a_field(member: &MemberRef) -> bool {
     match member {
         MemberRef::Field {
             owner: TypeDefId::Std(library),
             ..
-        } => library.is_live(),
+        } => library.is_live() || *library == StdId::LOCATION,
         MemberRef::Field { .. }
         | MemberRef::UnnamedField
         | MemberRef::CaseField { .. }

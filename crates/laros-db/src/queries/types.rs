@@ -199,11 +199,11 @@ pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> 
 }
 
 /// Type declaration body query (record fields, union cases + tags, newtype base, interface
-/// methods, collection fields, the values and functions of a store and of a component).
+/// methods, collection fields, the values and functions of a store, a component, a page and a layout).
 ///
 /// Firewall: a store's members are written in its block, so this reads the block of that store. It comes out
-/// equal after an edit inside one of its functions, and what uses the store doesn't run again. The same goes for a
-/// component, which is asked only for a tag that gives it a `Password`.
+/// equal after an edit inside one of its functions, and what uses the store doesn't run again. The same goes for the
+/// others, which are asked only for a tag that gives a component a `Password`, and for the names of `url` fields.
 #[salsa::tracked(returns(clone))]
 pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl>> {
     let key = item.key(db);
@@ -211,7 +211,7 @@ pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl
         return types.type_decl(key);
     }
     let decls = DbDecl { db };
-    let decl = if matches!(key.kind, ItemKind::Store | ItemKind::Component) {
+    let decl = if key.kind.has_component_body() {
         compute_store_decl(&decls, key, &body(db, item), &body_resolution(db, item))
     } else {
         compute_type_decl(&decls, key)

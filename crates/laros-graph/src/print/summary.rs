@@ -86,6 +86,7 @@ fn slot(slot: &Slot) -> String {
 pub(crate) fn input(input: &Input) -> String {
     match input {
         Input::Url(name) => format!("Url({name})"),
+        Input::Path => "Url(Location.path)".to_owned(),
         Input::Presence => "Presence".to_owned(),
         Input::Admission(of) => format!("Admission({})", of.name()),
         Input::Identity(of) => format!("Identity({})", of.name()),
@@ -101,6 +102,8 @@ pub(crate) fn input(input: &Input) -> String {
         Input::Saved(of) => format!("Saved({})", state(of)),
         Input::Browser(BrowserInput::Value(of)) => format!("Browser({})", state(of)),
         Input::Browser(BrowserInput::Ambient(of)) => format!("Browser({of:?})"),
+        Input::Browser(BrowserInput::Answer) => "Browser(answer)".to_owned(),
+        Input::Browser(BrowserInput::Hash) => "Browser(Location.hash)".to_owned(),
         Input::Ambient(of) => format!("{of:?}"),
     }
 }

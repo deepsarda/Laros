@@ -10,9 +10,7 @@ use laros_types::DeclDb;
 use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, OnFailure, Region,
 };
-use crate::facts::{
-    BrowserInput, ElemSet, Facts, Input, ItemFacts, Op, StateRef, Written, runs_elsewhere, travel,
-};
+use crate::facts::{ElemSet, Facts, Input, ItemFacts, Op, Site, Written, runs_elsewhere, travel};
 
 use super::Summary;
 use super::carry::{carried, hands_on_needs, only};
@@ -64,14 +62,7 @@ impl Solved {
         let body = self.bodies.get(place);
         let mut summary = body.map(|body| body.whole.clone()).unwrap_or_default();
         let key = &mut summary.facts.key.direct;
-        *key = only(key, |input| {
-            !matches!(
-                input,
-                Input::State(StateRef::Local(_))
-                    | Input::Saved(StateRef::Local(_))
-                    | Input::Browser(BrowserInput::Value(StateRef::Local(_)))
-            )
-        });
+        *key = only(key, |input: &Input| !input.is_its_own());
         summary
     }
 }
@@ -85,19 +76,22 @@ pub fn own(
     mut seeds: ItemFacts,
     summary_of: &dyn Fn(&Node, &ItemKey) -> Arc<Summary>,
 ) -> ItemFacts {
+    let site = seeds.site;
     for (body, nodes) in graph.bodies.iter().zip(&mut seeds.bodies) {
         for (node, facts) in body.nodes.iter().zip(nodes) {
             let NodeKind::Call(callee) = &node.kind else {
                 continue;
             };
+            let region = body.regions[node.region as usize];
             if let Callee::Item(item) = callee {
                 let elsewhere = runs_elsewhere(db, item, graph.context_of(body, node));
-                facts.join(&carried(&summary_of(node, item).filled(), elsewhere));
+                let of_the_item = summary_of(node, item).filled();
+                facts.join(&carried(&of_the_item, elsewhere, (site, region)));
             } else if let Callee::OfStore(store, name) = callee {
                 let of_store = summary_of(node, store);
                 let mut functions = of_store.functions.iter();
                 if let Some((_, function)) = functions.find(|(it, _)| it == name) {
-                    facts.join(&carried(&function.filled(), false));
+                    facts.join(&carried(&function.filled(), false, (site, region)));
                 }
             }
         }
@@ -120,6 +114,7 @@ pub fn solve(
         places: places.collect(),
         wholes: vec![Summary::default(); seeds.bodies.len()],
         nodes: seeds.bodies,
+        site: seeds.site,
     };
     let mut callers = vec![Vec::new(); graph.bodies.len()];
     for (at, body) in graph.bodies.iter().enumerate() {
@@ -163,6 +158,8 @@ struct Solving {
     places: HashMap<BodyPlace, usize>,
     nodes: Vec<Vec<Facts>>,
     wholes: Vec<Summary>,
+    /// Where the item's code runs.
+    site: Site,
 }
 
 impl Solving {
@@ -174,7 +171,9 @@ impl Solving {
                 && called.place != BodyPlace::Root
                 && let Some(&place) = self.places.get(&called.place)
             {
-                let brought = carried(&self.wholes[place], false);
+                let node = &body.nodes[link.from as usize];
+                let region = body.regions[node.region as usize];
+                let brought = carried(&self.wholes[place], false, (self.site, region));
                 self.nodes[at][link.from as usize].join(&brought);
             }
         }

@@ -50,7 +50,6 @@ A status that doesn't say what a guest sees who may not post
 A switch to another organization that believes the browser
 A test of a button without the store around it
 A title with the opening time in the visitor's zone
-A webhook whose helper writes a time in the visitor's zone
 An answer in pieces that signs the visitor out through a helper
 An email about an order that could go out twice
 An email that's awaited, and whose id the browser remembers

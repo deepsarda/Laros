@@ -4,16 +4,20 @@ use laros_hir::ContextOp;
 
 use crate::body_graph::Region;
 use crate::contexts::Context;
-use crate::facts::{Elem, ElemSet, Facts, Op};
+use crate::facts::{Elem, ElemSet, Facts, Op, Site};
 
 use super::Summary;
 
-/// The facts that a call gets from `callee`. A function that `runs_elsewhere` only gives its answer: it runs
-/// in a request of its own, or in a worker.
-pub(super) fn carried(callee: &Summary, runs_elsewhere: bool) -> Facts {
+/// The facts that a call in `region`, of a declaration at `site`, gets from `callee`. A function that `runs_elsewhere`
+/// only gives its answer: it runs in a request of its own, or in a worker.
+pub(super) fn carried(
+    callee: &Summary,
+    runs_elsewhere: bool,
+    (site, region): (Site, Region),
+) -> Facts {
     let of = &callee.facts;
     let mut facts = Facts::default();
-    facts.key.direct = of.key.direct.clone();
+    facts.key.direct = site.settle(&of.key.direct, region);
     facts.knows = of.knows.clone();
     // What a context has to allow, that of the callee has allowed already.
     let is_left = |op: &Op| callee.own_context.is_none() || !matches!(op, Op::InContext(_));

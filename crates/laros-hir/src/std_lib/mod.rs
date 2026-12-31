@@ -122,6 +122,12 @@ impl StdId {
     pub const CONTENT: Self = Self::must("content");
     /// The module made from the config file's `env` block.
     pub const ENV: Self = Self::must("env");
+    /// The address of the page, which `uses Location` reads.
+    pub const LOCATION: Self = Self::must("Location");
+    /// What a raw route gets.
+    pub const REQUEST: Self = Self::must("Request");
+    /// What the cookie of the visitor's session says.
+    pub const SESSION: Self = Self::must("session");
     /// The module that holds everything the browser defines.
     pub const DOM: Self = Self::must("dom");
     /// The module whose functions make texts.
