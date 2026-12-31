@@ -76,7 +76,7 @@ Row: E41.
 import { Panel } from "~/ui/panel.component"
 layout Root(Markup children) {
   <Panel title="Leaf and Stem">@{«children»}</Panel>
-!! S208.component-hides-children  component: Panel, branch: an `if`, place: ui/panel.component.lr:4
+!! S208.component-hides-children  component: Panel, prop: children, branch: an `if`, place: ui/panel.component.lr:4
 }
 --- with ui/panel.component.lr
 component Panel(string title, Markup children) {
@@ -109,7 +109,7 @@ Row: E41.
 import { BothSizes } from "~/ui/both-sizes.component"
 layout Root(Markup children) {
   <BothSizes>@{«children»}</BothSizes>
-!! S208.component-repeats-children  component: BothSizes, place: ui/both-sizes.component.lr:3
+!! S208.component-repeats-children  component: BothSizes, prop: children, place: ui/both-sizes.component.lr:3
 }
 --- with ui/both-sizes.component.lr
 component BothSizes(Markup children) {
@@ -138,7 +138,7 @@ Row: E41.
 import { Frame } from "~/ui/frame.component"
 layout Root(Markup children) {
   <Frame>@{«children»}</Frame>
-!! S208.component-loses-children  component: Frame
+!! S208.component-loses-children  component: Frame, prop: children
 }
 --- with ui/frame.component.lr
 component Frame(Markup children) {
@@ -177,7 +177,7 @@ Row: E41.
 import { Shell } from "~/ui/shell.component"
 layout Root(Markup children) {
   <Shell content=@{«children»} />
-!! S208.component-hides-children  component: Shell, branch: an `if`, place: ui/shell.component.lr:3
+!! S208.component-hides-children  component: Shell, prop: content, branch: an `if`, place: ui/shell.component.lr:3
 }
 --- with ui/shell.component.lr
 component Shell(Markup? content) {

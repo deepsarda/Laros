@@ -321,7 +321,7 @@ component Install() {
   effect {
     match (install) {
       Ready(InstallPrompt p) => «p.show()»
-!! P000.open  call: p.show
+!! P000.open  call: p.show, who: an `effect`
       Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
     }
   }
