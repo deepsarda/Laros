@@ -18,9 +18,10 @@ const STATEMENTS: [File<'_>; 6] = [
         LR,
         "function void go() {\n  VARIABLES\n  counts.forEach((number each) => {\n    §\n    log.info(\"a\", b: each)\n  })\n}\n",
     ),
+    // An `effect` can't change state, only a variable of its own.
     (
         COMPONENT,
-        "component C() {\n  VARIABLES\n  effect { § }\n  <p>a</p>\n}\n",
+        "component C() {\n  effect {\n    VARIABLES\n    §\n  }\n  <p>a</p>\n}\n",
     ),
     (
         COMPONENT,

@@ -45,9 +45,10 @@ const STATEMENTS: [File<'_>; 14] = [
         "lib/a.test.lr",
         "test \"a\" {\n  VARIABLES\n  §\n  assert count == 1\n}\n",
     ),
+    // An `effect` can't change state, only a variable of its own.
     (
         COMPONENT,
-        "component C() {\n  VARIABLES\n  effect { § }\n  <p>a</p>\n}\n",
+        "component C() {\n  effect {\n    VARIABLES\n    §\n  }\n  <p>a</p>\n}\n",
     ),
     (
         COMPONENT,
