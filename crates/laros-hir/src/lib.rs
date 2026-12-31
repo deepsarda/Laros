@@ -20,6 +20,7 @@ mod literal;
 mod misplaced;
 mod new_import;
 mod resolve;
+mod route_segment;
 mod scope;
 mod settings;
 mod std_lib;
@@ -63,6 +64,7 @@ pub use resolve::{
     BodyResolution, FileOfUse, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor,
     UsedAs, resolve_body, resolve_signature_body, told_of_other_files,
 };
+pub use route_segment::RouteSegment;
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,
     ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, is_local_path,

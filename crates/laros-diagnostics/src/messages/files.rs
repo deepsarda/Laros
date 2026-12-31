@@ -276,6 +276,32 @@ messages! {
             help: ["Mend that line first. Your editor shows what it is when you open the file."],
         }
     }
+    // `address` is the one of both, like `/blog/[slug]`, and `place` the page that has it already.
+    F064 {
+        Page {
+            holes: [address, place],
+            text: "`«address»` already has a page, in `«place»`",
+            help: [
+                "If both are the same page, take one of them out.",
+                "If they aren't, put one of them in another folder. A folder in parentheses, like `(app)`, isn't part of the address.",
+            ],
+        }
+        // `other` and `own` are two folders in brackets, like `[id]` and `[slug]`.
+        PageOfOtherNames {
+            holes: [address, place, other, own],
+            text: "`«address»` already has a page, in `«place»`",
+            help: [
+                "If both are the same page, take one of them out.",
+                "If they aren't, put one of them in another folder. `«other»` and `«own»` stand for the same part of an address, whatever they're called.",
+            ],
+        }
+        // `file` is `not-found.lr` or `forbidden.lr`.
+        InPlaceOfAPage {
+            holes: [address, file, place],
+            text: "`«address»` already has a `«file»`, in `«place»`",
+            help: ["Take one of them out. A folder in parentheses, like `(app)`, isn't part of the address, so both are for the same pages."],
+        }
+    }
     F029 {
         Database {
             holes: [name, right],

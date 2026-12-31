@@ -4,7 +4,7 @@
 //!   [`front_end_diagnostics`], then of each declaration its [`decl_checks`], the types in its bodies
 //!   ([`infer`]), its `match`es ([`match_report`]), and its markup ([`parse_back`] and [`fit_checks`]).
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
-//!   (what an app has twice and may have only once, constant cycles, layout fit, project-level config checks, and
+//!   (what an app has twice and may have only once, two pages for one address, constant cycles, layout fit, project-level config checks, and
 //!   `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
 //!   and `Anchor::Project`), applies `@allow(lint, "reason")` suppression, `one_per_line`, and
@@ -30,6 +30,7 @@ use crate::laros_file::{LarosFile, laros_files};
 use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
+use super::graph::routes::route_table;
 use super::hir::{
     bodies_of, body, body_resolution, file_item_source_map, file_items, file_scope_errors,
     signature_body,
@@ -158,11 +159,14 @@ fn written_wrong(db: &dyn Db, file: SourceFile, found: &[Diagnostic]) -> HashSet
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// So far, what an app has twice and may have only once. It's also the place for `constant_cycles`, `layout_fit`,
-/// project-level config checks, and `bindings/*.ts` checks.
+/// So far, what an app has twice and may have only once, and two pages for one address. It's also the place for
+/// `constant_cycles`, `layout_fit`, project-level config checks, and `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
 pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
-    once_per_app(db).repeated.as_slice().into()
+    let twice = once_per_app(db);
+    let routes = route_table(db);
+    let all = twice.repeated.iter().chain(&routes.diagnostics);
+    all.cloned().collect()
 }
 
 /// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.

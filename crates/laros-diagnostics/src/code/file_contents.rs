@@ -43,6 +43,11 @@ macro_rules! file_content_codes {
                 severity: Error,
                 explain: "Laros reads the types of a binding file as they're written there, without TypeScript's own checker. So everything that you import from one needs its type written out: each parameter of a function, what it returns, and each field of an object. A type that only TypeScript can work out, like `typeof users` or `Partial<Row>`, says nothing to Laros. What no Laros file imports needs no type.",
             }
+            F064 {
+                meaning: "an address that something else answers already",
+                severity: Error,
+                explain: "Each address of your app has one answer, and Laros knows it when it builds. The folders under `routes/` make the address, but two kinds of folder don't tell addresses apart. One in parentheses, like `(app)`, only groups pages, so `(app)/pricing` and `(marketing)/pricing` are both `/pricing`. And what's in brackets is a name for you: `blog/[id]` and `blog/[slug]` both answer `/blog/hello`. A plain name does count, so `blog/new` beside `blog/[slug]` is fine, and `/blog/new` goes to the first.",
+            }
         }
     };
 }

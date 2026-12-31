@@ -3,6 +3,3 @@
 
 pub mod body;
 pub mod routes;
-
-// No query calls it yet. The first one takes this line out.
-use laros_graph as _;
