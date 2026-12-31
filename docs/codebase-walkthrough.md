@@ -505,7 +505,7 @@ derived number left = todos.filter((Todo t) => !t.done).length
 
 What's kept is a `Narrowed`: a type, and in `CasesLeft` which of its cases are left. Behind `if (who is Guest) { return }`, a `Visitor` is still a `Visitor`, but without its `Guest`. The next test takes its case away from what's left then. Once only a `User` is left, the type is `User`, or `User?` with a `null` beside it. `null` is a case like any other here, that of a `T?`. A field of `who` has to be in each case that's left, and a `match` on `who` needs an arm for each of those.
 
-An arm of a `match` says the same as the test that asks for its case: in `User => who.name`, `who` is a `User`. The arms below it get what it leaves. Behind an `if` or a `match`, code knows what holds at the end of every branch that doesn't leave, like with a `return` ([narrow/branches.rs](../crates/laros-types/src/infer/narrow/branches.rs)).
+An arm of a `match` says the same as the test that asks for its case: in `User => who.name`, `who` is a `User`. The arms below it get what it leaves. Behind an `if` or a `match`, code knows what holds at the end of every branch that doesn't leave, like with a `return` ([narrow/branches.rs](../crates/laros-types/src/infer/narrow/branches.rs)). Code that may not run, like the right side of a `??`, is a branch like that too, beside one in which nothing happens.
 
 **Labels** mark personal data. `Pii<string>` is a string with such a label, and the label is part of the type. So it travels with the value, and a place that takes a plain `string` refuses it.
 

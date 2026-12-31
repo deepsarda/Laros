@@ -10284,7 +10284,7 @@ if (p.why is Offline) { ... }
    - the other way round under `!`;
    - the `else` branch;
    - an arm of a `match`, for what its pattern says, and the arms below it, for what it doesn't (**Patterns**, under **Pattern forms**, rule 11);
-   - the code after an `if` or a `match`, for what holds at the end of every branch (a missing `else` too) that doesn't leave with `return`, `raise`, `notFound`, `break`, `continue` or a panic.
+   - the code after an `if` or a `match`, for what holds at the end of every branch (a missing `else` too) that doesn't leave with `return`, `raise`, `notFound`, `break`, `continue` or a panic. **Code that may not run is a branch like that, beside a missing `else`**: the right side of `??`, `&&` and `||`, what a `?.` skips, the default of a parameter, and what's between the tags of a component, which may never show it. After `number cost = order.shipping ?? match (user) { null => { return 0 }; User u => u.age }`, `user` may still be `null`.
 4. **A case that a test rules out stays ruled out.** Where `who is Admin` is false, `who` is one of the other cases. For a nullable, `null` counts as one. What you can do then depends on how many are left:
    - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false. **A `null` beside it only adds the `?`**: what's left of a `(string | Customer)?` without its `string` is a `Customer?`.
    - **Several: the value keeps its type, and only the cases that are left count.** A field that each of them has can be read (Types → **A field that every case has**), and a `match` needs no arm for the others.
@@ -30480,7 +30480,7 @@ pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Na
 
 **Narrowing to a new case keeps the union's type, and one case is left** (**is**, rules 4 and 6): after `shape is Circle`, `shape` is a `Shape` in the case `Circle`. Member lookup on it reads that case's fields by name, so `shape.radius` is a `number`, and the walk records the case it's read out of, as point 5 of the fits test asks.
 
-**The walk carries the narrowed places as it goes**, one layer per block. Behind an `if` or a `match` holds what holds at the end of every branch whose type isn't `never`, a missing `else` included. **How long a place stays narrowed depends on what its name is** (Language specification → **Expressions**, under **How long a narrowing lasts**):
+**The walk carries the narrowed places as it goes**, one layer per block. Behind an `if` or a `match` holds what holds at the end of every branch whose type isn't `never`, a missing `else` included. Code that may not run, like the right side of `??`, is read as a branch beside one in which nothing happens. **How long a place stays narrowed depends on what its name is** (Language specification → **Expressions**, under **How long a narrowing lasts**):
 
 | The name is | Stays narrowed |
 | --- | --- |

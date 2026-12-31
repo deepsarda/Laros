@@ -181,6 +181,19 @@ impl InferCtx<'_> {
         (ty, false)
     }
 
+    /// Reads what stands in a step, like an argument, which doesn't run where a `null` skips it.
+    pub(super) fn read_in_step(
+        &mut self,
+        null_skips_it: bool,
+        read: impl FnOnce(&mut Self) -> Ty,
+    ) -> Ty {
+        if null_skips_it {
+            self.read_maybe(&[], read)
+        } else {
+            read(self)
+        }
+    }
+
     /// The type of a step that gives a `ty`, or `null` where one skips it.
     pub(super) fn end_of_step(&mut self, step: ExprId, ty: Ty, null_skips_it: bool) -> Ty {
         if !null_skips_it {

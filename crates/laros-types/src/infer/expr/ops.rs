@@ -138,15 +138,19 @@ impl InferCtx<'_> {
             let _ = self.type_expr(rhs, Some(held));
             return Ty::Unknown;
         }
-        let lhs_narrow = self.types.narrowings.get(&lhs).cloned().unwrap_or_default();
-        let saved = self.narrow.clone();
-        if op == BinaryOp::And {
-            self.narrow_by(&lhs_narrow.if_true);
+        let mut lhs_narrow = self.types.narrowings.get(&lhs).cloned().unwrap_or_default();
+        let holds = if op == BinaryOp::And {
+            lhs_narrow.if_true.clone()
         } else {
-            self.narrow_by(&lhs_narrow.if_false);
-        }
-        let wrong_right = self.type_boolean(rhs);
-        self.narrow = saved;
+            lhs_narrow.if_false.clone()
+        };
+        let mut wrong_right = None;
+        self.read_maybe(&holds, |this| {
+            wrong_right = this.type_boolean(rhs);
+            // The left side was tested before.
+            lhs_narrow.forget(&this.assigned);
+            wrong_right.clone().unwrap_or(Ty::BOOLEAN)
+        });
         let is_markup = |ty: &Ty| is_std_named(ty, "Markup");
         if op == BinaryOp::And && wrong_right.as_ref().is_some_and(is_markup) {
             self.emit_expr(rhs, T011::AndForIf {});
@@ -182,7 +186,7 @@ impl InferCtx<'_> {
             |at| from_ref(&sides[at]),
             |this, at, expected| {
                 if at == 1 {
-                    return this.type_or_check(rhs, expected);
+                    return this.read_maybe(&[], |this| this.type_or_check(rhs, expected));
                 }
                 let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
                 let left = this.type_left_of_nullish(expr_id, lhs, or_null.as_ref().or(expected));

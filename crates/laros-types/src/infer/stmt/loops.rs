@@ -70,13 +70,12 @@ impl InferCtx<'_> {
         };
         self.bind(local, elem_ty);
 
+        // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
+        // early-return narrowings inside one loop iteration never leak past the loop. The `key` is read for each item too.
+        let saved = self.narrow.clone();
         if let Some(key) = key {
             self.check_key(key);
         }
-
-        // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
-        // early-return narrowings inside one loop iteration never leak past the loop.
-        let saved = self.narrow.clone();
         let _ = self.check_round(body);
         self.narrow = saved;
         Ty::Void

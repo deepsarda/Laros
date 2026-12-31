@@ -173,6 +173,13 @@ impl Narrowing {
             if_false: a.if_false,
         }
     }
+
+    /// Forgets what the test says about what's `changed` after it.
+    pub(super) fn forget(&mut self, changed: &BTreeSet<ChangedPlace>) {
+        for says in [&mut self.if_true, &mut self.if_false] {
+            says.retain(|(place, _)| !changed.iter().any(|it| it.holds(place)));
+        }
+    }
 }
 
 /// What holds where one of the two lists does.

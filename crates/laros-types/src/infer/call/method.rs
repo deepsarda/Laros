@@ -127,7 +127,26 @@ impl InferCtx<'_> {
             self.read_args(args);
             return Ty::Unknown;
         };
+        let ret = self.read_in_step(null_skips_it, |this| {
+            let on = (base, &effective_base);
+            this.call_member(expr_id, callee, on, name, member, type_args, args, expected)
+        });
+        self.end_of_step(expr_id, ret, null_skips_it)
+    }
 
+    /// Calls the `member` called `name` of `base`, whose type is given with it.
+    #[allow(clippy::too_many_arguments)]
+    fn call_member(
+        &mut self,
+        expr_id: ExprId,
+        callee: ExprId,
+        (base, base_ty): (ExprId, &Ty),
+        name: &Name,
+        member: Member,
+        type_args: &[TypeRefId],
+        args: &[CallArg],
+        expected: Option<&Ty>,
+    ) -> Ty {
         let updating = if let Member::Library { forms, .. } = &member {
             let mut forms = forms.iter();
             forms.find(|form| form.marks.updates.as_ref() == Some(name))
@@ -167,7 +186,7 @@ impl InferCtx<'_> {
             }
             Member::With { member, ty, fields } => {
                 self.types.members.insert(callee, member);
-                self.check_with(expr_id, (base, &effective_base), &fields, args);
+                self.check_with(expr_id, (base, base_ty), &fields, args);
                 ty
             }
             Member::Method {
@@ -206,8 +225,7 @@ impl InferCtx<'_> {
             // Last, since what's given to it is read before the change.
             self.end_narrowing_of(ChangedPlace::of_call(self.body, self.res, callee));
         }
-
-        self.end_of_step(expr_id, ret, null_skips_it)
+        ret
     }
 
     /// Hands on that `callee` means the library's function with the `key`.

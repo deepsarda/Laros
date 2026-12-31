@@ -1,5 +1,5 @@
-//! What's known behind an `if` or a `match`: what is at the end of every branch that doesn't leave (Language
-//! specification → Expressions → is, rule 3).
+//! What's known behind an `if` or a `match`: what is at the end of every branch that doesn't leave. Code that may not
+//! run is such a branch too (Language specification → Expressions → is, rule 3).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -97,5 +97,23 @@ impl InferCtx<'_> {
             self.narrow.apply(place, known);
         }
         false
+    }
+
+    /// Reads code that may not run, like the right side of a `??`, and gives its type. It's a branch like that of an `if`
+    /// without an `else`: behind it holds what's known whether it ran or not. In front of it, a test says what `holds`
+    /// where it runs.
+    pub(in crate::infer) fn read_maybe(
+        &mut self,
+        holds: &[(Place, Narrowed)],
+        read: impl FnOnce(&mut Self) -> Ty,
+    ) -> Ty {
+        let before = self.narrow.clone();
+        let (ty, end) = self.read_branch(&before, holds, read);
+        let skipped = End {
+            known: before.clone(),
+            assigned: BTreeSet::new(),
+        };
+        self.go_on_behind(before, [end, Some(skipped)]);
+        ty
     }
 }

@@ -143,11 +143,13 @@ impl InferCtx<'_> {
         self.check_args_simple(value, name, &params, args);
     }
 
-    /// Checks each default against the type of its parameter, prop or field.
+    /// Checks each default against the type of its parameter, prop or field. It runs only where nothing is passed.
     pub(super) fn check_defaults(&mut self, defaults: &[(LocalId, ExprId)]) {
         for &(local, value) in defaults {
             let declared = self.declared_ty(local);
-            self.check_expr(value, &declared, FitSite::Normal);
+            self.read_maybe(&[], |this| {
+                this.check_expr(value, &declared, FitSite::Normal)
+            });
         }
     }
 

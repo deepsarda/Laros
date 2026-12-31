@@ -58,7 +58,15 @@ impl InferCtx<'_> {
                 self.choice = choice;
             }
         }
-        self.check_children(id, &elem);
+        // A component decides whether it shows what stands between its tags, and so it does for each `<slot>`.
+        if elem.is_component || elem.tag.as_str() == "slot" {
+            self.read_maybe(&[], |this| {
+                this.check_children(id, &elem);
+                Ty::Void
+            });
+        } else {
+            self.check_children(id, &elem);
+        }
         self.choice = around;
         std_adt_named("Markup", [])
     }

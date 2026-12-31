@@ -20,16 +20,20 @@ impl InferCtx<'_> {
         let base_r = self.go_on_with_chain(expr_id, base, base_r, Self::can_index);
         // A list or a map that isn't there has nothing at the index either. An assignment needs one to change.
         let step_use = self.target_steps.get(&expr_id).copied();
-        let (base_r, _) = self.start_of_step(base, base_r, step_use.is_none());
+        let (base_r, null_skips_it) = self.start_of_step(base, base_r, step_use.is_none());
         // An item has the label of its list.
         let (items, is_labeled) = peel_pii(&base_r);
         if let Ty::Adt(adt) = items
             && is_std_named(items, "Map")
             && let [key, value] = &adt.args[..]
         {
-            return self.type_entry(expr_id, index, [key, value], is_labeled);
+            return self.read_in_step(null_skips_it, |this| {
+                this.type_entry(expr_id, index, [key, value], is_labeled)
+            });
         }
-        let idx_ty = self.type_expr(index, Some(&Ty::Prim(Prim::Number)));
+        let idx_ty = self.read_in_step(null_skips_it, |this| {
+            this.type_expr(index, Some(&Ty::Prim(Prim::Number)))
+        });
         let idx_r = self.unifier.resolve_deep(&idx_ty);
 
         if base_r.contains_unknown() {
