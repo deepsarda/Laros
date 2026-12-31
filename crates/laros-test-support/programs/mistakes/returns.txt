@@ -273,16 +273,22 @@ function void send() { log.info("sent") }
 
 @public
 expose function void save() {
+  db.notes.add("Buy tea")?
   after response {
     «return» send()
 !! S180.after-response
   }
 }
+--- with db/notes.lr
+tag Notes
+@writes(Notes)
+function void add(string text) { }
 --- after the quick fix
 function void send() { log.info("sent") }
 
 @public
 expose function void save() {
+  db.notes.add("Buy tea")?
   after response {
     send()
   }
@@ -290,6 +296,7 @@ expose function void save() {
 --- lookalike
 @public
 expose function number save(number count) {
+  db.notes.add("@{count} teas")?
   after response {
     List<number> twice = [count].map((number n) => { return n * 2 })
     log.info("seen", length: twice.length)
@@ -303,15 +310,21 @@ It gives nothing back, and taking it out would run the rest as well.
 --- wrong, lib/mail.server.lr
 @public
 expose function void save(number count) {
+  db.notes.add("@{count} teas")?
   after response {
     if (count == 0) { «return» }
 !! S180.after-response-early
     log.info("sent")
   }
 }
+--- with db/notes.lr
+tag Notes
+@writes(Notes)
+function void add(string text) { }
 --- corrected
 @public
 expose function void save(number count) {
+  db.notes.add("@{count} teas")?
   after response {
     if (count > 0) { log.info("sent") }
   }
@@ -320,5 +333,6 @@ expose function void save(number count) {
 @public
 expose function void save(number count) {
   if (count == 0) { return }
+  db.notes.add("@{count} teas")?
   after response { log.info("sent") }
 }
