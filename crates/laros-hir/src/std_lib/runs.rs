@@ -4,13 +4,14 @@
 //! In [`TABLE`], `List` stands for every function of a list, and a row of its own counts more: that of `time.zone`,
 //! beside `time`. A function without a row is a panic, so nobody can forget one.
 //!
-//! What only a test has, like `clock.advance`, needs no row. It runs in none of the four places.
+//! What only a test has, like `clock.advance`, runs in none of the four places. Its row still says whether it does
+//! something there: a `render` on a line of its own checks the page, and a `getByText` only finds an element.
 
 use std::fmt;
 
 use laros_base::Name;
 
-use super::{LibraryFile, LibraryFunction, LibraryOwner, StdId, StdVisibility, find};
+use super::{LibraryFile, LibraryFunction, LibraryOwner, StdId, find};
 use crate::body::TypeRef;
 use crate::item_tree::{ItemKey, ItemKind};
 
@@ -118,6 +119,8 @@ impl ContextOp {
 /// have to know.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum LibraryOp {
+    /// Does something in a test, like `render(<Home />)`, which checks the page, or `clock.advance(30s)`.
+    InATest,
     StartSession,
     UpdateSession,
     ClearSession,
@@ -232,11 +235,6 @@ impl Runs {
             return None;
         }
         let function = file.functions().iter().find(|it| it.key == *key);
-        let is_for_tests = function.is_some_and(|it| it.marks.is_for_tests)
-            || matches!(owner, LibraryOwner::Std(id) if id.visibility() == StdVisibility::Tests);
-        if is_for_tests {
-            return Some(Self::on(PlaceSet::NONE));
-        }
         let on = function.and_then(|it| type_of_the_value(file, it));
         let owner = on.map_or(name_of(owner), Name::as_str);
         // What's called by its name alone may stand in the file of the type that it takes: `action`, in `Task.lr`.
@@ -247,13 +245,7 @@ impl Runs {
     /// Those of a function that code calls by its name alone, like `navigate`. `None` for a name that isn't one.
     #[must_use]
     pub fn of_name(id: StdId) -> Option<Self> {
-        if !id.is_function() {
-            return None;
-        }
-        Some(match id.visibility() {
-            StdVisibility::Tests => Self::on(PlaceSet::NONE),
-            StdVisibility::Everywhere | StdVisibility::Config => Self::named(id.name(), id.name()),
-        })
+        id.is_function().then(|| Self::named(id.name(), id.name()))
     }
 
     fn named(owner: &str, name: &str) -> Self {
@@ -391,4 +383,16 @@ const TABLE: &[(Runs, &str)] = &[
         "InstallPrompt",
     ),
     (Runs::on(PlaceSet::WORKER), "WorkerValue"),
+    // What only a test has. `Identity` is what `identity` and `privacy` stand for.
+    (
+        Runs::on(PlaceSet::NONE).and(LibraryOp::InATest),
+        "BrowserTab.close BrowserTab.goBack BrowserTab.goto BrowserTab.reload Identity Locator.blur Locator.check \
+         Locator.clear Locator.click Locator.dragTo Locator.fill Locator.focus Locator.hover Locator.press \
+         Locator.selectOption Locator.setInputFiles Locator.tap Locator.uncheck browser clock device network render \
+         request",
+    ),
+    (
+        Runs::on(PlaceSet::NONE),
+        "BrowserTab InstallPrompt.forTest Locator Password.Password Screen Upload.forTest outbox push.sent",
+    ),
 ];

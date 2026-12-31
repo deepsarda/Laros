@@ -65,6 +65,8 @@ impl Effects {
 
     fn of_the_library(&self, does: LibraryOp, cookie: Option<&ItemKey>) -> Vec<Op> {
         let op = match does {
+            // A test may stand in `db/` too, and nothing in front of it says what it does.
+            LibraryOp::InATest => Some(Op::Outside),
             LibraryOp::StartSession => Some(Op::Session(SessionOp::Start)),
             LibraryOp::UpdateSession => Some(Op::Session(SessionOp::Update)),
             LibraryOp::ClearSession => Some(Op::Session(SessionOp::Clear)),
