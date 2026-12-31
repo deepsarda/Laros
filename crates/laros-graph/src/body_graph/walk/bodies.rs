@@ -25,7 +25,7 @@ pub(super) struct Making {
     /// The node in the body around it that holds it as a value.
     value: Option<u32>,
     /// The node in here for each value of a body around it that it reads.
-    captured: BTreeMap<Source, u32>,
+    captured: BTreeMap<Outer, u32>,
     pub(super) gives: Gives,
 }
 
@@ -87,10 +87,13 @@ pub(super) enum Source {
     Function(LocalId),
 }
 
+/// What code reads of a body around it: a value, and whether that's only the answer in it, see [`Read::is_answer`].
+type Outer = (Source, bool);
+
 /// A name of a body around the code that reads it.
 #[derive(Debug)]
 pub(super) struct Capture {
-    from: Source,
+    of: Outer,
     reader: usize,
     fields: Vec<Name>,
     status: Option<StatusPart>,
@@ -250,11 +253,11 @@ impl Walk<'_> {
         };
         let captured = self
             .home_of(read.from)
-            .and_then(|home| self.captured(self.here, home, read.from, cause));
+            .and_then(|home| self.captured(self.here, home, (read.from, read.is_answer), cause));
         if let Some(node) = captured {
             read.capture = Some(self.captures.len());
             self.captures.push(Capture {
-                from: read.from,
+                of: (read.from, read.is_answer),
                 reader: self.here,
                 fields: read.fields.clone(),
                 status: read.status,
@@ -285,9 +288,10 @@ impl Walk<'_> {
             && let Some(around) = self.bodies[reader].around
         {
             if self.bodies[reader].value.is_some() {
-                self.captured(around, home, from, cause);
+                let of = (from, false);
+                self.captured(around, home, of, cause);
                 self.captures.push(Capture {
-                    from,
+                    of,
                     reader,
                     fields: Vec::new(),
                     status: None,
@@ -307,21 +311,25 @@ impl Walk<'_> {
         }
     }
 
-    /// The node in the body `at` for the value `from` of the body `home` around it. Each body between has one too, so
+    /// The node in the body `at` for what it reads `of` the body `home` around it. Each body between has one too, so
     /// that no link crosses more than one border. `None` in `home` itself.
-    fn captured(&mut self, at: usize, home: usize, from: Source, cause: Cause) -> Option<u32> {
+    fn captured(&mut self, at: usize, home: usize, of: Outer, cause: Cause) -> Option<u32> {
         if at == home {
             return None;
         }
-        if let Some(&node) = self.bodies[at].captured.get(&from) {
+        if let Some(&node) = self.bodies[at].captured.get(&of) {
             return Some(node);
         }
         let around = self.bodies[at].around?;
-        let outer = laros_base::maybe_grow(|| self.captured(around, home, from, cause));
+        let outer = laros_base::maybe_grow(|| self.captured(around, home, of, cause));
+        let (from, is_answer) = of;
         let outer = outer.map_or(from, |node| Source::Node { body: around, node });
-        let ty = match from {
-            Source::Node { body, node } => self.bodies[body].graph.nodes[node as usize].ty.clone(),
-            Source::Function(_) => None,
+        let ty = match (from, cause.origin) {
+            (_, Origin::Expr(name)) if is_answer => self.of.types.expr_ty.get(name).cloned(),
+            (Source::Node { body, node }, _) => {
+                self.bodies[body].graph.nodes[node as usize].ty.clone()
+            }
+            (Source::Function(_), _) => None,
         };
         let graph = &mut self.bodies[at].graph;
         let node = number(graph.nodes.len());
@@ -338,7 +346,7 @@ impl Walk<'_> {
             body: graph.id.clone(),
             index: node,
         });
-        self.bodies[at].captured.insert(from, node);
+        self.bodies[at].captured.insert(of, node);
         self.bodies[around]
             .links
             .push(Draft::plain(LinkKind::Uses, outer, to, cause));
@@ -404,13 +412,13 @@ impl Walk<'_> {
     /// Links what a function reads around it with the function's value, which holds it wherever it goes. `held` are the
     /// links that are there already.
     fn hold(&mut self, capture: &Capture, held: &mut BTreeSet<Held>) {
-        let home = self.home_of(capture.from);
+        let home = self.home_of(capture.of.0);
         let mut at = capture.reader;
         while let Some(around) = self.bodies[at].around
             && home != Some(at)
         {
-            let node = self.bodies[around].captured.get(&capture.from);
-            let from = node.map_or(capture.from, |&node| Source::Node { body: around, node });
+            let node = self.bodies[around].captured.get(&capture.of);
+            let from = node.map_or(capture.of.0, |&node| Source::Node { body: around, node });
             // A function that calls itself holds nothing by that.
             let value = self.bodies[at].value;
             let value =

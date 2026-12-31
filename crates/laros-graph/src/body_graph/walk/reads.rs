@@ -31,6 +31,9 @@ pub(super) struct Read {
     pub(super) is_condition: bool,
     /// What it is of a live value beside the data, like `add.status`.
     pub(super) status: Option<StatusPart>,
+    /// Whether it's what an arm has taken out of a live value: the `p` of `Done(p)`. That's worked out where the arm is,
+    /// while the live value itself goes on changing.
+    pub(super) is_answer: bool,
     /// Its place among the names that inner bodies read around them, if it may be one.
     pub(super) capture: Option<usize>,
 }
@@ -45,6 +48,7 @@ impl Read {
             is_awaited: false,
             is_condition: false,
             status: None,
+            is_answer: false,
             capture: None,
         }
     }
@@ -72,9 +76,10 @@ impl Read {
 /// the next one, and so on, would double them each time.
 pub(super) fn waited(reads: &[Read]) -> Vec<Read> {
     let mut seen = BTreeSet::new();
-    let once = reads
-        .iter()
-        .filter(|it| seen.insert((it.from, &it.fields, it.status, it.is_own, it.is_condition)));
+    let once = reads.iter().filter(|it| {
+        let how = (it.is_own, it.is_condition, it.is_answer);
+        seen.insert((it.from, &it.fields, it.status, how))
+    });
     let waited = |read: &Read| Read {
         is_awaited: false,
         ..read.clone()
@@ -322,7 +327,11 @@ impl Walk<'_> {
             // What a state holds is the live value's data. What another case holds is a part of the value that no
             // field names, so whoever reads it counts as reading all.
             Pat::Case { .. } if of.types.pat_ty.get(pat).is_some_and(|ty| ty.is_live()) => {
-                matched.to_vec()
+                let answer = |read: &Read| Read {
+                    is_answer: true,
+                    ..read.clone()
+                };
+                matched.iter().map(answer).collect()
             }
             Pat::Case { .. } => matched.iter().map(Read::closed).collect(),
             Pat::Or(_) | Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => matched.to_vec(),

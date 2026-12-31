@@ -3,6 +3,7 @@
 //! (Compiler → 14. Keys and the route graph → What the cut adds to a part's key).
 
 use laros_hir::{AttrPrefix, AttrValue, ElementId, Expr};
+use laros_types::Ty;
 
 use crate::body_graph::{BodyPlace, Callee, Named, NodeKind, ValueNode};
 use crate::facts::{ElemSet, Key};
@@ -40,9 +41,10 @@ fn read_outside(mut run: Vec<BodyPlace>, mut reads: Vec<At>, bodies: &Bodies<'_>
     let mut outside = Vec::new();
     let mut next = 0;
     loop {
-        for from in reads.drain(..) {
-            let from = bodies.origin_of(from);
+        for read in reads.drain(..) {
+            let from = bodies.origin_of(read);
             let of = bodies.node_at(from);
+            let is_live = bodies.node_at(read).ty.as_ref().is_some_and(Ty::is_live);
             // A function in the declaration reads for the code that calls it, or hands it on.
             if let NodeKind::Call(Callee::Inner(function))
             | NodeKind::Value(ValueNode::Function(function)) = of.kind
@@ -51,7 +53,9 @@ fn read_outside(mut run: Vec<BodyPlace>, mut reads: Vec<At>, bodies: &Bodies<'_>
                 if !run.contains(&called) {
                     run.push(called);
                 }
-            } else {
+            } else if !is_live || !run.contains(&read.0) {
+                // The browser has a live value itself, so the code gets that there. What an arm took out of one was worked
+                // out for the page, as in `Done(p) => <button on:click=@{() => add(p.id)}>`.
                 outside.push(from);
             }
         }
@@ -102,7 +106,7 @@ fn worked_out(at: At, bodies: &Bodies<'_>, keys: &[Vec<Key<Hole>>]) -> Key<Hole>
     }
     let key = &keys[bodies.place_of(at.0)][at.1 as usize];
     match &bodies.node_at(at).kind {
-        // What a read has answered comes from a server, as in `Done(p) => <button on:click=@{() => add(p.id)}>`.
+        // Only its answer is left here, or a component gets it, which may have such an arm.
         NodeKind::Value(ValueNode::Live) => {
             let direct = all_of([&key.direct], |it| matches!(it, Hole::Read(_)));
             let via_arg = if direct.is_empty() {

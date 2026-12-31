@@ -63,7 +63,9 @@ impl Walk<'_> {
     pub(super) fn given_props(&self, props: &[(Name, bool)], element: &Element) -> Box<[Given]> {
         let of_prop = |prop: &Name| {
             let mut attrs = element.attrs.iter();
-            let attr = attrs.find(|it| it.prefix == AttrPrefix::Plain && it.name == *prop);
+            // A function that's a prop is given as `on:sent=…`.
+            let is_prop = |it: AttrPrefix| matches!(it, AttrPrefix::Plain | AttrPrefix::On);
+            let attr = attrs.find(|it| is_prop(it.prefix) && it.name == *prop);
             let written = match attr.map(|attr| &attr.value) {
                 Some(&AttrValue::Value(value)) => return self.given_by(value),
                 Some(AttrValue::Text(text)) => Literal::String(text.clone()),
