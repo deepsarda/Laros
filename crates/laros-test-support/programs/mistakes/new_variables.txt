@@ -80,6 +80,60 @@ function number f(List<string> names) {
   return amount * 2
 }
 
+=== New variables with no type that hold a yes or a no
+--- wrong
+function void f(number a, number b, boolean open, string? tea) {
+  «more» = a > b
+!! F007.new-variable  name: more, type: boolean, value: false
+  «shut» = !open
+!! F007.new-variable  name: shut, type: boolean, value: false
+  «both» = open && a == b
+!! F007.new-variable  name: both, type: boolean, value: false
+  «known» = tea is string
+!! F007.new-variable  name: known, type: boolean, value: false
+  log.info("seen", more: more, shut: shut, both: both, known: known)
+}
+--- after the quick fix
+function void f(number a, number b, boolean open, string? tea) {
+  boolean more = a > b
+  boolean shut = !open
+  boolean both = open && a == b
+  boolean known = tea is string
+  log.info("seen", more: more, shut: shut, both: both, known: known)
+}
+--- lookalike
+function void f(number a, number b, boolean open, string? tea) {
+  mut boolean more = false
+  more = a > b
+  mut boolean known = !open
+  known = tea is string
+  log.info("seen", more: more, known: known)
+}
+
+=== New variables with no type, worked out with signs that fit several types
+--- wrong
+function number f(number a, number? b) {
+  «sum» = a + 1
+!! F007.new-variable  name: sum, type: number, value: 0
+  «either» = b ?? a
+!! F007.new-variable  name: either, type: number, value: 0
+  return sum * either
+}
+--- corrected
+function number f(number a, number? b) {
+  number sum = a + 1
+  number either = b ?? a
+  return sum * either
+}
+--- lookalike
+function number f(number a, number? b) {
+  mut number sum = 0
+  sum = a + 1
+  mut number either = 0
+  either = b ?? a
+  return sum * either
+}
+
 === A new variable with no type that gets another value below
 Those lines have no error of their own, and with the `mut` they have none afterwards.
 --- wrong
@@ -382,7 +436,14 @@ component Card() {
 component Card(number width) {
   effect {
     «wide» = width > 100
-!! F007.new-variable-in-a-component  name: wide, type: number, value: 0, kind: component
+!! F007.new-variable-in-an-effect  name: wide, type: boolean, value: width > 100, kind: component
+  }
+  <p>@{width}</p>
+}
+--- after the quick fix
+component Card(number width) {
+  effect {
+    boolean wide = width > 100
   }
   <p>@{width}</p>
 }

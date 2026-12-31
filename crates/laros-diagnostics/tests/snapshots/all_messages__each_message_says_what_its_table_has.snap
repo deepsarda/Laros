@@ -977,6 +977,10 @@ F007.new-variable-in-a-component: There's no variable called `«name»` yet
     - To keep a value that changes, make it at the top of the «kind», for example: `mut «type» «name» = «value»`.
     - To use it only here, put its type in front, for example: `«type» «name» = «value»`.
       laros fix writes the type in front, where the value shows it
+F007.new-variable-in-an-effect: There's no variable called `«name»` yet
+    - To work it out from other values, make it right in the body of the «kind», with `derived`, for example: `derived «type» «name» = «value»`.
+    - To use it only here, put its type in front, for example: `«type» «name» = «value»`.
+      laros fix writes the type in front, where the value shows it
 F007.variable-to-change: There's no variable called `«name»` yet
     - Make it «where», with `mut` in front, so that it can change, for example: `mut «type» «name» = «value»`.
 F007.unknown: There's nothing called `«name»` here

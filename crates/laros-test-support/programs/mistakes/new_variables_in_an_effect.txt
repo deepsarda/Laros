@@ -1,0 +1,332 @@
+A variable that's made with no type in front, in the code of an `effect` or a `cleanup`. That code can't change state,
+so the advice is a `derived`. What it hands over runs later, as a handler, so the advice for that stays a `mut`.
+
+=== A new variable with no type in an `effect`, worked out from other values
+--- wrong, ui/names.component.lr
+component Names(List<string> names) {
+  effect {
+    «wide» = names.length * 2
+!! F007.new-variable-in-an-effect  name: wide, type: number, value: names.length * 2, kind: component
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names) {
+  derived number wide = names.length * 2
+  <p>@{names.length} names, @{wide} wide</p>
+}
+--- corrected
+component Names(List<string> names) {
+  effect {
+    number wide = names.length * 2
+    dom.document.title = "@{wide} wide"
+  }
+  <p>@{names.length} names</p>
+}
+--- lookalike
+component Names(List<string> names) {
+  mut number wide = 0
+  <button on:click=@{() => { wide = names.length * 2 }}>Measure</button>
+  <p>@{names.length} names, @{wide} wide</p>
+}
+
+=== New variables with no type in an `if` of an `effect`, and in a `cleanup`
+--- wrong, ui/names.component.lr
+component Names(List<string> names) {
+  effect {
+    if (names.length > 3) {
+      «wide» = names.length * 2
+!! F007.new-variable-in-an-effect  name: wide, type: number, value: names.length * 2, kind: component
+    }
+  } cleanup {
+    «wider» = names.length * 3
+!! F007.new-variable-in-an-effect  name: wider, type: number, value: names.length * 3, kind: component
+  }
+  mount dom.BroadcastChannel others = dom.BroadcastChannel("names") cleanup {
+    «widest» = names.length * 4
+!! F007.new-variable-in-an-effect  name: widest, type: number, value: names.length * 4, kind: component
+    others.close()
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names) {
+  derived number wide = names.length * 2
+  derived number wider = names.length * 3
+  derived number widest = names.length * 4
+  mount dom.BroadcastChannel others = dom.BroadcastChannel("names") cleanup { others.close() }
+  <p>@{wide}, @{wider} and @{widest} wide</p>
+}
+--- lookalike
+component Names(List<string> names) {
+  effect {
+    if (names.length > 3) {
+      number wide = names.length * 2
+      dom.document.title = "@{wide} wide"
+    }
+  } cleanup {
+    number wider = names.length * 3
+    dom.document.title = "@{wider} wide"
+  }
+  mount dom.BroadcastChannel others = dom.BroadcastChannel("names") cleanup {
+    number widest = names.length * 4
+    log.info("closed", widest: widest)
+    others.close()
+  }
+  <p>@{names.length} names</p>
+}
+
+=== A new variable with no type in an `effect` of a page
+--- wrong, routes/names/page.lr
+page Names() {
+  url mut string q = ""
+  effect {
+    «wide» = q.length * 2
+!! F007.new-variable-in-an-effect  name: wide, type: number, value: q.length * 2, kind: page
+  }
+  <h1>Names with @{q}</h1>
+}
+--- corrected
+page Names() {
+  url mut string q = ""
+  derived number wide = q.length * 2
+  <h1>Names with @{q}, @{wide} wide</h1>
+}
+--- lookalike
+page Names() {
+  url mut string q = ""
+  effect {
+    number wide = q.length * 2
+    dom.document.title = "@{wide} wide"
+  }
+  <h1>Names with @{q}</h1>
+}
+
+=== A new variable with no type in an `effect` of a layout
+--- wrong, routes/layout.lr
+layout Frame(Markup children) {
+  mut number opened = 0
+  effect {
+    «wide» = opened * 2
+!! F007.new-variable-in-an-effect  name: wide, type: number, value: opened * 2, kind: layout
+  }
+  <button on:click=@{() => opened += 1}>Open</button>
+  <main>@{children}</main>
+}
+--- corrected
+layout Frame(Markup children) {
+  mut number opened = 0
+  derived number wide = opened * 2
+  <button on:click=@{() => opened += 1}>Open @{wide}</button>
+  <main>@{children}</main>
+}
+--- lookalike
+layout Frame(Markup children) {
+  mut number opened = 0
+  effect {
+    number wide = opened * 2
+    dom.document.title = "@{wide} wide"
+  }
+  <button on:click=@{() => opened += 1}>Open</button>
+  <main>@{children}</main>
+}
+
+=== Something added up in an `effect`, in a variable that's nowhere
+--- wrong, ui/names.component.lr
+component Names(List<string> names) {
+  effect {
+    «total» += names.length
+!! F007.variable-to-change  name: total, where: on a line above, type: number, value: 0
+    dom.document.title = "@{total} names"
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names) {
+  effect {
+    mut number total = 0
+    total += names.length
+    dom.document.title = "@{total} names"
+  }
+  <p>@{names.length} names</p>
+}
+--- lookalike
+component Names(List<string> names) {
+  mut number total = 0
+  effect {
+    dom.document.title = "@{total} names"
+  }
+  <button on:click=@{() => total += names.length}>Count</button>
+  <p>@{names.length} names</p>
+}
+
+=== Something added up in a `for` of an `effect`, in a variable that's nowhere
+--- wrong, ui/names.component.lr
+component Names(List<string> names) {
+  effect {
+    for (string name of names) {
+      «total» += name.length
+!! F007.variable-to-change  name: total, where: on a line above, type: number, value: 0
+    }
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names) {
+  effect {
+    mut number total = 0
+    for (string name of names) {
+      total += name.length
+    }
+    dom.document.title = "@{total} letters"
+  }
+  <p>@{names.length} names</p>
+}
+--- lookalike
+component Names(List<string> names) {
+  derived number total = names.map((string name) => name.length).sum()
+  effect {
+    dom.document.title = "@{total} letters"
+  }
+  <p>@{names.length} names</p>
+}
+
+=== New variables with no type in a click, a function of the component and an `onDone:`
+--- wrong, ui/measure.component.lr
+component Measure(List<string> names) {
+  function void measure() {
+    «high» = dom.window.innerHeight
+!! F007.new-variable-in-a-component  name: high, type: number, value: 0, kind: component
+  }
+  Action<void, number> count = action(() => names.length, onDone: (number all) => {
+    «last» = all
+!! F007.new-variable-in-a-component  name: last, type: number, value: 0, kind: component
+  })
+  Action<void, number> again = action(() => names.length, onDone: (number all) => «newest» = all)
+!! F007.variable-to-change  name: newest, where: at the top of the component, type: number, value: 0
+  <button on:click=@{() => { «wide» = dom.window.innerWidth }}>Wide</button>
+!! F007.new-variable-in-a-component  name: wide, type: number, value: 0, kind: component
+  <button on:click=@{measure}>High</button>
+  <button on:click=@{() => count.run()}>Count</button>
+  <button on:click=@{() => again.run()}>Count again</button>
+}
+--- corrected
+component Measure(List<string> names) {
+  mut number high = 0
+  mut number last = 0
+  mut number newest = 0
+  mut number wide = 0
+  function void measure() {
+    high = dom.window.innerHeight
+  }
+  Action<void, number> count = action(() => names.length, onDone: (number all) => {
+    last = all
+  })
+  Action<void, number> again = action(() => names.length, onDone: (number all) => newest = all)
+  <button on:click=@{() => { wide = dom.window.innerWidth }}>Wide</button>
+  <button on:click=@{measure}>High</button>
+  <button on:click=@{() => count.run()}>Count</button>
+  <button on:click=@{() => again.run()}>Count again</button>
+  <p>@{wide} by @{high}, @{last} and @{newest} names</p>
+}
+--- lookalike
+component Measure(List<string> names) {
+  function void measure() {
+    number high = dom.window.innerHeight
+    log.info("measured", high: high)
+  }
+  Action<void, number> count = action(() => names.length, onDone: (number all) => {
+    number last = all
+    log.info("counted", last: last)
+  })
+  <button on:click=@{() => { number wide = dom.window.innerWidth; log.info("measured", wide: wide) }}>Wide</button>
+  <button on:click=@{measure}>High</button>
+  <button on:click=@{() => count.run()}>Count</button>
+}
+
+=== New variables with no type in what an `effect` starts for later: a timer, a listener and a function
+--- wrong, ui/measure.component.lr
+component Measure() {
+  effect {
+    after(1s) {
+      «wide» = dom.window.innerWidth
+!! F007.new-variable-in-a-component  name: wide, type: number, value: 0, kind: component
+    }
+    dom.window.addEventListener("resize", () => {
+      «high» = dom.window.innerHeight
+!! F007.new-variable-in-a-component  name: high, type: number, value: 0, kind: component
+    })
+    dom.window.addEventListener("resize", () => «higher» = dom.window.outerHeight)
+!! F007.variable-to-change  name: higher, where: at the top of the component, type: number, value: 0
+    function void measure() {
+      «wider» = dom.window.outerWidth
+!! F007.new-variable-in-a-component  name: wider, type: number, value: 0, kind: component
+    }
+    dom.window.addEventListener("resize", measure)
+  }
+  <p>Hello</p>
+}
+--- corrected
+component Measure() {
+  mut number wide = 0
+  mut number high = 0
+  mut number higher = 0
+  mut number wider = 0
+  effect {
+    after(1s) {
+      wide = dom.window.innerWidth
+    }
+    dom.window.addEventListener("resize", () => {
+      high = dom.window.innerHeight
+    })
+    dom.window.addEventListener("resize", () => higher = dom.window.outerHeight)
+    function void measure() {
+      wider = dom.window.outerWidth
+    }
+    dom.window.addEventListener("resize", measure)
+  }
+  <p>@{wide} by @{high} of @{wider} by @{higher}</p>
+}
+--- lookalike
+component Measure() {
+  effect {
+    after(1s) {
+      number wide = dom.window.innerWidth
+      log.info("measured", wide: wide)
+    }
+    dom.window.addEventListener("resize", () => {
+      number high = dom.window.innerHeight
+      log.info("measured", high: high)
+    })
+    function void measure() {
+      number wider = dom.window.outerWidth
+      log.info("measured", wider: wider)
+    }
+    dom.window.addEventListener("resize", measure)
+  }
+  <p>Hello</p>
+}
+
+=== A new variable in an `effect` that has no value yet
+--- wrong, ui/names.component.lr
+component Names(List<string> names) {
+  effect {
+    wide =
+!! S065.value  sign: =, what: value
+  }
+  <p>@{names.length} names</p>
+}
+--- corrected
+component Names(List<string> names) {
+  derived number wide = names.length * 2
+  <p>@{names.length} names, @{wide} wide</p>
+}
+--- lookalike
+component Names(List<string> names) {
+  effect {
+    number wide =
+      names.length * 2
+    dom.document.title = "@{wide} wide"
+  }
+  <p>@{names.length} names</p>
+}
