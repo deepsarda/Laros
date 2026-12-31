@@ -16,24 +16,34 @@ pub(super) fn cut_of(
     bodies: &Bodies<'_>,
     keys: &[Vec<Key<Hole>>],
 ) -> Key<Hole> {
-    let mut cut = Key::default();
-    for from in read_by_handlers(element, bodies) {
-        cut.join(&worked_out(from, bodies, keys));
-    }
-    cut
+    all_worked_out(&read_by_handlers(element, bodies), bodies, keys)
+}
+
+/// What a value adds for a handler that gets it as a prop. It's made from the nodes `reads`, or a function whose code
+/// stands at `run`.
+pub(super) fn cut_from(
+    run: Vec<BodyPlace>,
+    reads: Vec<At>,
+    bodies: &Bodies<'_>,
+    keys: &[Vec<Key<Hole>>],
+) -> Key<Hole> {
+    all_worked_out(&read_outside(run, reads, bodies), bodies, keys)
 }
 
 /// The nodes outside of the handlers of `element` whose values they read.
 pub(super) fn read_by_handlers(element: ElementId, bodies: &Bodies<'_>) -> Vec<At> {
-    let mut run = handlers_of(element, bodies);
-    let mut read = Vec::new();
+    read_outside(handlers_of(element, bodies), Vec::new(), bodies)
+}
+
+/// The nodes outside of the code at `run` whose values it reads, with those of `reads`.
+fn read_outside(mut run: Vec<BodyPlace>, mut reads: Vec<At>, bodies: &Bodies<'_>) -> Vec<At> {
+    let mut outside = Vec::new();
     let mut next = 0;
-    while let Some(&place) = run.get(next) {
-        next += 1;
-        for index in bodies.nodes_of(place) {
-            let from = bodies.origin_of((place, index));
+    loop {
+        for from in reads.drain(..) {
+            let from = bodies.origin_of(from);
             let of = bodies.node_at(from);
-            // A function in the declaration reads for the handler that calls it, or hands it on.
+            // A function in the declaration reads for the code that calls it, or hands it on.
             if let NodeKind::Call(Callee::Inner(function))
             | NodeKind::Value(ValueNode::Function(function)) = of.kind
             {
@@ -42,12 +52,17 @@ pub(super) fn read_by_handlers(element: ElementId, bodies: &Bodies<'_>) -> Vec<A
                     run.push(called);
                 }
             } else {
-                read.push(from);
+                outside.push(from);
             }
         }
+        let Some(&place) = run.get(next) else {
+            break;
+        };
+        next += 1;
+        reads.extend(bodies.nodes_of(place).map(|index| (place, index)));
     }
-    read.retain(|from| !run.contains(&from.0));
-    read
+    outside.retain(|from| !run.contains(&from.0));
+    outside
 }
 
 /// The code that the events of `element` run.
@@ -67,6 +82,14 @@ fn handlers_of(element: ElementId, bodies: &Bodies<'_>) -> Vec<BodyPlace> {
         }
     }
     run
+}
+
+fn all_worked_out(read: &[At], bodies: &Bodies<'_>, keys: &[Vec<Key<Hole>>]) -> Key<Hole> {
+    let mut all = Key::default();
+    for from in read {
+        all.join(&worked_out(*from, bodies, keys));
+    }
+    all
 }
 
 /// What the value of the node `at` depends on, as far as it was worked out to show the page. The browser has its own state

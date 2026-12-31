@@ -15,7 +15,7 @@ use crate::body_graph::{
 use crate::contexts::Context;
 
 pub use summary::print_summary;
-pub(crate) use summary::{input, texts};
+pub(crate) use summary::{input, term, texts};
 
 /// Writes out the graph of the declaration `item`: a line for each node, with what its links say about it behind the
 /// `←`, then one for each link, with the code that made it. `code` gives the code of a node or a link, on one line.

@@ -30,6 +30,7 @@ pub(crate) use seeds::{is_exposed, runs_elsewhere, tied_to};
 pub use set::{Elem, ElemSet, Slot};
 pub use told::{CodeOf, told};
 pub(crate) use told::{called_in, called_on, step};
+pub(crate) use travel::handed_on;
 pub use travel::{Travels, travel};
 pub use written::Written;
 pub(crate) use written::{Marks, is_of_db};

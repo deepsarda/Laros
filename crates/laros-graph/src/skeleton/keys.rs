@@ -9,13 +9,15 @@ use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, PartKind, Region,
 };
 use crate::contexts::Context;
-use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, Travels as _, is_exposed, travel};
+use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, handed_on, is_exposed, travel};
 
+use super::args::{UseArg, args_of};
 use super::awaits::made_with;
 use super::bodies::{Bodies, is_part};
 use super::cut::cut_of;
 use super::model::{SkeletonKind, SkeletonShape};
 use super::reasons::{self, OwnReason};
+use super::stands::Stands;
 use super::uses;
 
 /// One thing that a part depends on. What only the route knows is a hole, which the route fills.
@@ -50,6 +52,9 @@ pub struct SkeletonPart {
     /// Whether it's a `match` on an answer or on a stream of them, or waits for one. Only a server fills such a part,
     /// unless something in the browser changes what it shows.
     pub is_read: bool,
+    /// What it gives the component or the function of the project whose body it shows, if that's what it does: one for each
+    /// prop or parameter, in the order of the declaration.
+    pub args: Vec<UseArg>,
 }
 
 /// A call that asks a server for an answer, in code that shows something.
@@ -127,20 +132,31 @@ pub fn skeleton_of(
             key: Key { direct, via_arg },
             reasons,
             is_read: false,
+            args: Vec::new(),
         });
-        for (node, key) in graph.nodes.iter().zip(keys).filter(|(it, _)| is_part(it)) {
+        let stands = Stands::of(graph);
+        let nodes = (0..).zip(graph.nodes.iter().zip(keys));
+        for (at, (node, key)) in nodes.filter(|(_, (it, _))| is_part(it)) {
             let mut part = SkeletonPart {
                 key: key.clone(),
                 reasons: Vec::new(),
                 is_read: node.kind == NodeKind::Part(PartKind::Match)
                     && matches_an_answer(node.origin, body, types),
+                args: Vec::new(),
             };
-            // The `on:sent=…` of a component is one of its props.
-            if node.kind == NodeKind::Part(PartKind::Element)
-                && let Origin::Element(element) = node.origin
-            {
-                part.key.join(&cut_of(element, &bodies, &all));
-                part.reasons = reasons::of_element(body, element);
+            let shown = uses::shown_by(at, stands.made_from(at), graph);
+            if let Some((call, Callee::Item(_) | Callee::Inner(_) | Callee::Param(_))) = shown {
+                // Its `on:sent=…` is one of its props. What it depends on reaches the parts in there that read it.
+                part.args = args_of(call, stands.made_from(call), graph, &bodies, &all);
+            } else {
+                if let Some((call, _)) = shown {
+                    // A component of the library has no parts, so what it gets counts for this one.
+                    part.key.join(&keys[call as usize]);
+                }
+                if let Origin::Element(element) = node.origin {
+                    part.key.join(&cut_of(element, &bodies, &all));
+                    part.reasons = reasons::of_element(body, element);
+                }
             }
             parts.push(part);
         }
@@ -157,6 +173,7 @@ pub fn skeleton_of(
                 ),
                 reasons: Vec::new(),
                 is_read: true,
+                args: Vec::new(),
             };
         }
         parts.next().expect("a shape has the nodes of its graph")
@@ -171,8 +188,9 @@ pub fn skeleton_of(
 fn awaited(value: u32, graph: &BodyGraph, keys: &[Key<Hole>]) -> Key<Hole> {
     let mut key = Key::default();
     for link in graph.links.iter().filter(|link| link.is_awaited) {
+        let from = link.from as usize;
         if made_with(link, graph) == Some(value)
-            && let Some(brought) = keys[link.from as usize].along(link)
+            && let Some(brought) = handed_on(&keys[from], &graph.nodes[from], link)
         {
             key.join(&brought);
         }

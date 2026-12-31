@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use laros_types::Ty;
 
-use crate::body_graph::{BodyPlace, ItemGraph, Link, LinkEnd, LinkKind};
+use crate::body_graph::{BodyPlace, ItemGraph, Link, LinkEnd, LinkKind, Node};
 
 use super::{ElemSet, Facts, Key};
 
@@ -19,6 +19,16 @@ pub trait Travels: Sized {
 
     /// Adds what `given` holds, and says whether that changed anything.
     fn get(&mut self, given: &Self) -> bool;
+}
+
+/// What the node at the other end of `link` gets of the `value` that the node `from` holds.
+pub(crate) fn handed_on<T: Travels>(value: &T, from: &Node, link: &Link) -> Option<T> {
+    let given = value.along(link)?;
+    Some(if from.ty == Some(Ty::Unknown) {
+        given.through_unknown()
+    } else {
+        given
+    })
 }
 
 /// Hands on what each node of `graph` holds, from one node to the next and into the bodies inside, until no node gets
@@ -45,19 +55,16 @@ pub fn travel<T: Travels>(graph: &ItemGraph, values: &mut [Vec<T>]) -> bool {
     let nodes = nodes.flat_map(|(body, nodes)| (0..nodes.len()).map(move |node| (body, node)));
     let mut waiting: BTreeSet<(usize, usize)> = nodes.collect();
     while let Some((body, node)) = waiting.pop_first() {
-        let is_unknown = graph.bodies[body].nodes[node].ty == Some(Ty::Unknown);
+        let from = &graph.bodies[body].nodes[node];
         for link in &links[body][node] {
             let to = match &link.to {
                 LinkEnd::Node(to) => (body, *to as usize),
                 LinkEnd::Inner(to) => (places[&to.body.place], to.index as usize),
                 LinkEnd::Outer(_) | LinkEnd::Body(_) => continue,
             };
-            let Some(mut given) = values[body][node].along(link) else {
+            let Some(given) = handed_on(&values[body][node], from, link) else {
                 continue;
             };
-            if is_unknown {
-                given = given.through_unknown();
-            }
             if values[to.0][to.1].get(&given) {
                 changed = true;
                 waiting.insert(to);

@@ -3,9 +3,10 @@
 use std::fmt::{self, Write as _};
 
 use crate::body_graph::PartKind;
-use crate::facts::ElemSet;
-use crate::print::{input, name_of, texts};
+use crate::facts::{ElemSet, Key, Term};
+use crate::print::{input, name_of, term, texts};
 
+use super::args::UseArg;
 use super::keys::{Hole, PartSkeleton};
 use super::model::{Handed, Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind};
 
@@ -42,7 +43,8 @@ impl fmt::Display for Step {
 }
 
 /// Writes out what each part of `shape` depends on by `skeleton`, what makes it ship by itself, and the reads that a
-/// `Read(…)` in there names.
+/// `Read(…)` in there names. Below a part that shows a component or a function of the project stands what it gives each of
+/// the parameters, by its number, and what's left of that for a handler in there.
 #[must_use]
 pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
     let hole = |hole: &Hole| match hole {
@@ -64,6 +66,7 @@ pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
         }
         line
     };
+    let of_key = |key: &Key<Hole>| line(texts(&key.direct, hole), &key.via_arg);
     let mut out = String::new();
     for (at, read) in skeleton.reads.iter().enumerate() {
         let key = line(texts(&read.function, input), &read.argument);
@@ -71,13 +74,26 @@ pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
     }
     for (at, (shape, part)) in shape.parts.iter().zip(&skeleton.parts).enumerate() {
         let own = shape.steps.last().map(Step::to_string).unwrap_or_default();
-        let key = line(texts(&part.key.direct, hole), &part.key.via_arg);
+        let key = of_key(&part.key);
         let shows = if part.is_read { "  (a read)" } else { "" };
         let _ = write!(out, "key  {at:>3}  {own}{shows}  {key}");
         for reason in &part.reasons {
             let _ = write!(out, "  +{reason:?}");
         }
         out.push('\n');
+        for (param, arg) in part.args.iter().enumerate() {
+            if *arg == UseArg::default() {
+                continue;
+            }
+            let _ = write!(out, "gives  {at}.{param}  {}", of_key(&arg.key));
+            if arg.term != Term::any() {
+                let _ = write!(out, "  as {}", term(&arg.term));
+            }
+            if arg.cut != arg.key {
+                let _ = write!(out, "  (to a handler: {})", of_key(&arg.cut));
+            }
+            out.push('\n');
+        }
     }
     out
 }

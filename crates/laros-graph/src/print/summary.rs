@@ -123,7 +123,7 @@ fn data_as(what: &str, data: &DataRef, more: &str) -> String {
     format!("{what}({tag}, [{}]{more})", args.join(", "))
 }
 
-fn term(term: &Term) -> String {
+pub(crate) fn term(term: &Term) -> String {
     let mut text = match term.root() {
         TermRoot::Param(param) => format!("Param({param})"),
         TermRoot::Provided(of) => of.name().to_owned(),

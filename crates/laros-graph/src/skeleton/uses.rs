@@ -16,16 +16,8 @@ pub(super) fn shown_at(
     graph: &BodyGraph,
     bodies: &Bodies<'_>,
 ) -> Option<(UseCallee, Option<Name>)> {
-    let part = &graph.nodes[at as usize].kind;
-    let is_tag = *part == NodeKind::Part(PartKind::Use);
-    let call = match reads {
-        _ if is_tag => call_of(at),
-        [link] if *part == NodeKind::Part(PartKind::Insertion) => link.from,
-        _ => return None,
-    };
-    let NodeKind::Call(callee) = &graph.nodes.get(call as usize)?.kind else {
-        return None;
-    };
+    let is_tag = graph.nodes[at as usize].kind == NodeKind::Part(PartKind::Use);
+    let (_, callee) = shown_by(at, reads, graph)?;
     match callee {
         Callee::Item(item) => {
             let name = if let ItemName::Ident(name) = &item.name {
@@ -54,6 +46,25 @@ pub(super) fn shown_at(
         | Callee::Method { .. }
         | Callee::Held
         | Callee::Unknown => is_tag.then_some((UseCallee::Unknown, None)),
+    }
+}
+
+/// The call that gives the part `at` what it shows, which is made from `reads`, and what it calls. `None` for a part that
+/// shows something else than what one call gives.
+pub(super) fn shown_by<'a>(
+    at: u32,
+    reads: &[&Link],
+    graph: &'a BodyGraph,
+) -> Option<(u32, &'a Callee)> {
+    let call = match (&graph.nodes[at as usize].kind, reads) {
+        (NodeKind::Part(PartKind::Use), _) => call_of(at),
+        (NodeKind::Part(PartKind::Insertion), [link]) => link.from,
+        _ => return None,
+    };
+    if let NodeKind::Call(callee) = &graph.nodes.get(call as usize)?.kind {
+        Some((call, callee))
+    } else {
+        None
     }
 }
 
