@@ -1,11 +1,15 @@
 //! What's shown: elements, and the values, branches and arms that produce markup.
 
+use laros_base::Name;
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BinaryOp, BlockId, BlockRole, Element, ElementId, ElseBranch,
     Expr, ExprId, LocalId, MarkupChild, MatchArm, MatchArmBody, Resolution, StdId,
 };
 
-use super::super::model::{BodyPlace, Branch, Callee, NodeKind, Origin, PartKind, SinkKind};
+use super::super::model::{
+    BodyPlace, Branch, Callee, LinkKind, NodeKind, Origin, PartKind, SinkKind,
+};
+use super::bodies::{Making, Source};
 use super::reads::{Read, inserted};
 use super::{Around, Cause, Context, Region, Walk, number};
 
@@ -161,7 +165,11 @@ impl Walk<'_> {
         let cause = self.enter(Origin::Element(id));
         if element.is_component {
             self.component(id, element, cause);
-        } else if element.tag.as_str() != "slot" && self.isnt_fixed(element) {
+        } else if element.tag.as_str() == "slot"
+            && let Some(prop) = element.attrs.first()
+        {
+            self.passed(&prop.name, |this| this.children(element, None));
+        } else if self.isnt_fixed(element) {
             self.part(PartKind::Element, cause, |this, part| {
                 for (at, attr) in (0..).zip(&element.attrs) {
                     this.attribute((id, at), attr, element.tag.as_str(), part);
@@ -195,11 +203,30 @@ impl Walk<'_> {
             let call = (!is_boundary).then(|| this.call_node(called, cause, None));
             for (at, attr) in (0..).zip(&element.attrs) {
                 let is_key = attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key";
-                let reads = this.reads_of((id, at), attr, shows);
+                let reads = this.passed(&attr.name, |this| this.reads_of((id, at), attr, shows));
                 this.uses(&reads, call.filter(|_| !is_key).unwrap_or(part));
             }
-            this.children(element, None);
+            this.passed(&Name::new("children"), |this| this.children(element, None));
         });
+    }
+
+    /// Walks what a component gets as its `prop`. Each part straight in there says so, if no `<slot>` does already.
+    fn passed<T>(&mut self, prop: &Name, walk: impl FnOnce(&mut Self) -> T) -> T {
+        let body = self.here;
+        let from = self.bodies[body].links.len();
+        let result = walk(self);
+        let Some(node) = self.around.part else {
+            return result;
+        };
+        let Making { graph, links, .. } = &mut self.bodies[body];
+        if graph.nodes[node as usize].kind == NodeKind::Part(PartKind::Use) {
+            let part = Source::Node { body, node };
+            let straight = links[from..].iter_mut().filter(|link| {
+                link.kind == LinkKind::Inside && link.from == part && link.fields.is_empty()
+            });
+            straight.for_each(|link| link.fields.push(prop.clone()));
+        }
+        result
     }
 
     /// Walks what stands between the tags of `element`. If it's the part `part`, that one shows the texts in there.

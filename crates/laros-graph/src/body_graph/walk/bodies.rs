@@ -173,7 +173,8 @@ impl Walk<'_> {
             return;
         };
         let cause = self.enter(Origin::Local(local));
-        let node = self.function(id, cause, None);
+        let ty = self.of.types.local_ty.get(local).cloned();
+        let node = self.function(id, cause, ty);
         self.declared.insert(local, (self.here, node));
     }
 

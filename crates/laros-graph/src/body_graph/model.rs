@@ -231,7 +231,9 @@ pub struct Link {
     pub kind: LinkKind,
     pub from: u32,
     pub to: LinkEnd,
-    /// Which fields a `Uses` or an `Argument` reads, outermost first: `items` for `cart.items.length`. Without one, it's all of it.
+    /// Which fields a `Uses` or an `Argument` reads, outermost first: `items` for `cart.items.length`. Without one,
+    /// it's all of it. For an `Inside` that comes from a [`PartKind::Use`], the prop that the second part belongs to,
+    /// like `children`.
     pub fields: Box<[Name]>,
     /// Whether an `await` waits for the value.
     pub is_awaited: bool,

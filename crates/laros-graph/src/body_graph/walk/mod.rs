@@ -1,6 +1,6 @@
 //! The walk over a typed body that makes its graph. It goes through the code as it's written, and each row of the
-//! design's walk table is a branch in here, or in one of the modules below: `blocks` for a statement, `bodies` for a function, `reads` for a
-//! value, `calls` for a call and `markup` for what's shown.
+//! design's walk table is a branch in here, or in one of the modules below: `blocks` for a statement, `bodies` for a
+//! function, `reads` for a value, `calls` for a call and `markup` for what's shown.
 
 mod blocks;
 mod bodies;
@@ -10,9 +10,10 @@ mod markup;
 mod reads;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
-use laros_base::{ArenaMap, ItemKey};
-use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, LocalId, ValueKind};
+use laros_base::{ArenaMap, ItemKey, ItemKind};
+use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, Item, LocalId, ValueKind};
 use laros_types::{BodyTypes, DeclDb, Ty};
 
 use crate::contexts::Context;
@@ -50,7 +51,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         entered: 0,
         around: Around::default(),
     };
-    let own = own_context(file);
+    let own = own_context(db, item, file);
     let has_one_region = !item.kind.has_component_body();
     let region = has_one_region.then(|| own.map_or(Region::Callers, Region::Fixed));
     walk.body_at(BodyPlace::Root, region, own, None, |walk| {
@@ -62,11 +63,16 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
     walk.finish()
 }
 
-/// The context that a file of the kind `file` fixes for its functions.
-fn own_context(file: FileKind) -> Option<Context> {
+/// The context that the code of `item` runs in, if its place fixes one: what it is, or else its `file`.
+fn own_context(db: &dyn DeclDb, item: &ItemKey, file: FileKind) -> Option<Context> {
+    let is_a_check = |item: Arc<Item>| item.attrs.iter().any(|it| it.as_str() == "validate");
     match file {
-        FileKind::RouteServer | FileKind::Server | FileKind::Database => Some(Context::Server),
+        // Its value may wait for something.
         FileKind::Worker => Some(Context::Worker),
+        _ if item.kind == ItemKind::Constant || db.item(item).is_some_and(is_a_check) => {
+            Some(Context::Pure)
+        }
+        FileKind::RouteServer | FileKind::Server | FileKind::Database => Some(Context::Server),
         FileKind::Test => Some(Context::Test),
         FileKind::Page
         | FileKind::Layout
