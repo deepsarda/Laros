@@ -573,6 +573,7 @@ dependencies = [
  "laros-base",
  "laros-diagnostics",
  "laros-docs",
+ "laros-graph",
  "laros-hir",
  "laros-parse-back",
  "laros-syntax",
@@ -599,6 +600,18 @@ dependencies = [
 name = "laros-docs"
 version = "0.1.0"
 dependencies = [
+ "laros-workspace-features",
+]
+
+[[package]]
+name = "laros-graph"
+version = "0.1.0"
+dependencies = [
+ "laros-base",
+ "laros-diagnostics",
+ "laros-hir",
+ "laros-test-support",
+ "laros-types",
  "laros-workspace-features",
 ]
 

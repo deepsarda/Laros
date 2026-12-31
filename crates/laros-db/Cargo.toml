@@ -11,6 +11,7 @@ description = "Incremental Salsa query database for the Laros compiler front end
 laros-workspace-features.workspace = true
 laros-base.workspace = true
 laros-diagnostics.workspace = true
+laros-graph.workspace = true
 laros-hir.workspace = true
 laros-parse-back.workspace = true
 laros-syntax.workspace = true

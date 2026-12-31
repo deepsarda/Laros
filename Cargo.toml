@@ -6,6 +6,7 @@ members = [
     "crates/laros-db",
     "crates/laros-diagnostics",
     "crates/laros-docs",
+    "crates/laros-graph",
     "crates/laros-hir",
     "crates/laros-oxc",
     "crates/laros-parse-back",
@@ -29,6 +30,7 @@ laros-base = { path = "crates/laros-base" }
 laros-db = { path = "crates/laros-db" }
 laros-diagnostics = { path = "crates/laros-diagnostics" }
 laros-docs = { path = "crates/laros-docs" }
+laros-graph = { path = "crates/laros-graph" }
 laros-hir = { path = "crates/laros-hir" }
 laros-oxc = { path = "crates/laros-oxc" }
 laros-parse-back = { path = "crates/laros-parse-back" }

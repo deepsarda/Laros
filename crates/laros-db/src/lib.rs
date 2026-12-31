@@ -33,6 +33,7 @@ pub use laros_file::{
     file_scope_errors, front_end_diagnostics, parse, validate,
 };
 pub use locate::DbLocate;
+pub use queries::graph;
 pub use queries::{
     as_shown, body, body_kinds, body_resolution, body_source_map, content_files, decl_checks,
     declared_names, destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind,

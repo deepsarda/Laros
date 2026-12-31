@@ -1,0 +1,21 @@
+[package]
+name = "laros-graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Salsa-free body graphs, facts, routes and page plans for Laros."
+
+[lints]
+workspace = true
+
+[dependencies]
+laros-workspace-features.workspace = true
+laros-base.workspace = true
+laros-diagnostics.workspace = true
+laros-hir.workspace = true
+laros-types.workspace = true
+
+[dev-dependencies]
+laros-test-support.workspace = true

@@ -23,7 +23,7 @@ const RULE_2_OWNERS: &[(&str, &str)] = &[
 ];
 
 /// Crates that must never depend on `laros-syntax` (CST firewall).
-const NO_SYNTAX_CRATES: &[&str] = &["laros-types", "laros-parse-back"];
+const NO_SYNTAX_CRATES: &[&str] = &["laros-types", "laros-parse-back", "laros-graph"];
 
 const DEP_TABLES: &[&str] = &["dependencies", "dev-dependencies", "build-dependencies"];
 

@@ -23,6 +23,7 @@ text ─parse─▶ lossless CST (rowan) ─names─▶ position-free HIR ─typ
 - `crates/laros-hir` — Position-free `ItemTree`, case-exact module resolution, scopes, `Body` arenas, `BodySourceMap`, and the standard library's declarations in `.lr` files
 - `crates/laros-types` — Bidirectional type checking, generics, narrowing, and the check that a `match` covers every case
 - `crates/laros-parse-back` — Checks with `html5ever` that a browser builds the markup as it's written
+- `crates/laros-graph` — Body graphs, facts, summaries, keys, route graphs and page plans. Only its folders are there so far
 - `crates/laros-oxc` — Isolated single-crate wrapper for Oxc, which reads TypeScript's types
 - `crates/laros-db` — Salsa incremental query database & driver
 - `crates/laros-cli` — The `laros` command: `laros check` and `laros explain` so far
@@ -32,7 +33,6 @@ text ─parse─▶ lossless CST (rowan) ─names─▶ position-free HIR ─typ
 - `crates/xtask` — Codegen (`laros.ungram`), design-doc checks, maintenance tasks
 
 ### Planned Crates
-- `laros-graph` — Fact engine, Salsa fixed-point summaries, keys, route graphs, page plan, server schedules
 - `laros-css` — Isolated single-crate wrapper for Lightning CSS
 - `laros-styles` — Scoped CSS, cascade layers, style warnings, content collections, Biome a11y rules
 - `laros-lower` — 6 lowering passes and 4 emitters

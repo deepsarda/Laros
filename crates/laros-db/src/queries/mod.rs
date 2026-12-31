@@ -2,6 +2,7 @@
 
 mod diagnostics;
 mod files;
+pub mod graph;
 mod hir;
 mod markup;
 mod names_elsewhere;

@@ -22,8 +22,10 @@ An arrow below means "uses":
 ```mermaid
 flowchart TD
   cli["laros-cli<br/>the laros command"] --> db["laros-db<br/>runs the stages, and only when needed"]
+  db --> graph["laros-graph<br/>the graph, empty so far"]
   db --> types["laros-types<br/>types, and the check of every match"]
   db --> back["laros-parse-back<br/>markup, as a browser reads it"]
+  graph --> types
   types --> oxc["laros-oxc<br/>reads TypeScript"]
   types --> hir["laros-hir<br/>declarations, bodies and names"]
   back --> hir
@@ -35,7 +37,7 @@ flowchart TD
   support["laros-test-support<br/>random tests"] --> docs
 ```
 
-Arrows that others already lead to are left out: `laros-db` also uses `laros-hir` and `laros-syntax` directly, for example. What's missing is on purpose: `laros-types` and `laros-parse-back` don't use `laros-syntax`, so they can't look at the tree. The tests of several crates also use `laros-test-support` and `laros-docs`. The last crate, `laros-workspace-features`, has no code, and its `Cargo.toml` says what it's for.
+Arrows that others already lead to are left out: `laros-db` also uses `laros-hir` and `laros-syntax` directly, for example. What's missing is on purpose: `laros-types`, `laros-parse-back` and `laros-graph` don't use `laros-syntax`, so they can't look at the tree. The tests of several crates also use `laros-test-support` and `laros-docs`. The last crate, `laros-workspace-features`, has no code, and its `Cargo.toml` says what it's for.
 
 By size, `laros-syntax` comes first, then `laros-types`, then `laros-hir`. `laros-db` is small, though it ties everything together. There's more test code than source code.
 
