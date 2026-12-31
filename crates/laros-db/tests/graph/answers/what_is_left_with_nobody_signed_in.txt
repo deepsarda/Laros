@@ -29,7 +29,7 @@ expose function List<Product>? recentlyViewed() uses Viewer? {
   return viewsFor(Viewer)?
 }
 
-function List<Product>? viewsFor(Viewer? v) {
+function List<Product>? viewsFor(Owned<Viewer>? v) {
   return match (v) {
     null     => null
     Viewer u => db.views.recentFor(u.userId)?

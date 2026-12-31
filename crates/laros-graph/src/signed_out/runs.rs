@@ -125,7 +125,10 @@ impl Visitor {
         } else {
             &[]
         };
-        let params = params.iter().enumerate().filter(|(_, it)| is_null(&it.ty));
+        let params = params
+            .iter()
+            .enumerate()
+            .filter(|(_, it)| is_null(&it.ty.without_owner()));
         Self {
             used: used.collect(),
             params: params.map(|(at, it)| (at, it.name.clone())).collect(),

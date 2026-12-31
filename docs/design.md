@@ -26420,13 +26420,15 @@ expose function List<Product>? recentlyViewed() uses Viewer? {
   return viewsFor(Viewer)?
 }
 
-function List<Product>? viewsFor(Viewer? v) {
+function List<Product>? viewsFor(Owned<Viewer>? v) {
   return match (v) {
     null     => null
     Viewer u => db.views.recentFor(u.userId)?
   }
 }
 ```
+
+   The helper takes an `Owned<Viewer>`, so only the caller's own `Viewer` gets in, and `u.userId` may fill an owner. A plain `Viewer` could be anybody's (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**).
 
 **Two things read it.** It says what the signed-out copy holds for a read (copy rule 4, in **Pages: copies and the two answers**). And it decides the `Pii` error: a `@public` endpoint whose signed-out summary can hand out a `Pii` is error case 5. That's every one: a read, a write, and a raw route, whose `Response` is asked for its body and its headers.
 
@@ -32617,7 +32619,7 @@ Three inputs depend on where a part is placed, never on its body:
 
 #### Which bodies get one
 
-**A body that takes a nullable identity value gets a second key**, with that value fixed to `null`: The graph → **Facts**, under **The signed-out summary**, rule 1. In the compiler that's any item whose `signature` has a `uses T?` clause where `T` is the `@identity` provider's value, or its provider `requires` one that is (read off the providers' signatures, through any chain), or a parameter whose type is `T?` for such a `T`. `recentlyViewed()` (`uses Viewer?`) has one, and so does its helper `viewsFor(Viewer? v)` in The graph's own example.
+**A body that takes a nullable identity value gets a second key**, with that value fixed to `null`: The graph → **Facts**, under **The signed-out summary**, rule 1. In the compiler that's any item whose `signature` has a `uses T?` clause where `T` is the `@identity` provider's value, or its provider `requires` one that is (read off the providers' signatures, through any chain), or a parameter whose type is `T?` or `Owned<T>?` for such a `T`. `recentlyViewed()` (`uses Viewer?`) has one, and so does its helper `viewsFor(Owned<Viewer>? v)` in The graph's own example.
 
 **A value whose provider only `uses` such a value isn't fixed**, though that provider knows who is signed in and its value is an `Identity` input: the provider runs for a guest. In this view the value is `Provided(T)`. A body that takes neither kind has a signed-out view equal to its own key, which the check of a public endpoint reads too (below, under **What reads it**).
 
@@ -32681,7 +32683,7 @@ pub struct PiiReturn { at: NodeId, ty: Ty }  // the first such return in written
 ```text
 recentlyViewed()          uses Viewer?: fixes Viewer
   return viewsFor(Viewer)?         the argument is the value itself: bring signed_out(viewsFor)
-viewsFor(Viewer? v)       fixes v
+viewsFor(Owned<Viewer>? v)  fixes v
   match (v)
     null     => null               can run
     Viewer u => db.views.recentFor(u.userId)?     can't run: the pattern binds a Viewer
