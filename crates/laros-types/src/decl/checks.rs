@@ -41,8 +41,9 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
     let sig = db.signature(key);
     out.extend(sig.diagnostics.iter().cloned());
 
-    // 2. Written-type diagnostics from `type_decl(key)`. A component's block has its own, from `infer`.
-    let has_fields = key.kind != ItemKind::Component;
+    // 2. Written-type diagnostics from `type_decl(key)`. That of a component, a page, a layout or a store reads the
+    // block, whose diagnostics come from `infer`. So asking for it here would only check the block a second time.
+    let has_fields = !key.kind.has_component_body();
     if let Some(decl) = has_fields.then(|| db.type_decl(key)).flatten() {
         out.extend(decl.diagnostics.iter().cloned());
     }

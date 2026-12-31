@@ -326,7 +326,8 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
     // files and the config file's `env` names. The routes are listed once, from the files of `routes/` and `static/`.
     // `touch` calls `list` and `log.info`, so it reads what the one does, for which `list` looks whether it's in a ring of
-    // calls, and the signature of the other.
+    // calls, and the signature of the other. The fields of a page stand in its block, so nothing asks for the `type_decl`
+    // of `Home`.
     let file: &[&str] = &[
         "file_at",
         "file_kind",
@@ -346,7 +347,6 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "signature_body",
         "signature_resolution",
         "signature",
-        "type_decl",
         "decl_checks",
         "item",
         "written_markup",
@@ -372,14 +372,16 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("db/todos.lr", file),
             ("db/todos.lr", &["file_exports"]),
             ("Todo", item),
+            ("Todo", &["type_decl"]),
             ("graph:Todo", &["graph_errors"]),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
-            ("list", &["group_of", "summary"]),
+            ("list", &["type_decl", "group_of", "summary"]),
             ("graph:list", &["graph_errors"]),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
             ("touch", item),
+            ("touch", &["type_decl"]),
             ("log.info", &["signature"]),
             ("graph:touch", &["graph_errors"]),
             ("routes/page.lr", REPARSE),
