@@ -57,6 +57,11 @@ fn with_import(name: &str, path: &str, used: &str) -> String {
     format!("{}\n{}", import_of(name, path), unmark(used).0)
 }
 
+/// `used`, where each function passes on how its call to the server can fail. An `Async` holds that itself.
+fn passing_on(used: &str) -> String {
+    used.replace("return total()", "return total()?")
+}
+
 /// "A function that's private to its file, and could be used here if it weren't: write `export` in front of it
 /// there."
 #[test]
@@ -102,7 +107,7 @@ fn exposed(path: &str) -> Vec<Arg> {
 #[test]
 fn a_private_function_of_the_server_is_told_three_ways_into_the_browser() {
     for (user, used) in IN_THE_BROWSER {
-        let imported = with_import("total", SERVER, used);
+        let imported = passing_on(&with_import("total", SERVER, used));
         let for_some = "expose function number total() requires Viewer { return 1 }\n";
         let moved = format!("{}\nnumber twice = total() * 2\n", import_of("total", OWN));
         assert_mended_by(
@@ -147,7 +152,7 @@ fn a_function_that_only_the_server_calls_is_told_to_the_browser_with_one_of_your
             let of_some = format!(
                 "{import}{VIEWER}expose function number ours() requires Viewer {{ return {call} }}\n"
             );
-            let used_so = unmark(used).0.replace("total()", "ours()");
+            let used_so = passing_on(&unmark(used).0).replace("total()", "ours()");
             let used_so = format!("{}\n{used_so}", import_of("ours", own));
             assert_mended_by(
                 &[(path, declared), (user, used)],

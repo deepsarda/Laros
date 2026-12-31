@@ -118,7 +118,7 @@ fn a_page_that_imports_what_its_file_does_not_take_has_no_error() {
                 "tag Items\n",
                 "@public\n",
                 "@reads(Items)\n",
-                "expose function number countItems() { return db.items.count() }\n",
+                "expose function number countItems() { return db.items.count()? }\n",
             ),
         ),
         (

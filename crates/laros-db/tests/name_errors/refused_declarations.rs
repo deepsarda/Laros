@@ -210,7 +210,7 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
             ),
             (
                 "lib/a.server.lr",
-                "function void f() { db.todos.list(); db.todos.all(); db.todos.«lists»() }\n",
+                "function void f() { db.todos.list()?; db.todos.all()?; db.todos.«lists»()? }\n",
             ),
         ],
         &[

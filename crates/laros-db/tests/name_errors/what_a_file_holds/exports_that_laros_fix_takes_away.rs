@@ -211,7 +211,7 @@ fn several_in_one_file_all_go_and_every_name_means_what_it_meant() {
         "@reads()\n",
         "function number twice(number n) { return n + limit }\n",
         "@reads()\n",
-        "export function number most(number n) { return twice(n) }\n",
+        "export function number most(number n) { return twice(n)? }\n",
     );
     let library = (
         "lib/b.lr",
@@ -247,7 +247,10 @@ fn several_in_one_file_all_go_and_every_name_means_what_it_meant() {
                 "lib/c.server.lr",
                 concat!(
                     "import { Todo } from \"~/db/a\"\n",
-                    "export function void f(Todo a) { log.info(a, db.a.most(1)) }\n",
+                    "export function void f(Todo a) {\n",
+                    "  number n = db.a.most(1)?\n",
+                    "  log.info(a, n)\n",
+                    "}\n",
                 ),
             ),
         ),

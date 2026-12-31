@@ -173,7 +173,7 @@ fn several_components_tables_and_server_functions_may_stand_in_their_file() {
         "@reads(Lists)\n",
         "function List<TodoList> lists() { return [] }\n",
         "@reads(Todos)\n",
-        "function List<Todo> ofList(string listId) { return firstOf([]) }\n",
+        "function List<Todo> ofList(string listId) { return firstOf([])? }\n",
         "@writes(Todos)\n",
         "function void add(string listId, string title) { }\n",
         "@reads()\n",
@@ -183,7 +183,7 @@ fn several_components_tables_and_server_functions_may_stand_in_their_file() {
         "import { Todo } from \"~/db/todos\"\n",
         "@public\n",
         "expose function List<Todo> listTodos(string listId) { return db.todos.ofList(listId)? }\n",
-        "export function number countFor(string listId) { return size(listId) }\n",
+        "export function number countFor(string listId) { return size(listId)? }\n",
         "function number size(string listId) { return db.todos.ofList(listId).length? }\n",
     );
     let components = concat!(

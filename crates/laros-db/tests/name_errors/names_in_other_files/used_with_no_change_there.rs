@@ -242,7 +242,7 @@ fn a_name_in_another_letter_case_is_told_as_it_is_spelled_at_each_use() {
 fn a_name_that_is_found_here_has_no_error_beside_a_database_file_and_another_letter_case() {
     let shop = (
         DB,
-        "@reads()\nfunction number total() { return 1 }\n@reads()\nfunction number twice() { return total() * 2 }\n",
+        "@reads()\nfunction number total() { return 1 }\n@reads()\nfunction number twice() { return total()? * 2 }\n",
     );
     let other = (SHOP, "function number toTal() { return 1 }\n");
     for used in [

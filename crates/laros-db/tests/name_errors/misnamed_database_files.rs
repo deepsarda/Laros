@@ -34,11 +34,11 @@ fn order_items() -> Expected {
 #[test]
 fn a_misnamed_database_file_has_the_one_error_wherever_its_used() {
     for used in [
-        "db.order-items.all()",
-        "db.order-items.of(\"a\") + 1",
-        "1 + db.order-items.all()",
-        "db.orderItems.all()",
-        "db.orderItems.of(\"a\")",
+        "db.order-items.all()?",
+        "db.order-items.of(\"a\")? + 1",
+        "1 + db.order-items.all()?",
+        "db.orderItems.all()?",
+        "db.orderItems.of(\"a\")?",
     ] {
         println!("{used}");
         assert_errors_and_misnamed(
@@ -104,9 +104,9 @@ fn a_misnamed_database_file_quiets_no_other_name() {
                 concat!(
                     "function number f(number n) {\n",
                     "  n - «items».all()\n",
-                    "  db.orders.all() - «items».all()\n",
+                    "  db.orders.all()? - «items».all()\n",
                     "  «order»-«items».all()\n",
-                    "  return db.order-items.all() - «items».all()\n",
+                    "  return db.order-items.all()? - «items».all()\n",
                     "}\n",
                 ),
             ),

@@ -60,7 +60,7 @@ const SHARED: &[Shared] = &[
     shared("a function", (B, "function number «§»() { return 1 }\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§() }\n"), ["Total", "total"]),
     shared("a variable", (B, "number «§» = 3\n"), (A, "import * as lib from \"./b\"\nfunction number f() { return lib.§ }\n"), ["MAX_SIZE", "maxSize"]),
     // As a member of one of the project's own modules.
-    shared("a function", ("db/b.lr", "@reads()\nfunction number «§»() { return 1 }\n"), (SERVER, "function number f() { return db.b.§() }\n"), ["Total", "total"]),
+    shared("a function", ("db/b.lr", "@reads()\nfunction number «§»() { return 1 }\n"), (SERVER, "function number f() { return db.b.§()? }\n"), ["Total", "total"]),
     shared("a function", ("db/b.lr", "@reads()\nfunction number «§»() { return 1 }\n"), ("lib/a.test.lr", "test \"t\" {\n  mock db.b.§ => 1\n}\n"), ["Total", "total"]),
     shared("a collection", ("recipes.content.lr", "collection «§» from \"recipes/*.md\" { string title }\n"), (A, "function List<content.§> f() { return content.§.all() }\n"), ["recipe", "Recipe"]),
     shared("a variable", ("app.config.lr", "config { env { string «§» } }\n"), (SERVER, "function string f() { return env.§ }\n"), ["RatesUrl", "ratesUrl"]),

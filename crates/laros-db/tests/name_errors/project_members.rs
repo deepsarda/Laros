@@ -70,8 +70,9 @@ fn a_project_whose_names_are_all_there_has_no_error() {
             "lib/use.server.lr",
             concat!(
                 "import { Todo, Todos } from \"~/db/todos\"\n",
-                "function List<Todo> f(string key = env.databaseUrl, number n = db.todos.all()) {\n",
-                "  log.info(db.index.all(), db.todos.count(1), env.siteUrl)\n",
+                "function List<Todo> f(string key = env.databaseUrl, number n = db.todos.all()?) {\n",
+                "  number both = db.index.all()? + db.todos.count(1)?\n",
+                "  log.info(env.siteUrl, both: both)\n",
                 "  List<content.Recipe> recipes = content.Recipe.all()\n",
                 "  return []\n",
                 "}\n",
@@ -113,12 +114,15 @@ fn a_name_no_file_of_db_has_offers_the_nearest_file_or_lists_them() {
 /// The name is known all the same, so the one after it is looked up in that file.
 #[test]
 fn a_name_of_a_file_of_db_in_another_letter_case_is_rewritten() {
-    assert_errors_at("db.«Todos».all()", &[other_case()]);
-    assert_errors_at("db.«TODOS».count(1)", &[other_case()]);
-    assert_errors_at(
-        "db.«Todos».«al»()",
-        &[other_case(), near_in_file("db/todos.lr", "al", "all")],
-    );
+    let no_al = near_in_file("db/todos.lr", "al", "all");
+    for (marked, expected) in [
+        ("db.«Todos».all()?", vec![other_case()]),
+        ("db.«TODOS».count(1)?", vec![other_case()]),
+        ("db.«Todos».«al»()?", vec![other_case(), no_al]),
+    ] {
+        let src = format!("function number f() {{ return {marked} }}\n");
+        assert_errors_in("lib/use.server.lr", &src, &expected);
+    }
 }
 
 #[test]

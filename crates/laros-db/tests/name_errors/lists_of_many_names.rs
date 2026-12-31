@@ -134,7 +134,7 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
             &[
                 (
                     "lib/a.server.lr",
-                    "function void go() { log.info(db.b.«nothingNear»(), db.b.zulu()) }\n",
+                    "function number go() { return db.b.«nothingNear»()? + db.b.zulu()? }\n",
                 ),
                 ("db/b.lr", &functions("@reads()\n", *count)),
             ],
