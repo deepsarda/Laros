@@ -1,15 +1,14 @@
 //! The walk over a typed body that makes its graph. It goes through the code as it's written, and each row of the
-//! design's walk table is a branch in here, for a statement, or in one of the modules below: `reads` for a value,
-//! `calls` for a call and `markup` for what's shown.
+//! design's walk table is a branch in here, or in one of the modules below: `blocks` for a statement, `reads` for a
+//! value, `calls` for a call and `markup` for what's shown.
 
+mod blocks;
 mod calls;
 mod markup;
 mod reads;
 
 use laros_base::{ArenaMap, ItemKey};
-use laros_hir::{
-    BlockId, BlockRole, Body, BodyResolution, ExprId, FileKind, LocalId, Stmt, StmtId, ValueKind,
-};
+use laros_hir::{Body, BodyResolution, ExprId, FileKind, LocalId, ValueKind};
 use laros_types::{BodyTypes, DeclDb, Ty};
 
 use crate::contexts::Context;
@@ -41,9 +40,11 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
             links: Vec::new(),
             regions: Vec::new(),
             own_context,
+            result: None,
         },
         links: Vec::new(),
         locals: ArenaMap::new(),
+        deciding: Vec::new(),
         entered: 0,
         around: Around::default(),
     };
@@ -54,7 +55,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
     for &param in &of.body.params {
         walk.declare(ValueNode::Param, param, None);
     }
-    walk.block(of.body.root);
+    walk.body(of.body.root);
     ItemGraph {
         bodies: vec![walk.finish()],
     }
@@ -89,6 +90,8 @@ struct Walk<'a> {
     links: Vec<(u32, Link)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.
     locals: ArenaMap<LocalId, Vec<Read>>,
+    /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
+    deciding: Vec<u32>,
     /// How many pieces of code the walk has gone into.
     entered: u32,
     around: Around,
@@ -100,8 +103,9 @@ struct Around {
     /// `None` straight in a component's body, where each statement has its own.
     region: Option<u32>,
     part: Option<u32>,
-    /// The nearest node that decides whether this code runs.
-    decided_by: Option<u32>,
+    /// Where in [`Walk::deciding`] those begin that count here. A branch in markup is a part, which the nodes around it
+    /// decide about, and it decides alone about what it holds.
+    decided_from: usize,
 }
 
 /// Code that made a node or a link, and its place among all the code of the body.
@@ -133,6 +137,18 @@ impl Walk<'_> {
         result
     }
 
+    /// Walks code that runs or doesn't, and the nodes `by` decide which.
+    fn decided(&mut self, by: impl IntoIterator<Item = u32>, walk: impl FnOnce(&mut Self)) {
+        let outer = self.deciding.len();
+        for node in by {
+            if !self.deciding[self.around.decided_from..].contains(&node) {
+                self.deciding.push(node);
+            }
+        }
+        walk(self);
+        self.deciding.truncate(outer);
+    }
+
     fn region(&mut self, region: Region) -> u32 {
         let regions = &mut self.graph.regions;
         let known = regions.iter().position(|it| *it == region);
@@ -160,8 +176,13 @@ impl Walk<'_> {
         if let Some(part) = self.around.part.filter(|_| is_part) {
             self.link(LinkKind::Inside, part, LinkEnd::Node(node), cause);
         }
-        if let Some(condition) = self.around.decided_by {
-            self.link(LinkKind::Control, condition, LinkEnd::Node(node), cause);
+        for at in self.around.decided_from..self.deciding.len() {
+            self.link(
+                LinkKind::Control,
+                self.deciding[at],
+                LinkEnd::Node(node),
+                cause,
+            );
         }
         node
     }
@@ -194,47 +215,6 @@ impl Walk<'_> {
                 cause: read.cause.origin,
             };
             self.links.push((read.cause.place, link));
-        }
-    }
-
-    fn block(&mut self, block: BlockId) {
-        let of = self.of;
-        let block = &of.body.blocks[block];
-        for &stmt in &block.stmts {
-            laros_base::maybe_grow(|| self.stmt(stmt, block.role));
-        }
-    }
-
-    fn stmt(&mut self, stmt: StmtId, role: BlockRole) {
-        let of = self.of;
-        match &of.body.stmts[stmt] {
-            &Stmt::Value {
-                kind, local, init, ..
-            } => self.value(kind, local, init),
-            &Stmt::Expr(value) if role == BlockRole::Markup => self.shown(value),
-            &Stmt::Expr(value) => {
-                self.reads(value);
-            }
-            &Stmt::Markup(element) => self.element(element),
-            // The rows of the walk table that aren't built yet.
-            Stmt::Ref { .. }
-            | Stmt::Mount { .. }
-            | Stmt::Effect { .. }
-            | Stmt::Function(_)
-            | Stmt::Assign { .. }
-            | Stmt::If { .. }
-            | Stmt::For { .. }
-            | Stmt::While { .. }
-            | Stmt::Return(_)
-            | Stmt::AfterResponse(_)
-            | Stmt::Head(_)
-            | Stmt::Assert(_)
-            | Stmt::Mock { .. }
-            | Stmt::Provide(_)
-            | Stmt::Setting { .. }
-            | Stmt::EnvDefault { .. }
-            | Stmt::Catch { .. } => {}
-            Stmt::Break | Stmt::Continue | Stmt::Style(_) | Stmt::Refused(_) | Stmt::Missing => {}
         }
     }
 

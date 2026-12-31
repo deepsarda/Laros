@@ -3,7 +3,7 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::BodyNode;
-use laros_hir::{ElementId, ExprId, FileBinding, LocalId, StdId};
+use laros_hir::{ElementId, ExprId, FileBinding, LocalId, StdId, StmtId};
 use laros_types::Ty;
 
 use crate::contexts::Context;
@@ -33,6 +33,8 @@ pub struct BodyGraph {
     pub regions: Vec<Region>,
     /// What the body's place fixes. Without it, what the body does counts for each of its callers.
     pub own_context: Option<Context>,
+    /// The node of what it gives, if it gives a value.
+    pub result: Option<u32>,
 }
 
 /// The smallest piece of a program that the compiler may put somewhere, run at some moment, or share on its own.
@@ -49,6 +51,7 @@ pub struct Node {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Origin {
     Expr(ExprId),
+    Stmt(StmtId),
     /// A parameter, or a value that's declared.
     Local(LocalId),
     Element(ElementId),
@@ -62,6 +65,7 @@ impl Origin {
     pub fn anchor(self) -> BodyNode {
         match self {
             Self::Expr(id) => BodyNode::Expr(id.into_raw()),
+            Self::Stmt(id) => BodyNode::Stmt(id.into_raw()),
             Self::Local(id) => BodyNode::Local(id.into_raw()),
             Self::Element(id) => BodyNode::Element(id.into_raw()),
             Self::Attr(element, attr) => BodyNode::AttrName {
@@ -98,6 +102,8 @@ pub enum ValueNode {
     Source,
     UrlMut,
     LocalMut,
+    /// What the body gives: each `return`, and the last line of a block that gives a value.
+    Result,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,6 +136,8 @@ pub enum Callee {
 pub enum PartKind {
     /// An element with something in it that isn't fixed.
     Element,
+    If,
+    For,
     Match,
     /// A value that's shown where no element holds it, as in `Done(Cart c) => @{c.name}`.
     Text,

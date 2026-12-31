@@ -1,13 +1,13 @@
 //! What's shown: elements, and the values, branches and arms that produce markup.
 
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, MatchArm,
-    MatchArmBody,
+    Attr, AttrPrefix, AttrValue, BlockId, BlockRole, Element, ElementId, ElseBranch, Expr, ExprId,
+    LocalId, MarkupChild, MatchArm, MatchArmBody,
 };
 
 use super::super::model::{NodeKind, Origin, PartKind, SinkKind};
 use super::reads::inserted;
-use super::{Around, BlockRole, Cause, Context, Region, Walk};
+use super::{Around, Cause, Context, Region, Walk};
 
 impl Walk<'_> {
     /// Walks a value that stands where markup is produced, like a component's last line or an arm without braces.
@@ -15,16 +15,29 @@ impl Walk<'_> {
         let of = self.of;
         match &of.body.exprs[expr] {
             Expr::Match { value, arms, .. } => self.shown_match(expr, *value, arms),
-            Expr::Block(block) => self.block(*block),
+            &Expr::If {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                let cause = self.enter(Origin::Expr(expr));
+                self.part(PartKind::If, cause, |this, part| {
+                    let tested = this.reads(cond);
+                    this.uses(&tested, part);
+                    this.branches(part, |this| {
+                        this.shown(then_expr);
+                        this.shown(else_expr);
+                    });
+                });
+            }
+            Expr::Block(block) => self.block(*block, &mut Vec::new()),
             // They show nothing themselves.
             Expr::Element(_)
             | Expr::Raise(_)
             | Expr::NotFound
             | Expr::Nothing
             | Expr::Null
-            | Expr::Missing
-            // The rows of the walk table that aren't built yet.
-            | Expr::If { .. } => {
+            | Expr::Missing => {
                 self.reads(expr);
             }
             Expr::Refused { .. }
@@ -71,24 +84,56 @@ impl Walk<'_> {
         self.within(around, |this| walk(this, part));
     }
 
+    /// Walks the branches of a part. It decides alone about what they hold, since the code around decides about it.
+    fn branches(&mut self, part: u32, walk: impl FnOnce(&mut Self)) {
+        let around = Around {
+            decided_from: self.deciding.len(),
+            ..self.around
+        };
+        self.within(around, |this| this.decided([part], walk));
+    }
+
+    pub(super) fn shown_if(
+        &mut self,
+        cond: ExprId,
+        then: BlockId,
+        other: Option<&ElseBranch>,
+        cause: Cause,
+    ) {
+        self.part(PartKind::If, cause, |this, part| {
+            let tested = this.reads(cond);
+            this.uses(&tested, part);
+            this.branches(part, |this| {
+                this.block(then, &mut Vec::new());
+                this.other(other, BlockRole::Markup, &mut Vec::new());
+            });
+        });
+    }
+
+    pub(super) fn shown_for(&mut self, local: LocalId, items: ExprId, body: BlockId, cause: Cause) {
+        self.part(PartKind::For, cause, |this, part| {
+            let list = this.items(local, items);
+            this.uses(&list, part);
+            this.branches(part, |this| this.block(body, &mut Vec::new()));
+        });
+    }
+
     fn shown_match(&mut self, expr: ExprId, value: ExprId, arms: &[MatchArm]) {
         let cause = self.enter(Origin::Expr(expr));
         self.part(PartKind::Match, cause, |this, part| {
             let matched = this.reads(value);
             this.uses(&matched, part);
-            let around = Around {
-                decided_by: Some(part),
-                ..this.around
-            };
-            for arm in arms {
-                this.bind(arm.pat, &matched);
-                this.within(around, |this| match arm.body {
-                    MatchArmBody::Expr(value) => {
-                        laros_base::maybe_grow(|| this.shown(value));
+            this.branches(part, |this| {
+                for arm in arms {
+                    this.bind(arm.pat, &matched);
+                    match arm.body {
+                        MatchArmBody::Expr(value) => {
+                            laros_base::maybe_grow(|| this.shown(value));
+                        }
+                        MatchArmBody::Block(block) => this.block(block, &mut Vec::new()),
                     }
-                    MatchArmBody::Block(block) => this.block(block),
-                });
-            }
+                }
+            });
         });
     }
 
@@ -121,7 +166,8 @@ impl Walk<'_> {
                     }
                 }
                 MarkupChild::Stmt(stmt) => {
-                    laros_base::maybe_grow(|| self.stmt(stmt, BlockRole::Markup));
+                    let mut unused = Vec::new();
+                    laros_base::maybe_grow(|| self.stmt(stmt, BlockRole::Markup, &mut unused));
                 }
                 MarkupChild::Text(_) => {}
             }

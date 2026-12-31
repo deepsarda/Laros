@@ -55,7 +55,7 @@ fn written_at(tree: &SyntaxNode, origin: Origin, place: TextRange) -> Option<Str
     let is_attribute = |node: &SyntaxNode| node.kind() == SyntaxKind::TAG_ATTRIBUTE;
     let mut around = there.parent().into_iter().flat_map(|it| it.ancestors());
     match origin {
-        Origin::Expr(_) | Origin::Local(_) => Some(there.to_string()),
+        Origin::Expr(_) | Origin::Stmt(_) | Origin::Local(_) => Some(there.to_string()),
         Origin::Attr(..) => Some(around.find(is_attribute)?.to_string()),
         Origin::Element(_) => {
             let tag = ast::Element::cast(there.into_node()?)?.start_tag()?;

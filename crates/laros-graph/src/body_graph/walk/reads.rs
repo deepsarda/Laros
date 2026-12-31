@@ -30,6 +30,28 @@ impl Read {
             is_awaited: false,
         }
     }
+
+    /// The same for a value that's made from it.
+    pub(super) fn closed(&self) -> Self {
+        Self {
+            is_own: false,
+            ..self.clone()
+        }
+    }
+}
+
+/// The nodes that code reads.
+pub(super) fn nodes(reads: &[Read]) -> Vec<u32> {
+    reads.iter().map(|read| read.node).collect()
+}
+
+/// What a name stands for that's bound to the value. Whoever bound it has waited for the value.
+pub(super) fn waited(reads: &[Read]) -> Vec<Read> {
+    let waited = |read: &Read| Read {
+        is_awaited: false,
+        ..read.clone()
+    };
+    reads.iter().map(waited).collect()
 }
 
 impl Walk<'_> {
@@ -129,13 +151,21 @@ impl Walk<'_> {
             }
             Expr::NotFound => self.raise(StepKind::NotFound, cause),
             &Expr::Element(element) => self.element(element),
+            &Expr::If {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                let tested = self.tested(cond, reads);
+                self.decided(tested, |this| {
+                    this.read(then_expr, reads);
+                    this.read(else_expr, reads);
+                });
+            }
+            Expr::Match { value, arms, .. } => self.arms(*value, arms, reads),
+            &Expr::Block(block) => self.block(block, reads),
             // The rows of the walk table that aren't built yet.
-            Expr::If { .. }
-            | Expr::Match { .. }
-            | Expr::Lambda(_)
-            | Expr::Block(_)
-            | Expr::Timer { .. }
-            | Expr::SelfValue => {}
+            Expr::Lambda(_) | Expr::Timer { .. } | Expr::SelfValue => {}
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
     }
@@ -168,12 +198,7 @@ impl Walk<'_> {
         let of = self.of;
         let bound = match &of.body.pats[pat] {
             Pat::Bind(local) | Pat::Typed { local, .. } => {
-                // Whoever matched the value has waited for it.
-                let waited = matched.iter().map(|read| Read {
-                    is_awaited: false,
-                    ..read.clone()
-                });
-                self.locals.insert(*local, waited.collect());
+                self.locals.insert(*local, waited(matched));
                 return;
             }
             // What a state holds is the live value's data. What another case holds is a part of the value that no
@@ -181,13 +206,7 @@ impl Walk<'_> {
             Pat::Case { .. } if of.types.pat_ty.get(pat).is_some_and(|ty| ty.is_live()) => {
                 matched.to_vec()
             }
-            Pat::Case { .. } => matched
-                .iter()
-                .map(|read| Read {
-                    is_own: false,
-                    ..read.clone()
-                })
-                .collect(),
+            Pat::Case { .. } => matched.iter().map(Read::closed).collect(),
             Pat::Or(_) | Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => matched.to_vec(),
         };
         for &inside in of.body.pats[pat].inside() {

@@ -165,6 +165,7 @@ fn kind(kind: &NodeKind) -> String {
                 ValueNode::Source => "source",
                 ValueNode::UrlMut => "url mut",
                 ValueNode::LocalMut => "local mut",
+                ValueNode::Result => "result",
             };
             format!("Value({value})")
         }
@@ -172,6 +173,8 @@ fn kind(kind: &NodeKind) -> String {
         NodeKind::Part(part) => {
             let part = match part {
                 PartKind::Element => "element",
+                PartKind::If => "if",
+                PartKind::For => "for",
                 PartKind::Match => "match",
                 PartKind::Text => "text",
             };
