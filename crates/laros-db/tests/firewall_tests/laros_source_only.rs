@@ -361,6 +361,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "body_graph",
         "body_facts",
         "callees",
+        "checks_of",
     ];
     assert_eq!(
         executed_queries(&db, &keys),

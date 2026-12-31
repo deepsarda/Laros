@@ -6,9 +6,7 @@ use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
 use laros_graph::chain::{Known, an_op, way_to};
-use laros_graph::checks::broken_promises;
 use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
-use laros_graph::stale::gone_stale;
 use laros_graph::summary::{Solved, solve};
 
 use crate::Db;
@@ -18,8 +16,8 @@ use crate::queries::hir::{body, file_items};
 use crate::queries::types::DbDecl;
 
 use super::body::body_graph;
-use super::providers::{reads_a_cookie, uncovered_calls};
-use super::signed_out::given_to_everyone;
+use super::checks::checks_of;
+use super::providers::reads_a_cookie;
 use super::summary::summary;
 
 /// What's checked by itself: one body of a declaration.
@@ -81,44 +79,38 @@ fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
     )
 }
 
-fn known(db: &dyn Db, item: &ItemKey) -> Known {
+pub(super) fn known(db: &dyn Db, item: &ItemKey) -> Known {
     let item = ItemId::new(db, item.clone());
     let (graph, facts) = (body_graph(db, item), body_facts(db, item));
     Known { graph, facts }
 }
 
+/// The words of `item` that an error shows.
+pub(super) fn code_of(db: &dyn Db, item: &ItemKey) -> CodeOf {
+    let item = ItemId::new(db, item.clone());
+    let (body, graph) = (body(db, item), body_graph(db, item));
+    CodeOf { body, graph }
+}
+
 /// What the graphs of the declarations in `file` have wrong, in their order. As the types, they wait until a
-/// declaration is written right.
+/// declaration is written right. It reads a body only to tell of an error in there.
 #[salsa::tracked(returns(clone))]
 pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let wrong = written_wrong(db, file, &front_end_diagnostics(db, file));
-    let code_of = |item: &ItemKey| {
-        let item = ItemId::new(db, item.clone());
-        let (body, graph) = (body(db, item), body_graph(db, item));
-        CodeOf { body, graph }
-    };
-    let known_of = |item: &ItemKey| known(db, item);
+    let code_of = |item: &ItemKey| code_of(db, item);
     let mut out = Vec::new();
     for item in file_items(db, file).all_items() {
         if wrong.contains(&item.key) {
             continue;
         }
-        let graph = body_graph(db, ItemId::new(db, item.key.clone()));
+        let id = ItemId::new(db, item.key.clone());
+        let graph = body_graph(db, id);
         for body in &graph.bodies {
             let errors = graph_errors(db, GraphScope::new(db, body.id.clone()));
             let errors = errors.iter();
             out.extend(errors.map(|it| told(&DbDecl { db }, &code_of, it, &way_of(db, it))));
         }
-        out.extend(given_to_everyone(db, item));
-        out.extend(gone_stale(&item.key, &code_of));
-        out.extend(broken_promises(
-            &DbDecl { db },
-            &item.key,
-            &code_of,
-            &known_of,
-        ));
-        let at = ItemId::new(db, item.key.clone());
-        out.extend(uncovered_calls(db, at).iter().cloned());
+        out.extend(checks_of(db, id).iter().cloned());
     }
     out.into()
 }

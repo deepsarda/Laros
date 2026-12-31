@@ -3,6 +3,7 @@
 
 pub mod body;
 pub mod calls;
+pub mod checks;
 pub mod facts;
 pub mod providers;
 pub mod routes;
