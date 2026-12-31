@@ -105,6 +105,31 @@ messages! {
             text: "`raise`, `notFound` and `redirect` work only in components, pages, and layouts",
             help: ["Return a `Result` instead in a function."],
         }
+        RaiseInEffect {
+            holes: [],
+            text: "`raise` ends a part of the page, so it doesn't work in an `effect`",
+            help: ["Write it in the markup, in a `match` on the same value, for example: `Failed => raise`."],
+        }
+        // Or in the function of an action.
+        RaiseInHandler {
+            holes: [],
+            text: "`raise` ends a part of the page, and this code only runs later, for example on a click",
+            help: ["Run the call as an action, and show what went wrong in a `match` on its status, for example: `Failed => raise`."],
+        }
+        NotFoundInEffect {
+            holes: [],
+            text: "`notFound` ends a page, so it doesn't work in an `effect`",
+            help: ["Write it in the component itself, for example: `if (post == null) { notFound }`."],
+        }
+        // Or in the function of an action.
+        NotFoundInHandler {
+            holes: [],
+            text: "`notFound` ends a page, and this code only runs later, for example on a click",
+            help: [
+                "To go to another page, write `navigate`, for example: `navigate(\"/posts\")`.",
+                "To show that something doesn't exist, write it in the component itself, for example: `if (post == null) { notFound }`.",
+            ],
+        }
         RedirectInHandler {
             holes: [],
             text: "`redirect` ends a page, and this code only runs later, for example on a click",

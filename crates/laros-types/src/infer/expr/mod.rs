@@ -128,21 +128,15 @@ impl InferCtx<'_> {
             Expr::Null => self.type_null(expr_id, expected),
             Expr::Nothing => std_adt_named("Markup", []),
             Expr::NotFound => {
-                if !self.scope.in_component {
-                    self.emit_expr(expr_id, T018::RaiseOutsideComponent {});
-                }
+                self.check_not_found(expr_id);
                 Ty::Never
             }
             Expr::Raise(None) => {
-                if !self.scope.in_failed_arm {
-                    self.emit_expr(expr_id, T018::RaiseOutsideFailed {});
-                }
+                self.check_raise(expr_id, false);
                 Ty::Never
             }
             Expr::Raise(Some(val)) => {
-                if !self.scope.in_component {
-                    self.emit_expr(expr_id, T018::RaiseOutsideComponent {});
-                }
+                self.check_raise(expr_id, true);
                 let vty = self.type_expr(val, None);
                 let vr = self.unifier.resolve_deep(&vty);
                 if !vr.contains_unknown()
