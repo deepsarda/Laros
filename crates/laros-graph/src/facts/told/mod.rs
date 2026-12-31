@@ -147,7 +147,8 @@ fn message(context: Context, op: ContextOp, around: Around, does: Arg) -> Messag
         ContextOp::Dom if context == Context::Server => E004::Server { does }.into(),
         ContextOp::Dom if context == Context::Worker => E004::Worker { does }.into(),
         ContextOp::Dom => E004::Shown { who, does }.into(),
-        ContextOp::Asks => E009::Prompt { who }.into(),
+        ContextOp::ShowPrompt if context == Context::Task => E009::PromptInARun { who }.into(),
+        ContextOp::Asks | ContextOp::ShowPrompt => E009::Prompt { who }.into(),
     }
 }
 
@@ -263,7 +264,8 @@ impl<'a> Place<'a> {
             | ContextOp::StartRead
             | ContextOp::StartRun
             | ContextOp::Dom
-            | ContextOp::Asks => None,
+            | ContextOp::Asks
+            | ContextOp::ShowPrompt => None,
         }
     }
 

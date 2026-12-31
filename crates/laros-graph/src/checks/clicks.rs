@@ -22,7 +22,7 @@ use super::App;
 pub(super) fn asked_without_a_click(app: &App<'_>, item: &ItemKey) -> Vec<Diagnostic> {
     let facts = (app.known)(item).facts;
     let mut nodes = facts.bodies.iter().flat_map(|body| &body.nodes);
-    if !nodes.any(|facts| does(facts, ContextOp::Asks)) {
+    if !nodes.any(|facts| does(facts, ContextOp::Asks) || does(facts, ContextOp::ShowPrompt)) {
         return Vec::new();
     }
     let code = (app.code_of)(item);
@@ -55,8 +55,8 @@ fn may_do_it(body: &BodyGraph, at: u32, facts: &Facts) -> bool {
     )
 }
 
-/// The error at the node `here` if it asks something, or runs an action that does, in the handler of `event`. Its facts
-/// are `does_here`, and those of the declaration `facts`.
+/// The error at the node `here` if it shows a prompt, or runs an action that asks something, in the handler of `event`.
+/// Its facts are `does_here`, and those of the declaration `facts`.
 fn in_another_event(
     app: &App<'_>,
     code: &CodeOf,
@@ -66,9 +66,10 @@ fn in_another_event(
     event: &str,
 ) -> Option<Diagnostic> {
     let event = format!("on:{event}");
-    if does(does_here, ContextOp::Asks) {
+    if does(does_here, ContextOp::ShowPrompt) {
         let message = E009::PromptInAnotherEvent { event };
-        return Some(app.refused(message, here, way_from(app, here)));
+        let way = way_from(app, here, ContextOp::ShowPrompt);
+        return Some(app.refused(message, here, way));
     }
     if !does(does_here, ContextOp::StartRun) {
         return None;
@@ -77,7 +78,11 @@ fn in_another_event(
     let mut inside = (0..).zip(&facts.bodies[run].nodes);
     let (asks, _) = inside.find(|(_, facts)| does(facts, ContextOp::Asks))?;
     let mut way = vec![here.clone()];
-    way.extend(way_from(app, &id(&code.graph.bodies[run], asks)));
+    way.extend(way_from(
+        app,
+        &id(&code.graph.bodies[run], asks),
+        ContextOp::Asks,
+    ));
     let action = called_on(here, app.code_of)?;
     Some(app.refused(E009::NotAClick { action, event }, here, way))
 }
@@ -93,8 +98,9 @@ fn too_late(app: &App<'_>, body: &BodyGraph, facts: &[Facts], at: u32) -> Option
     Some(app.refused(message, &id(body, at), Vec::new()))
 }
 
-fn way_from(app: &App<'_>, at: &NodeId) -> Vec<NodeId> {
-    let asks = an_op(|op| *op == Op::InContext(ContextOp::Asks));
+/// The way from the node `at` to the code that does `asked`.
+fn way_from(app: &App<'_>, at: &NodeId, asked: ContextOp) -> Vec<NodeId> {
+    let asks = an_op(|op| *op == Op::InContext(asked));
     way_to(app.db, app.known, at, &asks)
 }
 

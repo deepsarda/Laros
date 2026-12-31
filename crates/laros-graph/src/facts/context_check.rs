@@ -50,7 +50,7 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
         // not wait has to go elsewhere first, whatever it asks.
         let order = |op: &ContextOp| match op {
             ContextOp::CallWrite => 0,
-            ContextOp::Asks => 2,
+            ContextOp::Asks | ContextOp::ShowPrompt => 2,
             ContextOp::State
             | ContextOp::StartRead
             | ContextOp::StartRun
@@ -76,5 +76,8 @@ pub fn context_errors(body: &BodyGraph, facts: &[Facts]) -> Vec<GraphError> {
 /// Then the error is that the function runs somewhere else, and not that this code may not.
 const fn is_about_the_place(context: Context, op: ContextOp) -> bool {
     matches!(context, Context::Server | Context::Test | Context::Worker)
-        && matches!(op, ContextOp::State | ContextOp::StartRun | ContextOp::Asks)
+        && matches!(
+            op,
+            ContextOp::State | ContextOp::StartRun | ContextOp::Asks | ContextOp::ShowPrompt
+        )
 }

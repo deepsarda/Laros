@@ -32108,6 +32108,7 @@ pub struct ContextRule {
     starts: StartRule,       // None; Reads; ReadsAndRuns: writes through actions and forms; ReadsAndWrites; WorkerGets
     dom: bool,               // may use the browser's objects
     waits: bool,             // may wait on a line
+    asks: AskRule,           // None; InARun: `push.subscribe()`; InAClick: `prompt.show()` too
     places: PlaceSet,        // where it runs
 }
 pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is that row of the specification's table */ ];
@@ -32125,6 +32126,8 @@ pub static CONTEXTS: [ContextRule; 9] = [ /* in Context's order: each value is t
 | `CallWrite` | `ReadsAndWrites` | A `handler`: a write called directly ("wrap it in an action") |
 | `Waits` | `waits` | A `handler` (Language specification → **Expressions**, under **Calls**, rules 7 and 8) |
 | `Dom` | `dom` | `pure`, `initializer` and `foreign` code, a `server` function, a `worker` |
+| `Asks` | `asks` of `InARun` or more | An `effect`, which runs without a click (`push.subscribe()`) |
+| `ShowPrompt` | `InAClick` | The function of an action, which may have to wait for the run before it (`prompt.show()`) |
 
 **The check.** For each node in a region whose rule is `Fixed(c)`, each op the node holds (its seeds, and the `ctx_ops` its calls brought) is tested against row `c`, and each of its `handed_ops` against the row of what `c` hands over. Each op refused is one refusal: error case 4 (The graph → **Errors: one rule**), refused at that node, with the op as the fact that couldn't cross. A node in a `Callers` region is tested nowhere in its own body: its ops are its body's `ctx_ops`, and its `handed_ops` the body's `handed_ops`, both tested at each call, in the caller's region, and so on up until a region is fixed. That's "every call is checked against the context it's made from" (Language specification → **Effects and contexts**, under **Functions that take their caller's context**), with each function compiled once.
 

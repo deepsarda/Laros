@@ -89,8 +89,10 @@ pub enum ContextOp {
     Waits,
     /// Uses the page itself: `update.reload()`.
     Dom,
-    /// Asks the visitor something, which a browser only does right after a click: `prompt.show()`.
+    /// Asks the visitor something, which a browser only does right after a click: `push.subscribe()`.
     Asks,
+    /// Shows a prompt of the browser's, which only the click itself may do: `prompt.show()`.
+    ShowPrompt,
 }
 
 impl ContextOp {
@@ -378,6 +380,9 @@ const TABLE: &[(Runs, &str)] = &[
         Runs::doing(PlaceSet::PAGE, ContextOp::Waits).asking(),
         "push.subscribe",
     ),
-    (Runs::on(PlaceSet::PAGE).asking(), "InstallPrompt"),
+    (
+        Runs::doing(PlaceSet::PAGE, ContextOp::ShowPrompt),
+        "InstallPrompt",
+    ),
     (Runs::on(PlaceSet::WORKER), "WorkerValue"),
 ];

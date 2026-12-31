@@ -306,6 +306,12 @@ messages! {
             text: "«who» runs by itself, and a browser only shows this prompt right after a click",
             help: ["Call `prompt.show()` in an `on:click`, for example: `<button on:click=@{() => prompt.show()}>Install</button>`."],
         }
+        // In the function of an action, which may have to wait for the run before it.
+        PromptInARun {
+            holes: [who],
+            text: "«who» may run later, and a browser only shows this prompt right after a click",
+            help: ["Call `prompt.show()` in the `on:click` itself, for example: `<button on:click=@{() => prompt.show()}>Install</button>`."],
+        }
         // `event` is one like `on:change`.
         PromptInAnotherEvent {
             holes: [event],
