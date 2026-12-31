@@ -1,31 +1,16 @@
 //! Behind an `if` or a `match` holds "what holds at the end of every branch (a missing `else` too) that doesn't leave"
 //! (Language specification → Expressions → is, rule 3).
 
-use laros_diagnostics::messages::{T014, T016, T025};
+use laros_diagnostics::messages::{T016, T025};
 
 use super::how_long_it_lasts::CARD;
-use super::{WORK, guest_has_no_name};
-use crate::programs::Says;
-
-/// Behind a row that leaves where the `text` is `null`.
-const LENGTH: (&str, &[&str]) = (
-    "number length = text.length",
-    &["text: string", "text.length: number"],
-);
+use super::{LENGTH, WORK, guest_has_no_name, may_be_null};
 
 /// Behind one that leaves where `who` is a `Guest`.
 const NAME: (&str, &[&str]) = (
     "string name = who.name",
     &["who: Visitor", "who.name: string"],
 );
-
-fn may_be_null() -> Says {
-    T014::NullableReceiver {
-        inner: "string",
-        name: "length",
-    }
-    .into()
-}
 
 #[test]
 fn a_chain_whose_branches_leave_says_what_each_of_its_tests_does() {

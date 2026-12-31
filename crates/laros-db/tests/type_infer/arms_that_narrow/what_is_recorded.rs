@@ -143,6 +143,10 @@ fn a_block_that_always_leaves_is_kept() {
             // Both ways out of it leave, or only one does.
             "function void work(boolean isOpen, User? user) {\n  if (isOpen) «{\n    if (user == null) «{ return }» else «{ return }»\n  }»\n}",
             "function void work(boolean isOpen, User? user) {\n  if (isOpen) {\n    if (user == null) «{ return }»\n  }\n}",
+            // A lambda whose value waits for what the others are ends as any other does.
+            "function number work(List<User?> users) «{\n  return users.map((User? user) => { if (user == null) { log.info(\"a\"); Ok(1) } else { Err(\"b\") } }).length\n}»",
+            "function number work(List<User?> users) «{\n  return users.map((User? user) => { if (user == null) «{ return Ok(1) }» else { Err(\"b\") } }).length\n}»",
+            "function number work(List<User?> users) «{\n  return users.map((User? user) => «{ if (user == null) «{ return Ok(1) }» else «{ return Err(\"b\") }» }»).length\n}»",
             // The loop may have nothing to go through.
             "function void work(List<string> words) {\n  for (string word of words) «{ return }»\n}",
             // The lambda leaves itself, and not what's around it.
