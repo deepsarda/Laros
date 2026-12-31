@@ -123,9 +123,9 @@ fn a_database_takes_personal_data_as_it_is() {
     STORED.assert_mistakes(vec![
         // The label stays on for any other function.
         (
-            "function void load(Person who) { store.run(plain(«who.email»))? }",
+            "function void load(Person who) { store.run(plain(«who.email»)?)? }",
             needs_reveal("string"),
-            "function void load(Person who) { store.run(plain(who.name), who.email)? }",
+            "function void load(Person who) { store.run(plain(who.name)?, who.email)? }",
         ),
     ]);
 }

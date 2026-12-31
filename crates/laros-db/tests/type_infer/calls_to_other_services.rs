@@ -17,7 +17,7 @@ const CONFIG: (&str, &str) = (
 ",
 );
 
-/// A function on a server, which waits for each call.
+/// A function on a server, which waits for each call and hands its error on.
 const ON_A_SERVER: InProject<'_> = InProject {
     path: "lib/rates.server.lr",
     item: "show",
@@ -25,8 +25,8 @@ const ON_A_SERVER: InProject<'_> = InProject {
 record Rate { number value }
 record Contact { string name; string company }
 @writes()
-function void show(string city, Contact contact, Upload photo, Pii<string> email) {",
-    after: "}\n",
+function Result<void, HttpError> show(string city, Contact contact, Upload photo, Pii<string> email) {",
+    after: "return Ok()\n}\n",
     beside: &[CONFIG],
     without_a_type: &["http"],
 };
@@ -37,7 +37,7 @@ const IN_THE_BROWSER: InProject<'_> = InProject {
     before: "\
 record Rate { number value }
 record Contact { string name; string company }
-function void show(string city, Contact contact, Upload photo, Pii<string> email) {",
+function Result<void, HttpError> show(string city, Contact contact, Upload photo, Pii<string> email) {",
     without_a_type: &["http", "http.browser"],
     ..ON_A_SERVER
 };
@@ -74,8 +74,11 @@ fn no_option(callee: &'static str, name: &'static str, left: &'static str) -> Sa
     T015::UnknownArgName { callee, name, left }.into()
 }
 
-/// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it. The `url` is written in
-/// quotes, and its type stands behind it.
+/// The end of a function that hands an error on.
+const END: &str = "Ok(): Result<void, HttpError>";
+
+/// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it, and that a `?` takes the
+/// value out of a `Result`. The `url` is written in quotes, and its type stands behind it.
 fn assert_answers(
     place: &InProject<'_>,
     (on, verbs): (&str, &[&str]),
@@ -86,15 +89,21 @@ fn assert_answers(
     for verb in verbs {
         for (asked, given) in answers {
             let call = format!("{on}.{verb}<{asked}>({url})");
-            rows.push((
-                format!("{given} got = {call}"),
-                [format!("{url}: {address}"), format!("{call}: {given}")],
-            ));
+            let mut types = vec![format!("{url}: {address}"), format!("{call}: {given}")];
+            let row = match *asked {
+                _ if given.starts_with("Async") => format!("{given} got = {call}"),
+                "void" => format!("{call}?"),
+                _ => format!("{asked} got = {call}?"),
+            };
+            if row.ends_with('?') {
+                types.extend([format!("{call}?: {asked}"), END.to_owned()]);
+            }
+            rows.push((row, types));
         }
     }
-    let types: Vec<[&str; 2]> = rows
+    let types: Vec<Vec<&str>> = rows
         .iter()
-        .map(|(_, types)| types.each_ref().map(String::as_str))
+        .map(|(_, types)| types.iter().map(String::as_str).collect())
         .collect();
     let rows = rows.iter().zip(&types);
     let rows: Vec<(&str, &[&str])> = rows
@@ -154,35 +163,39 @@ fn the_browser_reads_a_file_of_the_app_by_its_path_and_a_server_does_not() {
     let api = "Url api = \"https://rates.example\"\n";
     IN_THE_BROWSER.assert_types(&[
         (
-            &format!("{api}Result<Bytes, HttpError> got = http.browser.get<Bytes>(api)"),
+            &format!("{api}Bytes got = http.browser.get<Bytes>(api)?"),
             &[
                 "\"https://rates.example\": Url",
                 "api: Url",
                 "http.browser.get<Bytes>(api): Result<Bytes, HttpError>",
+                "http.browser.get<Bytes>(api)?: Bytes",
+                END,
             ],
         ),
         (
-            "Link file = \"/search-index.bin\"\nResult<Bytes, HttpError> got = http.browser.get<Bytes>(file)",
+            "Link file = \"/search-index.bin\"\nBytes got = http.browser.get<Bytes>(file)?",
             &[
                 "\"/search-index.bin\": Link",
                 "file: Link",
                 "http.browser.get<Bytes>(file): Result<Bytes, HttpError>",
+                "http.browser.get<Bytes>(file)?: Bytes",
+                END,
             ],
         ),
     ]);
     ON_A_SERVER.assert_mistakes(vec![
         (
-            "Result<Bytes, HttpError> got = http.get<Bytes>(«\"/search-index.bin\"»)",
+            "Bytes got = http.get<Bytes>(«\"/search-index.bin\"»)?",
             T040::PathForUrl {
                 path: "/search-index.bin",
             }
             .into(),
-            "Result<Bytes, HttpError> got = http.get<Bytes>(\"https://rates.example/search-index.bin\")",
+            "Bytes got = http.get<Bytes>(\"https://rates.example/search-index.bin\")?",
         ),
         (
-            "Link file = \"/search-index.bin\"\nResult<Bytes, HttpError> got = http.get<Bytes>(«file»)",
+            "Link file = \"/search-index.bin\"\nBytes got = http.get<Bytes>(«file»)?",
             mismatch("Url", "Link"),
-            "Url file = \"https://rates.example\"\nResult<Bytes, HttpError> got = http.get<Bytes>(file)",
+            "Url file = \"https://rates.example\"\nBytes got = http.get<Bytes>(file)?",
         ),
     ]);
 }
@@ -197,9 +210,9 @@ fn an_answer_is_not_what_it_holds() {
             &format!("Rate got = http.get<Rate>({url}).orBug(\"it's always there\")?"),
         ),
         (
-            &format!("Result<Rate, HttpError> got = «http.get<string>({url})»"),
-            mismatch("Result<Rate, HttpError>", "Result<string, HttpError>"),
-            &format!("Result<string, HttpError> got = http.get<string>({url})"),
+            &format!("Rate got = «http.get<string>({url})?»"),
+            mismatch("Rate", "string"),
+            &format!("string got = http.get<string>({url})?"),
         ),
     ]);
 }
@@ -283,7 +296,7 @@ fn a_whole_answer_has_its_status_its_headers_and_its_body() {
 fn each_option_has_its_type_and_the_type_of_a_body_may_be_left_off() {
     ON_A_SERVER.assert_types(&[
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB)",
+            "Rate got = http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB)?",
             &[
                 "city: string",
                 "\"https://rates.example/@{city}\": Url",
@@ -295,53 +308,65 @@ fn each_option_has_its_type_and_the_type_of_a_body_may_be_left_off() {
                 "{ \"accept\": \"application/json\" }: Map<string, string>",
                 "50MB: Size",
                 "http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB): Result<Rate, HttpError>",
+                "http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB)?: Rate",
+                END,
             ],
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+            "http.post<void>(\"https://rates.example\", body: contact)?",
             &[
                 "\"https://rates.example\": Url",
                 "contact: Contact",
                 "http.post<void>(\"https://rates.example\", body: contact): Result<void, HttpError>",
+                "http.post<void>(\"https://rates.example\", body: contact)?: void",
+                END,
             ],
         ),
         // Written out.
         (
-            "Result<void, HttpError> got = http.put<void, Upload>(\"https://rates.example\", body: photo)",
+            "http.put<void, Upload>(\"https://rates.example\", body: photo)?",
             &[
                 "\"https://rates.example\": Url",
                 "photo: Upload",
                 "http.put<void, Upload>(\"https://rates.example\", body: photo): Result<void, HttpError>",
+                "http.put<void, Upload>(\"https://rates.example\", body: photo)?: void",
+                END,
             ],
         ),
         (
-            "Result<string, HttpError> got = http.post<string>(\"https://rates.example\", form: { \"code\": city })",
+            "string got = http.post<string>(\"https://rates.example\", form: { \"code\": city })?",
             &[
                 "\"https://rates.example\": Url",
                 "\"code\": string",
                 "city: string",
                 "{ \"code\": city }: Map<string, string>",
                 "http.post<string>(\"https://rates.example\", form: { \"code\": city }): Result<string, HttpError>",
+                "http.post<string>(\"https://rates.example\", form: { \"code\": city })?: string",
+                END,
             ],
         ),
     ]);
     IN_THE_BROWSER.assert_types(&[
         (
-            "Result<void, HttpError> got = http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m)",
+            "http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m)?",
             &[
                 "\"https://rates.example\": Link",
                 "photo: Upload",
                 "30m: Duration",
                 "http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m): Result<void, HttpError>",
+                "http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m)?: void",
+                END,
             ],
         ),
         // In the browser, a `delete` may have a body.
         (
-            "Result<void, HttpError> got = http.browser.delete<void>(\"https://rates.example\", body: contact)",
+            "http.browser.delete<void>(\"https://rates.example\", body: contact)?",
             &[
                 "\"https://rates.example\": Link",
                 "contact: Contact",
                 "http.browser.delete<void>(\"https://rates.example\", body: contact): Result<void, HttpError>",
+                "http.browser.delete<void>(\"https://rates.example\", body: contact)?: void",
+                END,
             ],
         ),
     ]);
@@ -356,36 +381,36 @@ fn a_value_of_another_type_in_an_option_is_an_error() {
     ON_A_SERVER.assert_mistakes(vec![
         // An address that's only known later.
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(«city»)",
+            "Rate got = http.get<Rate>(«city»)?",
             from_text.into(),
-            "Result<Rate, HttpError> got = http.get<Rate>(Url.parse(city) ?? \"https://rates.example\")",
+            "Rate got = http.get<Rate>(Url.parse(city) ?? \"https://rates.example\")?",
         ),
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"page\": «2» })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", query: { \"page\": «2» })?",
             mismatch("string", "number"),
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"page\": \"2\" })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", query: { \"page\": \"2\" })?",
         ),
         // JavaScript's object.
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", headers: { «accept»: \"text/csv\" })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", headers: { «accept»: \"text/csv\" })?",
             T010::BareKey { name: "accept" }.into(),
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", headers: { \"accept\": \"text/csv\" })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", headers: { \"accept\": \"text/csv\" })?",
         ),
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: «50»)",
+            "Rate got = http.get<Rate>(\"https://rates.example\", maxSize: «50»)?",
             mismatch("Size", "number"),
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 50MB)",
+            "Rate got = http.get<Rate>(\"https://rates.example\", maxSize: 50MB)?",
         ),
         // Personal data in an address, until it's revealed.
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"of\": «email» })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", query: { \"of\": «email» })?",
             T010::LabelNeedsReveal { inner: "string" }.into(),
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"of\": email.reveal(\"their own lookup\") })",
+            "Rate got = http.get<Rate>(\"https://rates.example\", query: { \"of\": email.reveal(\"their own lookup\") })?",
         ),
         (
-            "Result<void, HttpError> got = http.post<void, Rate>(\"https://rates.example\", body: «contact»)",
+            "http.post<void, Rate>(\"https://rates.example\", body: «contact»)?",
             mismatch("Rate?", "Contact"),
-            "Result<void, HttpError> got = http.post<void, Contact>(\"https://rates.example\", body: contact)",
+            "http.post<void, Contact>(\"https://rates.example\", body: contact)?",
         ),
     ]);
 }
@@ -395,44 +420,44 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
     ON_A_SERVER.assert_mistakes(vec![
         // "Not on `get` or `delete`."
         (
-            "Result<void, HttpError> got = http.get<void>(\"https://rates.example\", «body»: contact)",
+            "http.get<void>(\"https://rates.example\", «body»: contact)?",
             no_option("get", "body", "`query:`, `headers:` and `maxSize:`"),
-            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+            "http.post<void>(\"https://rates.example\", body: contact)?",
         ),
         (
-            "Result<void, HttpError> got = http.delete<void>(\"https://rates.example\", «body»: contact)",
+            "http.delete<void>(\"https://rates.example\", «body»: contact)?",
             no_option("delete", "body", "`query:`, `headers:` and `maxSize:`"),
-            "Result<void, HttpError> got = http.patch<void>(\"https://rates.example\", body: contact)",
+            "http.patch<void>(\"https://rates.example\", body: contact)?",
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", «json»: contact)",
+            "http.post<void>(\"https://rates.example\", «json»: contact)?",
             no_option("post", "json", "`body:`, `form:`, `query:`, `headers:` and `maxSize:`"),
-            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+            "http.post<void>(\"https://rates.example\", body: contact)?",
         ),
         // The browser's own.
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", «timeout»: 5s)",
+            "Rate got = http.get<Rate>(\"https://rates.example\", «timeout»: 5s)?",
             no_option("get", "timeout", "`query:`, `headers:` and `maxSize:`"),
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 1MB)",
+            "Rate got = http.get<Rate>(\"https://rates.example\", maxSize: 1MB)?",
         ),
         // With `HttpResponse`, too.
         (
-            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", «params»: { \"page\": \"2\" })",
+            "HttpResponse got = http.get<HttpResponse>(\"https://rates.example\", «params»: { \"page\": \"2\" })?",
             no_option("get", "params", "`query:`, `headers:` and `maxSize:`"),
-            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", query: { \"page\": \"2\" })",
+            "HttpResponse got = http.get<HttpResponse>(\"https://rates.example\", query: { \"page\": \"2\" })?",
         ),
     ]);
     IN_THE_BROWSER.assert_mistakes(vec![
         // The server's own.
         (
-            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", «maxSize»: 1MB)",
+            "Rate got = http.browser.get<Rate>(\"https://rates.example\", «maxSize»: 1MB)?",
             no_option("get", "maxSize", "`query:`, `headers:` and `timeout:`"),
-            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", timeout: 5s)",
+            "Rate got = http.browser.get<Rate>(\"https://rates.example\", timeout: 5s)?",
         ),
         (
-            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", «form»: { \"code\": city })",
+            "Rate got = http.browser.post<Rate>(\"https://rates.example\", «form»: { \"code\": city })?",
             no_option("post", "form", "`body:`, `query:`, `headers:` and `timeout:`"),
-            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", body: contact)",
+            "Rate got = http.browser.post<Rate>(\"https://rates.example\", body: contact)?",
         ),
     ]);
 }

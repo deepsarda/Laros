@@ -28,7 +28,7 @@ function void keep(Password password) { log.info(\"kept\", password: password) }
 function string trimmed(string text) { return text.trim() }
 @writes()
 function void send(Database db, Login login, Account account, Reset reset, List<Login> logins, List<Member> members, Password password, Password confirm) {
-  http.post<void>(\"https://a.example\").orBug(\"It's up\")",
+  http.post<void>(\"https://a.example\").orBug(\"It's up\")?",
     after: "}\n",
     beside: &[TYPES_OF_THE_PACKAGE],
     without_a_type: &[],
@@ -109,12 +109,12 @@ fn it_goes_straight_into_a_call_and_is_kept_nowhere() {
             (
                 "Map<string, string> form = { \"password\": «PLAIN» }",
                 revealed(),
-                "Result<string, HttpError> got = http.post<string>(\"https://a.example\", form: { \"password\": PLAIN })",
+                "string got = http.post<string>(\"https://a.example\", form: { \"password\": PLAIN }).orBug(\"It's up\")?",
             ),
             (
                 "SignIn body = SignIn { name: login.name, password: «PLAIN» }",
                 revealed(),
-                "Result<string, HttpError> got = http.post<string>(\"https://a.example\", body: SignIn { name: login.name, password: PLAIN })",
+                "string got = http.post<string>(\"https://a.example\", body: SignIn { name: login.name, password: PLAIN }).orBug(\"It's up\")?",
             ),
         ],
     );
@@ -235,9 +235,9 @@ fn a_record_with_a_password_in_it_goes_to_no_package_and_no_other_service() {
             "db.prepare(\"q\").run(members).orBug(\"It's saved\")",
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: «account»)",
+            "http.post<void>(\"https://a.example\", body: «account»).orBug(\"It's up\")?",
             inside("Account", "login.password", "account.login.password"),
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: Member { name: account.name, hash: crypto.hashPassword(account.login.password) })",
+            "http.post<void>(\"https://a.example\", body: Member { name: account.name, hash: crypto.hashPassword(account.login.password) }).orBug(\"It's up\")?",
         ),
         // It could go to a package from there, and nobody would know what's in it.
         (

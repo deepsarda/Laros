@@ -312,7 +312,7 @@ fn assert_mistakes_in_requests(rows: Vec<(&str, Says, &str)>) {
 
 /// A call of `http`, whose answer is a text.
 fn http(call: &str) -> String {
-    format!("Result<string, HttpError> got = http.{call}")
+    format!("string got = http.{call}.orBug(\"It's up\")?")
 }
 
 /// "A `Pii` in its URL, a header or the body is a compile error until revealed" (7.1 `http`).
@@ -398,13 +398,19 @@ fn a_request_to_another_service_takes_no_value_of_an_open_type() {
         ..SEND
     };
     anywhere.assert_mistakes(vec![(
-        "function Result<void, HttpError> send<T>(Box<T> box) { return http.post<void>(\"https://a.example\", body: «box») }",
+        "function Result<void, HttpError> send<T>(Box<T> box) {
+  http.post<void>(\"https://a.example\", body: «box»)?
+  return Ok()
+}",
         T038::Leaves {
             ty: "Box<T>",
             function: "send",
             param: "T",
         }
         .into(),
-        "function Result<void, HttpError> send<T>(Box<T> box) { return http.post<void>(\"https://a.example\", body: box.name) }",
+        "function Result<void, HttpError> send<T>(Box<T> box) {
+  http.post<void>(\"https://a.example\", body: box.name)?
+  return Ok()
+}",
     )]);
 }

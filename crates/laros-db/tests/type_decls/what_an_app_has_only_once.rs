@@ -226,13 +226,19 @@ fn a_second_tag_of_one_name_is_an_error() {
 tag «Todos»
 
 @writes(Todos)
-function Result<void, HttpError> saveAll() { return http.put<void>(\"https://todos.example/all\") }
+function Result<void, HttpError> saveAll() {
+  http.put<void>(\"https://todos.example/all\")?
+  return Ok()
+}
 ",
         "\
 tag «Todos»(string id)
 
 @writes(Todos(\"1\"))
-function Result<void, HttpError> save() { return http.put<void>(\"https://todos.example/1\") }
+function Result<void, HttpError> save() {
+  http.put<void>(\"https://todos.example/1\")?
+  return Ok()
+}
 ",
     ];
     let reader = ("", vec![]);

@@ -23,7 +23,7 @@ record Card { string id; string title }
 union CardError = NoSuchCard | Locked(string by)
 record Progress { number done = 0 }
 @public
-expose function List<Card> listCards() { return db.cards.all() }
+expose function List<Card> listCards() { return db.cards.all()? }
 @public
 expose function Result<Card, CardError> getCard(string id) { return Ok(db.cards.byId(id).orError(NoSuchCard)?) }
 @public

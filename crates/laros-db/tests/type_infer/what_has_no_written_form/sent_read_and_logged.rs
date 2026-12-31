@@ -24,7 +24,7 @@ function void show(
   Request req, string text, Line line, Tree tree, SignIn signIn, Attempt attempt, Rule rule, Clip clip, Upload photo,
   Bytes seal, Contact contact, Regex pattern, () => void act, List<RegexMatch> matches,
 ) {
-  http.post<void>(\"https://a.example\").orBug(\"It's up\")",
+  http.post<void>(\"https://a.example\").orBug(\"It's up\")?",
     after: "}\n",
     beside: &[("lib/types.lr", TYPES)],
     without_a_type: &[],
@@ -49,34 +49,34 @@ fn a_body_is_a_file_or_what_has_a_json_form() {
     const VERB: &str = "sent as a body";
     IN_SHOW.assert_mistakes(vec![
         (
-            "Result<void, HttpError> got = http.put<void>(\"https://a.example\", body: «[photo]»)",
+            "http.put<void>(\"https://a.example\", body: «[photo]»).orBug(\"It's up\")?",
             whole("`List<Upload>`", VERB),
-            "Result<void, HttpError> got = http.put<void>(\"https://a.example\", body: photo)",
+            "http.put<void>(\"https://a.example\", body: photo).orBug(\"It's up\")?",
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: «clip»)",
+            "http.post<void>(\"https://a.example\", body: «clip»).orBug(\"It's up\")?",
             in_a_field("Clip", "file", "`Upload`", VERB),
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: clip.file)",
+            "http.post<void>(\"https://a.example\", body: clip.file).orBug(\"It's up\")?",
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: «signIn»)",
+            "http.post<void>(\"https://a.example\", body: «signIn»).orBug(\"It's up\")?",
             T010::PasswordInside {
                 ty: "SignIn",
                 field: "password",
                 password: "signIn.password",
             }
             .into(),
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: line)",
+            "http.post<void>(\"https://a.example\", body: line).orBug(\"It's up\")?",
         ),
         (
-            "Result<void, HttpError> got = http.patch<void>(\"https://a.example\", body: «signIn.password»)",
+            "http.patch<void>(\"https://a.example\", body: «signIn.password»).orBug(\"It's up\")?",
             T010::PasswordLeaves {}.into(),
-            "Result<void, HttpError> got = http.patch<void>(\"https://a.example\", body: signIn.name)",
+            "http.patch<void>(\"https://a.example\", body: signIn.name).orBug(\"It's up\")?",
         ),
         (
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: «act»)",
+            "http.post<void>(\"https://a.example\", body: «act»).orBug(\"It's up\")?",
             whole("A function", VERB),
-            "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: seal)",
+            "http.post<void>(\"https://a.example\", body: seal).orBug(\"It's up\")?",
         ),
         // The answer of a raw route.
         (
@@ -112,20 +112,20 @@ fn a_type_that_is_read_from_json_has_a_json_form() {
             "Result<Kept<Bytes>, never> got = req.json<Kept<Bytes>>()",
         ),
         (
-            "Result<Found, HttpError> got = «http.get<Found>(\"https://a.example\")»",
+            "Found got = «http.get<Found>(\"https://a.example\")».orBug(\"It's up\")?",
             in_a_field("SignIn", "password", "`Password`", VERB),
-            "Result<Shape, HttpError> got = http.get<Shape>(\"https://a.example\")",
+            "Shape got = http.get<Shape>(\"https://a.example\").orBug(\"It's up\")?",
         ),
         // The whole answer isn't read from anything.
         (
-            "Result<Regex, HttpError> got = «http.post<Regex>(\"https://a.example\", body: line)»",
+            "Regex got = «http.post<Regex>(\"https://a.example\", body: line)».orBug(\"It's up\")?",
             whole("`Regex`", VERB),
-            "Result<HttpResponse, never> got = http.post<HttpResponse>(\"https://a.example\", body: line)",
+            "HttpResponse got = http.post<HttpResponse>(\"https://a.example\", body: line)?",
         ),
         (
-            "Result<Upload, HttpError> got = «http.get<Upload>(\"https://a.example\")»",
+            "Upload got = «http.get<Upload>(\"https://a.example\")».orBug(\"It's up\")?",
             whole("`Upload`", VERB),
-            "Result<Bytes, HttpError> got = http.get<Bytes>(\"https://a.example\")",
+            "Bytes got = http.get<Bytes>(\"https://a.example\").orBug(\"It's up\")?",
         ),
     ]);
 }

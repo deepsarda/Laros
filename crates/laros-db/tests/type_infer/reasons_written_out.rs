@@ -67,7 +67,8 @@ fn a_call_around_a_check_has_its_reason_written_in_it() {
         before: &before,
         ..IN_A_FUNCTION
     };
-    let posted = "Result<void, HttpError> got = http.post<void>(\"https://a.example\", body: password.reveal(§))";
+    let posted =
+        "http.post<void>(\"https://a.example\", body: password.reveal(§)).orBug(\"It's up\")?";
     assert_reasons(&around_a_request, "reveal", posted);
 }
 
