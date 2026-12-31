@@ -21212,7 +21212,7 @@ config {
 
 #### Toolchain versions
 
-The toolchain follows semantic versioning. **A release that isn't a major version never changes what your code means, and never turns a compiling program into a compile error.** **Four things can move in any release, and the release's notes say so**: **the browser floor** (18.6); **where the compiler places a part**, and where it works out a package can run (chapter 7.4); **a host's limits**, which ship as data; and **a new check**, which arrives as a warning. None is a breaking change: none changes what your code means. **Two can stop a build until someone acts:**
+The toolchain follows semantic versioning. **A release that isn't a major version never changes what your code means, and never turns a compiling program into a compile error.** **Four things can move in any release, and the release's notes say so**: **the browser floor** (18.6); **where the compiler places a part**, and in how many places it works out a package can run: it may add one, and never takes one away (chapter 7.4); **a host's limits**, which ship as data; and **a new check**, which arrives as a warning. None is a breaking change: none changes what your code means. **Two can stop a build until someone acts:**
 
 - **A host's limits**: a build for that host can stop where it passed.
 - **A package's places**, which the manifest checks: a moved one makes the committed `laros.manifest.json` out of date, so `laros check` and `laros build` refuse it (Deployment → **The manifest**). **After an upgrade, run `laros check --write-manifest`**, which prints each package whose places moved, and commit the file. The floor is recorded too, but left out of the check: `laros build` only says it moved.
