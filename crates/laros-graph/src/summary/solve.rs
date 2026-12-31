@@ -10,7 +10,7 @@ use laros_types::DeclDb;
 use crate::body_graph::{
     BodyGraph, BodyPlace, Callee, ItemGraph, LinkEnd, LinkKind, Node, NodeKind, Region,
 };
-use crate::facts::{Facts, ItemFacts, Op, runs_elsewhere};
+use crate::facts::{BrowserInput, Facts, Input, ItemFacts, Op, StateRef, runs_elsewhere, travel};
 
 use super::Summary;
 use super::carry::{carried, only};
@@ -34,12 +34,23 @@ impl Solved {
     #[must_use]
     pub fn summary(&self) -> Summary {
         let block = self.bodies.first();
-        block.map(|block| block.whole.clone()).unwrap_or_default()
+        let mut summary = block.map(|block| block.whole.clone()).unwrap_or_default();
+        // Its own variables are no input of anybody else.
+        let key = &mut summary.facts.key.direct;
+        *key = only(key, |input| {
+            !matches!(
+                input,
+                Input::State(StateRef::Local(_))
+                    | Input::Saved(StateRef::Local(_))
+                    | Input::Browser(BrowserInput::Value(StateRef::Local(_)))
+            )
+        });
+        summary
     }
 }
 
-/// Adds what the calls in the bodies of `graph` bring to `seeds`, which each node has by itself. `summary_of` gives the
-/// summary of the item that a node calls.
+/// Adds to `seeds`, which each node of `graph` has by itself, what the calls bring and what each value is made from.
+/// `summary_of` gives the summary of the item that a node calls.
 #[must_use]
 pub fn solve(
     db: &dyn DeclDb,
@@ -49,15 +60,12 @@ pub fn solve(
 ) -> Solved {
     let places = graph.bodies.iter().enumerate();
     let places = places.map(|(at, body)| (body.id.place, at));
-    let bodies = seeds.bodies.into_iter().map(|nodes| SolvedBody {
-        nodes,
-        whole: Summary::default(),
-    });
     let mut solving = Solving {
         db,
         places: places.collect(),
         summary_of,
-        bodies: bodies.collect(),
+        wholes: vec![Summary::default(); seeds.bodies.len()],
+        nodes: seeds.bodies,
     };
     let mut callers = vec![Vec::new(); graph.bodies.len()];
     for (at, body) in graph.bodies.iter().enumerate() {
@@ -70,15 +78,23 @@ pub fn solve(
             }
         }
     }
-    // A function stands behind the block around it, which mostly calls it. So the last one goes first.
-    let mut waiting: BTreeSet<usize> = (0..graph.bodies.len()).collect();
-    while let Some(at) = waiting.pop_last() {
-        if solving.body(at, &graph.bodies[at]) {
-            waiting.extend(&callers[at]);
+    loop {
+        // A function stands behind the block around it, which mostly calls it. So the last one goes first.
+        let mut waiting: BTreeSet<usize> = (0..graph.bodies.len()).collect();
+        while let Some(at) = waiting.pop_last() {
+            if solving.body(at, &graph.bodies[at]) {
+                waiting.extend(&callers[at]);
+            }
+        }
+        // A function also reads values from around it. Those get to it only here, and then to whoever calls it.
+        if !travel(graph, &mut solving.nodes) {
+            break;
         }
     }
+    let bodies = solving.nodes.into_iter().zip(solving.wholes);
+    let bodies = bodies.map(|(nodes, whole)| SolvedBody { nodes, whole });
     Solved {
-        bodies: solving.bodies,
+        bodies: bodies.collect(),
     }
 }
 
@@ -86,7 +102,8 @@ struct Solving<'a> {
     db: &'a dyn DeclDb,
     places: HashMap<BodyPlace, usize>,
     summary_of: &'a dyn Fn(&Node, &ItemKey) -> Arc<Summary>,
-    bodies: Vec<SolvedBody>,
+    nodes: Vec<Vec<Facts>>,
+    wholes: Vec<Summary>,
 }
 
 impl Solving<'_> {
@@ -95,12 +112,12 @@ impl Solving<'_> {
         for (index, node) in body.nodes.iter().enumerate() {
             let region = body.regions[node.region as usize];
             if let Some(brought) = self.brought(node, region) {
-                self.bodies[at].nodes[index].join(&brought);
+                self.nodes[at][index].join(&brought);
             }
         }
-        let whole = whole(body, &self.bodies[at].nodes);
-        let is_new = whole != self.bodies[at].whole;
-        self.bodies[at].whole = whole;
+        let whole = whole(body, &self.nodes[at]);
+        let is_new = whole != self.wholes[at];
+        self.wholes[at] = whole;
         is_new
     }
 
@@ -121,7 +138,7 @@ impl Solving<'_> {
             }
             &Callee::Inner(function) => {
                 let place = *self.places.get(&BodyPlace::Function(function))?;
-                Some(carried(&self.bodies[place].whole, false, region))
+                Some(carried(&self.wholes[place], false, region))
             }
             Callee::Api(_)
             | Callee::BuiltIn(_)
