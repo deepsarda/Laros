@@ -42,6 +42,9 @@
 //!   fix of its error, or of each error of a mistake. If it isn't there, no quick fix is wanted. It
 //!   stands in for the corrected program, so it has no error left. Where one is left, there's a
 //!   `--- left by the quick fix` in its place.
+//! - **`Row: E1.`** in the notes of a mistake says that it's a program for that error of
+//!   `docs/graph-plan.md`. An error may have several, and a mistake several such lines. Once all of an
+//!   error's programs hold, its line leaves the list `left.txt` of the tests of the graph.
 //! - **`§`** is each of the block's words in turn.
 //! - **`«…»`** is the part that the word's error marks. A mistake may have them too: none, or one for
 //!   each error, on its line. A `«»` with nothing in it is where something is missing.

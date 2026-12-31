@@ -1,0 +1,124 @@
+What the graph doesn't give yet, of the printed answers (`P`) and of the errors, warnings and lints (`E`, `W`,
+`N`) in `docs/graph-plan.md`, under the same names. A line may only go, and only when what it names is right:
+- `P`: the compiler prints what the design prints.
+- `E`, `W`, `N`: some block of `crates/laros-test-support/programs/mistakes/` names it (`Row: E1.`), and none
+  of its blocks waits on `programs/waiting/mistakes_not_done.txt`.
+`LAROS_UPDATE_RECORDS=1` takes out what's right, for a row once the tests of `wrong_programs` took it off theirs.
+
+P1   summary(getMyCart)
+P2   the body graph of CartBadge
+P3   summary(getProduct)
+P4   listTodos, a summary across a call
+P5   pick, which gets a function
+P6   archiveUp and archiveAll, which call each other, with the rounds
+P7   the product page: its five summaries
+P8   the product page: the keys of its values, 8 rows
+P9   the product page: what each body does, 4 rows
+P10  an effect that writes state through a function: the mistake, and three neighbours
+P11  the cart badge's key
+P12  four functions with nobody signed in: recentlyViewed, myCart, a guest's cart in the database, getPost
+P13  the product page: its read functions with nobody signed in
+P14  the product page: its 6 reads
+P15  the product page: the keys of its parts, 8 rows
+P16  the product page: its route graph, with ids
+P17  a record built from two reads
+P18  EmailPreview: the error with its chain, and three neighbours
+P19  the cart badge's two answers
+P20  the schedule of getSummary
+P21  the ids of parts, as text
+P22  the product page: its 9 parts in 2 copies
+P23  the product page: its 5 reads
+P24  the product page: the cut, templates, frontiers, runtime pieces and the cache header
+P25  the schedule of summaryOf, 6 lines
+P26  the product page: the two answers, part by part
+P27  the product page: keys in the example
+P28  the product page: trips by host
+P29  the search page: one change moves code to the browser
+P30  the feed, worked through
+P31  who starts each read, 5 rows
+P32  the two lines of the tag graph
+P33  what counts as a trip, a program for each row
+P34  the chat
+P35  a note's page and its editor
+P36  the product page's plan on Node, and what changes on Vercel
+P37  the 11 schedules of the worked functions
+P38  the todo app, part by part
+
+E1   an `effect` or a task changes state, also through a function
+E2   markup starts a call or a read
+E3   a lambda for `filter` and the like changes state
+E4   an argument of `log` does something
+E5   a function that's kept, or picked as a value, isn't pure
+E6   an `.optimistic` change reads state
+E7   a handler calls a write directly
+E8   a handler waits
+E9   `dom` in a component's body, on a server, in a worker
+E10  an initializer starts a run
+E11  a constant needs itself, also over files and functions
+E12  a call alone on a line does nothing
+E13  a plain value reads changing state through a function
+E14  code must run where it can't, also through helpers and methods
+E15  a `?` is missing, also where only the platform can fail
+E16  a `?` has nothing to pass on
+E17  a `@catch` names a case that nothing in it raises
+E18  a `match` on a status doesn't name `Limited`, or a refusal that the page doesn't cover
+E19  a `Password` in state, or as a component's `T`
+E20  a `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag, a push or a package
+E21  a method of an own `impl` on a labeled value logs, saves or sends
+E22  `@reads` that writes, `@writes()` that writes nothing, `Idempotency.key` outside of a write
+E23  a `@get` function writes
+E24  a provider that knows who's signed in through a call, an `@identity` function that calls one naming a provided value
+E25  providers need each other in a circle
+E26  a provider reaches a `@rateLimit`
+E27  server code or a `@schedule` function needs a provider that nothing covers, or a limit `by: Ip`
+E28  `asOwner` where there's a visitor
+E29  an `expose` function takes an `Owned`, and the owner checks
+E30  `time.zone()` where no browser sent the request
+E31  `push.subscribe()` after a wait, `prompt.show()` outside of a click
+E32  a function that returns a `Stream` sets a cookie
+E33  `provide` of a type that no provider returns
+E34  `notFound`, `raise` or `redirect` where nothing can carry it out
+E35  `@get` outside of `route.server.lr`, a tag named like a destination
+E36  a `@public` endpoint can hand a `Pii` to a visitor who isn't signed in
+E37  a page's parameter that no folder names
+E38  two pages for one address
+E39  a folder inside a catch-all
+E40  a link that leads nowhere
+E41  a layout doesn't place `children` exactly once outside of branches
+E42  a page's element doesn't fit where its layout puts it
+E43  a parameter of `not-found.lr` that's no `string`
+E44  a status, a `head` or a redirect is decided by something that a server doesn't know
+E45  an `await` that a server can't finish
+E46  an awaited part in a row that `.optimistic` creates
+E47  a page doesn't require what it renders, or doesn't repeat its layout's `requires`
+E48  a store without its element above it
+E49  two `url` fields of one name that differ
+E50  a provider's cookie comes after the first byte
+E51  a value that code in the browser reads can't travel
+E52  a client file's function in a part that a server fills
+E53  `@shared` or `@client` can't hold
+E54  the host or the build can't do it
+E55  a metric's labels have more combinations than `budgets { labelCombinations }` allows
+E56  a package's write in a service call without its idempotency key
+
+W1   a read for each row
+W2   an `await` for each row
+W3   a part opens only once its data is there
+W4   an `await` in a layout
+W5   the outbox is never shown
+W6   too many tags for the host
+W7   a validator that never runs
+W8   a deadline longer than the host's limit
+
+N1   `failedArmDoesNothing`
+N2   `failedArmRaisesGaveUp`
+N3   `runInFailedArm`
+N4   `missingAuthorizationCheck`
+N5   `claimIntoSession`
+N6   `missingOwner`
+N7   `callKeyedByTurn`
+N8   `keyInSource`
+N9   `groupReferenceInText`
+N10  `gateWiderThanRead`
+N11  `piiByTypeFallback`
+N12  `noUpdateNotice`

@@ -12,6 +12,8 @@ use super::project::{Project, programs_of};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mistake {
     pub title: String,
+    /// The errors of `docs/graph-plan.md` that it's a program for, as its notes name them: `E1`.
+    pub rows: Vec<String>,
     pub project: Project,
     /// Every error that's wanted, in the order of the lines.
     pub wanted: Vec<Wanted>,
@@ -88,12 +90,28 @@ fn read_block(block: &Block) -> Mistake {
     };
     Mistake {
         title: block.title.clone(),
+        rows: rows_of(block),
         project,
         wanted,
         fixed,
         corrected,
         lookalikes,
     }
+}
+
+/// What stands in each `Row: E1.` of the block's notes.
+fn rows_of(block: &Block) -> Vec<String> {
+    let rows = block
+        .lines
+        .iter()
+        .filter_map(|line| line.strip_prefix("Row: "));
+    let row = |row: &str| match row.strip_suffix('.') {
+        Some(name) if name.chars().all(|c| c.is_ascii_alphanumeric()) => name.to_owned(),
+        _ => block
+            .at
+            .fail("a row stands on a line of its own, like `Row: E1.`"),
+    };
+    rows.map(row).collect()
 }
 
 /// `project` without its `«…»`, which are the marks of `wanted`: none, or one for each error on a

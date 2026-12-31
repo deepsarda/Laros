@@ -169,6 +169,8 @@ fn a_mistake_has_each_error_below_its_line() {
     let text = "\
 === Two slips
 From: all.
+Row: E1.
+Row: E13.
 --- wrong, routes/page.lr
 !! F014  file: page.lr, kind: page
 a
@@ -201,6 +203,7 @@ d
     };
     let expected = Mistake {
         title: String::from("Two slips"),
+        rows: vec![String::from("E1"), String::from("E13")],
         project: project(&[("routes/page.lr", "a\nb\n\nc\n"), ("lib/b.lr", "b\n")]),
         wanted: vec![
             wanted(None, "F014", &[("file", "page.lr"), ("kind", "page")]),
@@ -377,6 +380,10 @@ fn a_mistake_in_a_mistake_s_block_is_found_with_its_line() {
             "=== A slip\n--- wrong\na\n!! S024\n--- after the quick fix\nd\n\
              --- left by the quick fix\ne\n",
             "a.txt:7: a mistake has no program \"left by the quick fix\"",
+        ),
+        (
+            "=== A slip\nRow: E1, E2.\n--- wrong\na\n!! S024\n--- corrected\nd\n",
+            "a.txt:1: a row stands on a line of its own, like `Row: E1.`",
         ),
         // The name of a filled-in word stands below an error of the same line.
         (

@@ -35,6 +35,12 @@ impl Waiting {
         Self { not_done, silent }
     }
 
+    /// Whether `key` doesn't give the errors wanted yet.
+    #[must_use]
+    pub fn has(&self, key: &str) -> bool {
+        self.not_done.contains(key)
+    }
+
     /// Asserts that each of `outcomes` is done, or stands on the lists where it belongs, and that
     /// nothing else does. With [`updates_records`] it takes what's done off the lists of `what`.
     #[track_caller]
