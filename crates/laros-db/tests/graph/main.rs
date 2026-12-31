@@ -10,3 +10,4 @@ mod layouts;
 mod left;
 mod links;
 mod routes;
+mod summaries;
