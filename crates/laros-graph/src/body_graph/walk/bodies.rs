@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_hir::{Expr, ExprId, InnerBodyId, LocalId, Resolution, Stmt, ValueKind};
+use laros_hir::{Expr, ExprId, InnerBodyId, LocalId, Resolution, StatusPart, Stmt, ValueKind};
 use laros_types::Ty;
 
 use super::super::model::{
@@ -93,16 +93,21 @@ pub(super) struct Capture {
     from: Source,
     reader: usize,
     fields: Vec<Name>,
+    status: Option<StatusPart>,
     cause: Cause,
 }
 
 impl Capture {
-    /// The code in `cause` reads only this field of it.
-    pub(super) fn goes_on(&mut self, field: Name, cause: Cause) {
-        self.fields.push(field);
-        self.cause = cause;
+    /// The code only reads what `read` does of it.
+    pub(super) fn goes_on(&mut self, read: &Read) {
+        self.fields.clone_from(&read.fields);
+        self.status = read.status;
+        self.cause = read.cause;
     }
 }
+
+/// What a function holds: which one, by the place of its body, and what of which value.
+type Held = (usize, Source, Vec<Name>, Option<StatusPart>);
 
 /// Which function each name stands for: that of a `function` in the block, and a constant that's set to a lambda or to
 /// such a name.
@@ -250,6 +255,7 @@ impl Walk<'_> {
                 from: read.from,
                 reader: self.here,
                 fields: read.fields.clone(),
+                status: read.status,
                 cause,
             });
             read.from = Source::Node {
@@ -282,6 +288,7 @@ impl Walk<'_> {
                     from,
                     reader,
                     fields: Vec::new(),
+                    status: None,
                     cause,
                 });
                 return;
@@ -374,7 +381,7 @@ impl Walk<'_> {
 
     /// Links what a function reads around it with the function's value, which holds it wherever it goes. `held` are the
     /// links that are there already.
-    fn hold(&mut self, capture: &Capture, held: &mut BTreeSet<(usize, Source, Vec<Name>)>) {
+    fn hold(&mut self, capture: &Capture, held: &mut BTreeSet<Held>) {
         let home = self.home_of(capture.from);
         let mut at = capture.reader;
         while let Some(around) = self.bodies[at].around
@@ -387,11 +394,12 @@ impl Walk<'_> {
             let value =
                 value.filter(|&value| placed(&self.declared, from) != Some((around, value)));
             if let Some(value) = value
-                && held.insert((at, from, capture.fields.clone()))
+                && held.insert((at, from, capture.fields.clone(), capture.status))
             {
                 let to = LinkEnd::Node(value);
                 let mut draft = Draft::plain(LinkKind::Uses, from, to, capture.cause);
                 draft.link.fields = capture.fields.as_slice().into();
+                draft.link.status = capture.status;
                 self.bodies[around].links.push(draft);
             }
             at = around;

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::{
     BinaryOp, Expr, ExprId, LocalId, LocalOrigin, MapKey, Pat, PatId, ProjectMember, Resolution,
-    StdId, StrPart, UnaryOp,
+    StatusPart, StdId, StrPart, UnaryOp,
 };
 use laros_types::{MemberRef, Ty, TypeDefId};
 
@@ -29,6 +29,8 @@ pub(super) struct Read {
     pub(super) is_awaited: bool,
     /// Whether it only picks which value is used.
     pub(super) is_condition: bool,
+    /// What it is of a live value beside the data, like `add.status`.
+    pub(super) status: Option<StatusPart>,
     /// Its place among the names that inner bodies read around them, if it may be one.
     pub(super) capture: Option<usize>,
 }
@@ -42,6 +44,7 @@ impl Read {
             is_own: true,
             is_awaited: false,
             is_condition: false,
+            status: None,
             capture: None,
         }
     }
@@ -71,7 +74,7 @@ pub(super) fn waited(reads: &[Read]) -> Vec<Read> {
     let mut seen = BTreeSet::new();
     let once = reads
         .iter()
-        .filter(|it| seen.insert((it.from, &it.fields, it.is_own, it.is_condition)));
+        .filter(|it| seen.insert((it.from, &it.fields, it.status, it.is_own, it.is_condition)));
     let waited = |read: &Read| Read {
         is_awaited: false,
         ..read.clone()
@@ -120,13 +123,17 @@ impl Walk<'_> {
             Expr::Field { base, name, .. } => {
                 let from = reads.len();
                 self.read(*base, reads);
-                let is_field = of.types.members.get(&expr).is_some_and(is_a_field);
+                let member = of.types.members.get(&expr);
+                let is_field = member.is_some_and(is_a_field);
+                let status = member.and_then(|member| status_of(member, name));
                 for read in reads[from..].iter_mut().filter(|read| read.is_own) {
                     read.cause = cause;
                     if is_field {
                         read.fields.push(name.clone());
+                        // What a stream has sent stays that, although `status` stands in front of it.
+                        read.status = read.status.max(status);
                         if let Some(capture) = read.capture {
-                            self.captures[capture].goes_on(name.clone(), cause);
+                            self.captures[capture].goes_on(read);
                         }
                     } else {
                         read.is_own = false;
@@ -350,6 +357,18 @@ pub(super) fn is_a_field(member: &MemberRef) -> bool {
         | MemberRef::UnionCase { .. }
         | MemberRef::ProjectMember
         | MemberRef::Unknown => false,
+    }
+}
+
+/// What `field` is of a live value beside its data, if the member is a part of one.
+fn status_of(member: &MemberRef, field: &Name) -> Option<StatusPart> {
+    let MemberRef::Field { owner, .. } = member else {
+        return None;
+    };
+    if let &TypeDefId::Std(live) = owner {
+        StatusPart::of(live, field.as_str())
+    } else {
+        StatusPart::in_record(owner.key()?, field.as_str())
     }
 }
 

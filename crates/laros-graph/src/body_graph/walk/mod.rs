@@ -251,6 +251,7 @@ impl Walk<'_> {
                 is_awaited: read.is_awaited,
                 is_condition: read.is_condition,
                 param,
+                status: read.status,
                 ..Link::plain(kind, LinkEnd::Node(node), read.cause.origin)
             },
             place: read.cause.place,

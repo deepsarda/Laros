@@ -4,7 +4,7 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::BodyNode;
-use laros_hir::{ElementId, ExprId, FileBinding, InnerBodyId, LocalId, StdId, StmtId};
+use laros_hir::{ElementId, ExprId, FileBinding, InnerBodyId, LocalId, StatusPart, StdId, StmtId};
 use laros_types::Ty;
 
 use crate::contexts::Context;
@@ -306,6 +306,8 @@ pub struct Link {
     pub is_condition: bool,
     /// Which parameter of a call gets the value, by its place in [`Node::given`].
     pub param: Option<u32>,
+    /// What's read of a live value beside its data, like the `status` of an action.
+    pub status: Option<StatusPart>,
     pub cause: Origin,
 }
 
@@ -320,6 +322,7 @@ impl Link {
             is_awaited: false,
             is_condition: false,
             param: None,
+            status: None,
             cause,
         }
     }
