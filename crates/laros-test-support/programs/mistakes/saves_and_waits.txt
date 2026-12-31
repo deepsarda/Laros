@@ -1,5 +1,5 @@
-What a handler may start, and where the browser's objects are: a save goes through an action, nothing waits in a
-handler, and `dom` isn't there while a component is worked out, on a server or in a worker.
+What a handler and a component's first values may start: a save goes through an action, nothing waits in a handler, and
+nothing starts with a `mut`.
 
 === A click that calls a function of the server which saves
 From: Next.js, and every framework where a handler calls the server itself.
@@ -10,7 +10,8 @@ component NewTodo() {
   mut string title = ""
   <input field=@{title} aria-label="New todo" />
   <button on:click=@{() => «addTodo(title)»}>Add</button>
-!! A000.open
+!! E002.write  who: A handler
+!!   does: calls `addTodo`, which does
 }
 --- with lib/todos.server.lr
 @public
@@ -60,7 +61,8 @@ component NewTodo() {
   }
   <input field=@{title} aria-label="New todo" />
   <button on:click=@{() => «add()»}>Add</button>
-!! A000.open
+!! E002.write  who: A handler
+!!   does: calls `add`, which calls `addTodo`
 }
 --- with lib/todos.server.lr
 @public
@@ -100,7 +102,8 @@ import { saveDraft } from "~/lib/drafts.server"
 component Draft() {
   mut string text = ""
   every(30s) { «saveDraft(text)» }
-!! A000.open
+!! E002.write  who: A timer
+!!   does: calls `saveDraft`, which does
   <textarea field=@{text} aria-label="Your letter"></textarea>
 }
 --- with lib/drafts.server.lr
@@ -135,7 +138,8 @@ component Note() {
   <button on:click=@{() => {
     shown = true
     «sleep(3s)»
-!! A000.open
+!! E003.waits  who: A handler
+!!   does: calls `sleep`, which takes time
     shown = false
   }}>Show</button>
   if (shown) { <p>Saved</p> }
@@ -187,7 +191,8 @@ component Import() {
   <button on:click=@{() => {
     Upload? picked = file
     if (picked is Upload) { text = «picked.text()» }
-!! A000.open
+!! E003.waits  who: A handler
+!!   does: calls `picked.text`, which takes time
   }}>Read it</button>
   <pre>@{text}</pre>
 }
@@ -223,7 +228,7 @@ component Cart(List<string> teas) {
   mut boolean sent = false
   <button on:click=@{() => {
     «orderAll(teas)»
-!! A000.open
+!! E003.for-a-server  who: A handler, name: orderAll, server: order
     sent = true
   }}>Order</button>
   if (sent) { <p>Thank you</p> }
@@ -264,7 +269,7 @@ Row: E8.
 import { cartTotal } from "~/lib/cart"
 component Cart(List<string> teas) {
   derived number total = «cartTotal(teas)»
-!! A000.open
+!! E003.for-a-server  who: A `derived`, name: cartTotal, server: getPrices
   <p>@{total} to pay</p>
 }
 --- with lib/cart.lr
@@ -323,7 +328,7 @@ component CopyLink(string address) {
   }
   Action<void, void, JsError> copy = action(copyIt)
   <button on:click=@{() => «copyIt()»}>@{if (copy.status is Done) "Copied" else "Copy"}</button>
-!! A000.open
+!! E003.of-an-action  name: copyIt, action: copy
 }
 --- corrected
 component CopyLink(string address) {
@@ -345,106 +350,6 @@ component CopyLink(string address) {
   <button on:click=@{() => press()}>@{if (copy.status is Done) "Copied" else "Copy"}</button>
 }
 
-=== The width of the window, read while the component is worked out
-From: React and JS.
-Row: E9.
---- wrong, ui/gallery.component.lr
-component Gallery() {
-  number width = «dom.window.innerWidth»
-!! A000.open
-  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
-}
---- corrected
-component Gallery() {
-  source number width = sources.windowSize().width
-  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
-}
---- lookalike
-component Gallery() {
-  mut number width = 0
-  <button on:click=@{() => width = dom.window.innerWidth}>Measure</button>
-  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
-}
-
-=== The address of the page, read in its text
-From: JS.
-Row: E9.
---- wrong, ui/share.component.lr
-component Share() {
-  <p>Send this to a friend: @{«dom.window.location.href»}</p>
-!! A000.open
-}
---- corrected
-component Share() {
-  mut string address = ""
-  <button on:click=@{() => address = dom.window.location.href}>Share</button>
-  if (address != "") { <p>Send this to a friend: @{address}</p> }
-}
---- lookalike
-component Share() {
-  <button on:click=@{() => log.info("shared", from: dom.window.location.href)}>Share</button>
-}
-
-=== The width of the window, read in a function of the component
-Row: E9.
---- wrong, ui/gallery.component.lr
-component Gallery(List<string> photos) {
-  function number columns() { return math.floor(dom.window.innerWidth / 200) }
-  <p>@{photos.length} photos in @{«columns()»} columns</p>
-!! A000.open
-}
---- corrected
-component Gallery(List<string> photos) {
-  source number width = sources.windowSize().width
-  function number columns() { return math.floor(width / 200) }
-  <p>@{photos.length} photos in @{columns()} columns</p>
-}
---- lookalike
-component Gallery(List<string> photos) {
-  mut number wide = 1
-  function number columns() { return math.floor(dom.window.innerWidth / 200) }
-  <button on:click=@{() => wide = columns()}>Fill the window</button>
-  <p>@{photos.length} photos in @{wide} columns</p>
-}
-
-=== The browser's language, read on a server
-From: JS.
-Row: E9.
---- wrong, lib/greeting.server.lr
-@public
-expose function string greeting() {
-  return if («dom.navigator.language».startsWith("de")) "Hallo" else "Hello"
-!! A000.open
-}
---- corrected
-@public
-expose function string greeting(string language) {
-  return if (language.startsWith("de")) "Hallo" else "Hello"
-}
---- lookalike, lib/greeting.client.lr
-function string greeting() {
-  return if (dom.navigator.language.startsWith("de")) "Hallo" else "Hello"
-}
-
-=== The page's title, changed by a worker
-Row: E9.
---- wrong, lib/count.worker.lr
-function number countWords(string text) {
-  number words = text.split(" ").length
-  «dom.document.title» = "@{words} words"
-!! A000.open
-  return words
-}
---- corrected
-function number countWords(string text) {
-  return text.split(" ").length
-}
---- lookalike, ui/words.component.lr
-component Words(string text) {
-  effect { dom.document.title = "@{text.length} letters" }
-  <p>@{text}</p>
-}
-
 === A save that starts with the component
 From: React.
 Row: E10.
@@ -453,7 +358,7 @@ import { countVisit } from "~/lib/visits.server"
 component Visit(string page) {
   Action<string, void> count = action(countVisit)
   Run first = «count.run("home")»
-!! A000.open
+!! E002.run  who: The first value of `first`, does: calls `count.run`
   <p>@{page}: @{if (count.status is Done) "counted" else "counting"}</p>
 }
 --- with lib/visits.server.lr
@@ -490,7 +395,8 @@ component Visit() {
     return "Hello"
   }
   string greeting = «started()»
-!! A000.open
+!! E002.run  who: The first value of `greeting`
+!!   does: calls `started`, which calls `count.run`
   <p>@{greeting}</p>
 }
 --- with lib/visits.server.lr
@@ -517,4 +423,49 @@ component Visit() {
     return "Thank you"
   }
   <button on:click=@{() => greeting = started()}>@{greeting}</button>
+}
+
+=== A `mut` whose first value loads
+From: React, where what's loaded is kept in state.
+Row: E10.
+--- wrong, ui/todos.component.lr
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  mut Async<List<string>> todos = «listTodos()»
+!! E002.value  who: The first value of `todos`
+!!   does: calls `listTodos`, which is a server function
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function List<string> listTodos() { return db.todos.all()? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return ["Buy tea"] }
+--- corrected
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  Async<List<string>> todos = listTodos()
+  match (todos) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
+}
+--- lookalike
+import { listTodos } from "~/lib/todos.server"
+component Todos() {
+  mut Async<List<string>>? todos = null
+  <button on:click=@{() => todos = listTodos()}>Show them</button>
+  match (todos) {
+    null => nothing
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} todos</p>
+  }
 }

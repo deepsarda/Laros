@@ -9,7 +9,7 @@ component Todos(List<Todo> todos) {
   mut number open = 0
   derived List<Todo> left = todos.filter((Todo t) => {
     if (!t.done) { «open» += 1 }
-!! A000.open
+!! E001.question  who: The function for `filter`, does: assigns `open`
     return !t.done
   })
   <p>@{open} of @{left.length}</p>
@@ -39,7 +39,7 @@ component Numbered(List<string> names) {
   mut number at = 0
   derived List<string> rows = names.map((string name) => {
     «at» += 1
-!! A000.open
+!! E001.by-itself  who: A `derived`, does: assigns `at`
     return "@{at}. @{name}"
   })
   <p>@{rows.join(", ")}</p>
@@ -75,7 +75,8 @@ component Todos(List<Todo> todos) {
     return !t.done
   }
   derived List<Todo> left = todos.filter((Todo t) => «keep(t)»)
-!! A000.open
+!! E001.question  who: The function for `filter`
+!!   does: calls `keep`, which assigns `open`
   <p>@{open} of @{left.length}</p>
 }
 --- corrected
@@ -105,7 +106,7 @@ component Todos(List<Todo> todos) {
   <button on:click=@{() => {
     shown = pick(todos, (Todo t) => {
       «count» += 1
-!! A000.open
+!! E001.question  who: The function for `pick`, does: assigns `count`
       return !t.done
     })
   }}>@{count} seen, @{shown.length} shown</button>
@@ -157,7 +158,7 @@ component Todos(List<Todo> todos) {
     return !t.done
   }
   <button on:click=@{() => shown = «pick(todos, isOpen)»}>@{count} seen, @{shown.length} shown</button>
-!! A000.open
+!! E001.question  who: The function for `pick`, does: assigns `count`
 }
 --- with lib/pick.lr
 record Todo { string title; boolean done }
@@ -190,9 +191,9 @@ component Zoom() {
   mut number size = 100
   List<MenuItem> items = [
     MenuItem { label: "Larger", run: () => «size» += 10 },
-!! A000.open
+!! E001.kept  does: assigns `size`
     MenuItem { label: "Smaller", run: () => «size» -= 10 },
-!! A000.open
+!! E001.kept  does: assigns `size`
   ]
   for (MenuItem item of items; key item.label) {
     <button on:click=@{item.run}>@{item.label}</button>
@@ -234,7 +235,7 @@ component TodoFilters(List<Todo> todos) {
     (Todo t) => t.done,
     (Todo t) => {
       «runs» += 1
-!! A000.open
+!! E001.kept  does: assigns `runs`
       return !t.done
     }
   ]
@@ -263,7 +264,7 @@ component Zoom() {
   mut number size = 100
   function () => void change(number by) {
     return () => «size» += by
-!! A000.open
+!! E001.kept  does: assigns `size`
   }
   <button on:click=@{change(10)}>Larger</button>
   <p>@{size} %</p>
@@ -283,6 +284,49 @@ component Zoom(List<number> sizes) {
   <p>@{sizes.filter(above(100)).length} large ones</p>
 }
 
+=== A menu whose row holds a function that saves
+From: React.
+Row: E5.
+--- wrong, ui/menu.component.lr
+import { addTodo } from "~/lib/todos.server"
+record MenuItem { string label; () => void run }
+component Menu(string title) {
+  Action<string, void> add = action(addTodo)
+  List<MenuItem> items = [
+    MenuItem { label: "Add it", run: () => «add.run(title)» },
+!! E002.kept  does: calls `add.run`
+  ]
+  for (MenuItem item of items; key item.label) {
+    <button on:click=@{item.run}>@{item.label}</button>
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+component Menu(string title) {
+  Action<string, void> add = action(addTodo)
+  <button on:click=@{() => add.run(title)}>Add it</button>
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+record MenuItem { string label; string title }
+component Menu() {
+  Action<string, void> add = action(addTodo)
+  List<MenuItem> items = [
+    MenuItem { label: "Tea", title: "Buy tea" },
+    MenuItem { label: "Milk", title: "Buy milk" },
+  ]
+  for (MenuItem item of items; key item.label) {
+    <button on:click=@{() => add.run(item.title)}>@{item.label}</button>
+  }
+}
+
 === A menu that holds the name of a function which changes state
 From: React.
 Row: E5.
@@ -292,7 +336,7 @@ component Counter() {
   mut number count = 5
   function void clear() { count = 0 }
   MenuItem item = MenuItem { label: "Clear", run: «clear» }
-!! A000.open
+!! E001.kept  does: assigns `count`
   <button on:click=@{item.run}>@{item.label}</button>
   <p>@{count}</p>
 }
@@ -322,9 +366,9 @@ component Door() {
   function void hide() { open = false }
   Handlers press = Handlers {
     on: «show»,
-!! A000.open
+!! E001.kept  does: assigns `open`
     off: «hide»,
-!! A000.open
+!! E001.kept  does: assigns `open`
   }
   <button on:click=@{if (open) press.off else press.on}>@{if (open) "Close" else "Open"}</button>
 }

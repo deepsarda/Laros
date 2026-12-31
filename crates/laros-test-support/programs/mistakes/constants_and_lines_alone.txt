@@ -4,7 +4,7 @@ Values that go round, lines that do nothing, and plain values that would go stal
 Row: E11.
 --- wrong, lib/prices.lr
 number «total» = 100 + tax
-!! T000.open
+!! F067.in-constant  name: total, other: tax
 number tax = total * 0.2
 --- corrected
 number net = 100
@@ -18,7 +18,7 @@ number tax = 20
 Row: E11.
 --- wrong, lib/pricing.lr
 number «rate» = base() * 2
-!! T000.open
+!! F067.in-function  name: rate, function: base
 function number base() { return rate / 2 }
 --- corrected
 number rate = base(10) * 2
@@ -27,13 +27,32 @@ function number base(number half) { return half / 2 }
 number rate = base() * 2
 function number base() { return 21 }
 function number half() { return rate / 2 }
+--- lookalike, lib/steps.lr
+record Step { string name; () => string hint }
+
+List<Step> steps = [
+  Step { name: "Size", hint: sizeHint },
+  Step { name: "Color", hint: () => "Pick one" },
+]
+function string sizeHint() { return "The first of @{steps.length}" }
+
+=== A list whose own values are worked out with the list
+Row: E11.
+--- wrong, lib/shares.lr
+List<number> «shares» = [50, 30].map((number part) => part / shares.sum())
+!! F067.itself  name: shares
+--- corrected
+List<number> parts = [50, 30]
+List<number> shares = parts.map((number part) => part / parts.sum())
+--- lookalike
+(number) => number factorial = (number n) => if (n <= 1) 1 else n * factorial(n - 1)
 
 === A constant that needs itself through another file
 Row: E11.
 --- wrong, lib/a-prices.lr
 import { withTax } from "~/lib/tax"
 number «price» = withTax(100)
-!! T000.open
+!! F067.in-function  name: price, function: withTax
 --- with lib/tax.lr
 import { price } from "~/lib/a-prices"
 function number withTax(number net) { return if (price > 1000) net else net * 1.2 }

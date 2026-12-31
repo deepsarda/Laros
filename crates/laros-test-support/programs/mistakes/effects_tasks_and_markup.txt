@@ -9,7 +9,7 @@ component Cart(number price) {
   mut number total = 0
   effect {
     «total» = price * pieces
-!! A000.open
+!! E001.effect  who: An `effect`, does: assigns `total`
   }
   <button on:click=@{() => pieces += 1}>One more</button>
   <p>@{total} to pay</p>
@@ -40,7 +40,8 @@ component Search(string topic) {
   effect {
     log.debug("another topic", topic: topic)
     «clear()»
-!! A000.open
+!! E001.effect  who: An `effect`
+!!   does: calls `clear`, which assigns `text`
   }
   <input field=@{text} aria-label=@{"Search in @{topic}"} />
   <button on:click=@{() => clear()}>Clear</button>
@@ -72,7 +73,7 @@ component History(string page) {
   mut List<string> seen = []
   effect {
     «seen».append(page)
-!! A000.open
+!! E001.effect  who: An `effect`, does: changes `seen`
   }
   <p>@{seen.length} pages so far</p>
 }
@@ -106,7 +107,7 @@ component NewTodo() {
   Action<void, void> add = action(() => {
     addTodo(title)?
     «title» = ""
-!! A000.open
+!! E001.task  who: The function of an action, does: assigns `title`
   })
   <input field=@{title} aria-label="New todo" />
   <button on:click=@{() => add.run()}>Add</button>
@@ -151,7 +152,8 @@ component CopyLink(string address) {
   function Result<void, JsError> copyIt() {
     dom.navigator.clipboard.writeText(address)?
     «note()»
-!! A000.open
+!! E001.task  who: The function of an action
+!!   does: calls `note`, which assigns `copied`
     return Ok()
   }
   Action<void, void, JsError> copy = action(copyIt)
@@ -179,13 +181,43 @@ component CopyLink(string address) {
   <button on:click=@{() => copy.run()}>Copy</button>
 }
 
+=== A row's text from a function that counts the rows
+Row: E1.
+--- wrong, ui/list.component.lr
+component Numbered(List<string> names) {
+  mut number at = 0
+  function string numbered(string name) {
+    at += 1
+    return "@{at}. @{name}"
+  }
+  for (string name of names; key name) {
+    <p>@{«numbered(name)»}</p>
+!! E001.by-itself  who: A piece of markup
+!!   does: calls `numbered`, which assigns `at`
+  }
+}
+--- corrected
+component Numbered(List<string> names) {
+  <ol>
+    @for (string name of names; key name) { <li>@{name}</li> }
+  </ol>
+}
+--- lookalike
+component Numbered(List<string> names) {
+  mut string mark = "-"
+  function string marked(string name) { return "@{mark} @{name}" }
+  <button on:click=@{() => mark = "*"}>Stars</button>
+  for (string name of names; key name) { <p>@{marked(name)}</p> }
+}
+
 === A `match` that loads what it shows
 Row: E2.
 --- wrong, ui/reviews.component.lr
 import { getReviews } from "~/lib/reviews.server"
 component Reviews(string product) {
   match («getReviews(product)») {
-!! A000.open
+!! E002.markup
+!!   does: calls `getReviews`, which is a server function
     Pending => <p>One moment</p>
     Failed => raise
     Done(reviews) => <p>@{reviews.length} reviews</p>
@@ -227,7 +259,8 @@ component Details(string product) {
   <button on:click=@{() => open = !open}>Reviews</button>
   if (open) {
     Async<List<string>> reviews = «getReviews(product)»
-!! A000.open
+!! E002.markup
+!!   does: calls `getReviews`, which is a server function
     match (reviews) {
       Pending => <p>One moment</p>
       Failed => raise
@@ -270,7 +303,8 @@ import { getReviews } from "~/lib/reviews.server"
 component Reviews(string product) {
   function Async<List<string>> load() { return getReviews(product.trim()) }
   match («load()») {
-!! A000.open
+!! E002.markup
+!!   does: calls `load`, which calls `getReviews`
     Pending => <p>One moment</p>
     Failed => raise
     Done(all) => <p>@{all.length} reviews</p>

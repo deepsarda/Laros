@@ -1,0 +1,102 @@
+`dom`, the page in the browser: it isn't there while a component is worked out, on a server or in a worker.
+
+=== The width of the window, read while the component is worked out
+From: React and JS.
+Row: E9.
+--- wrong, ui/gallery.component.lr
+component Gallery() {
+  number width = «dom.window.innerWidth»
+!! E004.shown  who: The first value of `width`, does: uses `dom.window.innerWidth`
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+--- corrected
+component Gallery() {
+  source number width = sources.windowSize().width
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+--- lookalike
+component Gallery() {
+  mut number width = 0
+  <button on:click=@{() => width = dom.window.innerWidth}>Measure</button>
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+
+=== The address of the page, read in its text
+From: JS.
+Row: E9.
+--- wrong, ui/share.component.lr
+component Share() {
+  <p>Send this to a friend: @{«dom.window.location.href»}</p>
+!! E004.shown  who: A piece of markup, does: uses `dom.window.location.href`
+}
+--- corrected
+component Share() {
+  mut string address = ""
+  <button on:click=@{() => address = dom.window.location.href}>Share</button>
+  if (address != "") { <p>Send this to a friend: @{address}</p> }
+}
+--- lookalike
+component Share() {
+  <button on:click=@{() => log.info("shared", from: dom.window.location.href)}>Share</button>
+}
+
+=== The width of the window, read in a function of the component
+Row: E9.
+--- wrong, ui/gallery.component.lr
+component Gallery(List<string> photos) {
+  function number columns() { return math.floor(dom.window.innerWidth / 200) }
+  <p>@{photos.length} photos in @{«columns()»} columns</p>
+!! E004.shown  who: A piece of markup
+!!   does: calls `columns`, which uses `dom.window.innerWidth`
+}
+--- corrected
+component Gallery(List<string> photos) {
+  source number width = sources.windowSize().width
+  function number columns() { return math.floor(width / 200) }
+  <p>@{photos.length} photos in @{columns()} columns</p>
+}
+--- lookalike
+component Gallery(List<string> photos) {
+  mut number wide = 1
+  function number columns() { return math.floor(dom.window.innerWidth / 200) }
+  <button on:click=@{() => wide = columns()}>Fill the window</button>
+  <p>@{photos.length} photos in @{wide} columns</p>
+}
+
+=== The browser's language, read on a server
+From: JS.
+Row: E9.
+--- wrong, lib/greeting.server.lr
+@public
+expose function string greeting() {
+  return if («dom.navigator.language».startsWith("de")) "Hallo" else "Hello"
+!! E004.server  does: uses `dom.navigator.language`
+}
+--- corrected
+@public
+expose function string greeting(string language) {
+  return if (language.startsWith("de")) "Hallo" else "Hello"
+}
+--- lookalike, lib/greeting.client.lr
+function string greeting() {
+  return if (dom.navigator.language.startsWith("de")) "Hallo" else "Hello"
+}
+
+=== The page's title, changed by a worker
+Row: E9.
+--- wrong, lib/count.worker.lr
+function number countWords(string text) {
+  number words = text.split(" ").length
+  «dom.document.title» = "@{words} words"
+!! E004.worker  does: uses `dom.document.title`
+  return words
+}
+--- corrected
+function number countWords(string text) {
+  return text.split(" ").length
+}
+--- lookalike, ui/words.component.lr
+component Words(string text) {
+  effect { dom.document.title = "@{text.length} letters" }
+  <p>@{text}</p>
+}
