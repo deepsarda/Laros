@@ -13,6 +13,7 @@
 
 pub mod body_graph;
 pub mod contexts;
+pub mod facts;
 pub mod inputs;
 pub mod links;
 pub mod places;
