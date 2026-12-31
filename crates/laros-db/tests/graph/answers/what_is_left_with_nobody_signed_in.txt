@@ -82,6 +82,8 @@ import { Post } from "~/db/posts"
 expose function Post getPost(string slug) {
   return db.posts.postBySlug(slug)?
 }
+--- errors
+L002 routes/blog/[slug]/post.server.lr:5
 --- answer
 signed_out(getPost)
   fixes        false

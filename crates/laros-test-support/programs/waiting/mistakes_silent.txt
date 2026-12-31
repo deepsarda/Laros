@@ -18,7 +18,6 @@ A click that calls a function of the server which saves
 A comment's author made owned while a reader waits for the answer
 A day in the visitor's time zone, worked out in `db/`
 A field read from the database's answer, with `?.` and no `?` behind it
-A file with the members' emails for everyone
 A function of `db/` that asks who's signed in
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that gives back a handler
@@ -41,7 +40,6 @@ A link that signs out whoever follows it
 A list in `db/` that also counts who asked
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
-A list of members as JSON for everyone
 A local field that keeps a member's email
 A menu that holds the name of a function which changes state
 A menu whose row holds a function that saves
@@ -56,8 +54,6 @@ A permission for messages that's asked for as a box is ticked
 A plain value from a function that calls another one, which reads a store
 A plain value from a function that reads a prop
 A plain value from a function that reads the state
-A post for everyone that has its author's email in it
-A profile for everyone that only marks which one is the visitor's own
 A provider that asks another function who's signed in
 A provider that counts its calls with a limited function
 A provider that needs an admin, whose provider needs it back in another file
@@ -65,7 +61,6 @@ A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
 A rate from another service, kept in the app's own database
 A read from the database without its `?`
-A sign-up that gives the new member back
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
@@ -78,7 +73,6 @@ An id that the browser sends as one that's owned
 An invoice for admins, read by everybody who's signed in
 An optimistic change that reads the input's text
 An optimistic change that reads the input's text in a function
-Orders for a guest too, behind a test that only writes a log line
 Posts that are out by now, by the clock of `db/`
 The address of the page, read in its text
 The browser's language, read on a server

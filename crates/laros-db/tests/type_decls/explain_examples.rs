@@ -1,4 +1,4 @@
-//! Automated `explain` compilation checks for all `T` codes and `L001`.
+//! Automated `explain` compilation checks for all `T` and `L` codes.
 //!
 //! For each of them, verifies:
 //! 1. Its `explain` text is non-empty.
@@ -476,6 +476,22 @@ const CASES: &[ExplainCase] = &[
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
         passing: "function void f(Pii<string>? email) {}\n",
+    },
+    ExplainCase {
+        code: Code::L002,
+        path: "lib/user.server.lr",
+        breaking: concat!(
+            "record User { string name; Pii<string> email }\n",
+            "@public\n",
+            "expose function User me() {\n",
+            "  return User { name: \"Ann\", email: \"ann@example.com\" }\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "record User { string name }\n",
+            "@public\n",
+            "expose function User me() { return User { name: \"Ann\" } }\n",
+        ),
     },
 ];
 
