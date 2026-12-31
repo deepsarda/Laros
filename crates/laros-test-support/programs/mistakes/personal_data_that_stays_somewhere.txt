@@ -1,0 +1,303 @@
+Personal data, a `Pii`, may go to whoever asked for it, and into the database. But a link is shared, and a cookie or a
+`local` field stays on the device. So none of them holds any, and an id does instead.
+
+=== A search by email that's kept in the address of the page
+Row: E20.
+--- wrong, routes/members/page.lr
+import { nameOf } from "~/lib/members.server"
+page Members() {
+  url mut «Pii<string>» email = ""
+!! L000.open  text: L005.url-field, label: Pii<string>
+  derived Async<string?> name = nameOf(email).debounce(300ms)
+  <input type="search" field=@{email} aria-label="Email" />
+  match (name) {
+    Pending           => <p>Searching…</p>
+    Failed(e)         => raise e
+    Done(null)        => <p>Nobody has this email.</p>
+    Done(string found) => <p>@{found}</p>
+  }
+}
+--- with lib/members.server.lr
+@public
+expose function string? nameOf(Pii<string> email) { return db.members.nameOf(email)? }
+--- with db/members.lr
+tag Members
+@reads(Members)
+function string? nameOf(Pii<string> email) { return if (email == "asha@example.com") "Asha" else null }
+--- corrected
+import { nameOf } from "~/lib/members.server"
+page Members() {
+  mut Pii<string> email = ""
+  derived Async<string?> name = nameOf(email).debounce(300ms)
+  <input type="search" field=@{email} aria-label="Email" />
+  match (name) {
+    Pending           => <p>Searching…</p>
+    Failed(e)         => raise e
+    Done(null)        => <p>Nobody has this email.</p>
+    Done(string found) => <p>@{found}</p>
+  }
+}
+--- lookalike
+newtype MemberId(string)
+page Members() {
+  url mut string name = ""
+  url mut MemberId? open = null
+  <input type="search" field=@{name} aria-label="Name" />
+  <button on:click=@{() => open = MemberId("m1")}>Asha</button>
+  if (open is MemberId) { <p>Member @{open.value}</p> }
+}
+
+=== A member's page with the email in its address
+Row: E20.
+--- wrong, routes/members/[email]/page.lr
+page Member(«Pii<string>» email) {
+!! L000.open  text: L005.address, label: Pii<string>
+  <h1>@{email}</h1>
+}
+--- corrected, routes/members/[id]/page.lr
+import { MemberId } from "~/lib/members"
+page Member(MemberId id) { <h1>Member @{id.value}</h1> }
+--- with lib/members.lr
+newtype MemberId(string)
+--- lookalike, ui/member.component.lr
+component Member(Pii<string> email) { <p>@{email}</p> }
+
+=== A question of another program with an email in its address
+Row: E20.
+--- wrong, routes/api/taken/route.server.lr
+@public @get
+expose function boolean isTaken(«Pii<string>» email) { return db.members.has(email)? }
+!! L000.open  text: L005.address, label: Pii<string>
+--- with db/members.lr
+tag Members
+@reads(Members)
+function boolean has(Pii<string> member) { return member == "asha" }
+--- corrected
+@public @post
+expose function boolean isTaken(Pii<string> email) { return db.members.has(email)? }
+--- lookalike
+@public @get
+expose function boolean isTaken(string name) { return db.members.has(name)? }
+
+=== A cookie that remembers who gets the newsletter
+Row: E20.
+--- wrong, lib/newsletter.server.lr
+record Reader { @email Pii<string> email }
+cookie «Pii<string>» reader
+!! L000.open  text: L005.kept, label: Pii<string>, verb: kept in a cookie
+@public
+expose function void subscribe(Reader input) {
+  db.readers.add(input.email)?
+  reader.set(input.email)
+}
+--- with db/readers.lr
+tag Readers
+@writes(Readers)
+function void add(Pii<string> email) { log.info("a new reader", email: email) }
+--- corrected
+record Reader { @email Pii<string> email }
+cookie boolean subscribed
+@public
+expose function void subscribe(Reader input) {
+  db.readers.add(input.email)?
+  subscribed.set(true)
+}
+--- lookalike
+newtype ReaderId(string)
+record Reader { @email Pii<string> email }
+cookie ReaderId reader
+@public
+expose function void subscribe(Reader input) {
+  db.readers.add(input.email)?
+  reader.set(ReaderId(random.uuid()))
+}
+
+=== A cookie that keeps the address for the next order
+Row: E20.
+--- wrong, lib/delivery.server.lr
+record Address { Pii<string> street; string city }
+record Delivery { string name; Address address }
+cookie «Delivery» lastDelivery
+!! L000.open  text: L005.kept-field, ty: Delivery, verb: kept in a cookie, field: address.street, label: Pii<string>
+@public
+expose function void deliver(Delivery to) {
+  db.deliveries.add(random.uuid(), to.address.street)?
+  lastDelivery.set(to)
+}
+--- with db/deliveries.lr
+tag Deliveries
+@writes(Deliveries)
+function void add(string id, Pii<string> street) { log.info("a delivery", id: id, street: street) }
+--- corrected
+record Address { Pii<string> street; string city }
+record Delivery { string name; Address address }
+newtype DeliveryId(string)
+cookie DeliveryId lastDelivery
+@public
+expose function void deliver(Delivery to) {
+  DeliveryId id = DeliveryId(random.uuid())
+  db.deliveries.add(id.value, to.address.street)?
+  lastDelivery.set(id)
+}
+--- lookalike
+record Shop { string name; string city }
+cookie Shop lastShop
+@public
+expose function void choose(Shop shop) { lastShop.set(shop) }
+
+=== A session that holds the email, so that each page can show it
+Row: E20.
+--- wrong, lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session «Session»
+!! L000.open  text: L005.kept-field, ty: Session, verb: kept in the session, field: email, label: Pii<string>
+record Session { UserId userId; Pii<string> email }
+record Viewer { UserId userId; Pii<string> email }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId, email: data.email } }
+--- corrected
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId; Pii<string> email }
+@identity(user: userId)
+function Viewer? viewer(Session data) {
+  return Viewer { userId: data.userId, email: db.people.emailOf(data.userId)? }
+}
+--- with db/people.lr
+import { UserId } from "~/lib/identity.server"
+tag People
+@reads(People)
+function Pii<string> emailOf(UserId user) { return "@{user.value}@example.com" }
+--- lookalike
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId; Instant since }
+record Viewer { UserId userId; Instant since }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId, since: data.since } }
+
+=== A tag that names an order by the email of who made it
+Row: E20.
+--- wrong, db/orders.lr
+tag Orders(«Pii<string>» email)
+!! L000.open  text: L005.tag, label: Pii<string>
+@reads(Orders(email))
+function List<string> ofBuyer(Pii<string> email) { return if (email == "asha@example.com") ["Tea"] else [] }
+--- corrected
+newtype BuyerId(string)
+tag Orders(BuyerId buyer)
+@reads(Orders(buyer))
+function List<string> ofBuyer(BuyerId buyer) { return if (buyer.value == "b1") ["Tea"] else [] }
+--- lookalike
+tag Orders
+@reads(Orders)
+function List<string> ofBuyer(Pii<string> email) { return if (email == "asha@example.com") ["Tea"] else [] }
+
+=== A form for the profile that starts with the email of who's signed in
+Row: E20.
+--- wrong, routes/profile/page.lr
+import { Member, me } from "~/lib/members.server"
+import { Viewer } from "~/lib/identity.server"
+page Profile() requires Viewer {
+  derived Member member = await me()
+  local mut Pii<string> «email» = member.email
+!! L000.open  text: L005.local, field: email, read: me, marks: @device @fresh(1h)
+  <label>Email <input type="email" field=@{email} /></label>
+}
+--- with lib/members.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+expose function Member me() requires Viewer { return Member { name: "Asha", email: "asha@example.com" } }
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Member, me } from "~/lib/members.server"
+import { Viewer } from "~/lib/identity.server"
+page Profile() requires Viewer {
+  derived Member member = await me()
+  mut Pii<string> email = member.email
+  <label>Email <input type="email" field=@{email} /></label>
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+page Profile() requires Viewer {
+  local mut Pii<string> email = ""
+  <label>Email <input type="email" field=@{email} /></label>
+}
+
+=== A list of who was written to last, kept on the device
+Row: E20.
+--- wrong, routes/members/page.lr
+import { Member, members } from "~/lib/members.server"
+import { Viewer } from "~/lib/identity.server"
+page Members() requires Viewer {
+  local mut List<Pii<string>> last = []
+  derived List<Member> all = await members()
+  <ul>
+    @for (Member m of all; key m.name) {
+      <li><button on:click=@{() => «last».append(m.email)}>Write to @{m.name}</button></li>
+!! L000.open  text: L005.local, field: last, read: members, marks: @device
+    }
+  </ul>
+  <p>@{last.length} so far</p>
+}
+--- with lib/members.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+@fresh(10m)
+expose function List<Member> members() requires Viewer {
+  return [Member { name: "Asha", email: "asha@example.com" }]
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Member, members } from "~/lib/members.server"
+import { Viewer } from "~/lib/identity.server"
+page Members() requires Viewer {
+  local mut List<Pii<string>> last = []
+  derived List<Member> all = await members()
+  <ul>
+    @for (Member m of all; key m.name) {
+      <li><button on:click=@{() => last.append(m.email)}>Write to @{m.name}</button></li>
+    }
+  </ul>
+  <p>@{last.length} so far</p>
+}
+--- with lib/members.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Member { string name; Pii<string> email }
+@device @fresh(10m)
+expose function List<Member> members() requires Viewer {
+  return [Member { name: "Asha", email: "asha@example.com" }]
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+import { Member, members } from "~/lib/members.server"
+import { Viewer } from "~/lib/identity.server"
+page Members() requires Viewer {
+  local mut List<string> last = []
+  derived List<Member> all = await members()
+  <ul>
+    @for (Member m of all; key m.name) {
+      <li><button on:click=@{() => last.append(m.name)}>Write to @{m.name}</button></li>
+    }
+  </ul>
+  <p>@{last.length} so far</p>
+}

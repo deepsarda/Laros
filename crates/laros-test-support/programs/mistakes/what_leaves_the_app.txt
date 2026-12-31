@@ -153,7 +153,7 @@ component Contact() {
     Pending => <p>Loading…</p>
     Failed(_) => <p>That didn't work.</p>
     Done(Member m) => <button on:click=@{() => «email» = m.email}>Use @{m.email}</button>
-!! L000.open  name: email, read: me
+!! L000.open  text: L005.local, field: email, read: me, marks: @device @fresh(1h)
   }
 }
 --- with lib/members.server.lr

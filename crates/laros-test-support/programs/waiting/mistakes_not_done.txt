@@ -13,9 +13,13 @@ A call of an own function that does nothing but give a value
 A chat's answer that remembers its topic in a cookie
 A click that calls a function of the server which saves
 A click that calls the function of an action
+A code that the message about a wrong one gives away
 A comment's author made owned while a reader waits for the answer
+A cookie that keeps the address for the next order
+A cookie that remembers who gets the newsletter
 A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
+A form for the profile that starts with the email of who's signed in
 A function of `db/` that asks who's signed in
 A function of the app that calls the one it's given, called without a `?`
 A function that changes state, handed by its name to one that calls it inside `.filter`
@@ -23,6 +27,9 @@ A function that deletes a project for any member
 A function that gives back a handler
 A header beside the element of the store that it reads
 A helper with `asOwner`, called by a function that knows who's signed in
+A key of the app in a cookie, for a later request
+A key of the app in a header of an answer
+A key of the app in a message on a phone
 A key of the app in an address that the browser is sent to
 A key of the app in what a server function gives back
 A lambda that changes state, for a function that calls it inside `.filter`
@@ -33,7 +40,9 @@ A limit deep in the server's code that the status doesn't name
 A list for members that doesn't look at who asks
 A list of filters, one of which counts how often it runs
 A list of posts that asks for the likes of each one
+A list of who was written to last, kept on the device
 A local field that keeps a member's email
+A member's page with the email in its address
 A menu that holds the name of a function which changes state
 A menu whose row holds a function that saves
 A menu whose rows hold functions that change state
@@ -47,17 +56,23 @@ A provider that counts its calls with a limited function
 A provider that saves when a member was last here
 A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
+A question of another program with an email in its address
 A quote picked by chance in a function of `db/`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
+A script for the browser with a key of the app in it
+A search by email that's kept in the address of the page
+A session that holds the email, so that each page can show it
 A sign-in that believes whoever the browser says it is
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
 A switch to another organization that believes the browser
+A tag that names an order by the email of who made it
 A test of a button without the store around it
 A timer that saves
 A title with the opening time in the visitor's zone
 A webhook whose helper writes a time in the visitor's zone
+An address with a key of the app in it, made for the browser
 An answer in pieces that signs the visitor out through a helper
 An email about an order that could go out twice
 An email that's awaited, and whose id the browser remembers

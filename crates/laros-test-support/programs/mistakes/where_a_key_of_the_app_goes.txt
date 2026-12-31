@@ -1,0 +1,202 @@
+A key of the app stays on the server. It may go to the service that it's for, into a package and into the log, where its
+name stands in its place. But no answer holds it, and nothing that a person reads.
+
+=== An address with a key of the app in it, made for the browser
+Row: E20.
+--- wrong, lib/maps.server.lr
+@public
+expose function string mapOf(string place) {
+  string address = "https://maps.example/embed?q=@{place}&key=@{«env.mapKey»}"
+!! L000.open  key: mapKey, place: an answer
+  return address
+}
+--- with app.config.lr
+config {
+  env {
+    @masked string mapKey
+    public string publicMapKey
+  }
+}
+--- corrected
+@public
+expose function string mapOf(string place) {
+  return "https://maps.example/embed?q=@{place}&key=@{env.publicMapKey}"
+}
+--- lookalike
+@public @reads()
+expose function number distance(string place) {
+  log.info("asks for a distance", place: place, key: env.mapKey)
+  return http.get<number>(
+    "https://maps.example/distance",
+    query: { "to": place, "key": env.mapKey },
+    headers: { "x-key": env.mapKey }
+  ).orBug("a fixed address")?
+}
+
+=== A script for the browser with a key of the app in it
+Row: E20.
+--- wrong, routes/config/route.server.lr
+@public @get
+function Response config(Request req) {
+  return Response(200, body: "window.mapKey = '@{«env.mapKey»}'", type: "text/javascript")
+!! L000.open  key: mapKey, place: an answer
+}
+--- with app.config.lr
+config {
+  env {
+    @masked string mapKey
+    public string publicMapKey
+  }
+}
+--- corrected
+@public @get
+function Response config(Request req) {
+  return Response(200, body: "window.mapKey = '@{env.publicMapKey}'", type: "text/javascript")
+}
+--- lookalike
+@public @get
+function Response config(Request req) {
+  if (req.header("x-key") != env.mapKey) { return Response(401) }
+  return Response(200, body: "window.map = true", type: "text/javascript")
+}
+
+=== A key of the app in a header of an answer
+Row: E20.
+--- wrong, routes/tiles/route.server.lr
+@public @get
+function Response tiles(Request req) {
+  return Response(200, body: "a tile", headers: { "x-map-key": «env.mapKey» })
+!! L000.open  key: mapKey, place: an answer
+}
+--- with app.config.lr
+config {
+  env { @masked string mapKey }
+}
+--- corrected
+@public @get
+function Response tiles(Request req) {
+  return Response(200, body: "a tile")
+}
+--- lookalike
+@public @get
+function Response tiles(Request req) {
+  return Response(200, body: "a tile", headers: { "x-robots-tag": "noindex" })
+}
+
+=== A key of the app in a cookie, for a later request
+Row: E20.
+--- wrong, lib/partner.server.lr
+cookie string partner
+@public
+expose function void connect(string shop) {
+  log.info("a new shop", shop: shop)
+  partner.set(«env.partnerKey»)
+!! L000.open  key: partnerKey, place: a cookie
+}
+--- with app.config.lr
+config {
+  env { @masked string partnerKey }
+}
+--- corrected
+cookie string partner
+@public
+expose function void connect(string shop) {
+  log.info("a new shop", shop: shop)
+  partner.set(shop)
+}
+--- lookalike
+import { Partner } from "partner-kit"
+Partner partner = Partner(env.partnerKey)
+@public @writes(partners)
+expose function void connect(string shop) { partner.connect(shop).orUnavailable("it takes any shop")? }
+--- with .laros/npm/partner-kit.json
+{
+  "name": "partner-kit",
+  "exports": { ".": {
+    "Partner": { "type": { "named": { "name": "Partner" } }, "value": { "named": { "name": "PartnerClass" } } }
+  } },
+  "types": {
+    "PartnerClass": { "news": [
+      { "params": [{ "name": "key", "type": "string" }], "returns": { "named": { "name": "Partner" } } }
+    ] },
+    "Partner": { "functions": [
+      {
+        "name": "connect",
+        "params": [{ "name": "shop", "type": "string" }],
+        "returns": { "named": { "name": "Promise", "args": ["string"] } }
+      }
+    ] }
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string partnerKey }
+  destinations { partners: Destination { url: "https://partners.example", packages: ["partner-kit"] } }
+}
+
+=== A code that the message about a wrong one gives away
+Row: E20.
+--- wrong, lib/invitations.server.lr
+record Invitation { string code }
+impl Invitation {
+  @validate
+  function List<FieldError> hasACode() {
+    return if (self.code != "") [] else [FieldError { field: code, message: "It's @{«env.inviteCode»}" }]
+!! L000.open  key: inviteCode, place: an answer
+  }
+}
+@public
+expose function void accept(Invitation i) { log.info("a guest", isRight: i.code == env.inviteCode) }
+--- with app.config.lr
+config {
+  env { @masked string inviteCode }
+}
+--- corrected
+record Invitation { string code }
+impl Invitation {
+  @validate
+  function List<FieldError> hasACode() {
+    return if (self.code != "") [] else [FieldError { field: code, message: "Write the code from your letter" }]
+  }
+}
+@public
+expose function void accept(Invitation i) { log.info("a guest", isRight: i.code == env.inviteCode) }
+--- lookalike
+record Invitation { string code }
+@public
+expose function boolean accept(Invitation i) { return i.code == env.inviteCode }
+
+=== A key of the app in a message on a phone
+Row: E20.
+--- wrong, lib/alerts.server.lr
+@writes(push)
+function void tell(PushSubscription device) {
+  match (push.send(device, PushNotification { title: "Your key", body: «env.partnerKey», open: Link("/") })) {
+!! L000.open  key: partnerKey, place: a push
+    Ok => log.info("told")
+    Err(Gone) => log.info("gone")
+  }
+}
+--- with app.config.lr
+config {
+  env { @masked string partnerKey; @masked string pushKey; public string publicPushKey }
+  push { publicKey: env.publicPushKey, privateKey: env.pushKey, contact: "mailto:push@tea.example" }
+}
+--- with routes/page.lr
+page Home() { <h1>Tea</h1> }
+--- corrected
+@writes(push)
+function void tell(PushSubscription device) {
+  match (push.send(device, PushNotification { title: "Your key is ready", open: Link("/") })) {
+    Ok => log.info("told")
+    Err(Gone) => log.info("gone")
+  }
+}
+--- lookalike
+@writes(push)
+function void tell(PushSubscription device) {
+  match (push.send(device, PushNotification { title: "Tea is here", open: Link("/") })) {
+    Ok => log.info("told", key: env.partnerKey)
+    Err(Gone) => log.info("gone")
+  }
+}
