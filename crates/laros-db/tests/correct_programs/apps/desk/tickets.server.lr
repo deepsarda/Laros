@@ -42,7 +42,7 @@ expose function Result<void, TicketError> assign(Assign a) requires Staff {
 }
 
 expose function Result<void, TicketError> takeTicket(TicketId id) requires Staff {
-  return assign(Assign { id: id, to: Staff.userId })
+  return Ok(assign(Assign { id: id, to: Staff.userId })?)
 }
 
 expose function void note(NewNote n) requires Staff {

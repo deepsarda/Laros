@@ -12,7 +12,7 @@ expose function Result<void, SignInError> signIn(SignIn input) uses Cart? {
   boolean ok = crypto.checkPassword(input.password, against: u?.passwordHash)
   if (u is User && ok) {
     SessionData started = session.start(SessionData { userId: u.id, id: SessionId(random.uuid()) })
-    adoptGuestCart(started.userId, Cart)
+    adoptGuestCart(started.userId, Cart)?
     return Ok()
   }
   return Err(WrongPassword)

@@ -106,7 +106,7 @@ expose function void f() {
 --- corrected
 @public @reads()
 expose function void f() {
-  log.info("a", v: http.get<string>("https://example.com"))
+  log.info("a", v: http.get<string>("https://example.com").orBug("a fixed address")?)
 }
 --- lookalike, lib/a.lr
 function number f(number fetch) { return fetch + 1 }

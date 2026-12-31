@@ -462,8 +462,8 @@ import { addTodo } from "~/lib/todos.server"
 
 component AddTodo(string text) {
   function void addBoth() {
-    addTodo(text)
-    addTodo("Tea")
+    addTodo(text)?
+    addTodo("Tea")?
   }
   Action<void, void> add = action(addBoth)
   <button on:click=@{() => { add.run() }}>Add both</button>

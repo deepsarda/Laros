@@ -18,7 +18,11 @@ expose function List<Doc> myDocs() requires Viewer { return db.docs.of(Viewer.us
 expose function Result<Doc, DocError> getDoc(DocId id) requires Viewer { return Ok(mine(id, Viewer.userId)?) }
 
 expose function Result<Doc, SaveError> saveDoc(Doc doc) requires Viewer {
-  if (!(mine(doc.id, Viewer.userId) is Ok)) { return Err(Locked) }
+  match (mine(doc.id, Viewer.userId)) {
+    Ok             => {}
+    Err(NoSuchDoc) => { return Err(Locked) }
+    Failed         => raise
+  }
   Doc? saved = db.docs.save(Viewer.userId, doc)?
   if (saved is Doc) { return Ok(saved) }
   Doc? latest = db.docs.byId(doc.id)?

@@ -256,4 +256,4 @@ tag Rates
 @reads(Rates)
 function List<number> kept() { return [1.12, 1.09] }
 @reads(Rates)
-function number newest() { return kept().first ?? 1 }
+function number newest() { return kept().first? ?? 1 }

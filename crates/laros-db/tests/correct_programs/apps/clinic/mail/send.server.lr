@@ -25,8 +25,10 @@ export function void sendConfirmation(Visit visit, Doctor doctor) {
 @writes(push)
 export function void remind(Email who, PushNotification message) {
   for (PushSubscription device of db.visits.devices(who)?) {
-    if (push.send(device, message, urgency: High, ttl: 1h, topic: "visits") == Err(Gone)) {
-      db.visits.dropDevice(who, device)?
+    match (push.send(device, message, urgency: High, ttl: 1h, topic: "visits")) {
+      Ok        => {}
+      Err(Gone) => db.visits.dropDevice(who, device)?
+      Failed(e) => log.warn("a reminder wasn't sent", failure: e)
     }
   }
 }
