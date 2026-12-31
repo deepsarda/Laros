@@ -1,5 +1,5 @@
 //! How many links a body has whose names are each made from the one before. A `Uses` link goes from "a node → a node that
-//! reads its value" (The graph → 21. Links → The nine kinds), and a name stands for the nodes that its value is made from.
+//! reads its value" (The graph → 21. Links → The eight kinds), and a name stands for the nodes that its value is made from.
 
 use laros_db::graph::body::body_graph;
 use laros_db::{ItemId, file_items};

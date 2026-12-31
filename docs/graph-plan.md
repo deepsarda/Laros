@@ -206,7 +206,7 @@ It's written apart from the code that makes the plans, and shares no function wi
 | What | Where |
 |---|---|
 | 5 kinds of node: Value, Call, Part, Step, Sink | Graph, **The five kinds of node**. Facts, **The body graph, as data** |
-| 8 kinds of link in a body: Uses (with fields), Argument, Control, Inside, Calls, Raises, Writes, Order. The ninth, Refreshes, is built over the app | Graph, **The nine kinds**. Facts, **The body graph, as data** |
+| 7 kinds of link in a body: Uses (with fields), Argument, Control, Inside, Calls, Raises, Writes. The eighth, Refreshes, is built over the app | Graph, **The eight kinds**. Facts, **The body graph, as data** |
 | 8 facts: Key (direct, and through an argument), Runs on, Context, Does, Needs, Knows, Awaited, Labels | Graph, **The eight at a glance**. Facts, **Fact values, as data** |
 | 13 inputs with their properties, and what each kind of answer covers | Graph, **The inputs** and **What each fill covers**. Plan, **The inputs, as data** |
 | `Summary`, with a bottom and a direction for each of its parts | Facts, **Summaries** |

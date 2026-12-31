@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind};
 use laros_hir::{
-    Body, BodyResolution, ExprId, FileKind, InnerBodyId, Item, LocalId, Stmt, ValueKind,
+    Body, BodyResolution, Expr, ExprId, FileKind, InnerBodyId, Item, LocalId, Stmt, ValueKind,
 };
 use laros_types::{BodyTypes, DeclDb, ItemSignatureKind, Ty};
 
@@ -56,6 +56,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         homes: ArenaMap::new(),
         captures: Vec::new(),
         terms: ArenaMap::new(),
+        own: None,
         deciding: Vec::new(),
         entered: 0,
         around: Around::default(),
@@ -68,6 +69,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
             walk.declare(ValueNode::Param, param, None);
             walk.terms.insert(param, Term::new(TermRoot::Param(at), []));
         }
+        walk.declare_self();
         let gives = if let ItemSignatureKind::Function(function) = &db.signature(item).kind {
             Gives::of(&function.return_ty)
         } else {
@@ -139,6 +141,8 @@ struct Walk<'a> {
     /// Which value a name stands for, where the code says it: a parameter of the declaration, and a constant that's set
     /// to one or to `Viewer`.
     terms: ArenaMap<LocalId, Term>,
+    /// The `self` of a method.
+    own: Option<Read>,
     /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
     deciding: Vec<(u32, Branch)>,
     /// How many pieces of code the walk has gone into.
@@ -312,6 +316,18 @@ impl Walk<'_> {
         self.within(around, |this| {
             this.declare(kind, local, init);
         });
+    }
+
+    /// Makes the node for the `self` of a method, if its code reads it.
+    fn declare_self(&mut self) {
+        let mut code = self.of.body.exprs.iter();
+        let own = code.find(|(_, it)| **it == Expr::SelfValue);
+        if let Some((own, _)) = own.filter(|_| self.item.container.is_some()) {
+            let cause = self.enter(Origin::Expr(own));
+            let ty = self.of.types.expr_ty.get(own).cloned();
+            let node = self.node(NodeKind::Value(ValueNode::Param), cause, ty);
+            self.own = Some(self.read_of(node, cause));
+        }
     }
 
     /// Makes the node of a name that's bound to a value of its own.

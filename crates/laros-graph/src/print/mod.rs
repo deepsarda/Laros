@@ -287,6 +287,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
         NodeKind::Step(StepKind::Raise) => "Step(raise)".to_owned(),
         NodeKind::Step(StepKind::NotFound) => "Step(notFound)".to_owned(),
         NodeKind::Sink(SinkKind::Href) => "Sink(href)".to_owned(),
+        NodeKind::Sink(SinkKind::Head) => "Sink(head)".to_owned(),
     }
 }
 

@@ -218,8 +218,10 @@ impl Walk<'_> {
                     this.body(block, Gives::Nothing);
                 });
             }
-            // The rows of the walk table that aren't built yet.
-            Expr::SelfValue => {}
+            Expr::SelfValue => {
+                let own = self.own.clone();
+                reads.extend(own.map(|own| self.read_name(&own, cause)));
+            }
             Expr::Missing | Expr::Lit(_) | Expr::EmptyBraces | Expr::Nothing | Expr::Null => {}
         }
     }

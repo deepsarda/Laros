@@ -1,12 +1,13 @@
 //! Blocks and their statements: what's declared, what runs under a condition, and what a block gives.
 
 use laros_hir::{
-    AssignOp, BlockId, BlockRole, ElseBranch, Expr, ExprId, LocalId, MatchArm, MatchArmBody,
-    Resolution, Stmt, StmtId,
+    AssignOp, BlockId, BlockRole, ElseBranch, Expr, ExprId, HeadEntry, LocalId, MatchArm,
+    MatchArmBody, Resolution, Stmt, StmtId,
 };
 
 use super::super::model::{
-    BodyPlace, Branch, LinkEnd, LinkKind, Named, NodeId, NodeKind, Origin, StepKind, ValueNode,
+    BodyPlace, Branch, LinkEnd, LinkKind, Named, NodeId, NodeKind, Origin, SinkKind, StepKind,
+    ValueNode,
 };
 use super::bodies::{Gives, Source};
 use super::reads::{Read, waited};
@@ -39,7 +40,10 @@ impl Walk<'_> {
                 self.homes.insert(local, self.here);
             }
         }
-        for stmt in &block.stmts {
+        // A `head` may name what the block declares below it.
+        let is_head = |stmt: &&StmtId| matches!(self.of.body.stmts[**stmt], Stmt::Head(_));
+        let (heads, lines): (Vec<_>, Vec<_>) = block.stmts.iter().partition(is_head);
+        for stmt in lines.into_iter().chain(heads) {
             let mut unused = Vec::new();
             let is_last = last == Some(stmt);
             let reads = if is_last { &mut *reads } else { &mut unused };
@@ -160,9 +164,17 @@ impl Walk<'_> {
                     },
                 );
             }
+            Stmt::Head(entries) => {
+                for value in entries.iter().map(HeadEntry::value) {
+                    let cause = self.enter(Origin::Expr(value));
+                    let ty = self.of.types.expr_ty.get(value).cloned();
+                    let line = self.node(NodeKind::Sink(SinkKind::Head), cause, ty);
+                    let reads = self.reads(value);
+                    self.uses(&reads, line);
+                }
+            }
             // The rows of the walk table that aren't built yet.
-            Stmt::Head(_)
-            | Stmt::Mock { .. }
+            Stmt::Mock { .. }
             | Stmt::Provide(_)
             | Stmt::Setting { .. }
             | Stmt::EnvDefault { .. }

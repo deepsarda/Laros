@@ -81,7 +81,8 @@ pub struct NodeId {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BodyGraph {
     pub id: BodyId,
-    /// In written order. A node's place in here is its number.
+    /// In written order, but a `head` counts as the last line of its block, since it may name what's declared below it. A
+    /// node's place in here is its number.
     pub nodes: Vec<Node>,
     /// In the order in which their causes are written.
     pub links: Vec<Link>,
@@ -185,7 +186,8 @@ impl NodeKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueNode {
-    /// A parameter or a prop. The parameters are a body's first nodes, in their order.
+    /// A parameter or a prop. The parameters are a body's first nodes, in their order, and behind them the `self` of a
+    /// method, if the method reads it.
     Param,
     /// It changes by itself, as an `Async` does.
     Live,
@@ -288,6 +290,8 @@ pub enum StepKind {
 pub enum SinkKind {
     /// An attribute that takes an address: `href`, `src` and the like.
     Href,
+    /// A line of a `head`, like `title: post.title`.
+    Head,
 }
 
 /// One node depending on another.
@@ -341,7 +345,7 @@ pub enum LinkEnd {
     Body(BodyId),
 }
 
-/// What a link means (The graph → Links → The nine kinds). Links with one cause stand in this order.
+/// What a link means (The graph → Links → The eight kinds). Links with one cause stand in this order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum LinkKind {
     /// The second part stands in the first.

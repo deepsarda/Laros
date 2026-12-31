@@ -138,6 +138,7 @@ impl Walk<'_> {
         }
         let root = match (&of.body.exprs[at], of.names.expr_resolutions.get(at)) {
             (Expr::Lit(literal), _) => constant(literal),
+            (Expr::SelfValue, _) => Term::new(TermRoot::Param(number(of.body.params.len())), []),
             (case, _) if let Some((union, _)) = of.types.cases.get(&at) => {
                 let name = if let Expr::Path(path) = case {
                     path.segments.last()

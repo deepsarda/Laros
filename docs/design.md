@@ -23074,7 +23074,7 @@ For what you *choose* as an app author, like `await` or `match`, and what each c
 | ---: | --- | --- |
 | 19 | **Where the graph sits in the pipeline** | Which stages of the compiler the graph is, and what it reads from outside |
 | 20 | **Nodes and bodies** | The five kinds of node, what a body is, how bodies become a route, and node ids |
-| 21 | **Links** | The nine kinds of link |
+| 21 | **Links** | The eight kinds of link |
 | 22 | **Facts** | The eight facts, how each is seeded and how it travels, and what each written declaration sets or bounds |
 | 23 | **What links become: the mechanism table** | Every piece of run-time work a link becomes, and the run-time work no link makes |
 | 24 | **Server code: the schedule** | How server code runs as if line by line, the `after response` step, and code with no visitor |
@@ -26037,7 +26037,7 @@ The whole pipeline, with its diagram, is in Compiler → **The pipeline**. Each 
 | **Call** | One call that leaves the body: a read, a write, a `db.` or `http` call, an npm function, a plain function, a provider called directly, a worker function, a client file's function, an API of the standard library (`name.trim()`, `format.money(m)`, `time.zone()`) | `getProduct(id)`, `db.todos.toggle(...)`, `parseCsv(text)`, `seal(text, key)` |
 | **Part** | A piece of markup the compiler decides about on its own: an element with something dynamic, an `if`, `for` or `match`, inserted markup like `@{children}`, a component use, a built-in component, a `<Boundary>` and its catch arm. And a text that shows a value, where no element holds it inside its arm, its body or a component's tags, or where an answer may have to leave it to the browser: it reads a value no server knows, the visitor's zone or the URL | `match (product)`, `<AddToCart>`, the text in `Done(Cart c) => @{c.name}` |
 | **Step** | A statement with an effect you can observe, in code that runs top to bottom | `title = ""`, `log.info(...)`, `send(piece)`, `notFound` |
-| **Sink** | A place a value ends up that can refuse it: a response, a shared copy, a form's saved input, the device store, a URL, logs, metric labels, an npm package or outside service. And the four **first-byte sinks**: the status, `head`, a redirect and a cookie | `status`, a `url` field, an `href`, `mailer.send(to: …)` |
+| **Sink** | A place a value ends up that can refuse it: a response, a shared copy, a form's saved input, the device store, a URL, logs, metric labels, an npm package or outside service. And the four **first-byte sinks**: the status, `head`, a redirect and a cookie. **Only an address in an attribute and a line of `head` are nodes of their own.** Anywhere else the node that takes the value is the sink: the call that it's given to, the field, the body's result | `status`, a `url` field, an `href`, `mailer.send(to: …)` |
 
 ### Bodies
 
@@ -26088,11 +26088,11 @@ The rest of the marker encoding is in Compiler → **15. The page plan, the sche
 
 ## 21. Links
 
-A **link** is one node depending on another. There are nine kinds, and each one records its **cause**: the code that made it. An error message's chain is a list of links with their causes (see **Errors: one rule**).
+A **link** is one node depending on another. There are eight kinds, and each one records its **cause**: the code that made it. An error message's chain is a list of links with their causes (see **Errors: one rule**).
 
 *Example first.* On the product page, `id` is passed to `getProduct(id)`: an **Argument** link. `match (product)` reads `product`: a **Uses** link. The `match` decides whether `notFound` runs: a **Control** link. The Add to cart handler calls `add.run(...)`: a **Writes** link, which steers the action and reads nothing.
 
-### The nine kinds
+### The eight kinds
 
 | Link | From → to | Means | Example |
 | --- | --- | --- | --- |
@@ -26103,7 +26103,6 @@ A **link** is one node depending on another. There are nine kinds, and each one 
 | **Calls** | a node → a body | B's code runs for A: a call, a component use, a handler's call, a form or an action checking its input record, and an action's or a form's `onDone:` handler, which the runtime calls when a run succeeds. `prefetch(read)` is a Calls link marked **early** | a form → `SignupInput.passwordsMatch`; `setup` → its `onDone:` lambda |
 | **Raises** | a raise point → where the failure shows | A failure goes to the nearest written boundary that can take it, or stays in the smallest part around it. A gate's refusal goes to the route | the cart badge's `raise e` → the badge itself |
 | **Writes** | a body or step → a value or read | A changes or **steers** B: an assignment, a store setter, `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and the target of `.optimistic` | Add to cart's handler → `getMyCart` |
-| **Order** | a step → the next step | B's effect comes after A's | `db.orders.create(...)` → `return` |
 | **Refreshes** | a write → a read | A save changes data the read depends on, by their tags | `addTodo` → `listTodos` |
 
 ### Five things about them
@@ -26112,7 +26111,8 @@ A **link** is one node depending on another. There are nine kinds, and each one 
 - **A Writes link carries no key.** The handler that steers a live value doesn't depend on that value. That's why Add, Add to cart, Retry, Stop and `ctx.retry()` all sit in the shared copy.
 - **An `.optimistic` change links to the read's declaration**, not to one call. Whether the parts that show that read ship is decided once for every route under the handler's layout, and once for both copies of a route (key rule 5).
 - **An action's status is a value like any other state.** It may be passed to a read, as an Argument link, the way a `mut` is. `await add.status` stays an error (error case 2), because a status isn't a read a server can start.
-- **Order and Refreshes carry no fact.** The schedule and the answer to a save read them.
+- **A Refreshes link carries no fact.** The answer to a save reads it.
+- **That one step comes after another is no link.** The nodes of a body stand in the order in which they're written, and the schedule reads that.
 - **A link to another page is none of these.** An `href` or a `redirect` depends on nothing in the page it leads to. The compiler lists every one written in a body, and loading pages ahead and each action's trips read that list.
 
 Two cases that look like one kind of link and are another:
@@ -26595,7 +26595,7 @@ The runtimes' design must also cover these twelve kinds of work, which no link i
 
 ### What the schedule is built from
 
-A read is a call node, its first use is a Uses link, and written order is a chain of Order links. Where each read starts and is waited for comes from those links and the facts. It's worked out during analysis, before any code is emitted, so hover shows it.
+A read is a call node, its first use is a Uses link, and the nodes stand in written order. Where each read starts and is waited for comes from that order, the links and the facts. It's worked out during analysis, before any code is emitted, so hover shows it.
 
 ### How the schedule is built
 
@@ -31449,14 +31449,14 @@ pub struct BodyGraph {
     own_context: Option<Context>,     // fixed by where the body is written, or None: taken from each call
 }
 pub struct Node { kind: NodeKind, origin: Origin, region: u32, ty: Ty, given: Box<[Given]> }    // ty: from infer, Unknown included
-pub struct Given { term: Term, functions: Box<[Callee]> }    // what a call gives one parameter (below)
+pub struct Given { term: Term, functions: Box<[Callee]>, context: Option<Context> }    // what a call gives one parameter (below)
 pub enum Origin { Expr(ExprId), Pat(PatId), Element(ElementId), Stmt(StmtId), Param(u32) }  // the anchor
 pub enum NodeKind {
     Value(ValueKind),     // a parameter or prop, a value captured from around the body, a use of `dom` or of a ref, a constant, mut, derived, url, local, source, ref, mount, a live value, a function value
     Call(Callee),         // a call that leaves the body, a component use included
     Part(PartKind),       // an element with something dynamic, an if, for or match in markup, a text with no element of its own, inserted markup, a component use, a <Boundary>
     Step(StepKind),       // an assignment, a log call, send, report, notFound, raise, a session or cookie change
-    Sink(SinkKind),       // a response, a url or local field, an href, logs, a metric label, a package or service argument, a cookie…
+    Sink(SinkKind),       // an attribute that takes an address, like `href`, and a line of a `head`
 }
 pub enum Callee {
     Item(ItemId),         // of the project: a function, a method of an impl, a component, a top-level constant
@@ -31475,6 +31475,7 @@ pub struct Link {
     is_awaited: bool,     // an `await` waits for the value
     is_condition: bool,   // a Uses link from what only picks the value, like the condition of an if
     param: Option<u32>,   // into a call: the parameter that gets the value, by its place in the node's `given`
+    status: Option<StatusPart>, // what's read of a live value beside its data: `add.status`, a stream's `p.partial`
 }
 pub enum LinkEnd {
     Node(u32),            // a node of this body
@@ -31482,15 +31483,16 @@ pub enum LinkEnd {
     Inner(NodeId),        // a node of a body right inside this one: the one it has for a value captured from here
     Body(BodyId),         // the body that a call runs
 }
-pub enum LinkKind { Inside, Control(Branch), Uses, Argument, Calls, Raises, Writes, Order }
+pub enum LinkKind { Inside, Control(Branch), Uses, Argument, Calls, Raises, Writes }
 pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm: by its place among the arms; an `else if` is another `if` in the Else
 ```
 
+- **The nodes of a body stand in the order in which they're written**, and the schedule relies on it: of two steps in code that runs top to bottom, the one with the lower number runs first. So no link says which one is next. Only a `head` counts as the last line of its block, since it may name what the page declares below it.
 - **`NodeId` is the node's place in written order** in its body, so it's stable while nothing above it in the body changes, and it's never a position. It's what **Diagnostics** keeps in a `GraphError`'s two ends, and its `origin` gives the anchor (**Diagnostics**, under **Anchors: where a diagnostic points**).
 - **A body has a node of its own for each value that it captures**: a `Value` of the kind `Captured`, made where the code first reads it, one for each value however often it's read. Links go out from it as from a parameter, with the fields that are read. So a link always starts at a node of its own body, and every place that uses the value is found. *Why a link to the body as a whole isn't enough:* with `body=@{(Row v) => <td>@{p.name}: @{v.count}</td>}`, the `<td>` depends on the page's `p`. If only the body had that link, the key of the `<td>` wouldn't hold `p`, **the plan could put it into an answer for everybody, and nobody would notice**. In the same way `log.info(o.email)` in a handler would get past the check of labels.
 - **A lambda in a lambda captures from the body right around it.** Where the inner one reads something from further out, the one between has a captured node for it too, so such a link crosses one border at a time. A `Writes` link names the declaration's own node, however far out it is. A provided value, a store and a top-level constant aren't captured: each has a seed or a callee of its own.
 - **A call of a function of the item by its name needs no captured node, but the lambda around the call takes on what that function holds**: a `Uses` link from the function's value node to the lambda's. With `Label { text: () => describe() }`, where `describe` reads `p.name`, the lambda sits in a record, and a later call of it only knows what the function value holds. Without the link, `p` would be missing there. In a lambda inside a lambda, the outer one gets a captured node for `describe`, by the same rule of one border at a time. An `effect`, a timer's block and an event's have no function value, so they have no such link.
-- **A call says what it gives each parameter.** Its node's `given` has one entry for each parameter or prop, in the order of the declaration: which value it is, as a term (**The carry rule: a summary across a call**, step 2), and if it's a function, what a call of it calls. **The `self` of a method stands behind the parameters**, so each of the others keeps the place that its `Param` node has. Where nothing in the project declares the callee, there's one for each argument as it's written. **So a literal that a call is given is in the graph**: `byId("p9")` reads other data than `byId("p8")`. No other literal is.
+- **A call says what it gives each parameter.** Its node's `given` has one entry for each parameter or prop, in the order of the declaration: which value it is, as a term (**The carry rule: a summary across a call**, step 2), and if it's a function, what a call of it calls, and the context that a function of the library runs it in, if it fixes one: a function that's given as a task or a handler runs later. **The `self` of a method stands behind the parameters**, so each of the others keeps the place that its `Param` node has. Where nothing in the project declares the callee, there's one for each argument as it's written. **So a literal that a call is given is in the graph**: `byId("p9")` reads other data than `byId("p8")`. No other literal is.
 - **Refreshes is the one kind of link not built here.** It joins a save and a read by their tags, over the whole app, so the plan builds it from summaries' tags (**The page plan, the schedule, and markers and ids in the HTML**, under **Refreshes: the tag graph**).
 - **A `@catch` block gets a graph of its own**, `catch_graph(item, block)`, built from `catch_infer`'s types (**Type checking**, under **A `@catch`, in two queries of its own**), and facts of its own, `catch_facts(item, block)`. The block's types wait for `catch_report`, which reads the boundary lists of `body_facts(item)`, and the awaited regions, which come from the graph without the `@catch` blocks. So **`body_facts` never reads a fallback's facts**, and the fallback's facts join the item only in `summary(item)` (below, under **Summaries**), which nothing on that path reads. Read that way, a component with a boundary and a fallback has no cycle. Two cases still close one, and both are solved in rounds (below, under **Rounds, by salsa's fixed point**): **a component that renders itself inside its own boundary**, whose content's list then holds its own summary, fallback included; and **a boundary nested inside another in one body**, whose fallback raises to the outer boundary, so the outer list in `catch_report(item)` needs `catch_facts` of the inner fallback, which waits for `catch_infer` of that block, which waits for `catch_report(item)`. The lists only grow, so the rounds end.
 
@@ -31498,7 +31500,7 @@ pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm
 
 | The body holds | The walk makes | And these links |
 | --- | --- | --- |
-| A parameter or prop | A `Value` node, before every other node of the body | None yet: the caller's arguments fill it, through the summary's `Param` slot |
+| A parameter or prop, and the `self` that a method reads, as its last parameter | A `Value` node, before every other node of the body | None yet: the caller's arguments fill it, through the summary's `Param` slot |
 | A value declaration (`T x = v`, `mut`, `derived`, `url mut`, `local mut`, `source`) | A `Value` node of its kind | `Uses` from each node of `v`; an `await` inside `v` is a `Uses` link marked `is_awaited` |
 | A call of an exposed function (a read or a write) | A `Call` node | `Argument` from each argument's node: a value passed to a read decides who starts it (The graph → **Links**, under **Five things about them**). `Calls`, as below the table |
 | A call of any other function, an API or a package export, a method included | A `Call` node | `Uses` from each argument's node, recording the fields read. `Calls`, as below the table |
@@ -31515,8 +31517,8 @@ pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm
 | `.run`, `.refresh`, `.retry`, `.cancel`, `.reset`, `.submit`, and `.optimistic`'s target | A `Step` node | `Writes` to the live value's node, for `.optimistic` to that of the read it changes: in a handler, both are the component's (`LinkEnd::Outer`). The read's call names its function, and an action's or a form's declaration the one it runs. It reads nothing, and it has no `Calls` link, not even `.run` and `.submit`: they start a run, and call nothing themselves (The graph → **Links**, under **Five things about them**) |
 | `raise`, `raise e`, `notFound` | A `Step` node | `Raises` to the part around it; `Control` from the arm's match |
 | `return v`, and a value block's last line | Nothing new. **In a body that gives `Markup`, `v` is walked as markup**: `(Person p) => badge(p.name)` and a function's `return <b>@{name}</b>` make the parts that they would make in a component | `Uses` from `v` to the body's `result` node |
-| A place a value ends up: an `href`, a `redirect`'s link, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie, `head` | A `Sink` node of its kind | `Uses` from the value, also where the element's part has one from it |
-| Two steps in code that runs top to bottom | Nothing new | `Order` from the first to the next |
+| An attribute that takes an address, like `href`, and a line of a `head` | A `Sink` node of its kind | `Uses` from the value, also where the element's part has one from it |
+| Any other place where a value ends up: a `redirect`'s link, a `url` or `local` field, a log call's arguments, a metric label, a package's or service's argument, an exposed function's `return`, a cookie | Nothing new, since the node is there already: the call, with the parameter that the link into it names, the step that writes the field or the field itself where it starts, and the body's `result` | None more |
 | `Expr::Missing`, `Stmt::Missing` | No node | None: an error node is transparent, and what it holds is walked as usual (**Error nodes**, rule 1) |
 
 **Every call of a body of the project makes a `Calls` link**, out of its node and into that body: a read, a write, a helper, a component's use, a function or a lambda of the same body. An API and a package export have no body here, so the callee stands in the node alone.
@@ -31630,7 +31632,7 @@ pub enum StateRef { Local(LocalId), StoreField(ItemId, Name) }                  
 | `Calls`, to any other function, an API or a package | The callee's own key, terms filled; each argument's key reaches the call node by its `Uses` link, used or not: rule 3 |
 | `Control` | Nothing, except from a page gate: that admission is added by the route steps, since it reaches every read the page renders, in other bodies too (rule 4; **Keys and the route graph**, under **What the route adds**) |
 | `Writes` from `.optimistic` | Nothing here. The State input it adds to the parts that show the read depends on which handlers can be on screen with them, a question about routes (rule 5) |
-| `Inside`, `Raises`, `Order` | Nothing |
+| `Inside`, `Raises` | Nothing |
 
 **`Clock`, `Random` and `ZoneRead` are resolved where the place is known**, by The graph → **Inputs and keys**, under **The clock**, and key rule 3. In a call made from server code outside a read they become `Request`, and `ZoneRead` becomes `Zone`; in browser code, `Browser`; inside a read's own body, the clock is the read's own data, and adds nothing. **In render code** (the `pure` and `initializer` regions of a component, a page or a layout), which a server or the browser may fill, as the plan decides per route: the clock and randomness become `Browser` (The graph → **Inputs and keys**, under **The inputs**: "the visitor's clock", "randomness in a component"), and `ZoneRead` becomes `Zone`, so the part is filled by whoever makes the fill around it (same tab, under **The zone: the one input whose answer changes with the request**). A plain function called from another plain function keeps them unresolved in its own summary, for its caller to resolve. **Keys and the route graph** reads them resolved, by this rule.
 
@@ -33810,7 +33812,7 @@ pub struct LinkPlan { route: RouteId, in_view: InView, on_intent: Box<[(ReadRef,
 pub enum IntentFact { May, CallsAService(DestinationRef), Writes, RateLimited, ProviderSetsCookie(TypeDefId), CarriesWhatThePersonMade }
 ```
 
-**Trips** (`action_plan(item)`, for an action's browser function). The trips rule's table is The graph → **Trips**, under **Every action's trips, shown**. The function's body graph is walked along its `Order` links: each exposed call, waited for on its line, is one trip; calls inside one `Async.all` share one; an `http.browser` call is one; a worker call, a `dom` call, a client file's function, a passkey or a payment prompt is zero, named as a step between trips. An action over one exposed function is one trip. Then the page a `Done` arm leads to: one more, two on a host where the CDN answers it and its personal parts come by their own request, none when the save's answer carries it. That last count reads the target's plan, so `action_plan` reads `route_plan` of the target route. **Nothing in a route's plan reads `action_plan`**: hover, `laros inspect`, the build report and the manifest do. That's what keeps a form that saves and reloads its own page from closing a cycle (below, under **Queries, and what an edit rebuilds**, "No cycle").
+**Trips** (`action_plan(item)`, for an action's browser function). The trips rule's table is The graph → **Trips**, under **Every action's trips, shown**. The nodes of the function's body graph are walked in written order: each exposed call, waited for on its line, is one trip; calls inside one `Async.all` share one; an `http.browser` call is one; a worker call, a `dom` call, a client file's function, a passkey or a payment prompt is zero, named as a step between trips. An action over one exposed function is one trip. Then the page a `Done` arm leads to: one more, two on a host where the CDN answers it and its personal parts come by their own request, none when the save's answer carries it. That last count reads the target's plan, so `action_plan` reads `route_plan` of the target route. **Nothing in a route's plan reads `action_plan`**: hover, `laros inspect`, the build report and the manifest do. That's what keeps a form that saves and reloads its own page from closing a cycle (below, under **Queries, and what an edit rebuilds**, "No cycle").
 
 **The move rule** (The graph → **Trips**, under **The move rule: which lines may run on the server in one trip**). From the first exposed call, the walk extends a run of lines while each line passes rules 1 to 3, and ends it at the first that doesn't, recording which rule and which line. The longest run from the first exposed call to the last is `move_run`, or none with the line that stopped it. Hover reads it to say what `laros fix` would make the action, or why it offers nothing; writing the function is `laros fix`'s (**The tools built on the compiler**, under **Where its edits come from**).
 
@@ -34006,7 +34008,7 @@ Every other call is `OnItsLine`, with the first reason that ruled it out. **`Asy
 
 **2. Sort each step.** A step you could observe is the step table's (API reference → **10.4 The step rule: server code runs as if line by line**): a `log` line, a metric, a `send` whose answer nothing reads and a `report` are **queued**; a write, a cookie or session change, a call the compiler can't see into, `sleep`, a clock or `random` read, a `send` whose answer is read, and every exit (a `return`, a `raise`, running off the end) **wait**. For a standard-library API, which it is comes from its row of the names data, which records the reference's "Reads · writes · fails" column ("A queued step", "A step that waits on its own line"). An assignment to a local, a plain expression, a `?` that passes, and a read waited for on its own line aren't steps.
 
-**3. Walk the body, keeping the reads that may be outstanding.** The walk follows the body's control flow: `Order` links in a block, both sides of a branch, a loop's body back to its head. At each point it keeps the set of background reads that **may still be outstanding**: started on some path to here, and not waited for on that path. Where paths meet, the sets are joined; a loop is walked until the set at its head stops growing, which it does, since the set only grows and the body's starts are finite.
+**3. Walk the body, keeping the reads that may be outstanding.** The walk follows the body's control flow: a block's nodes in written order, both sides of a branch, a loop's body back to its head. At each point it keeps the set of background reads that **may still be outstanding**: started on some path to here, and not waited for on that path. Where paths meet, the sets are joined; a loop is walked until the set at its head stops growing, which it does, since the set only grows and the body's starts are finite.
 
 | The walk meets | It writes | And the set |
 | --- | --- | --- |
