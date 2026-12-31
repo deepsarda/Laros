@@ -60,16 +60,12 @@ E20  a `Pii` or a masked key goes into a URL, a metric's label, a cookie, a tag,
 E21  a method of an own `impl` on a labeled value logs, saves or sends
 E22  `@reads` that writes, `@writes()` that writes nothing, `Idempotency.key` outside of a write
 E23  a `@get` function writes
-E24  a provider that knows who's signed in through a call, an `@identity` function that calls one naming a provided value
-E25  providers need each other in a circle
 E26  a provider reaches a `@rateLimit`
-E27  server code or a `@schedule` function needs a provider that nothing covers, or a limit `by: Ip`
 E28  `asOwner` where there's a visitor
 E29  an `expose` function takes an `Owned`, and the owner checks
 E30  `time.zone()` where no browser sent the request
 E31  `push.subscribe()` after a wait, `prompt.show()` outside of a click
 E32  a function that returns a `Stream` sets a cookie
-E33  `provide` of a type that no provider returns
 E34  `notFound`, `raise` or `redirect` where nothing can carry it out
 E35  `@get` outside of `route.server.lr`, a tag named like a destination
 E41  a layout doesn't place `children` exactly once outside of branches
