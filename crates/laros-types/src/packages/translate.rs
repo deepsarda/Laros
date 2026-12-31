@@ -513,6 +513,7 @@ pub(super) fn signature_of(kind: ItemSignatureKind) -> Arc<ItemSignature> {
     Arc::new(ItemSignature {
         kind,
         has_code: false,
+        owner_slots: Vec::new(),
         diagnostics: Vec::new(),
     })
 }

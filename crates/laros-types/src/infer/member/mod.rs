@@ -24,6 +24,7 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 use super::InferCtx;
 use super::call::{Called, InnerFunction};
 use super::cases_left::{CasesLeft, Narrowed};
+use super::owned::is_owned;
 use super::result::MemberRef;
 
 /// What a name behind a `.` is.
@@ -235,6 +236,12 @@ impl InferCtx<'_> {
         };
         let ty = self.unifier.resolve_deep(&tested.ty);
         let declared = self.unifier.resolve_deep(&declared);
+        // That a test finds it to be the caller's own counts only where that's asked for.
+        let ty = if is_owned(&declared) {
+            ty
+        } else {
+            ty.without_owner()
+        };
         if let FitResult::IntoUnion(cases) = fits(self.db, &ty, &declared, FitSite::Normal) {
             self.types.read_out_of.insert(expr_id, cases);
         }

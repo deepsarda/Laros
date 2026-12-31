@@ -12,6 +12,7 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::cases_left::way_into;
+use super::super::narrow::Narrowing;
 use super::super::{NULL, VALUE};
 use super::is_try::may_be_null;
 use super::units::error_of_currencies;
@@ -46,9 +47,11 @@ impl InferCtx<'_> {
                 let ty = self.type_comparison(expr_id, op, (lhs, &left), (rhs, &right));
                 let [left, right] = [left, right].map(|ty| self.unifier.resolve_deep(&ty));
                 let (left, right) = ((lhs, &left), (rhs, &right));
+                let mut said = Vec::new();
                 for ((side, ty), other) in [(left, right), (right, left)] {
                     let tested = self.in_front_of_test(side);
-                    let says = if let Some(way) = self.way_to_only_value(ty, other) {
+                    let is_own = self.is_found_to_be_own(side, other.0);
+                    let (there, else_) = if let Some(way) = self.way_to_only_value(ty, other) {
                         // `plan == Free` says as much as `plan is Free`.
                         (tested.with(self.db, &way), tested.without(self.db, &way))
                     } else if matches!(ty, Ty::Nullable(_))
@@ -57,10 +60,18 @@ impl InferCtx<'_> {
                     {
                         // What's equal to a value isn't `null`.
                         (tested.with(self.db, &[VALUE]), None)
+                    } else if is_own {
+                        (tested, None)
                     } else {
                         continue;
                     };
-                    self.narrows((expr_id, op == BinaryOp::Eq), side, says);
+                    let there = if is_own { there.owned() } else { there };
+                    self.narrows((expr_id, op == BinaryOp::Eq), side, (there, else_));
+                    said.push(self.types.narrowings.remove(&expr_id));
+                }
+                // Both sides may say something: `user == Viewer?.userId`.
+                if let Some(said) = said.into_iter().flatten().reduce(Narrowing::beside) {
+                    self.types.narrowings.insert(expr_id, said);
                 }
                 ty
             }

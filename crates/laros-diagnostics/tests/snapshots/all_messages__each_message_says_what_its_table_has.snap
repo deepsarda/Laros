@@ -2549,6 +2549,26 @@ A003.provider: `«function»` calls `«callee»`, which knows who is signed in, 
     - To let them through, write `«uses»` there.
 A003.identity: `«function»` says who is signed in, so it depends on the session alone, and `«callee»` reads `«value»`
     - Call `«callee»` in a provider that has `requires «viewer»`.
+A004.sent: `«value»` is what the caller sent, so it may be somebody else's, and `«asks»` needs the caller's own
+    - Use `«own»` in its place.
+    - Or compare them first: `if («value» == «own») { … }`.
+    - If `«function»` may act for other people, write `@actsFor(«ty»)` on it.
+A004.sent-to-anyone: `«value»` is what the caller sent, so it may be somebody else's, and `«asks»` needs the caller's own
+    - Write `«requires»`, and use `«own»` in its place.
+    - Or compare them first: `if («value» == «own») { … }`.
+    - If `«function»` may act for other people, write `@actsFor(«ty»)` on it.
+A004.plain: `«value»` is a plain `«ty»`, so it may be anybody's, and `«asks»` needs the caller's own
+    - Take an `Owned<«takes»>` in `«function»`, so that whoever calls it has to pass the caller's own.
+A004.unproven: Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own
+    - Use `«own»` in its place, or compare them first: `if («value» == «own») { … }`.
+A004.nobody: Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own
+    - Write `«requires»`, and use `«own»` in its place, or compare them first: `if («value» == «own») { … }`.
+    - If nobody is signed in here, say why it's theirs: `«value».asOwner("the order names its customer")`.
+A004.alone: Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own
+    - If nobody is signed in here, say why it's theirs: `«value».asOwner("the order names its customer")`.
+A004.outside: A browser calls `«function»`, so it can't take or return an `Owned`
+    - Write `«plain»` here.
+    - What the caller sends becomes their own when you compare it with `«own»`, or with `@actsFor(«ty»)` on `«function»`.
 E001.effect: «who» can't change state, but this one «does»
     - To work a value out from others, use `derived`, for example: `derived number total = price * amount`.
     - To load something, use `derived` too, for example: `derived Async<List<Todo>> todos = listTodos()`.

@@ -18,6 +18,7 @@ mod lower_ty;
 mod members;
 mod once_per_app;
 mod overlap;
+mod owners;
 mod page_params;
 mod provided;
 mod runs;
@@ -28,6 +29,7 @@ mod type_decl;
 mod written;
 
 pub(crate) use attributes::marks_of;
+pub(crate) use callers::is_reached_by_a_request;
 pub use checks::compute_decl_checks;
 pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
@@ -38,6 +40,7 @@ pub use lower_ty::lower_body_type_ref;
 pub(crate) use lower_ty::{is_told, item_kind_label, join_segments};
 pub use once_per_app::OncePerApp;
 pub(crate) use overlap::overlap_in_generic;
+pub use owners::{OwnValue, OwnerSlot, own_value};
 pub(crate) use provided::shown_as;
 pub use provided::{
     ForAGuest, Provided, SignedIn, clause_with, is_marked, may_use, without_failure,

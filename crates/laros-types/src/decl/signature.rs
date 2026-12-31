@@ -9,6 +9,7 @@ use laros_hir::TypeRefId;
 
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
+use super::owners::OwnerSlot;
 use super::runs::Runs;
 
 /// A generic type parameter declared on a function, record, union, or component.
@@ -132,6 +133,8 @@ pub struct ItemSignature {
     /// Whether it has an attribute or a default, whose code `infer` checks. Only then does `infer` read the
     /// signature's body, which also changes with the type of each field.
     pub has_code: bool,
+    /// Which parameters of a function have to be the caller's own.
+    pub owner_slots: Vec<OwnerSlot>,
     /// Diagnostics emitted while lowering written types in this declaration's signature header.
     pub diagnostics: Vec<Diagnostic>,
 }

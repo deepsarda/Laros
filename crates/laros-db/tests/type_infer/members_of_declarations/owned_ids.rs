@@ -1,7 +1,9 @@
 //! `asOwner` (API reference → 5.3 Limits and permissions on an endpoint): code that acts with no visitor, like a webhook,
 //! gives an id an owner's type, with the reason in writing. A plain id never fills in for one.
 
-use crate::rows_in_a_project::InProject;
+use laros_diagnostics::messages::A004;
+
+use crate::{programs::Says, rows_in_a_project::InProject};
 
 use super::{may_be_null, mismatch, missing_argument, near_member};
 
@@ -89,17 +91,29 @@ fn an_owned_id_is_an_id_too() {
     WEBHOOK.assert_types(&rows.each_ref().map(|(row, types)| (&row[..], &types[..])));
 }
 
+/// A plain id goes where `asks` needs the caller's own.
+fn not_the_callers(asks: &'static str) -> Says {
+    A004::Plain {
+        value: "o.customer",
+        asks,
+        function: "paid",
+        ty: "UserId",
+        takes: "UserId",
+    }
+    .into()
+}
+
 #[test]
 fn an_id_that_nobody_owns_or_of_another_kind() {
     WEBHOOK.assert_mistakes(vec![
         (
             "tellPaid(«o.customer», o)",
-            mismatch("UserId", "Owned<UserId>"),
+            not_the_callers("tellPaid"),
             "tellPaid(o.customer.asOwner(\"the order names its customer\"), o)",
         ),
         (
             "Owned<UserId> who = «o.customer»",
-            mismatch("UserId", "Owned<UserId>"),
+            not_the_callers("paid"),
             "UserId who = o.customer",
         ),
         // Owned, and the id of an order.

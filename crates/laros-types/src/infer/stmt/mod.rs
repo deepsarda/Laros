@@ -167,6 +167,9 @@ impl InferCtx<'_> {
                         } else {
                             let given = self.check_expr(init_expr, &lowered, FitSite::Normal);
                             self.doubt_arguments(local, &lowered, &given);
+                            if kind == ValueKind::Const {
+                                self.note_owner_of(local, init_expr);
+                            }
                         }
                         self.scope.in_derived_init = saved_derived;
                     }

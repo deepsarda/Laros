@@ -259,6 +259,18 @@ impl Ty {
         }
     }
 
+    /// `UserId` of an `Owned<UserId>`, and `UserId?` where that may be `null`.
+    #[must_use]
+    pub fn without_owner(&self) -> Self {
+        if let Self::Owned(inner) = self {
+            inner.as_ref().clone()
+        } else if let Self::Nullable(inner) = self {
+            Self::nullable(inner.without_owner())
+        } else {
+            self.clone()
+        }
+    }
+
     /// Returns `true` if this type is directly `Unknown`.
     #[must_use]
     pub const fn is_unknown(&self) -> bool {

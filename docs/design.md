@@ -4456,7 +4456,7 @@ expose function List<Todo> todosOf(UserId user) requires Viewer {
 }
 ```
 
-The compiler refuses it: `user` is claimed by the caller, but it fills the owner of `Todos`. Its message says to compare `user` with `Viewer.userId`, or to mark the function `@actsFor(UserId)`.
+The compiler refuses it: `user` is what the caller sent, so it may be somebody else's, and it fills the owner of `Todos`. Its message says to use `Viewer.userId` in its place, to compare the two first, or to mark the function `@actsFor(UserId)`.
 
 - An owner slot only takes an **`Owned<T>`**: a field of the caller's own identity value, like `Viewer.userId`, or a value you've checked against one with `==`, inside the `if`. A value read from the database **doesn't count**, because it isn't the caller's.
 - A `db/` function writes the owner as a plain parameter, `@reads(Todos(owner: owner)) function List<Todo> forUser(UserId owner)`, and the compiler asks every caller for an `Owned<UserId>`: that's why the error points at the call in `todosOf`.
@@ -15374,10 +15374,12 @@ expose function Result<void, ChangeError> removeTodoOf(RemoveTodo r) requires Ad
 **How it crosses calls:** an `Owned<T>` is usable wherever a `T` is; a plain `T` never fills an `Owned<T>`. A `db/` function writes its owner parameter as a plain `T`, and the attribute `@reads(Todos(owner: owner))` makes the compiler ask every caller for an `Owned<T>`. A helper that passes one on writes `Owned<UserId>` in its parameter list. It's never a record field, a union case or a type argument, and an exposed function can't take or return one.
 
 ```
-error: `user` is claimed by the caller, but it fills the owner of Todos.
-       Compare it with Viewer.userId, or mark the function @actsFor(UserId).
-error: `user` is a plain UserId in todosFor, but it fills the owner of Todos.
-       Take an Owned<UserId> in todosFor, so that its callers pass the caller's own id.
+error[A004]: `user` is what the caller sent, so it may be somebody else's, and `db.todos.forUser` needs the caller's own (todos.server.lr:4).
+             - Use `Viewer.userId` in its place.
+             - Or compare them first: `if (user == Viewer.userId) { … }`.
+             - If `todosOf` may act for other people, write `@actsFor(UserId)` on it.
+error[A004]: `user` is a plain `UserId`, so it may be anybody's, and `db.todos.forUser` needs the caller's own (todos.server.lr:8).
+             Take an `Owned<UserId>` in `todosFor`, so that whoever calls it has to pass the caller's own.
 ```
 
 #### `value.asOwner(reason)`
@@ -15723,9 +15725,9 @@ error: session SessionData has no @maxAge, so it would never end. Write @maxAge(
 
 | API | Does | Runs | Reads · writes · fails | Example | Status |
 | --- | --- | --- | --- | --- | --- |
-| `T session.start(T data)` | **Signs someone in**: a new session holding `data`, returned, with a new id and pair secret; the sealed cookie is set first. Everything the browser held for the old session is dropped. **Over an older session it ends nothing on a server**: in this browser its cookies replace the older ones | server | Makes the function a write. Sealed data over 4 kB fails as a `Bug`. A sign-in that checks a password is the costliest call a stranger can make (chapter 3.6) | `session.start(SessionData { userId: u.id, id: id })`, after the starter's sign-in adds the row `id` names | v1 |
-| `T session.update(T data)` | Replaces the session's data **without signing anyone in or out**: switching the active organization, after checking the caller belongs to it; keeping a refreshed library token. **Keeps the id, the pair, the whole end and the idle end**: only a request the person made moves the idle end (a renewal, 6.3). The identity provider's held answer for this session is dropped | server | A write; needs `requires` on the identity value | With `OrgId? orgId = null` in `SessionData` (Security → **Providers**): `session.update(SessionData { userId: Viewer.userId, id: Viewer.sessionId, orgId: org })` | v1 |
-| `T? session.clear()` | **Ends the session.** In a sign-out function (below), the device has already signed out; on the server it returns what the session held, or `null`. In any other function it ends the session only if that function doesn't fail; its answer then says `over` and removes your cookies | the browser at once, then the server; in any other function, server | A write | `SessionData? ended = session.clear()` | v1 |
+| `Owned<T> session.start(T data)` | **Signs someone in**: a new session holding `data`, returned, with a new id and pair secret; the sealed cookie is set first. Everything the browser held for the old session is dropped. **Over an older session it ends nothing on a server**: in this browser its cookies replace the older ones | server | Makes the function a write. Sealed data over 4 kB fails as a `Bug`. A sign-in that checks a password is the costliest call a stranger can make (chapter 3.6) | `session.start(SessionData { userId: u.id, id: id })`, after the starter's sign-in adds the row `id` names | v1 |
+| `Owned<T> session.update(T data)` | Replaces the session's data **without signing anyone in or out**: switching the active organization, after checking the caller belongs to it; keeping a refreshed library token. **Keeps the id, the pair, the whole end and the idle end**: only a request the person made moves the idle end (a renewal, 6.3). The identity provider's held answer for this session is dropped | server | A write; needs `requires` on the identity value | With `OrgId? orgId = null` in `SessionData` (Security → **Providers**): `session.update(SessionData { userId: Viewer.userId, id: Viewer.sessionId, orgId: org })` | v1 |
+| `Owned<T>? session.clear()` | **Ends the session.** In a sign-out function (below), the device has already signed out; on the server it returns what the session held, or `null`. In any other function it ends the session only if that function doesn't fail; its answer then says `over` and removes your cookies | the browser at once, then the server; in any other function, server | A write | `SessionData? ended = session.clear()` | v1 |
 
 Each of these sets the cookie, so it follows the cookie rules below: not in a provider, a page, an `after response` step, a function with `reports`, or one that returns a `Stream`. **A call to a function that can reach one travels alone** (chapter 18.4). An exposed call is already a `POST` with the own-page check, so another site can't sign a visitor out.
 
@@ -41711,7 +41713,7 @@ Three rules use this definition: which endpoints must say `@public`, whether `us
 | Rule | Detail |
 | --- | --- |
 | **One provider per provided type** | The type name is the binding, as in `Viewer.userId`. A test's `provide` replaces the provider for its block |
-| **Where identity values come from** | Only providers and tests. Creating one anywhere else is a compile error |
+| **Where identity values come from** | Only providers and tests. Code may build a record of the same type, but that isn't the provided value, and proves nothing about the caller |
 | **Once per request** | A provider runs at most once per request, however it's reached, with one exception after a lone call: Runtime → **Providers within one call** |
 | **A provider never writes** | Its answer can be reused, so it saves nothing and starts or clears no session. Provided values are read-only records, never stores. It may set **one cookie declared in its own file**, and then it always runs before its request's first byte (API reference → **6.3 Cookies**) |
 | **A provider takes the tags of the reads it makes** | A save to those tags drops the held answer of every session it was made from, whoever saved: a role taken away, or a session's row deleted, shows at the next request (API reference → **6.2 Providers**) |
@@ -41977,7 +41979,7 @@ expose function List<Todo> todosOf(UserId user) requires Viewer {
 }
 ```
 
-The compiler refuses it: `user` is claimed by the caller, but it fills the owner of `Todos` (the message: API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). The fix is to use the caller's own id:
+The compiler refuses it: `user` is what the caller sent, so it may be somebody else's, and it fills the owner of `Todos` (the message: API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). The fix is to use the caller's own id:
 
 ```
 <!-- routes/(app)/todos.server.lr, an excerpt: Guide → **3. The server functions** -->

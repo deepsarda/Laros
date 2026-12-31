@@ -1,6 +1,7 @@
 //! Who may call a function that a request reaches: an exposed one, or a raw route (Language specification →
 //! Effects and contexts → requires, rule 1).
 
+use laros_base::Name;
 use laros_diagnostics::{Anchor, Diagnostic, ItemPart, messages::T031};
 use laros_hir::{ClauseTypes, Item, METHODS, is_attribute};
 
@@ -11,6 +12,12 @@ use super::signature::FnSig;
 use super::written::at_type;
 use super::{DeclDb, Runs};
 
+/// Whether a request reaches the function `item` by itself: an exposed one, or a raw route.
+pub(crate) fn is_reached_by_a_request(item: &Item, runs: Runs) -> bool {
+    let is_method = |it: &Name| METHODS.contains(&it.as_str());
+    runs == Runs::Exposed || runs == Runs::Server && item.attrs.iter().any(is_method)
+}
+
 /// Checks that the function `item` says one thing about who may call it, if a request reaches it.
 pub(super) fn check_callers(
     db: &dyn DeclDb,
@@ -18,12 +25,10 @@ pub(super) fn check_callers(
     function: &FnSig,
     out: &mut Vec<Diagnostic>,
 ) {
-    let has_method = item.attrs.iter().any(|it| METHODS.contains(&it.as_str()));
-    let is_raw_route = function.runs == Runs::Server && has_method;
     let Some(name) = item.key.name.ident() else {
         return;
     };
-    if function.runs != Runs::Exposed && !is_raw_route {
+    if !is_reached_by_a_request(item, function.runs) {
         return;
     }
     // One that Laros doesn't have, like `@pubic` or `@Authorize`, was meant to say it, and has an error of its own.

@@ -41,6 +41,7 @@ impl InferCtx<'_> {
         }
         let a = self.unifier.resolve_deep(actual);
         let e = self.unifier.resolve_deep(expected);
+        let e = self.asked_of(expr_id, &a, e);
         if self.check_given_back(expr_id, &a, &e, site) {
             return false;
         }
@@ -107,7 +108,8 @@ impl InferCtx<'_> {
             }
             FitResult::Mismatch if self.is_other_address(&a, &e) => true,
             FitResult::Mismatch => {
-                let mistake = self.mistake_of_handed_on(expr_id, &a, &e);
+                let mistake = self.mistake_of_owner(expr_id, &a, &e);
+                let mistake = mistake.or_else(|| self.mistake_of_handed_on(expr_id, &a, &e));
                 if let Some(mistake) = mistake.or_else(|| self.mistake_of_crossing(misfit)) {
                     self.emit_expr(expr_id, mistake);
                 } else {

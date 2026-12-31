@@ -265,9 +265,14 @@ impl InferCtx<'_> {
                 args,
                 expected,
             ),
-            ItemSignatureKind::Function(sig) => {
-                let called = Called::new(sig, &name);
-                self.call_function(expr_id, &called, type_args, args, expected)
+            ItemSignatureKind::Function(function) => {
+                let called = Called::new(function, &name);
+                let mistakes_before = self.mistakes_so_far();
+                let ty = self.call_function(expr_id, &called, type_args, args, expected);
+                if self.mistakes_so_far() == mistakes_before {
+                    self.check_owners(callee, function, &sig.owner_slots, args);
+                }
+                ty
             }
             // It may hold a function: `() => number roll = …` at the top of a file.
             ItemSignatureKind::Constant { .. } => {

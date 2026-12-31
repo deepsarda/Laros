@@ -150,6 +150,13 @@ impl Narrowing {
         self
     }
 
+    /// Two things that one test says.
+    pub(super) fn beside(mut self, mut other: Self) -> Self {
+        self.if_true.append(&mut other.if_true);
+        self.if_false.append(&mut other.if_false);
+        self
+    }
+
     /// `a && b`: true gets `a.true` then `b.true`; false gets the places in both `a.false` and `b.false`, each with
     /// what's left of it in one of the two. `tested_as` says what a place was in front of the tests.
     #[must_use]

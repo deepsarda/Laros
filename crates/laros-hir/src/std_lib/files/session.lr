@@ -1,6 +1,7 @@
-<!-- `session` (API reference → 6.1). What stands behind its name is about the record of the project's `session T`. -->
+<!-- `session` (API reference → 6.1). What stands behind its name is about the record of the project's `session T`.
+     The session belongs to the caller, so the fields of what these give are the caller's own. -->
 record Session<T> {}
 
-function T start<T>(Session<T> session, T data) {}
-function T update<T>(Session<T> session, T data) {}
-function T? clear<T>(Session<T> session) {}
+function Owned<T> start<T>(Session<T> session, T data) {}
+function Owned<T> update<T>(Session<T> session, T data) {}
+function Owned<T>? clear<T>(Session<T> session) {}

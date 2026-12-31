@@ -15,6 +15,7 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, resolve_namespace_item, signature_body_ref};
+use super::owners::owner_slots;
 use super::runs::Runs;
 use super::signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
@@ -27,6 +28,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
         return ItemSignature {
             kind: ItemSignatureKind::Missing,
             has_code: false,
+            owner_slots: Vec::new(),
             diagnostics: Vec::new(),
         };
     };
@@ -161,6 +163,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
     ItemSignature {
         kind,
         has_code: !sig_body.signature_entries.is_empty(),
+        owner_slots: owner_slots(db, &sig_body, &sig_res),
         diagnostics,
     }
 }

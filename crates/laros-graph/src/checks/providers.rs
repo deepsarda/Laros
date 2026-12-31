@@ -106,7 +106,7 @@ pub fn uncovered(app: &App<'_>, item: &Item, needs: &[NeedOfACall]) -> Vec<Diagn
             is_needed && hands_on_needs(body.regions[node.region as usize])
         };
         let (callee, way) = end_of(app, &need.node, &hands_on);
-        let error = message(app.db, item, uses, callee, value.name());
+        let error = message(app.db, item, uses, callee, value);
         Some(at_call(&item.key, need.call, error).with_chain(way))
     });
     errors.collect()
@@ -146,8 +146,9 @@ fn end_of(app: &App<'_>, call: &NodeId, hands_on: HandsOn<'_>) -> (Name, Vec<Lin
     )
 }
 
-fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], callee: Name, value: &str) -> Message {
+fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], callee: Name, of: &TypeDefId) -> Message {
     let function = name_of(&item.key);
+    let value = of.name();
     if is_marked(item, "schedule") {
         return A001::Schedule {
             function,
@@ -164,10 +165,7 @@ fn message(db: &dyn DeclDb, item: &Item, uses: &[Ty], callee: Name, value: &str)
         }
         .into();
     }
-    if uses
-        .iter()
-        .any(|ty| def_of(ty).is_some_and(|it| it.name() == value))
-    {
+    if uses.iter().any(|ty| def_of(ty) == Some(of)) {
         return A001::Maybe { callee, value }.into();
     }
     let signature = db.signature_body(&item.key);

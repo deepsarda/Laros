@@ -69,6 +69,7 @@ impl InferCtx<'_> {
             declared_elem
         };
         self.bind(local, elem_ty);
+        self.note_owner_of(local, items);
 
         // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
         // early-return narrowings inside one loop iteration never leak past the loop. The `key` is read for each item too.

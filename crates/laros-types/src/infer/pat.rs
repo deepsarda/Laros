@@ -87,6 +87,7 @@ impl InferCtx<'_> {
         for arm in arms {
             self.check_pat(arm.pat, Held { ty, failed, input });
         }
+        self.note_owner_of_arms(arms, value);
         let left = self.left_of(value, ty);
         let matched = (ty, &left);
         for (pat, local) in names_behind_a_null(self.db, self.body, &self.types, matched, arms) {

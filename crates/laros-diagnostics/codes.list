@@ -341,6 +341,7 @@ L003  live key of a service typed into the source
 A001  call of a function that only lets in some people, from code that also runs for others
 A002  providers that need each other's value, so none of them can run first
 A003  provider that learns who is signed in from a function that it calls
+A004  value that may be somebody else's, where the caller's own has to be
 
 # E — Effects: what code may do where it runs
 E001  state changed where that isn't allowed, like in an `effect`, in markup or in an action's function

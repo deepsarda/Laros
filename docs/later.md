@@ -140,6 +140,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - The graph (phase 3): `@clock` in the doc comment of a binding file isn't read yet. Only the graph uses it.
 - The graph (phase 3): a component or layout that shows itself outside of every `if`, `match` and `for`, like `component Tree() { <div><Tree /></div> }`, never ends when it's shown, and has no error. The compiler itself does end.
 - The graph (phase 3): `push.subscribe()` after a wait, or for an event like `on:change`, has its error where the handler runs an action of its own component. It has none if the action comes in as a prop, or if the handler calls a named function that runs it.
+- What a function of the library takes out of a list of the caller's own, like `users.first` or `users.filter(…)` under `@actsFor(UserId)`, doesn't count as the caller's own, so it has an `A004`. `users[0]`, a `for` and `users.map((UserId u) => …)` are fine.
 - Packages: what a function gives back to a package isn't checked for a `Pii` or a `Password` where the package's type for it has rest parameters, as in `memoize` and `debounce`, or takes a function or something else. And `() => update(user)` for a `() => void | Promise<void>` has an error if `update` gives personal data, though the package throws it away.
 - Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
 - A page at `/sitemap.xml` or `/robots.txt` has no error yet, though Laros makes both.

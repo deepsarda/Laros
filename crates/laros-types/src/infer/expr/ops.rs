@@ -218,6 +218,7 @@ impl InferCtx<'_> {
         let expected = self.unifier.resolve_deep(expected);
         let ty = self.type_expr(left, Some(&expected));
         let found = self.unifier.resolve_deep(&ty);
+        let expected = self.asked_of(left, &found, expected);
         let is_known = !found.contains_unknown() && !found.contains_var();
         if is_known
             && !fits(self.db, &found, &expected, FitSite::Normal).is_ok()
@@ -234,23 +235,26 @@ impl InferCtx<'_> {
             let (found, expected) = (found.behind_null(), expected.behind_null());
             let is_only_labeled =
                 (self.mistake_of_label(found, expected, FitSite::Normal)).is_some();
-            let message: Message = if let Ty::Pii(inner) = found
-                && is_only_labeled
-            {
-                let inner = Arg::Ty(self.print_ty(inner));
-                T010::LabelBeforeFallback { inner }.into()
-            } else if *found == Ty::NUMBER
+            let message: Message =
+                if let Some(mistake) = self.mistake_of_owner(left, found, expected) {
+                    mistake
+                } else if let Ty::Pii(inner) = found
+                    && is_only_labeled
+                {
+                    let inner = Arg::Ty(self.print_ty(inner));
+                    T010::LabelBeforeFallback { inner }.into()
+                } else if *found == Ty::NUMBER
                 && *expected == Ty::STRING
                 // Only where the other side is written out: a `??` in a chain may still give `null`.
                 && let Expr::Binary { rhs, .. } = self.body.exprs[whole]
                 && matches!(self.body.exprs[rhs], Expr::Lit(_))
-            {
-                let value = self.quote(whole);
-                T010::NumberForTextFallback { value }.into()
-            } else {
-                let [found, expected] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
-                T010::Mismatch { found, expected }.into()
-            };
+                {
+                    let value = self.quote(whole);
+                    T010::NumberForTextFallback { value }.into()
+                } else {
+                    let [found, expected] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+                    T010::Mismatch { found, expected }.into()
+                };
             self.emit_expr(left, message);
         } else {
             self.check_fit_and_record(left, &ty, &expected, FitSite::Normal);

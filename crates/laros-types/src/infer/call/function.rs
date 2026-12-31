@@ -19,6 +19,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
+use super::super::owned::with_owners;
 use super::TypeParams;
 use super::args::{AskedParam, params_of, with_param_types};
 
@@ -183,6 +184,9 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
+        if let Some(on) = &called.on {
+            self.note_owner_of_items(on.expr, &sig.params, args);
+        }
         let by_position = args.iter().filter(|arg| arg.name.is_none()).count();
         // JavaScript's options go by their place, like everything that it passes.
         let is_of_package = matches!(sig.runs, Runs::Foreign { .. });
@@ -491,7 +495,8 @@ impl InferCtx<'_> {
             self_ty,
             ..Called::new(sig, "")
         };
-        self.type_as_value(expr_id, &called)
+        let ty = self.type_as_value(expr_id, &called);
+        with_owners(ty, sig, &signature.owner_slots)
     }
 
     /// The type of `called` as a value. Its type parameters are what the place it's used in says, and it's

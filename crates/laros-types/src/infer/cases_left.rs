@@ -155,6 +155,12 @@ impl Narrowed {
         Self { ty, left }
     }
 
+    /// The same value where a test finds that it's the caller's own: `user` behind `user == Viewer.userId`.
+    pub(super) fn owned(self) -> Self {
+        let ty = Ty::owned(self.ty);
+        Self { ty, ..self }
+    }
+
     fn new(db: &dyn DeclDb, ty: &Ty, left: CasesLeft) -> Self {
         let (ty, is_labeled) = without_label(ty);
         let only = left.only();

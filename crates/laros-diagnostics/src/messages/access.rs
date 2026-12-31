@@ -72,4 +72,55 @@ messages! {
             help: ["Call `«callee»` in a provider that has `requires «viewer»`."],
         }
     }
+    A004 {
+        Sent {
+            holes: [value, asks, own, function, ty],
+            text: "`«value»` is what the caller sent, so it may be somebody else's, and `«asks»` needs the caller's own",
+            help: [
+                "Use `«own»` in its place.",
+                "Or compare them first: `if («value» == «own») { … }`.",
+                "If `«function»` may act for other people, write `@actsFor(«ty»)` on it.",
+            ],
+        }
+        SentToAnyone {
+            holes: [value, asks, requires, own, function, ty],
+            text: "`«value»` is what the caller sent, so it may be somebody else's, and `«asks»` needs the caller's own",
+            help: [
+                "Write `«requires»`, and use `«own»` in its place.",
+                "Or compare them first: `if («value» == «own») { … }`.",
+                "If `«function»` may act for other people, write `@actsFor(«ty»)` on it.",
+            ],
+        }
+        Plain {
+            holes: [value, asks, function, ty, takes],
+            text: "`«value»` is a plain `«ty»`, so it may be anybody's, and `«asks»` needs the caller's own",
+            help: ["Take an `Owned<«takes»>` in `«function»`, so that whoever calls it has to pass the caller's own."],
+        }
+        Unproven {
+            holes: [value, asks, own, ty],
+            text: "Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own",
+            help: ["Use `«own»` in its place, or compare them first: `if («value» == «own») { … }`."],
+        }
+        Nobody {
+            holes: [value, asks, requires, own, ty],
+            text: "Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own",
+            help: [
+                "Write `«requires»`, and use `«own»` in its place, or compare them first: `if («value» == «own») { … }`.",
+                "If nobody is signed in here, say why it's theirs: `«value».asOwner(\"the order names its customer\")`.",
+            ],
+        }
+        Alone {
+            holes: [value, asks, ty],
+            text: "Nothing says that this `«ty»` belongs to the caller, and `«asks»` needs the caller's own",
+            help: ["If nobody is signed in here, say why it's theirs: `«value».asOwner(\"the order names its customer\")`."],
+        }
+        Outside {
+            holes: [function, plain, ty, own],
+            text: "A browser calls `«function»`, so it can't take or return an `Owned`",
+            help: [
+                "Write `«plain»` here.",
+                "What the caller sends becomes their own when you compare it with `«own»`, or with `@actsFor(«ty»)` on `«function»`.",
+            ],
+        }
+    }
 }

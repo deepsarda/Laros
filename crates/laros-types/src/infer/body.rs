@@ -110,6 +110,7 @@ pub fn infer_body(
     ctx.scope.sends = sends.map(|(chunk, _)| chunk.clone());
     if let ItemSignatureKind::Function(function) = &sig.kind {
         ctx.scope.reports = function.reports.first().cloned();
+        ctx.note_what_the_caller_owns(function);
     }
     ctx.scope.expected_ret = failing.or(expected_ret);
     ctx.scope.in_component = in_component;

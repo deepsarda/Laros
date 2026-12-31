@@ -21,6 +21,7 @@ use super::exposed::check_exposed;
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
+use super::owners::check_owned_from_outside;
 use super::page_params::{check_page_params, check_params_from_the_address};
 use super::provided::{check_identity, check_provided_values, check_provider};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
@@ -61,6 +62,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_exposed(key, fn_sig, &body, &mut out);
             check_provided_values(db, key, &mut out);
             check_callers(db, &item, fn_sig, &mut out);
+            check_owned_from_outside(db, &item, fn_sig, &body, &mut out);
             check_provider(db, &item, fn_sig, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
             check_sent(db, key, fn_sig, &body, &mut out);

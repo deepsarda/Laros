@@ -26,6 +26,7 @@ mod mock;
 mod named_functions;
 mod narrow;
 mod near_names;
+mod owned;
 mod packages;
 mod pat;
 mod provided;
@@ -122,6 +123,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     catch_blocks: Vec<CatchBlockInfo>,
     unifier: Unifier,
     narrow: NarrowEnv,
+    /// What's the caller's own and never changes: constants, parameters and fields of those.
+    callers_own: BTreeSet<Place>,
     /// What was assigned since the innermost branch began, but not what a closure in it assigns.
     assigned: BTreeSet<ChangedPlace>,
     /// The calls into packages that code decides about, and the steps behind them.
@@ -196,6 +199,7 @@ impl<'a> InferCtx<'a> {
             catch_blocks: Vec::new(),
             unifier: Unifier::new(),
             narrow: NarrowEnv::default(),
+            callers_own: BTreeSet::new(),
             assigned: BTreeSet::new(),
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),

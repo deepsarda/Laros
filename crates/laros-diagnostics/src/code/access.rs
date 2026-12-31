@@ -22,6 +22,11 @@ macro_rules! access_codes {
                 severity: Error,
                 explain: "Who is signed in decides who may see an answer that's kept, so it has to stand where everybody sees it: in the clauses of the provider. With `requires Viewer` or `uses Viewer?` on `team`, everything that needs a `Team` is kept for each person. If `team` only calls a function that reads `Viewer`, nothing says so. The function with `@identity` can't have clauses at all, since it makes the `Viewer`. So it can't call a function that has some, either.",
             }
+            A004 {
+                meaning: "value that may be somebody else's, where the caller's own has to be",
+                severity: Error,
+                explain: "Sending the id of somebody else is the most common way into their data. A tag like `Todos(@owner UserId owner)` says whose data it is, so a function of `db/` that reads or changes it with `@reads(Todos(owner: owner))` only takes an id that belongs to the caller. That's `Viewer.userId`, or an id that was compared with it, as `user` is inside `if (user == Viewer.userId) { … }`. An id out of the database doesn't count, whatever row it's from. A helper function that takes an `Owned<UserId>` hands the question on to whoever calls it. With `@actsFor(UserId)`, a function for admins may take the id of anybody. And where nobody is signed in, as in a webhook, `order.customer.asOwner(\"the order names its customer\")` says why the id is right.",
+            }
         }
     };
 }
