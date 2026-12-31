@@ -14863,8 +14863,10 @@ expose function PostView getPost(string slug) { ... }       <!-- error -->
 ```
 
 ```
-error: getPost is public, and its result holds author.email, a Pii, so anyone can read every author's email.
-       Leave email out of PostView, or write author.email.reveal("…") to publish it on purpose.
+error: `getPost` is `@public`, so everyone can read `author.email`, which is personal data (a `Pii<string>`)
+         Leave `email` out of what `getPost` gives back.
+         If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
+         If everyone may see it, say why: put `email.reveal("members show it on their page")` in a field that's a `string`.
 error: twilio.messages.create's to: is a Pii, and a package takes no Pii until it's revealed.
        Write user.phone.reveal("the code goes to the person's own phone").
 error: the push's body holds commenter.email, a Pii, and a push's text shows on a locked screen.
@@ -25610,15 +25612,14 @@ These are type errors, not placement errors. They're listed here because copies 
 ### What every message is made of
 
 1. **What and why**, in one sentence, naming the two ends, in the words of **Words**.
-2. **The chain**: the links from one end to the other, one per line, each with the code that made it.
+2. **The chain**: the links from one end to the other, one per line, each with the code that made it. Where the sentence names both ends already, as the first one below does with `author.email`, there's none.
 3. **What would work**: the mechanisms that could carry it.
 
 ```
-error: getPost can hand a Pii to a visitor who isn't signed in.
-         getPost           @public, requires nothing
-           → Post.author   User
-           → User.email    Pii<string>
-       Leave email out of what getPost returns, or reveal it on purpose.
+error: `getPost` is `@public`, so everyone can read `author.email`, which is personal data (a `Pii<string>`)
+         Leave `email` out of what `getPost` gives back.
+         If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
+         If everyone may see it, say why: put `email.reveal("members show it on their page")` in a field that's a `string`.
 ```
 
 ```
@@ -32589,7 +32590,7 @@ Then the view is assembled from **the body graph's nodes that can still run** (a
 
 1. **Each node that can run adds its seeds**, except a read of the nullable identity value itself: reading `null` reads nothing, so `Identity(T)` from that read is left out. A read of a value whose provider only `uses` one seeds `Provided(T)` in place of `Identity(T)`.
 2. **Each call that can run adds what its callee brings**, by the carry rule. Where every argument it passes for the callee's nullable identity parameters is the value itself (or the callee takes the value through a clause of its own), it brings the callee's **signed-out view** instead of its summary. That's rule 3, "it follows calls": the check can sit in a helper.
-3. **What it returns.** Each `return` that can run, and a value block's last line, gives its value. The view records whether one of those values can hold a `Pii`: a `null` can't, an `if` or `match` holds what its arms that can run hold, a call that brought a signed-out view holds what that view returns, a `Response` holds what its body and its headers hold, and any other value holds a `Pii` when its type holds one at any depth (as **The fact engine** seeds `Pii`, under **Labels**).
+3. **What it returns.** Each `return` that can run, and a value block's last line, gives its value. The view records whether one of those values can hold a `Pii`: a `null` can't, an `if` or `match` holds what its arms that can run hold, **a value that's put together right there holds what its parts hold** (`[]` nothing, though its type is `List<Order>`; `Page { orders: [] }`, `Err(SignedOut)` and a constant that's set to one of them neither; a field that's declared as a `Pii` always counts), a call that brought a signed-out view holds what that view returns, a `Response` holds what its body and its headers hold, and any other value holds a `Pii` when its type holds one at any depth (as **The fact engine** seeds `Pii`, under **Labels**).
 
 ```rust
 // mod signed_out
@@ -32617,9 +32618,9 @@ pub struct PiiReturn { at: NodeId, ty: Ty }  // the first such return in written
 | **The runtime's backstop** | `data_free`, through the plan's row for the read | What the backstop checks: a run with no session that reaches a data call (Runtime → **Identity in the runtime**, under **A run with no session**). Which reads the place making a signed-out copy runs is the plan's, from `key`, by copy rule 4's first row ("nothing but the build and the URL inputs"): a signed-out key that holds only a `Provided` or a `Zone` input is `data_free` and still stays out of the copy |
 | **The check of a public endpoint** | `returns_pii` | Error case 5: below |
 
-**The check of a public endpoint.** Anyone can call an endpoint marked `@public`, signed in or not: a read, a write or a raw route. If its signed-out view's `returns_pii` is set, that's error case 5: "a `@public` endpoint whose signed-out summary can hand out a `Pii`" (The graph → **Facts**, under **The signed-out summary**, and **Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**). An endpoint that `requires` something isn't asked, `ApiClient` included: its provider decides who gets the answer. It's checked once per endpoint, needs no route, and is reported in `graph_errors` for that function's body. Its message is the one printed in The graph → **Errors: one rule**, under **What every message is made of**: `getPost can hand a Pii to a visitor who isn't signed in`.
+**The check of a public endpoint.** Anyone can call an endpoint marked `@public`, signed in or not: a read, a write or a raw route. If its signed-out view's `returns_pii` is set, that's error case 5: "a `@public` endpoint whose signed-out summary can hand out a `Pii`" (The graph → **Facts**, under **The signed-out summary**, and **Privacy: nothing of one visitor reaches another**, under **What `Pii` means for caching**). An endpoint that `requires` something isn't asked, `ApiClient` included: its provider decides who gets the answer. It's checked once per endpoint, needs no route, and is reported in `graph_errors` for that function's body. Its message is the one printed in The graph → **Errors: one rule**, under **What every message is made of**: "`getPost` is `@public`, so everyone can read `author.email`".
 
-**Its chain is the type's path, not a path through links.** The message's lines are the function, then each field from its result down to the `Pii`: `getPost`, then `Post.author` with type `User`, then `User.email` with type `Pii<string>`. So for this case `error_chain` doesn't search the graphs: it walks the type of `PiiReturn.ty`, field by field in the order they're declared, and stops at the first field whose type is a `Pii`. **Each step is a chain line in Diagnostics' own shape**, a `Link` (an anchor and a note): its anchor is the field's declaration, its note the field's type, so the printer handles it like any other (**Diagnostics**, under **Chains**). **Type arguments and union cases are walked too, in written order, and print no line of their own**: a `List<Post>`, a `Post?` or a `Result<Post, E>` is walked into `Post`, and a union into each case in turn, so `listPosts`'s chain reads `listPosts`, then `Post.author`, then `User.email`, as `getPost`'s does. A record's fields are finite and a recursive record is walked once, so it ends. The `GraphError`'s refused end is the return in `PiiReturn.at`, and its start is the same node. **For a raw route**, `PiiReturn.ty` is the type of the value given to the `Response`'s body or to one of its headers. A `Pii<string>`, like the CSV that `text.csv(…)` makes of emails, has no field to walk, so the message says only that and points at the value.
+**It has no chain: the field's path is in the sentence**, `author.email`, as every other error names a field. So for this case `error_chain` searches nothing: the check walks the type of `PiiReturn.ty`, field by field in the order they're declared, and stops at the first field whose type is a `Pii`. **Type arguments and union cases are walked too, in written order, and aren't named**: a `List<Post>`, a `Post?` or a `Result<Post, E>` is walked into `Post`, and a union into each case in turn, so `listPosts` is told `author.email` too, as `getPost` is. A record's fields are finite and a recursive record is walked once, so it ends. The error stands at the value behind the `return`, in `PiiReturn.at`. **For a raw route**, `PiiReturn.ty` is the type of the value given to the `Response`'s body or to one of its headers. A `Pii<string>`, like the CSV that `text.csv(…)` makes of emails, has no field to walk, so the sentence points at the value: "`all` is `@public`, so everyone can read this, and it's personal data (a `Pii<string>`)".
 
 #### Worked: two that pass, one that fails
 
@@ -32650,7 +32651,7 @@ expose function Post getPost(string slug) {
 }
 ```
 
-`getPost` takes no nullable identity value, so its view is its own body, `fixes: false`. It's `@public`, so the check reads it. Its one return gives a `Post`, whose `author` is a `User`, whose `email` is a `Pii<string>`: `returns_pii` is set, with that return and the type `Post`. The error is case 5, at the `return`, and `error_chain` walks `Post` to `author`, then `User` to `email`. Fix it the way the message says: leave `email` out of what `getPost` returns, or reveal it on purpose, and the type holds no `Pii`.
+`getPost` takes no nullable identity value, so its view is its own body, `fixes: false`. It's `@public`, so the check reads it. Its one return gives a `Post`, whose `author` is a `User`, whose `email` is a `Pii<string>`: `returns_pii` is set, with that return and the type `Post`. The error is case 5, at the value behind the `return`, and names `author.email`. Fix it the way the message says: leave `email` out of what `getPost` returns, or reveal it on purpose, and the type holds no `Pii`.
 
 ### Part skeletons
 

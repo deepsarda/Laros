@@ -8,7 +8,7 @@ use crate::inputs::ItemId;
 use crate::queries::hir::{body, body_resolution};
 use crate::queries::types::{DbDecl, infer};
 
-/// Which code of the block of `item` can run then.
+/// Which code of the block of `item` can run then, and what it gives.
 #[must_use]
 pub fn runs_for_a_guest<'db>(db: &'db dyn Db, item: ItemId<'db>) -> GuestRun {
     let of = TypedBody {
