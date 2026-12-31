@@ -4,7 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
-use laros_hir::{ContextOp, FileBinding, Place, Runs, classify_file_kind};
+use laros_hir::{
+    ContextOp, FileBinding, FileKind, LibraryFile, LibraryOwner, Place, PlaceSet, Runs,
+    classify_file_kind,
+};
 use laros_types::{DeclDb, ItemSignatureKind, Ty, decl, package_of, saved_file_of};
 
 use crate::body_graph::{
@@ -104,9 +107,9 @@ fn seeds(
         let fails = fails_by_itself(db, callee, graph.context_of(body, node)).iter();
         facts.does.fails = fails.map(|&it| (Elem::Own(it), is_unknown)).collect();
     }
-    if let Some(because) = needs_a_server(db, &node.kind) {
-        let places = [Place::BrowserPage, Place::BrowserWorker].into_iter();
-        let excluded = places.map(|place| Exclusion {
+    if let Some((places, because)) = tied_to(db, &node.kind) {
+        let excluded = Place::ALL.into_iter().filter(|it| !places.has(*it));
+        let excluded = excluded.map(|place| Exclusion {
             place,
             because: because.clone(),
         });
@@ -116,12 +119,23 @@ fn seeds(
     facts
 }
 
-/// What ties a node of the kind `kind` to a server by itself, if anything does.
-pub(crate) fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnSeed> {
+/// Whether `function` is one of the module `http`, which has a sibling for the browser, `http.browser`.
+fn is_of_http(function: &ItemKey) -> bool {
+    let owner = LibraryFile::at(&function.file).map(LibraryFile::owner);
+    matches!(owner, Some(LibraryOwner::Std(module)) if module.name() == "http")
+}
+
+/// The places that a node of the kind `kind` can run in by itself, if it can't run everywhere, and what ties it to them.
+pub(crate) fn tied_to(db: &dyn DeclDb, kind: &NodeKind) -> Option<(PlaceSet, RunsOnSeed)> {
+    let on_a_server = |because| (PlaceSet::SERVER, because);
     let callee = match kind {
         NodeKind::Value(ValueNode::Named(Named::Env { config, name })) => {
             let is_public = db.item(config)?.signature.variable(name)?.is_public;
-            return (!is_public).then(|| RunsOnSeed::SecretEnv(name.clone()));
+            return (!is_public).then(|| on_a_server(RunsOnSeed::SecretEnv(name.clone())));
+        }
+        NodeKind::Value(ValueNode::Named(Named::StoreField(..)))
+        | NodeKind::Call(Callee::OfStore(..)) => {
+            return Some((PlaceSet::PAGE, RunsOnSeed::Store));
         }
         NodeKind::Call(callee) => callee,
         NodeKind::Value(_) | NodeKind::Part(_) | NodeKind::Step(_) | NodeKind::Sink(_) => {
@@ -131,18 +145,28 @@ pub(crate) fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnS
     let of_a_package = |function: ItemKey| {
         let places = db.package_places(&function.file);
         let because = RunsOnSeed::Package(function);
-        places.is_server_only().then_some(because)
+        places.is_server_only().then(|| on_a_server(because))
+    };
+    // What only a test has is an error everywhere else already.
+    let of_the_library = |runs: Runs, because| {
+        let is_tied = runs.places != PlaceSet::ALL && runs.places != PlaceSet::NONE;
+        is_tied.then_some((runs.places, because))
     };
     match callee {
         Callee::Item(item) => {
-            // A call of an exposed function only asks a server for its answer.
             let file = classify_file_kind(&item.file).kind;
+            // Whether a worker can run it goes by what it uses.
+            if file == FileKind::Client {
+                let places = PlaceSet::PAGE.or(PlaceSet::WORKER);
+                return Some((places, RunsOnSeed::ClientFile));
+            }
+            // A call of an exposed function only asks a server for its answer.
             let because = if is_of_db(item) {
                 RunsOnSeed::DbCall
             } else {
                 RunsOnSeed::ServerFile
             };
-            (file.is_server_file() && !is_exposed(db, item)).then_some(because)
+            (file.is_server_file() && !is_exposed(db, item)).then(|| on_a_server(because))
         }
         Callee::Package(function) => of_a_package(function.clone()),
         Callee::Imported(FileBinding::PackageImport {
@@ -159,9 +183,16 @@ pub(crate) fn needs_a_server(db: &dyn DeclDb, kind: &NodeKind) -> Option<RunsOnS
                 container: None,
             })
         }
-        Callee::Api(_)
-        | Callee::BuiltIn(_)
-        | Callee::Imported(_)
+        Callee::Api(key) if is_of_http(key) => of_the_library(Runs::of(key)?, RunsOnSeed::Http),
+        Callee::Api(key) => {
+            let because = RunsOnSeed::Api(key.name.ident()?.clone());
+            of_the_library(Runs::of(key)?, because)
+        }
+        Callee::BuiltIn(name) => {
+            let because = RunsOnSeed::Api(Name::new(name.name()));
+            of_the_library(Runs::of_name(*name)?, because)
+        }
+        Callee::Imported(_)
         | Callee::Inner(_)
         | Callee::OfStore(..)
         | Callee::Param(_)

@@ -26,7 +26,7 @@ pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, 
 pub use knows::reads_a_cookie;
 pub(crate) use knows::{Clauses, come_with, def_of};
 pub use seeds::{ItemFacts, facts_of};
-pub(crate) use seeds::{is_exposed, needs_a_server, runs_elsewhere};
+pub(crate) use seeds::{is_exposed, runs_elsewhere, tied_to};
 pub use set::{Elem, ElemSet, Slot};
 pub use told::{CodeOf, told};
 pub(crate) use told::{called_in, called_on, step};
@@ -98,8 +98,10 @@ pub enum RunsOnSeed {
     WorkerFile,
     Dom,
     HttpBrowser,
-    /// A function of the library.
-    Api(ItemKey),
+    /// A value or a function of a store, which only a page has.
+    Store,
+    /// A function of the library, by its name.
+    Api(Name),
     /// What a package exports.
     Package(ItemKey),
     Analytics,

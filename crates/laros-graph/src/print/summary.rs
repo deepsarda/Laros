@@ -179,7 +179,7 @@ fn excluded(set: &ElemSet<Exclusion>) -> Vec<String> {
 fn reason(seed: &RunsOnSeed) -> String {
     match seed {
         RunsOnSeed::SecretEnv(name) => format!("SecretEnv({name})"),
-        RunsOnSeed::Api(of) => format!("Api({})", name_of(of)),
+        RunsOnSeed::Api(of) => format!("Api({})", of.as_str()),
         RunsOnSeed::Package(of) => format!("Package({})", name_of(of)),
         RunsOnSeed::ServerFile
         | RunsOnSeed::DbCall
@@ -189,6 +189,7 @@ fn reason(seed: &RunsOnSeed) -> String {
         | RunsOnSeed::WorkerFile
         | RunsOnSeed::Dom
         | RunsOnSeed::HttpBrowser
+        | RunsOnSeed::Store
         | RunsOnSeed::Analytics => format!("{seed:?}"),
     }
 }

@@ -3,20 +3,21 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::E007;
 use laros_diagnostics::{Diagnostic, Message};
+use laros_hir as hir;
 use laros_types::{DeclDb, package_saved_in};
 
 use crate::body_graph::{Callee, Named, NodeKind, ValueNode};
-use crate::facts::RunsOnSeed;
 use crate::facts::written::Marks;
+use crate::facts::{Exclusion, RunsOnSeed};
 
 use super::Place;
 
-/// The error at `refused`, whose code needs `because` where `from` stands.
+/// The error at `refused`, whose code can't run in the place of `why`, because of what stands at `from`.
 pub(super) fn told(
     db: &dyn DeclDb,
     refused: &Place<'_>,
     from: &Place<'_>,
-    because: &RunsOnSeed,
+    why: &Exclusion,
 ) -> Diagnostic {
     let (marked, what) = refused.does(false);
     let does = if refused.id == from.id {
@@ -28,7 +29,8 @@ pub(super) fn told(
     let item = &refused.id.body.item;
     let word = || Name::new(item.kind.word().unwrap_or_default());
     let who = item.name.ident().cloned().unwrap_or_else(word);
-    let message: Message = match because {
+    let runs_in = why.place;
+    let message: Message = match &why.because {
         RunsOnSeed::SecretEnv(name) => {
             let name = name.clone();
             if from.reads_a_masked_variable(db) {
@@ -61,14 +63,19 @@ pub(super) fn told(
                 E007::PackageByFiles { who, package, does }.into()
             }
         }
-        RunsOnSeed::NodeImport
-        | RunsOnSeed::Http
-        | RunsOnSeed::ClientFile
+        RunsOnSeed::Http => E007::Http { who, does }.into(),
+        RunsOnSeed::Store => E007::Store { who, does }.into(),
+        RunsOnSeed::ClientFile => E007::ClientFile { who, does }.into(),
+        RunsOnSeed::Api(_) => match runs_in {
+            hir::Place::Build | hir::Place::Server => E007::OnServer { who, does }.into(),
+            hir::Place::BrowserPage => E007::InBrowser { who, does }.into(),
+            hir::Place::BrowserWorker => E007::InWorker { who, does }.into(),
+        },
+        because @ (RunsOnSeed::NodeImport
         | RunsOnSeed::WorkerFile
         | RunsOnSeed::Dom
         | RunsOnSeed::HttpBrowser
-        | RunsOnSeed::Api(_)
-        | RunsOnSeed::Analytics => unreachable!("no node is seeded with {because:?}"),
+        | RunsOnSeed::Analytics) => unreachable!("no node is seeded with {because:?}"),
     };
     Diagnostic::new(message, refused.anchor(marked))
 }

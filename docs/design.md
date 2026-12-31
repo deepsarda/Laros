@@ -31649,9 +31649,9 @@ The key of a read as the plan uses it, in two parts, and its second view, the si
 pub enum Place { Build, Server, BrowserPage, BrowserWorker }      // the four places that run your code
 pub struct Exclusion { place: Place, because: RunsOnSeed }
 pub enum RunsOnSeed {
-    ServerFile, DbCall, SecretEnv(EnvName), NodeImport, Http,     // server only
-    ClientFile, WorkerFile, Dom, HttpBrowser,                     // the browser, or a worker
-    Api(ApiId), Package(PkgExportId), Analytics,                  // a row of the names table; where laros add says a build loads
+    ServerFile, DbCall, SecretEnv(Name), NodeImport, Http,        // server only
+    ClientFile, WorkerFile, Dom, HttpBrowser, Store,              // the browser, or a worker; a store is the page's
+    Api(Name), Package(ItemKey), Analytics,                       // a row of the names table; where laros add says a build loads
 }
 ```
 

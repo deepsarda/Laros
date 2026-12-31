@@ -6,7 +6,7 @@ use laros_hir::{FileKind, PlaceSet, classify_file_kind};
 use laros_types::DeclDb;
 
 use crate::body_graph::{BodyGraph, Callee, NodeId, NodeKind, Region, context_of_a_file};
-use crate::facts::{Elem, Facts, GraphCase, GraphError, needs_a_server};
+use crate::facts::{Elem, Facts, GraphCase, GraphError, tied_to};
 
 /// The nodes of `body`, whose facts are `facts`, that need something which one of the body's places doesn't have. A
 /// node has one error at most.
@@ -30,7 +30,7 @@ pub(super) fn place_errors(db: &dyn DeclDb, body: &BodyGraph, facts: &[Facts]) -
             is_refused.then_some(why)
         });
         // What the call itself needs comes before what the function behind it does.
-        let own = needs_a_server(db, &node.kind);
+        let own = tied_to(db, &node.kind).map(|(_, because)| because);
         if let Some(why) = refused.min_by_key(|why| own.as_ref() != Some(&why.because)) {
             let refused_at = NodeId {
                 body: body.id.clone(),

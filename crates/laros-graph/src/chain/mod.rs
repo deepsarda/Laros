@@ -12,7 +12,7 @@ use crate::body_graph::{
     BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId,
     NodeKind, Region,
 };
-use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, needs_a_server, runs_elsewhere};
+use crate::facts::{Elem, Exclusion, Facts, Op, is_of_db, runs_elsewhere, tied_to};
 use crate::summary::Solved;
 
 /// What the search reads of a declaration.
@@ -82,7 +82,7 @@ pub fn way_to_need(
         let of = known(&node.body.item);
         let body = of.graph.bodies.iter().find(|body| body.id == node.body)?;
         let kind = &body.nodes[node.index as usize].kind;
-        if needs_a_server(db, kind).as_ref() == Some(&why.because) {
+        if tied_to(db, kind).is_some_and(|(_, because)| because == why.because) {
             return None;
         }
         inside(db, known, node, &hands_on)

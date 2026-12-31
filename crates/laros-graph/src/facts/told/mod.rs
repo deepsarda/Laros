@@ -76,7 +76,7 @@ fn with_its_ends(
         &GraphCase::Context { context, op } => (context, op),
         GraphCase::WrongPlace(why) => {
             let from = Place::of(&error.from, code_of);
-            return elsewhere::told(db, &refused, &from, &why.because);
+            return elsewhere::told(db, &refused, &from, why);
         }
         GraphCase::Unhandled => return refused.unhandled(),
     };

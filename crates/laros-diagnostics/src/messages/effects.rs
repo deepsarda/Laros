@@ -228,6 +228,50 @@ messages! {
                 "As far as Laros knows, it only runs on a server. If it runs in the browser too, say so in `app.config.lr`: `packagePlaces { \"«package»\": [Server, Browser] }`.",
             ],
         }
+        Http {
+            holes: [who, does],
+            text: "`«who»` runs in the browser, where `http` doesn't work, but it «does»",
+            help: [
+                "For a service that anyone may ask, write `http.browser` instead, for example: `http.browser.get<Rates>(\"https://api.example.com/rates\")`.",
+                "For one that needs a key, call it in a server function, and call that function here.",
+            ],
+        }
+        // A function of the library: `crypto.hashPassword`.
+        InBrowser {
+            holes: [who, does],
+            text: "`«who»` runs in the browser, but it «does», which only works on a server",
+            help: ["Call it in a server function, and call that function here. Give back only what the page needs."],
+        }
+        // `navigate`.
+        OnServer {
+            holes: [who, does],
+            text: "`«who»` runs on a server, but it «does», which only works in the browser",
+            help: ["A server only gives an answer, and the page does the rest. So take it out here, and do it in the component that calls `«who»`, for example in the action's `onDone:`."],
+        }
+        // In a server function, or in a worker.
+        Store {
+            holes: [who, does],
+            text: "A store lives in the visitor's page, so `«who»` can't use it, but it «does»",
+            help: [
+                "To use what the store holds, take it as a parameter, and give it from the component, for example: `placeOrder(Cart.items)`.",
+                "To change the store, do it in the component when `«who»` has given its answer, for example in the action's `onDone:`.",
+            ],
+        }
+        // A function of a `.client.lr` file, in a server function.
+        ClientFile {
+            holes: [who, does],
+            text: "`«who»` runs on a server, but it «does», which stands in a `.client.lr` file and only runs in the browser",
+            help: [
+                "Call it in the component that calls `«who»`, and hand over what comes out.",
+                "If it needs nothing of the browser, move it to a file without `.client` in its name. Then it runs anywhere.",
+            ],
+        }
+        // `html.sanitize`, or a function that needs a server.
+        InWorker {
+            holes: [who, does],
+            text: "`«who»` runs in a worker, but it «does», which doesn't work there",
+            help: ["A worker has no page and no server. Do this where you call the worker, and give it only what it has to work with."],
+        }
     }
     // What a browser asks, or shows, only right after a click.
     E009 {
