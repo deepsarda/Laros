@@ -206,7 +206,7 @@ component Counter() {
   mut number count = 0
   function string shown() { return "@{count} clicks" }
   string text = «shown()»
-!! T000.open
+!! T032.goes-stale-by-a-call  name: text, called: shown(), read: count, line: string text
   <button on:click=@{() => count += 1}>@{text}</button>
 }
 --- corrected
@@ -223,6 +223,45 @@ component Counter() {
   string text = shown()
   <button on:click=@{() => count += 1}>@{text}, @{count}</button>
 }
+--- lookalike
+component Counter() {
+  mut number count = 0
+  function () => string later() { return () => "@{count} clicks" }
+  () => string label = later()
+  <button on:click=@{() => count += 1}>@{label()}</button>
+}
+
+=== A plain list that's filtered by a function which reads the search text
+From: React, where the whole component runs again.
+Row: E13.
+--- wrong, ui/tea-list.component.lr
+List<string> names = ["Assam", "Darjeeling"]
+component TeaList() {
+  mut string search = ""
+  function boolean fits(string name) { return name.includes(search) }
+  List<string> shown = names.filter((string n) => «fits(n)»)
+!! T032.goes-stale-by-a-call  name: shown, called: fits(n), read: search, line: List<string> shown
+  <input field=@{search} aria-label="Search" />
+  <p>@{shown.join(", ")}</p>
+}
+--- corrected
+List<string> names = ["Assam", "Darjeeling"]
+component TeaList() {
+  mut string search = ""
+  function boolean fits(string name) { return name.includes(search) }
+  derived List<string> shown = names.filter((string n) => fits(n))
+  <input field=@{search} aria-label="Search" />
+  <p>@{shown.join(", ")}</p>
+}
+--- lookalike
+List<string> names = ["Assam", "Darjeeling"]
+component TeaList() {
+  mut string search = ""
+  function boolean isLong(string name) { return name.length > 5 }
+  List<string> shown = names.filter((string n) => isLong(n))
+  <input field=@{search} aria-label="Search" />
+  <p>@{shown.join(", ")}</p>
+}
 
 === A plain value from a function that reads a prop
 From: React, where the whole component runs again.
@@ -231,7 +270,7 @@ Row: E13.
 component Price(number amount) {
   function number withTax() { return amount * 1.2 }
   number total = «withTax()»
-!! T000.open
+!! T032.goes-stale-by-a-call  name: total, called: withTax(), read: amount, line: number total
   <p>@{total} EUR</p>
 }
 --- corrected
