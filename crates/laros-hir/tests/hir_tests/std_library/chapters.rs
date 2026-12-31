@@ -43,12 +43,25 @@ fn declared_value(code: &str) -> Option<(&str, String)> {
     }
 }
 
-/// The chapter `number` of the API `reference`, like `1.4`.
+/// The chapter `number` of the API `reference`, like `1.4`, or `8`, which goes up to its first part if it has any.
 pub(super) fn chapter<'a>(reference: &'a str, number: &str) -> &'a str {
-    let start = reference.find(&format!("\n### {number} "));
+    let start = reference
+        .find(&format!("\n### {number} "))
+        .or_else(|| reference.find(&format!("\n## {number}. ")));
     let text = &reference[start.unwrap_or_else(|| panic!("no chapter {number}")) + 1..];
     let end = ["\n### ", "\n## "].iter().filter_map(|it| text.find(it));
     &text[..end.min().unwrap_or(text.len())]
+}
+
+/// The numbers of the chapters that a library file's `comment` names, like `1.4`. One without a dot counts only right
+/// behind the arrow, as in "(API reference → 8)": the `400` of a status is none.
+pub(super) fn named(comment: &str) -> impl Iterator<Item = &str> {
+    let numbers = |text| str::split(text, |c: char| !c.is_ascii_digit() && c != '.');
+    let behind = comment.split_once("API reference → ");
+    let first = behind.and_then(|(_, it)| numbers(it).next());
+    let with_a_dot = numbers(comment).map(|it| it.trim_matches('.'));
+    let with_a_dot = with_a_dot.filter(|it| it.contains('.'));
+    with_a_dot.chain(first.filter(|it| !it.is_empty()))
 }
 
 /// The pieces of `text` in backticks.

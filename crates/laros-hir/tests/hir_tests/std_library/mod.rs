@@ -113,13 +113,11 @@ impl Source {
         matches!(self.file.owner(), LibraryOwner::Types(_))
     }
 
-    /// The chapters that its comments name, like `1.4`.
+    /// The chapters that its comments name, like `1.4` or `8`.
     fn chapters(&self) -> BTreeSet<&str> {
         let comments = self.text.split("<!--").skip(1);
         let comments = comments.filter_map(|it| it.split("-->").next());
-        let numbers = comments.flat_map(|it| it.split(|c: char| !c.is_ascii_digit() && c != '.'));
-        let numbers = numbers.map(|it| it.trim_matches('.'));
-        let chapters: BTreeSet<&str> = numbers.filter(|it| it.contains('.')).collect();
+        let chapters: BTreeSet<&str> = comments.flat_map(chapters::named).collect();
         assert!(
             !chapters.is_empty(),
             "no comment in {} names its chapter",
