@@ -238,7 +238,7 @@ function List<string> all() {
 !! E006.marked-reads  name: all, mark: @writes(Visits)
 !!   does: calls `db.visits.add`, which writes `Visits`
     return "The post about @{title}"
-  })
+  })?
 }
 --- with db/visits.lr
 tag Visits
@@ -257,7 +257,7 @@ function List<string> all() {
   return ["Tea", "Coffee"].map((string title) => {
     db.visits.add(title)?
     return "The post about @{title}"
-  })
+  })?
 }
 
 === A rate that's kept once the answer has gone
