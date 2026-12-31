@@ -2,8 +2,6 @@
 //! `on:click=@{() => add(product.id)}`. Nothing in the declaration calls a handler, so it reaches the part only by this
 //! (Compiler → 14. Keys and the route graph → What the cut adds to a part's key).
 
-use std::slice;
-
 use laros_hir::{AttrPrefix, AttrValue, ElementId, Expr};
 
 use crate::body_graph::{BodyPlace, Callee, Named, NodeKind, ValueNode};
@@ -83,7 +81,7 @@ fn worked_out(at: At, bodies: &Bodies<'_>, keys: &[Vec<Key<Hole>>]) -> Key<Hole>
     match &bodies.node_at(at).kind {
         // What a read has answered comes from a server, as in `Done(p) => <button on:click=@{() => add(p.id)}>`.
         NodeKind::Value(ValueNode::Live) => {
-            let direct = all_of(slice::from_ref(key), |it| matches!(it, Hole::Read(_)));
+            let direct = all_of([&key.direct], |it| matches!(it, Hole::Read(_)));
             let via_arg = if direct.is_empty() {
                 via_arg
             } else {

@@ -115,7 +115,8 @@ pub fn skeleton_of(
             continue;
         }
         // The body around its parts depends on all that its own code reads. A read has parts that show it.
-        let direct = all_of(keys, |hole| matches!(hole, Hole::Input(_)));
+        let direct = keys.iter().map(|key| &key.direct);
+        let direct = all_of(direct, |hole| matches!(hole, Hole::Input(_)));
         let via_arg = ElemSet::default();
         let reasons = if graph.id.place == BodyPlace::Root {
             reasons::of_block(body)
@@ -229,8 +230,8 @@ pub(super) fn settle<E: Ord + Clone>(
                 let called = BodyPlace::Function(function);
                 let root = bodies.root_of(called);
                 let of = &keys[bodies.place_of(called)];
-                let direct = all_of(of, |it| !is_taken(it, root));
-                let via_arg = ElemSet::default();
+                let direct = all_of(of.iter().map(|it| &it.direct), |it| !is_taken(it, root));
+                let via_arg = all_of(of.iter().map(|it| &it.via_arg), |it| !is_taken(it, root));
                 let brought = Key { direct, via_arg };
                 is_settled &= !keys[at][index].join(&brought);
             }
@@ -238,9 +239,12 @@ pub(super) fn settle<E: Ord + Clone>(
     }
 }
 
-/// What the nodes of one body depend on together, as far as `counts` says yes.
-pub(super) fn all_of<E: Ord + Clone>(keys: &[Key<E>], counts: impl Fn(&E) -> bool) -> ElemSet<E> {
-    let all = keys.iter().flat_map(|key| key.direct.iter());
+/// What is in one of `sets` and `counts`.
+pub(super) fn all_of<'a, E: Ord + Clone + 'a>(
+    sets: impl IntoIterator<Item = &'a ElemSet<E>>,
+    counts: impl Fn(&E) -> bool,
+) -> ElemSet<E> {
+    let all = sets.into_iter().flat_map(ElemSet::iter);
     let all = all.filter(|(elem, _)| match elem {
         Elem::Own(own) => counts(own),
         Elem::Slot(_) => true,
