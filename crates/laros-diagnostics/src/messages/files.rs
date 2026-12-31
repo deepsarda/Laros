@@ -508,6 +508,17 @@ messages! {
             text: "The folder `[...«name»]` takes all the rest of an address, so `«name»` has to be a `List<string>`",
             help: ["Write `List<string> «name»`. For `/setup/install`, it holds `setup` and `install`."],
         }
+        // In a `not-found.lr`. `ty` is the type that's written.
+        NotFound {
+            holes: [name, ty],
+            text: "`«name»` has to be a `string` here, because this page also shows when it's anything but a `«ty»`",
+            help: ["Write `string «name»`."],
+        }
+        Forbidden {
+            holes: [name],
+            text: "The page in a `forbidden.lr` takes no parameters",
+            help: ["Take `«name»` out."],
+        }
         // `folder` is one in brackets on the page's path that no parameter takes, without its brackets.
         OtherFolder {
             holes: [name, folder],
