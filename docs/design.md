@@ -23465,7 +23465,6 @@ Four notes on the table:
 
 - **The zone never decides who answers a page.**
 - **The browser's code for it is the zone module.** It stands alone: it brings no core and no router. **A page loads it when any answer it can receive holds a zone time the browser fills**: the page itself, or a shareable hole on it. Until it has loaded, the time is empty, like any value only the browser knows, inside an awaited region too.
-- **A part whose code can't run in the browser**, by its **Runs on** fact (it calls server-only code), is asked for by its own request, which carries the zone. In a shared answer that is one request on every visit.
 - **A read whose own server code reads the zone** (which booking slots fall on the visitor's day) is started by a server only in a fill made for a request that carried the zone. Everywhere else the browser starts it, and its call carries the zone. With a freshness limit, it's held per zone, on a server: it travels as a call, never as a `GET`.
 - **The zone is read when the part is filled.** A device that changes zone shows the new times at the next fill: the next page, or the next refresh of that part.
 
@@ -23915,8 +23914,6 @@ For each part, in each copy:
 
    **An element is only left to the browser by `@client`.** A text that shows one of these values is a part of its own (**Nodes and bodies**), and an attribute that needs one is left off until the browser sets it. So `<section class:wide=@{width > 600}>` is in the first HTML with everything in it.
 
-   For the zone case, a part whose code can't run in the browser is asked for by its own request instead: see **Inputs and keys**, under **The zone: the one input whose answer changes with the request**. **"Can run" is about where code may run, never about whether a browser has a feature**: a browser that lacks one runs the same code and fails there.
-
 2. **A part is filled with the part around it only when that fill covers its whole key**: every input of both parts of its key is fixed for every visitor the fill serves, for as long as the fill is kept. Otherwise, inside a held answer, the part is a **fill point**, filled on its own. **A held answer keeps only a fill point's place and the templates whose every input it covers: never its content, and never its cut.**
 
 3. **Who fills it.**
@@ -24108,7 +24105,7 @@ The addresses, the batched endpoint and what a call carries are in API reference
 | Pin | On | Means | It's an error when |
 | --- | --- | --- | --- |
 | `@shared` | A page, a component or a declaration. `@shared(paths: articlePaths())` also builds the listed pages ahead of time | **Shareable**: nothing in it is made for one visitor or one request, except the holes and splice points inside it. It may still be made on demand and held | Something keyed by identity, a provided value or a Request input would be part of the pinned thing itself |
-| `@client` | A page, a component or a declaration | **The browser fills it**: the part's data is sent instead of its HTML | A value it shows can't travel, its code can't run in the browser, or it shows an awaited value |
+| `@client` | A page, a component or a declaration | **The browser fills it**: the part's data is sent instead of its HTML | A value it shows can't travel, or it shows an awaited value |
 
 1. Pins go on **declarations**, never in markup.
 2. The two pins are **separate facts**, and neither outranks the other. `@client` spreads to whatever reads the pinned declaration. `@shared` doesn't spread. One declaration may carry both.
@@ -24157,7 +24154,7 @@ error: `recent` is pinned @shared, but recentlyViewed() reads the session (produ
 
 `@client` has a part filled in the browser: its rendering code ships, its values travel as data, and no server renders its first content. Until the browser renders it, the page carries the part's `Pending` arm when it matches a read, and only its markers when it has none.
 
-The pin can't hold in three cases, and only these:
+The pin can't hold in two cases, and only these:
 
 1. **A value the part shows can't travel as data**: an opaque value from an npm package, for one.
 
@@ -24166,14 +24163,7 @@ The pin can't hold in three cases, and only these:
           ChartHandle is an opaque type from an npm package, which can't be sent. Remove the pin, or make the handle in `mount`.
    ```
 
-2. **The part's code can't run in the browser**, by its **Runs on** fact, for the pinned declaration and every function it calls. The reads a pinned part shows don't count: a read always runs on a server, and only its result is sent.
-
-   ```
-   error: @client on SalesTable can't hold, because SalesTable calls formatRows, which can only run on a server (sales-table.component.lr:2).
-          Remove the pin, or move that work into a server function.
-   ```
-
-3. **The part shows an awaited value**, or a value computed from one. `await` promises that the part is complete in the first HTML, and the pin keeps every server from rendering it.
+2. **The part shows an awaited value**, or a value computed from one. `await` promises that the part is complete in the first HTML, and the pin keeps every server from rendering it.
 
    ```
    error: `plans` is pinned @client, but it's awaited, and `await` puts its content in the first HTML (pricing/page.lr:2).
@@ -24451,16 +24441,17 @@ The six, in the order a page passes through them: the build, a server, the CDN, 
 
 ### Placement never changes what a part shows
 
-A part **shows the same data in the same structure wherever it's filled**. Two things may look different: **code highlighting** in `<Markdown>` (a server highlights; the browser shows the code plain, as in a chat's own optimistic row), and **text the engine's own locale data formats** (a date, a number, a sorted list), where a server's data and a browser's can differ in small ways. Four language rules keep the rest true:
+A part **shows the same data in the same structure wherever it's filled**. Two things may look different: **code highlighting** in `<Markdown>` (a server highlights; the browser shows the code plain, as in a chat's own optimistic row), and **text the engine's own locale data formats** (a date, a number, a sorted list), where a server's data and a browser's can differ in small ways. Five language rules keep the rest true:
 
 | Rule | Why | Defined in |
 | --- | --- | --- |
 | Render code can't use browser APIs. Only `mount`, `effect`, handlers, client files and a callback an npm library runs in the browser can reach `dom`. Browser values reach other code through sources | Render code may run on a server, where there's no page | Language specification → **Effects and contexts** |
+| Besides exposed functions, render code uses nothing that only a server can run, like `http.get`, a variable that isn't `public` or a package with only a server build | Render code may run in a browser page too. Such work goes in a server function, and the part shows what it returns | **Errors: one rule**, case 3 |
 | Components can't use `requires` | No page code reads an identity value: a page learns about the visitor only through reads. So a component can't depend on one directly | Language specification → **Effects and contexts** |
 | An `await` in a page's first render must be able to finish on a server | An awaited region is never sent without its content | Language specification → **Expressions** |
 | `notFound` is decided before the first byte | The status code is sent first | **Pages: copies and the two answers**, under **The pre-flush set** |
 
-A fifth follows from **Inputs and keys**: a call that reads the clock, randomness or the time zone is an input of the part that makes it, **so a server and the browser never fill one part two ways**.
+A sixth follows from **Inputs and keys**: a call that reads the clock, randomness or the time zone is an input of the part that makes it, **so a server and the browser never fill one part two ways**.
 
 ### Client files
 
@@ -24495,7 +24486,7 @@ How the graph places a worker call is in **Offline, the service worker, push, in
 
 ### Where packages run
 
-**How does the compiler know which libraries can run in the browser, and which need a server?** From the record `laros add` makes of where each package's own builds can load (API reference → **7.4 Where a package can run**). Placement reads that record.
+**How does the compiler know which libraries can run in the browser, and which need a server?** From the record `laros add` makes of where each package's own builds can load (API reference → **7.4 Where a package can run**). The check of each call reads that record.
 
 **Example first.**
 
@@ -24513,7 +24504,7 @@ component SalesChart(List<DayTotal> days) {
 - chart.js **compiles** in a component a server renders: its one build loads anywhere, and its only call sits in `mount`, which runs in the page, where a canvas exists, and keeps the chart it makes.
 - A call to `pg` in browser code is **a compile error, at the call**, never at the import.
 
-**What placement does with the record:**
+**What the compiler does with the record:**
 
 | Rule | What it means |
 | --- | --- |
@@ -25542,7 +25533,7 @@ The last item has a check of its own, because a bundler decides which files a pa
 
 - **One build, one code path, for the listed browsers.** A browser older than the list fails where its code uses what it lacks, as a panic, which shows where any panic shows (**Failures: where they show**). What such a visitor gets, the runtime's own failed start included, is API reference → **18.6 Which browsers, and which Node**, under **What an older browser sees: the same code**.
 - **An API pulls in a fallback only where a listed browser lacks what it needs.** There is none for anything the four all have.
-- **"Can run in the browser" is never about a browser's features.** Placement asks where code *may* run, by its **Runs on** fact. It never tests what a browser has.
+- **"Can run in the browser" is never about a browser's features.** The compiler asks where code *may* run, by its **Runs on** fact. It never tests what a browser has.
 
 ### Dates: Temporal, with no stand-in
 
@@ -25583,7 +25574,7 @@ Every error and warning in this section comes from analysis, so the editor, hove
 | --- | --- | --- | --- |
 | 1 | **A value whose type can't travel** is read where it can't go: made in a server's render and read by code that ships, or passed to a worker. An opaque value from a package, a `JsError`, a `Regex`, a `Request`, a record or list with a function inside. Values the browser makes never travel, so a `ref` or a boundary's `ctx` is no error. An `Upload` crosses to a worker as itself | Only a type with a checked decoder is data | A chart handle made by a package while a server renders, passed to a part pinned `@client` |
 | 2 | **A server must finish it, and can't.** A first-byte sink (the status, `head`, a redirect, a cookie) or an awaited part depends on an input a server knows only as a stand-in, or not at all. Or an `await` waits for something that **isn't a read a server can start**: an action's or a form's status, a draft, a source, a worker call, a picked file's content, a read whose own code reads `time.zone()`. Or a cookie is set by code that doesn't finish before its response's first byte. Or **`time.zone()` is read where no browser can have made the request** (API reference → **3.3 `time`**). **A time in the visitor's zone inside an awaited region is a part of its own**, so it's no error | The first byte goes first, and an awaited part is never sent without its content | `notFound` from a `local` field; `await getEmail(draftId)` with a `local` `draftId`; `await draft`; `await sources.windowSize()`; `await slotsFor(day)` where `slotsFor` reads the zone (write `match`, so a first visit has a `Pending` arm); `head { title: "Today, @{today.in(time.zone())}" }`; `time.zone()` in a `@schedule` function, in a function with a public URL, or in a webhook's raw route, which reads no session (pass the zone in); `session.clear()` from a function that returns a `Stream` |
-| 3 | **Code must run where it can't**: browser code calls code that can't run in the browser and isn't exposed; a worker's function reads page state, `dom` or an exposed function; code a server runs calls a client file's function; a package call sits where none of its builds can load. **The error is at the call**, with the chain, never at the import. See **Where code may run: places, client files and packages** | Only exposed functions have a wire, a worker has no page, a client file runs only in the browser, and a package can only run where its build loads | `http.get` in a component; `env.weatherKey` in a component; a plain function that calls a server function, called from a component; `seal(…)` from a client file, in a part a server renders; `pool.query(…)` from `pg`, in a handler |
+| 3 | **Code must run where it can't**: browser code or render code calls code that can't run in the browser and isn't exposed; a worker's function reads page state, `dom` or an exposed function; code a server runs calls a client file's function; a package call sits where none of its builds can load. **The error is at the call**, with the chain, never at the import. See **Where code may run: places, client files and packages** | Only exposed functions have a wire, a worker has no page, a client file runs only in the browser, and a package can only run where its build loads | `http.get` in a component; `env.weatherKey` in a component; a plain function that calls a server function, called from a component; `seal(…)` from a client file, in a part a server renders; `pool.query(…)` from `pg`, in a handler |
 | 4 | **Code does what its context doesn't allow.** The contexts are in Language specification → **Effects and contexts**. Whether a body waits is fixed by where it's written: a handler never waits (Language specification → **Calls**) | The context is what you wrote | A validator that calls a read; a handler that calls a write directly; a handler that waits: `upload.text()`, `sleep(d)`, a package or `dom` call that returns a promise (run it as an action), or the function an action runs; a call written in markup; `dom.window` in a component's body; an effect that assigns state; a `@get` function that learns who the caller is from a cookie and writes; a provider that calls a function that knows who is signed in, or that reaches a `@rateLimit` (call the function behind it); `push.subscribe()` after a call that waits, or in an action no click, key press or submit runs; `prompt.show()` outside a click handler |
 | 5 | **A value enters a sink whose scope it doesn't fit**: a `url` field, a URL the browser gets, a `local` field, a metric label, a cookie, the session, a tag's argument, a response to a visitor who isn't signed in, an exposed function's result, markup, a push notification's text, or a package, a service or a `dom` API that sends data off the page (a database package excepted: API reference → **4.1 `Pii<T>`**). Which sink refuses what is one table: **Facts**, under **Labels** | A URL is read by anyone with the link; a `local` field outlives the session; metric labels are kept forever; a public endpoint answers anyone; the compiler can't follow a value into JavaScript or another service; a person's screen is no place for a key | A `Pii` email in an `href`, a `url` field, a `local` field, a metric label or a cookie; a `@public` `getPost` whose author holds a `Pii` email; `mailer.send(to: user.email)`; a commenter's email in a push notification's text; `return env.stripeKey` from an exposed function; `env.partnerKey` in a push notification's text |
 | 6 | **An awaited part sits in a row that `.optimistic` creates** | The new row must show at once | `TodoItem` awaiting `getAssignee` |
@@ -33568,10 +33559,10 @@ The filled-at rules are The graph → **Pages: copies and the two answers**, und
 1. **The browser fills it** (`Filled::Browser`), filled-at rule 1, when one of these holds:
    - `K.direct` holds an input whose `server_knows` is `No`: a source, a worker's answer, a picked file's content;
    - the copy is a shell, and `K.direct` holds a `Url` input, or a `Zone` its own code seeded (the graph's "a direct input is the URL or the zone");
-   - the part's own code reads the zone (a `Zone` element in `K.direct` that the part's own body seeded, not one a read brought) and `F` is shared by many visitors (a copy the CDN serves, a hole's `GET` answer, a prebuilt page, a shell). Where a server makes `F` for one request, the row says **"the server, when the request carried the zone; the browser otherwise"**, since a visitor's first page has no zone yet (The graph → **Inputs and keys**, under **The zone: the one input whose answer changes with the request**). **The zone's exception** (filled-at rule 1, "a part whose code can't run in the browser is asked for by its own request instead"): a read part, and a part whose **Runs on** excludes the browser page, is never `Filled::Browser` for the zone. It goes out at its `Pending` arm, or as only its markers, and is filled by its own request, a hole the browser asks for (`open: true`);
+   - the part's own code reads the zone (a `Zone` element in `K.direct` that the part's own body seeded, not one a read brought) and `F` is shared by many visitors (a copy the CDN serves, a hole's `GET` answer, a prebuilt page, a shell). Where a server makes `F` for one request, the row says **"the server, when the request carried the zone; the browser otherwise"**, since a visitor's first page has no zone yet (The graph → **Inputs and keys**, under **The zone: the one input whose answer changes with the request**). **A read part is never `Filled::Browser` for the zone**, since its read runs on a server anyway. Like any part whose read no server can start (step 3, below), it goes out at its `Pending` arm, and is filled by its own request, a hole the browser asks for (`open: true`);
    - or the part, or a declaration it reads, is pinned `@client` (below, under **Pins: when, against which facts, and the error when one can't hold**).
 
-   **For an element only the pin counts**: `Filled::Browser` is for a text, an `if`, a `for`, a `match` and a component use. An element goes out without the attribute that needs the value. The zone's exception holds for it too: where the browser can't run the code, the element is asked for by its own request.
+   **For an element only the pin counts**: `Filled::Browser` is for a text, an `if`, a `for`, a `match` and a component use. An element goes out without the attribute that needs the value.
 2. **Otherwise, it's filled with the part around it** (`Filled::WithParent`, or `Filled::Copy` at the copy's own level) **when `F` covers its whole key**: every input of both halves is one `covers(F, …)` says yes or start-only for. That's filled-at rule 2.
 3. **Otherwise it's filled on its own**, and what that means depends on who makes `F`:
 
@@ -33582,7 +33573,7 @@ The filled-at rules are The graph → **Pages: copies and the two answers**, und
 
    **A server fills a part only when it knows its whole key.** Before calling a part a hole or a splice point, the plan checks that every read it shows is one a server can start in `F` (below, under **Reads: who starts each, and how it travels**). When one isn't, the part goes out **at its `Pending` arm, left open** (`open: true`), and the browser starts the read.
 
-   **A copy's open-hole list** is every part the copy leaves for the browser to request, each with `open: true`: a hole whose read no server can start in it (above), a part the zone's exception sends to its own request (rule 1), and **a fill point that doesn't ship** (`FillPoint { by_browser: OwnRequest }`), like Recently viewed, signed in, inside a copy the CDN serves: only its own `POST` request fills it ("It also fetches any hole a server still has to fill when the page ends", Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**). A fill point that ships needs no entry: its code fills it once its read arrives. **A copy whose list is empty writes none**: the product page on `Node` has none, and its bytes show none. No such part lacks a `Pending` arm: a read's value is shown through a `match`, which has one, or an `await`, which is case 2 when the read is one a server can't start (**Keys and the route graph**, under **Case 2, at an `await`**). A plain value no server knows is rule 1's, and goes out as only its markers, as Runtime → **The browser runtime: attaching and updating** describes under **Attaching without hydration**, in its bullet on values no server knows.
+   **A copy's open-hole list** is every part the copy leaves for the browser to request, each with `open: true`: a hole whose read no server can start in it (above), a read part whose own code reads a zone that the copy doesn't know (rule 1), and **a fill point that doesn't ship** (`FillPoint { by_browser: OwnRequest }`), like Recently viewed, signed in, inside a copy the CDN serves: only its own `POST` request fills it ("It also fetches any hole a server still has to fill when the page ends", Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**). A fill point that ships needs no entry: its code fills it once its read arrives. **A copy whose list is empty writes none**: the product page on `Node` has none, and its bytes show none. No such part lacks a `Pending` arm: a read's value is shown through a `match`, which has one, or an `await`, which is case 2 when the read is one a server can't start (**Keys and the route graph**, under **Case 2, at an `await`**). A plain value no server knows is rule 1's, and goes out as only its markers, as Runtime → **The browser runtime: attaching and updating** describes under **Attaching without hydration**, in its bullet on values no server knows.
 4. **A server part inside client code** is `ServerPartInClientCode`: filled in place when a server renders the client code around it on a first load, and otherwise by its own request when its place opens.
 
 **The part's own fill becomes `F` for the parts inside it.** A hole has two fills over its life: in place, as the page is served, and **its own answer** later (a refresh, a poll, a retry). The plan works out one answer for each part and each kind of fill around it, and remembers it, so holes inside holes cost no more than holes side by side. The row keeps the second answer where it differs: a personal part inside a shared hole is filled in place on `Node`, and is a fill point inside the hole's `GET` answer. Whether a hole's own answer is a `GET` or a `POST` is read rule 2 (below).
@@ -33810,7 +33801,7 @@ The pins are `@shared` and `@client` (The graph → **Pages: copies and the two 
 
 | The pin, on | Reads | Checked | Reported in |
 | --- | --- | --- | --- |
-| `@client`, on any of the three | The pinned item's summary and body facts | **Per body**, once | `graph_errors` for the body's scope, from `pin_checks(item)` |
+| `@client`, on any of the three | The types of the values it takes from the server, and its body facts | **Per body**, once | `graph_errors` for the body's scope, from `pin_checks(item)` |
 | `@shared`, on a declaration | The declaration's node: its key, in its body's facts | **Per body**, once | The same |
 | `@shared`, on a component | Each use's bindings, resolved on the route | **Per route** that places the component | `graph_errors` for the route's scope |
 | `@shared`, on a page | The page's pre-flush set, its gates, the providers it needs | **Per route**, its own | The same |
@@ -33825,15 +33816,14 @@ The pins are `@shared` and `@client` (The graph → **Pages: copies and the two 
 | `@shared` on a component | **A component** | Each binding's resolved key, signed in, on each route | The prop at the use |
 | `@shared` on a declaration | **A declaration** | The declaration node's key in its body facts | The call or read that brought it |
 | `@client` | **Case 1** | The types of the values its browser form takes from the server: its props and the reads it shows | The value |
-| | **Case 2** | The item's summary `runs_on`, for `BrowserPage`; the reads it shows bring nothing, since a call of an exposed function brings no exclusion (**The fact engine**, under **Runs on**) | The call that brings the exclusion, with its chain |
-| | **Case 3** | The part's nodes, for an `Awaited` element (**The fact engine**, under **Awaited**) | The `await` |
+| | **Case 2** | The part's nodes, for an `Awaited` element (**The fact engine**, under **Awaited**) | The `await` |
 
 - **Holes and splice points inside a `@shared` part are fine**: the check reads the page's pre-flush set and the pinned thing's own key, never a part filled on its own inside it. "The layouts above a pinned page are checked only for what they add to the page's status, cookies, `head` and gate" falls out: those are what the pre-flush set holds.
 - **Messages.** Every one is printed: The graph → **Pages: copies and the two answers**, under **What `@shared` refuses** and **What `@client` refuses**, and API reference → **13.3 Files, folders and routes**, under **`@shared` and `@client`** (a page behind a gate, a provider that sets a cookie). The code table's rows hold them, in the `P` area, as each check makes the value, never the words.
 - **`@client` spreads** to whatever reads the pinned declaration: a part that reads it gets `Filled::Browser(Pinned)` and ships by rule 4. `@shared` doesn't spread (pins rule 2).
 - **`@client` and `.client.lr` win** over the compiler's own choice (pins rule 4): rule 1 of the filled-at step tests the pin before anything else.
 
-*A failing case.* `@client` on `stock`, the product page's awaited value: `derived Stock stock = await getStock(id)` with `@client` above it. `pin_checks(ProductPage)` finds the node's `Awaited` element, and reports the error at the `await`, in the words of the graph's third `@client` message, with `stock` and `getStock(id)` in its holes: the pin keeps every server from rendering the part, and `await` promises it's complete in the first HTML. Writing `match` on `getStock(id)` instead, with a `Pending` arm, makes the pin hold: the part goes out at its `Pending` arm, and the browser fills it.
+*A failing case.* `@client` on `stock`, the product page's awaited value: `derived Stock stock = await getStock(id)` with `@client` above it. `pin_checks(ProductPage)` finds the node's `Awaited` element, and reports the error at the `await`, in the words of the graph's second `@client` message, with `stock` and `getStock(id)` in its holes: the pin keeps every server from rendering the part, and `await` promises it's complete in the first HTML. Writing `match` on `getStock(id)` instead, with a `Pending` arm, makes the pin hold: the part goes out at its `Pending` arm, and the browser fills it.
 
 ### The other checks that read the plan
 
@@ -35794,7 +35784,7 @@ type Seg =
 | `FillPoint` | Writes only its markers and, where its row says, its templates. `OwnRequest` adds it to the open-hole list. Only a fill a cache holds has fill points, so only the CDN's copy and a hole's `GET` answer meet one | Its markers |
 | `ServerPartInClientCode` | Calls `part` at once, inside the client code a server renders on a first load, with its `v` marker | Its bytes |
 | `Browser(reason)` | Writes its markers around its `Pending` arm where it has one, around nothing where it hasn't (The graph → **4. Pages: copies and the two answers**, under **What `@client` refuses**) | Its markers and arm |
-| The zone's case: "the server, when the request carried the zone; the browser otherwise" | With a zone, as `Hole`; without, as `Browser`, and `open` (the part's own request, from the open-hole list) | A slot either way: whether it's filled is decided per request |
+| The zone's case: "the server, when the request carried the zone; the browser otherwise" | With a zone, as `Hole`; without, as `Browser`. A read part is a `Hole` either way, and without a zone it's `open`: the browser asks for it | A slot either way: whether it's filled is decided per request |
 
 `$part` also writes **the part's markers**, by its kinds in this copy (`h`, `s`, `c`, `v`, `b`, as **The page plan, the schedule, and markers and ids in the HTML** gives them under **Markers**), with **the id text** built from the instance's path and the part's own steps, its keys encoded (same section, under **A part's id, as text**). And where the part is a client frontier in this copy, **its data block**: the frontier's own block just before its opening marker, or its entries added to the block of the fill that carries each value (same section, under **Data blocks**).
 
@@ -36000,7 +35990,7 @@ interface KeptSlot {
   id: string;                        // the part's id text, its rows' real keys included
   inst: number;                      // its instance, by index in the plan module's instance tree
   part: number;                      // its part, by skeleton index
-  kind: "hole" | "splice" | "await" | "zone";   // "zone": a hole without a zone, the browser's with one
+  kind: "hole" | "splice" | "await" | "zone";   // "zone": a hole with a zone, the browser's without one
   env: unknown[];                    // its environment, in the parts pass's env order (below)
 }
 ```
@@ -42290,7 +42280,7 @@ In browser code, only `http.browser.*` exists: calls with **no allowlist and no 
 - Your own personal data therefore always goes through exposed functions, where placement, types and tags apply.
 - `http.get` in browser code is a compile error.
 - **What the browser may reach is the Content Security Policy's to say.** A literal `http.browser` URL's host is allowed by the build. Any other host, and the hosts a browser package reaches, need a `contentPolicy` entry. See **Output and the Content Security Policy**.
-- **Where a package can run** (a server, a page, a worker) is recorded by `laros add`, and placement follows that record. See API reference → **7.4 Where a package can run**.
+- **Where a package can run** (a server, a page, a worker) is recorded by `laros add`, and a call anywhere else is a compile error. See API reference → **7.4 Where a package can run**.
 
 ### Responses aren't trusted
 
@@ -42576,7 +42566,7 @@ Every app keeps its **public shapes** in a **manifest**, committed in its repo: 
 | **`contentPolicy` entries** | Each host a page's browser may reach |
 | **Push services** the app adds, in `push { services }` | Each is a host a server sends to |
 | **Database packages** you vouch for, in `db { databases }`, and **each binding file that calls a database package**, by its path, like `bindings/db.ts` | Each is somewhere personal data may be stored: a `Pii` reaches it with no `reveal` (API reference → **4.1 `Pii<T>`**) |
-| **Each npm package's places**: `server`, `browser`, `worker` | A lockfile change, or a toolchain release, can move code without an edit (API reference → **20.1 Commands**, under **Toolchain versions**) |
+| **Each npm package's places**: `server`, `browser`, `worker` | A lockfile change, or a toolchain release, can change where a package may run, without an edit (API reference → **20.1 Commands**, under **Toolchain versions**) |
 | **The `Password` and `Upload` fields removed from each input**, and from each record an input holds, by their outside names. *Open:* how long a removed field's name stays listed | A tab built before the removal still sends them. The build hashes them as that tab did (a `Password` left out, an `Upload` as its bytes' hash), so a save sent again across the deploy is the same input, and no record keeps a hash over a password (Language specification → **Types**, under **The hashed form**) |
 | **The shape of each record your database calls return**, and of each record inside one: each field's type, and whether it's optional or has a default | A row saved before a shape change must still read, so a change it may not fit is one you acknowledge, like a check |
 | **The field checks of each record your database calls return**, and of each record inside one: each field's checks (`@length`, `@email`, `@uuid`) with their arguments, **those written on the field and those its type gives it** (a newtype's checks, like `@email type Email = string`, at any depth), and a hash of each `@validate` method's code **together with the code of every function it calls**, read as the compiler reads it, so a comment or a blank line changes nothing | A check added later makes every older row it refuses fail at each read (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**), so adding one is a change you acknowledge |
@@ -43150,7 +43140,7 @@ What a restart forgets (coordination: Memory)
 | It reports | Why | Explained in |
 | --- | --- | --- |
 | **Each action and form whose trips changed**: `inviteByName: 1 trip, was 2` | An edit can add a trip without anyone noticing | The graph → **9. Trips** |
-| **Placement changes**: a package whose new version runs in other places | A lockfile change can move code without an edit | API reference → **7.4 Where a package can run** |
+| **Placement changes**: a package whose new version runs in other places | A lockfile change can make a call an error without an edit | API reference → **7.4 Where a package can run** |
 | **Endpoints removed and added, side by side**, each with who may call it | A rename starts the access comparison from nothing | **The manifest**, under **Comparing manifests** |
 
 ### The deploy itself

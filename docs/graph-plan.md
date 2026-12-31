@@ -297,7 +297,7 @@ A code goes by its area (API, 20.3, "Codes"): `A` for access, `E` for effects (w
 | E50 | A provider changes something: it saves, starts or clears a session, or sets a second cookie or one from another file. (Its own cookie always comes before the first byte, so that can't go wrong) | API, 6.3, rule 4. Graph, **No provider starts or clears a session** | | S4 |
 | E51 | A value that code in the browser reads can't travel | Case 1 | | S12 |
 | E52 | A client file's function in a part that a server fills | Case 3 | | S14 |
-| E53 | `@shared` or `@client` can't hold (6 conditions) | Case 9. Plan, **Pins: when, against which facts, and the error when one can't hold** | | S14 |
+| E53 | `@shared` or `@client` can't hold (5 conditions) | Case 9. Plan, **Pins: when, against which facts, and the error when one can't hold** | | S14 |
 | E54 | The host or the build can't do it | Case 10 | | S14 |
 | E55 | A metric's labels have more combinations than `budgets { labelCombinations }` allows | API, 16.2 | | S14 |
 | E56 | A package's write in a service call without its idempotency key | API, 20.3 | | S4 |
