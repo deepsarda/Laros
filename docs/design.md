@@ -10409,7 +10409,7 @@ derived Article article = await getArticle(slug)
 3. **A page's first render must be able to finish on a server.** Awaiting something only the browser has, like a read that depends on a `local` field, a source or an `http.browser` call, is a compile error that suggests `match`. `notFound` follows the same rule: see **raise and notFound**.
 4. A failure of an awaited read goes to the nearest error boundary.
 5. **An awaited read starts as soon as its component's body runs and its arguments are known.** An argument that uses another awaited value waits for that value, and a value passed to a function counts as used by the function's result. A read declared in a part that renders only once another value arrives, like the `Done` arm of a `match` on it, starts then. Every other awaited read starts at once, whether or not anything ends up showing its value, so awaits that don't depend on each other run together.
-6. **It's waited for only where its value is used.** The smallest part of the markup that holds every use is its awaited region, and the wait happens when that part renders. A use through a `derived` value or a nested function counts where the markup uses that value or calls that function. **A value passed on as a prop is used by the component that gets it**: the whole component waits, and is gone from the page when the read fails, but its own reads start at once. Where only one line should wait, await inside the component. In an arm that isn't taken nothing waits, and a failure of the read isn't raised: on a product page whose `stock` is used only in the `Done` arm of the product, a missing product gets its 404 without waiting for the stock. A value that no markup uses, like one read only by an `effect` or a `mount`, or one only passed on to another read, has no part to wait at, so the whole component waits for it.
+6. **It's waited for only where its value is used.** What waits is its awaited region: the one element, text or component that uses it, or, with several, all that stands in the smallest arm, branch, row or other content around them. The wait happens when the region renders. A use through a `derived` value or a nested function counts where the markup uses that value or calls that function. **A value passed on as a prop is used by the component that gets it**: the whole component waits, and is gone from the page when the read fails, but its own reads start at once. Where only one line should wait, await inside the component. In an arm that isn't taken nothing waits, and a failure of the read isn't raised: on a product page whose `stock` is used only in the `Done` arm of the product, however often, a missing product gets its 404 without waiting for the stock. A value that no markup uses, like one read only by an `effect` or a `mount`, or one only passed on to another read, has no part to wait at, so the whole component waits for it.
 
 Rule 6 in an example:
 
@@ -23351,7 +23351,7 @@ These are the words in this doc, in hover, in `laros inspect`, in the build repo
 | **Branch the browser controls** | An `if`, a `match` or a `for` whose tested value has a direct input that changes in the browser. The browser builds whatever it shows next |
 | **Template** | Markup that travels with the page for an arm that isn't showing, ready for when it shows: a `Pending` arm, a `Failed` arm, a boundary's catch arm, a hidden arm of a branch the browser controls |
 | **Hole** | A part a server fills as the page is served, or after it, and that **can show a `Pending` arm** meanwhile. In an answer that leaves it unfilled, the hole is **open** |
-| **Awaited region** | The smallest part that holds everything waiting for an awaited value. It's never sent or shown without its content |
+| **Awaited region** | A part of its own around exactly what waits for an awaited value. It's never sent or shown without its content |
 | **Splice point** | A part with **no `Pending` arm** that the copy doesn't hold whole. It's put in as the page is served, in order, from a read's held value or rendered for this request |
 | **The cut** | The values a server's render computed that browser code reads. They're written into the page as data, **only the fields that code reads** |
 | **Pre-flush set** | Every read the status code, `head`, a redirect or a cookie depends on. It's resolved before the first byte |
@@ -24186,7 +24186,7 @@ Each of these is a small question the compiler asks of the same graph:
 | **Each action's trips, and its wait** | See **Trips** |
 | **What each link may load ahead** | See **Loading ahead** |
 | **Which pages fill a zone time in the browser on every visit** | The pages the CDN answers, and their shareable holes, that hold one. See **Inputs and keys**, under **The zone: the one input whose answer changes with the request** |
-| **Awaited regions** | The smallest part of the read's own body holding everything that waits for it |
+| **Awaited regions** | The part of the read's own body that holds exactly what waits for it |
 | **The parts `privacy.compare` allows to differ** | The parts whose key holds an Identity, Provided, Zone or Request input. See **Privacy: nothing of one visitor reaches another** |
 | **The warnings** | See **Errors: one rule** |
 
@@ -26302,12 +26302,12 @@ The graph computes it per **entry point**, from what the code is (a page, an exp
 
 ### Awaited
 
-*Example first.* On the product page, `stock` awaits `getStock(id)`, and one line of markup shows `stock.count`. That line waits for the read. The smallest part that holds everything waiting for it is the `<p>` around the count, so that's the part a server must finish before it sends it.
+*Example first.* On the product page, `stock` awaits `getStock(id)`, and one line of markup shows `stock.count`. That line waits for the read. Nothing else does, so the awaited region is a part around that `<p>` alone, and a server must finish it before it sends it.
 
 The Awaited fact is the set of awaited reads a value waits for. It travels along Uses.
 
-- A read's **awaited region** is the smallest part of its own body holding everything in markup that waits for it. A component that gets the value as a prop is such a part, and waits as a whole. The region **carries the read's key**: it's the part a server must finish.
-- A value no markup uses waits at the component's root.
+- A read's **awaited region** is a part of its own body around exactly what waits for the read: the one part that shows the value, or, with several, all that stands in the smallest arm, branch, row or other content around them. What stands outside doesn't wait, so an arm that isn't taken never holds up a page. A component that gets the value as a prop waits as a whole. The region **carries the read's key**: it's the part a server must finish.
+- For a value no markup uses, the region is all of the component's markup.
 - Whether a part can show a `Pending` arm is **its type**: a matched `Async` becomes a hole, an `await` a splice point.
 
 ### Labels
@@ -27453,7 +27453,7 @@ A loop over 10,000 rows writing `todos[i].done = true` is one run. *A failing ca
 pub struct PartUnits { parts: Vec<PartUnit> }        // indexed as part_skeleton(item).parts; parts[0] is the root
 
 pub struct PartUnit {
-    kind: SkelKind,                       // Root, or an element, if, for, match, text, use, <Boundary>
+    kind: SkelKind,                       // Root, an awaited region, or an element, if, for, match, text, use, <Boundary>
     id_text: IdText,                      // its steps after its parent's, as text: "/p.match.cart", or "/f.t=" then a key
     shape: Shape,                         // its static HTML, by reference, with numbered holes
     holes: Vec<Hole>,                     // in document order
@@ -27610,7 +27610,7 @@ The `return` has no wait before it: both reads were waited for at the record, so
 | `$insert(r, i, slot, value)` | An inserted `Markup` value: children, a `Markup` prop | Writes it in place, under the path rule 3 of The graph → **Nodes and bodies**, under **Node ids**, gives |
 | `$children(r, i)` | Where a layout inserts its `children` | Calls the next instance's body. It's also **where a kept copy is cut**: a copy is kept as pieces split at each layout's `children`, so a navigation takes the page's piece without reading through the HTML |
 | `$if`, `$match`, `$for` | An `if`, a `match` and a `for` part | Picks the branch or the arm (a `match` by its select function), writes it; a `for`'s rows with their row markers where the list stays HTML (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**, its paragraph **Rows**) |
-| `$await(r, i, k, cell, region)` | An awaited region | Holds back what's sent after it until the cell's read is ready; goes on rendering |
+| `$await(r, i, k, cell, region)` | An awaited region, the part `k` | Holds back what's sent after it until the cell's read is ready; goes on rendering, the region's own content included as far as it doesn't read the cell |
 | `$boundary(r, i, k, content, catchArm)` | A `<Boundary>` | Writes the content; on a failure before the first byte, the catch arm, with the status |
 | `$html(r, attrs)`, `$body(r, attrs)`, `$bodyEnd(r)` | The root layout's `<html>` start tag, its `<body>` start tag, and just before `</body>` | Write the runtime's `lang` and `dir` beside the root layout's own attributes (API reference → **13.2 The head and the document**), mark the `head` segment after `<html …>`, and mark the body's end. A root layout that writes neither element gets all three from the runtime, around its content (**17. The server runtime: how a server builds and sends a page**, under **Rendering ahead: fills and the segment tree**) |
 | `$head(r, i, entries)`, `$notFound(r)`, `$redirect(r, to)` | A `head` block, `notFound`, a `redirect` | First-byte sinks: resolved before the first byte by the pre-flush set (same section, under **The pre-flush set**) |
@@ -27889,7 +27889,7 @@ The passes above give the rule for every expression (**1. core: one tree with no
 | **A built-in component**: `<Markdown>`, `<Image>`, `<Modal>`, `<VirtualList>`, `<FollowBottom>` | A component use whose callee is the standard library's own component, with a server form of its own. Its HTML is its entry's **Renders** (API reference → **14.3 Built-in components**) | The same component's browser form, where it ships: `<Markdown>` pulls in micromark and DOMPurify only then (API reference → **18.5 What a page downloads**) | `std/components` |
 | **`head { … }`** | `$head(r, i, entries)` | None: `head` is written before the first byte | `runtime/server` |
 | **A `@catch` block** | The catch arm of `$boundary`, from `catch_infer`'s typed form | The same, in `$boundary` | `runtime/boundary` |
-| **An `await` in render code** | The region: `$await(r, i, k, cell, region)` | Nothing: a region is never sent without its content, so the browser only attaches to it | `runtime/server` |
+| **An `await` in render code** | The region, a part of its own: `$await(r, i, k, cell, region)`. **It never starts the read**: that starts with the body, or as soon as its arguments are known, so two regions one inside the other cost no more time than one | Nothing: a region is never sent without its content, so the browser only attaches to it | `runtime/server` |
 | **A `match` on a call that can fail for platform reasons**, with a `Failed` arm (Language specification → **Errors**, under **The ? operator**, rule 4) | The call waited for inside a `try` of its own: `let m$; try { m$ = $done(await getStock(ctx, run, id)); } catch (e) { m$ = $caught(e); }`, then the `Switch` on `m$`. `$caught` turns the runtime's platform-failure exception into the `Failed` arm's value, and throws anything else on. The inner `try` sits inside the line guard, so a failure the `Failed` arm handles never reaches `$fail`, and the run doesn't leave: the function goes on from the arm, as the written code does. A read started in the background has its `$wait` inside the same `try` | The same, in a task: `$caught` around the waited call | `runtime/server`, `runtime/async` |
 | **`for (Chunk c of chunks?)`** over a `Stream` | `for await (const c of $chunks(chunks))` inside a `try` whose `catch` turns the stream's own failure into its `Err` and returns it through `$leave`, as a failed `?` does; any other throw goes on to the line guard | The same, in a task | `runtime/live` |
 | **A worker file's top-level constant with `?`** | None | The worker module makes its top-level constants in one `async` function the bridge waits for before the worker's first call. If one fails, the bridge answers that call and every call after it with `GaveUp(Unavailable)` and ends the worker, so the next call starts it again (the same rule's table, its last row) | `runtime/core`, the worker bridge |
@@ -31411,7 +31411,7 @@ The words this section takes from salsa and the front end (query, input, interne
 | --- | --- | --- | --- |
 | **The body graph** | One item's body, its resolution and kinds, and its inference result (**The front end**, **Type checking**) | Each of its bodies' nodes and links, in written order, with each node's region | `body_graph`, and `catch_graph` for each `@catch` block |
 | **The call graph** | Every item's callees | The call groups | `callees`, `call_groups`, `group_of` |
-| **Body facts** | An item's body graphs, and the summaries of what they call | Every node's eight facts, each element with its bit, and each body's awaited regions and each boundary's list of what its content raises | `body_facts`, and `catch_facts` for each `@catch` block |
+| **Body facts** | An item's body graphs, and the summaries of what they call | Every node's eight facts, each element with its bit, and each boundary's list of what its content raises | `body_facts`, and `catch_facts` for each `@catch` block |
 | **The summary** | An item's body facts | The item's facts as its callers see them | `summary` |
 | **Body checks** | Body facts | The graph's errors that one body settles, with their two ends | `graph_errors`, for a body's scope (**Diagnostics**, under **Queries, and what an edit rebuilds**) |
 | **Entry checks** | The summary of each **entry point**, a body a request starts: a page, an exposed function, a raw route (a webhook's included), a `@schedule` function (below, under **Which bodies have a visitor**) | The errors that depend on who sent the request: the zone, `asOwner`, a `@get` that writes | `graph_errors`, for the entry point's body |
@@ -31488,7 +31488,7 @@ pub enum Branch { Then, Else, Row, Arm(u32) }   // Row: what a loop repeats; Arm
 - **A lambda in a lambda captures from the body right around it.** Where the inner one reads something from further out, the one between has a captured node for it too, so such a link crosses one border at a time. A `Writes` link names the declaration's own node, however far out it is. A provided value, a store and a top-level constant aren't captured: each has a seed or a callee of its own.
 - **A call of a function of the item by its name needs no captured node, but the lambda around the call takes on what that function holds**: a `Uses` link from the function's value node to the lambda's. With `Label { text: () => describe() }`, where `describe` reads `p.name`, the lambda sits in a record, and a later call of it only knows what the function value holds. Without the link, `p` would be missing there. In a lambda inside a lambda, the outer one gets a captured node for `describe`, by the same rule of one border at a time. An `effect`, a timer's block and an event's have no function value, so they have no such link.
 - **Refreshes is the one kind of link not built here.** It joins a save and a read by their tags, over the whole app, so the plan builds it from summaries' tags (**The page plan, the schedule, and markers and ids in the HTML**, under **Refreshes: the tag graph**).
-- **A `@catch` block gets a graph of its own**, `catch_graph(item, block)`, built from `catch_infer`'s types (**Type checking**, under **A `@catch`, in two queries of its own**), and facts of its own, `catch_facts(item, block)`. The block's types wait for `catch_report`, which reads `body_facts(item)`: the boundary lists and the awaited regions. So **`body_facts` never reads a fallback's facts**, and the fallback's facts join the item only in `summary(item)` (below, under **Summaries**), which nothing on that path reads. Read that way, a component with a boundary and a fallback has no cycle. Two cases still close one, and both are solved in rounds (below, under **Rounds, by salsa's fixed point**): **a component that renders itself inside its own boundary**, whose content's list then holds its own summary, fallback included; and **a boundary nested inside another in one body**, whose fallback raises to the outer boundary, so the outer list in `catch_report(item)` needs `catch_facts` of the inner fallback, which waits for `catch_infer` of that block, which waits for `catch_report(item)`. The lists only grow, so the rounds end.
+- **A `@catch` block gets a graph of its own**, `catch_graph(item, block)`, built from `catch_infer`'s types (**Type checking**, under **A `@catch`, in two queries of its own**), and facts of its own, `catch_facts(item, block)`. The block's types wait for `catch_report`, which reads the boundary lists of `body_facts(item)`, and the awaited regions, which come from the graph without the `@catch` blocks. So **`body_facts` never reads a fallback's facts**, and the fallback's facts join the item only in `summary(item)` (below, under **Summaries**), which nothing on that path reads. Read that way, a component with a boundary and a fallback has no cycle. Two cases still close one, and both are solved in rounds (below, under **Rounds, by salsa's fixed point**): **a component that renders itself inside its own boundary**, whose content's list then holds its own summary, fallback included; and **a boundary nested inside another in one body**, whose fallback raises to the outer boundary, so the outer list in `catch_report(item)` needs `catch_facts` of the inner fallback, which waits for `catch_infer` of that block, which waits for `catch_report(item)`. The lists only grow, so the rounds end.
 
 **The walk, by what the body holds.** It visits the body's arenas in written order, the way type checking's walk does, and reads types from `infer`:
 
@@ -31748,7 +31748,7 @@ Below, under **Who is signed in: Knows, visitors and the zone**.
 
 An element is the node of an awaited read in the same body: the call under `derived T x = await r(…)`. It travels along `Uses`, so every node that waits for the read holds it, and nothing else does. It never crosses a call: only a `derived` initializer can `await`, a plain function passed an awaited value gets the value, and the call node that uses it holds the element by its `Uses` link.
 
-**The awaited region of a read in one body** is the smallest `Part` of that body that holds every **markup use** of the read's element (The graph → **Facts**, under **Awaited**). A value declaration that holds it, like the `derived` that awaits, isn't a use: a use through a `derived` value or a nested function counts where the markup uses that value or calls that function (Language specification → **Expressions**, under **await**, rule 6). So a `derived` at the body's top doesn't pull the region up to the root. A component use counts as holding it when a prop's argument does, so the region can be a use, and the whole child waits. A read no markup uses waits at the body's root. The engine keeps each body's regions in its body facts, which is what **Type checking**'s `catch_report` reads to tell whether a read is waited for inside a boundary, and what the skeleton keeps for each `await` (**Keys and the route graph**, under **Awaited regions**).
+**The awaited region of a read in one body** holds every **markup use** of the read's element, and as little else as possible (The graph → **Facts**, under **Awaited**). With one use, it's around that `Part`. With several, it's around all that stands in the smallest arm, branch, row or other content that holds them, or in the body. A value declaration that holds it, like the `derived` that awaits, isn't a use: a use through a `derived` value or a nested function counts where the markup uses that value or calls that function (Language specification → **Expressions**, under **await**, rule 6). So a `derived` at the body's top doesn't pull the region up to the root. A component use counts as holding it when a prop's argument does, so the whole child waits. **An element counts too when one of its handlers reads the value**, since the browser gets that value with the element. A read no markup uses is waited for by all of the body's markup. The skeleton makes each region a part (**Keys and the route graph**, under **Awaited regions**). **Type checking**'s `catch_report` reads the regions to tell whether a read is waited for inside a boundary.
 
 #### Labels
 
@@ -32316,7 +32316,7 @@ So hover on `CartBadge` says it reads the cart, and no entry check on the page s
 
 **Knows.** `CartBadge` calls `getMyCart`, which knows, so `CartBadge` knows, and so do `ShopLayout` and, through `recentlyViewed` and `AddToCart`'s cart, `ProductPage`: the page has a visitor.
 
-**Awaited.** `stock`'s element is held by the `derived` `stock` and by the `<p>` that shows `stock.count`, inside the `Done(p)` arm, and the `<p>` is its only markup use. So that `<p>` is the read's awaited region in this body: the part a server must finish before it sends it (The graph → **Facts**, under **Awaited**).
+**Awaited.** `stock`'s element is held by the `derived` `stock` and by the `<p>` that shows `stock.count`, inside the `Done(p)` arm, and the `<p>` is its only markup use. So the read's awaited region in this body is a part around that `<p>`, which a server must finish before it sends it (The graph → **Facts**, under **Awaited**).
 
 **Labels.** `Product`, `Stock`, `Cart` and `Review` hold no `Pii`, and nothing reads a `@masked` variable: no element anywhere.
 
@@ -32659,7 +32659,6 @@ pub struct PartSkeleton {
     uses: Vec<Use>,                   // every component use, and every call that inserts another body's markup
     inserts: Vec<Insert>,             // every place a Markup value is inserted: children, a Markup prop, markup a function prop returns
     sinks: Vec<FirstByteSink>,        // every head line, notFound and redirect in its render code
-    awaits: Vec<AwaitSite>,           // every await
     gate: Box<[TypeDefId]>,           // a page's or layout's requires: the providers that can turn a visitor away
     optimistic: Vec<Optimistic>,      // every .optimistic its handlers write
     store_uses: Box<[(TypeDefId, u32)]>, // each store it reads with `uses`, and the part that reads it first
@@ -32668,13 +32667,12 @@ pub struct PartSkeleton {
     prefetches: Vec<Prefetch>,        // every prefetch(…) its handlers start: never a read site, never in a formula, never a need
 }
 pub struct SkelPart {
-    kind: SkelKind,                   // Root, or The fact engine's PartKind: an element, an if, for or match, a text, a use, a <Boundary>
+    kind: SkelKind,                   // Root, an awaited region, or The fact engine's PartKind: an element, an if, for or match, a text, a use, a <Boundary>
     parent: Option<u32>,              // the part it sits in, in this body: by Inside links, and Control from a branch
     steps: SmallVec<[Step; 2]>,       // the steps between its parent and itself, outermost first (below, under Steps)
     key: KeyFormula,
     own_reasons: ShipReasons,         // a handler, a ref, a mount or effect, a binding, a @client pin, a client file
-    read_part: bool,                  // a match or an awaited region on a read, or a stream: a server part, unless the browser changes it (below)
-    pending_arm: bool,                // a match with a Pending arm: a hole, not a splice point, where a server fills it
+    read_part: bool,                  // a match on a live value (a read, a stream), or an awaited region: a server part, unless the browser changes it (below)
 }
 pub struct Bound { kind: BoundKind, name: Name, body: InnerBodyId, index: u32, ty: Ty, default: Option<KeyFormula> }
 pub enum BoundKind { Prop, Children, MarkupParam }  // a component's prop; a layout's or component's children; a markup lambda's parameter
@@ -32683,7 +32681,8 @@ pub enum BoundKind { Prop, Children, MarkupParam }  // a component's prop; a lay
 The records it holds, each explained in the subsection that uses it:
 
 ```rust
-pub enum SkelKind { Root, Part(PartKind) }   // Root: one per body that renders markup, parts[0]
+pub enum SkelKind { Root, Await(u32), Part(PartKind) }
+    // Root: one per body that renders markup, parts[0]; Await: an awaited region, by its value's place among the awaited ones
 pub struct ReadSite { callee: ItemId, args: Box<[Term]>, function: ElemSet<Input>, argument: KeyFormula }
     // function: the call node's `direct` in The fact engine; argument: what its arguments bring, all in the argument half
 pub struct Prefetch { handler: InnerBodyId, callee: ItemId, nth: u16 }   // for the plan's warning 3 and a read's id only
@@ -32702,7 +32701,7 @@ pub struct UrlField { name: Name, ty: Ty, default: Option<ConstValue> }
 
 **The skeleton holds node indices** (each `SkelPart` and each site knows its `NodeId` through `skeleton_anchors`, below), so errors can be anchored. **Its shape holds none**: `skeleton_shape(item)` is the same data without anchors or key formulas, which is all the route graph reads. That split is what lets an edit that moves nodes around but keeps the shape stop before placement (below, under **Queries, and what an edit rebuilds**).
 
-**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds one kind that needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
+**Which nodes are parts** is **The fact engine**'s walk (its section, under **The body graph, as data**, the table's rows for markup): an element with something dynamic, an `if`, `for` or `match` in markup, a text with no element of its own, inserted markup, a component use, a `<Boundary>`. **The skeleton adds a part for each awaited region** (below, under **Awaited regions**). **It adds one more kind, which needs facts: a text that an answer may have to leave to the browser is always a part of its own.** That's one with a Browser input, the visitor's zone or a URL value in the direct half of its key. So whoever fills it fills nothing else, and the element around it is ordinary HTML from the start (Runtime → **The browser runtime: attaching and updating**, under **Attaching without hydration**, "Values no server knows"). In `<p>@{ev.name}, @{localTime(ev)}</p>`, the second text's value holds the zone in the direct half of its key, though a helper reads it. So the skeleton leaves what that text's `Uses` link brings out of the `<p>`'s key, and gives it to a part inside the `<p>`. The URL is one of the three because of shells: `<h1>Post: @{slug}</h1>` is `<h1>Post: </h1>` there. In every other answer the URL is known, so the text is filled with the part around it and needs no marker for that. **What an element's own key still holds of the three comes from its attributes.** Static markup belongs to the template of the part around it, and makes nothing here (The graph → **Nodes and bodies**, under **What is not a node**). **The root of each body that renders markup is a part too**, of kind `Root`, which The fact engine's `PartKind` doesn't have since it has no node of its own: it's `parts[0]`, every other part of the body sits under it, and its key formula is the body's own `closed` key with no read site's. Every placed part has a parent up to the route's root.
 
 #### A part's key formula
 
@@ -32750,7 +32749,7 @@ A **prop** can't be sorted at step 3: whether it's a live value depends on what 
 
 #### Steps: how each part is named in its body
 
-**A part is named by its steps: the positions it sits under, from its body's root, each named by what it is** (The graph → **Nodes and bodies**, under **Node ids**). **The skeleton gives each part its parent, and every step between that parent and itself**: one or more, since an arm, a branch, a row, an awaited region and a boundary's content are steps and not parts. The `<a>` in `CartBadge`'s `Done(Cart c)` arm has the parent `match cart` and the steps `Arm Done#1`, `Part a#0`. The path inside the body is the steps up the parents.
+**A part is named by its steps: the positions it sits under, from its body's root, each named by what it is** (The graph → **Nodes and bodies**, under **Node ids**). **The skeleton gives each part its parent, and every step between that parent and itself**: one or more, since an arm, a branch, a row and a boundary's content are steps and not parts. The `<a>` in `CartBadge`'s `Done(Cart c)` arm has the parent `match cart` and the steps `Arm Done#1`, `Part a#0`. The path inside the body is the steps up the parents.
 
 ```rust
 pub struct Step { kind: StepKind, name: Name, nth: u16, keyed: bool }
@@ -32764,7 +32763,7 @@ pub enum StepKind {
     If,         // an if in markup: name = then or else, the branch the part sits in. What stands behind a `??` sits in the else of the part made
                 // from what's in front of it: `@{heading ?? <h3>…</h3>}` is `Insert heading#0 › If else › Part h3#0`
     Arm,        // an arm of a match: name = its pattern's case (Done, Failed, Pending, null, or the type it tests)
-    Await,      // an awaited region: name = the awaited value
+    Await,      // an awaited region, a part of its own: name = the awaited value
     Boundary,   // inside a <Boundary>: name = content, or catch for its catch arm
     Part,       // the part itself: name = an element's tag; match, if or for with the value it tests or its row variable; text; Boundary
 }
@@ -32778,7 +32777,7 @@ pub enum StepKind {
 | **Two positions with the same name differ by their order number** (rule 5) | `nth` counts the steps **of the same kind and name among the siblings under the same previous step, in written order**, from 0: the previous step is the one just before it in the path, an arm, a branch or a part. Two `<Counter />` tags in one block are `Use Counter#0` and `#1`; a `<p>` in the `Done` arm and one in the `Pending` arm are both `Part p#0`, since their previous steps differ. **An arm counts among the arms written**, whether or not it holds a part: in `match (cart) { Pending => … Done(null) => … Done(Cart c) => <a …> }` the second `Done` arm is `Arm Done#1` |
 | **A step carries a key where it has one** (rule 2) | `keyed` is set for a `for` (its row's `key`) and for a component use with `key=`. The skeleton holds no value: the value is known only when the part is rendered, and the plan writes a mark in its place (rule 7) |
 | **A path follows where markup is inserted, not where it's written** (rule 3) | A `Markup` value's parts belong to the body that wrote them, and their steps start at the place it's inserted: the route graph joins them there (below) |
-| **An awaited region and an error boundary are steps** (rule 1) | The region's part keeps its own step, and the parts inside it sit under an `Await` step after it. A `<Boundary>` is a `Part` step, and its content and its catch arm each sit under a `Boundary` step |
+| **An awaited region and an error boundary are steps** (rule 1) | An awaited region is a part whose own step is `Await`, and what waits sits under it: `… › Arm Done#0 › Await stock › Part p#0`. A `<Boundary>` is a `Part` step, and its content and its catch arm each sit under a `Boundary` step |
 
 *Why `nth` counts under one previous step.* Rule 5 only needs two positions in one body to differ. Counting per previous step keeps more ids equal after an edit: adding a `<p>` in one arm renumbers nothing in the others.
 
@@ -32993,13 +32992,37 @@ The third row is rule 5's: "Hot reload doesn't trust that number across an edit:
 
 ### Awaited regions
 
-An awaited read's **awaited region** is the smallest part of its own body holding everything in markup that waits for it (The graph → **Facts**, under **Awaited**; Language specification → **Expressions**, under **await**, rule 6). **The fact engine** finds it (its section, under **Awaited**), and the skeleton keeps it with the `await` (`AwaitSite`, below). **On a route it's that part of the instance that holds the `await`**: the route works out nothing of its own.
+An **awaited region** is a part of its own, of the kind `Await`, around exactly what waits for one awaited value (The graph → **Facts**, under **Awaited**; Language specification → **Expressions**, under **await**, rule 6). *Example first.* The product page, with a button that's off when nothing is left:
 
-**When a prop's argument holds the awaited value, the region is the component use**, and the whole child waits, whatever it does with the prop. *Why not the line in the child that shows it:* a body's steps are the same for every caller, and another caller passes a plain value there; and a `@catch` in the child is typed without this read's errors. **Only sending waits**: a prop travels as a cell, so the child's body runs at once, and its own reads start at once (**Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, its `$use`). A child in which only one line should wait awaits the read itself.
+```
+derived Stock stock = await getStock(id)
 
-**The region's path gains an `Await` step**, and the parts inside it sit under it (rule 1). **Two `await`s with one region are waited for in written order**: both reads have started by then, there's one `Await` step for each, the first one outside, and when both fail, the first one's failure shows.
+match (product) {
+  Pending => <p>Loading…</p>
+  Failed(App(NotFound)) => notFound
+  Failed(e) => raise e
+  Done(p) => {
+    <h1>@{p.name}</h1>
+    <p>@{stock.count} in stock</p>
+    <button disabled=@{stock.count == 0}>Add to cart</button>
+  }
+}
+```
 
-**A value no markup uses waits at its body's root** (rule 6's last sentence): the region is the instance's root part. **A read whose region is under an arm that isn't taken waits for nothing** (rule 6); that's a run-time fact, and the region is the same.
+Two parts of the `Done` arm use `stock`, so all of that arm waits, `… › Arm Done#0 › Await stock`, and the `<h1>`, the `<p>` and the `<button>` sit under it. The `match` itself doesn't wait: a missing product gets its 404 at once, and the `Pending` arm shows while the product loads. Without the `<button>`, the region is around the `<p>` alone, and the `<h1>` stays outside.
+
+- **One use**: the region is around that one part.
+- **Several uses**: it's around all that stands in the smallest arm, branch, row or `<Boundary>` content that holds them, between the tags of a component, or in the body. *Why not the part around them:* that's the whole `match`, which would wait in the arms that don't show the value, and the whole `<Boundary>`, whose `@catch` then wouldn't get the read's error.
+- **It's always a part of its own**, also around a single part, so whoever reads the skeleton has one case. Its key is what the awaited reads depend on, and nothing else that the `derived` is made of.
+- **One `derived` has one region**, however many `await`s are in it.
+
+**On a route it's that part of the instance that holds the `await`**: the route works out nothing of its own.
+
+**When a prop's argument holds the awaited value, the region is around the component use**, and the whole child waits, whatever it does with the prop. *Why not the line in the child that shows it:* a body's steps are the same for every caller, and another caller passes a plain value there; and a `@catch` in the child is typed without this read's errors. **Only sending waits**: a prop travels as a cell, so the child's body runs at once, and its own reads start at once (**Lowering and the emitters: the two output forms**, under **4. server form: the string builder**, its `$use`). A child in which only one line should wait awaits the read itself.
+
+**Two awaited values with the same region stand one inside the other, in written order**: `Await stock › Await price › Part p#0`. When both reads fail, the first one's failure shows. **That costs no time only because both reads start before either one waits.** So a region never starts a read, its own or one of a region inside it: every read starts with its body, or as soon as its arguments are known (Language specification → **Expressions**, under **await**, rule 5).
+
+**For a value no markup uses, the region is around all of the body's markup** (rule 6's last sentence), right under the root. **A read whose region is under an arm that isn't taken waits for nothing** (rule 6); that's a run-time fact, and the region is the same.
 
 **What reads the regions:** the plan, for splice points and for what a server must finish before it sends a part (The graph → **Pages: copies and the two answers**, under **Who fills it first?**); and the checks below, cases 2 and 6 and warnings 2 and 4.
 
@@ -33056,21 +33079,19 @@ A `Control` link carries no key (key rule 4 adds only a gate's), so this formula
 
 #### Case 2, at an `await`
 
-The skeleton keeps, for each `await`, what its operand is:
+The key of an `Await` part says what it waits for, so the check needs nothing more:
 
-```rust
-pub struct AwaitSite { region: u32, operand: AwaitOperand }
-pub enum AwaitOperand {
-    Read(u32),                    // a read site of this body
-    All(Box<[AwaitOperand]>),     // Async.all(a, b), and the like: each one
-    Bound(u32),                   // a prop that holds an Async: what it's bound to decides
-    StoreField(TypeDefId, Name),  // a store's field that holds an Async: the nearest placed store's (above, under The placement walk)
-    BrowserOnly(BrowserLive),     // an action's or a form's status, a draft: Async-typed, but made only in the browser
-    BrowserCall(BrowserCallKind), // a worker function's call, a browser function's call (an http.browser call): Async-typed, made only in the browser
-}
-```
+| What's awaited | In the key |
+| --- | --- |
+| A read of this body | `Read(i)` |
+| `Async.all(a, b)`, and the like | Each one's |
+| A prop that holds an `Async` | `Bound(j)`: what the caller passed decides |
+| A store's field that holds an `Async` | The field, which the route resolves to the nearest placed store's (above, under **The placement walk**) |
+| An action's status | `State`, in the `Direct` half. Only the browser makes it, and no read brings one there |
+| A draft | `Saved`: the edits in it are the browser's |
+| A worker function's call, or a browser function's, like an `http.browser` call | `Browser` |
 
-On the route, a `Bound` operand is followed through its binding to what the caller passed, and a `StoreField` to the field's read site, until it's a read site or one of the browser's own values. Then **it's case 2 when**:
+On the route, a `Bound` is followed through its binding to what the caller passed, and a store's field to its read site, until it's a read site or one of the browser's own values. Then **it's case 2 when**:
 
 - the operand is an action's or a form's status, or a draft, **including when it arrives as a prop** (Language specification → **Expressions**, under **await**, rule 2: "also when they arrive as a prop");
 - or it's a **worker call or a browser function's call**, wherever it's awaited: a worker function "called from a body, gives an `Async<T, E>`, like a read" (API reference → **15.3 Web Workers: `*.worker.lr`**), but it's no read a server can start (The graph → **Errors: one rule**, case 2, "a worker call", and Language specification → **Expressions**, under **await**, rule 3, "an `http.browser` call");
@@ -33078,7 +33099,7 @@ On the route, a `Bound` operand is followed through its binding to what the call
 
 **`All` is case 2 when any of its members is**, and the error names that member: `await Async.all(getProduct(id), parseCsv(file))` is refused for `parseCsv`, since the whole waits for its slowest part. Each message is one printed in Language specification → **Expressions**, under **await**: rule 2's for an action's or a form's status and a draft (with the binding it came through, when it arrived as a prop), and rule 3's for a read that depends on a `local` field or a source, a read whose own code reads the zone, a worker call and an `http.browser` call.
 
-**A time in the visitor's zone shown inside an awaited region is no error** (case 2's last sentence): it's a part of its own, nested in the region. That falls out here: the region's own key isn't checked, only the awaited read's.
+**A time in the visitor's zone shown inside an awaited region is no error** (case 2's last sentence): it's a part of its own, nested in the region. That falls out here: the region's key is the awaited read's, and what else stands in it has keys of its own.
 
 #### Case 6, a row `.optimistic` creates
 
@@ -33131,10 +33152,10 @@ The plan is everything the compiler decides for a page (The graph → **Words**,
 | **Every part, with its id** | `RouteGraph.parts`: path, parent, instance |
 | **Each part's key, in both copies' views** | `RouteKeys.parts`: `signed_in` for a copy with the pair cookie, `signed_out` without. The ships rules read the `Direct` half for State, Saved and Browser; the filled-at rules read both halves against what each fill covers (The graph → **Pages: copies and the two answers**, under **What each fill covers**) |
 | **What makes a part ship by itself, and whether it's a read part** | `SkelPart.own_reasons`, `read_part` |
-| **Whether a part can show a `Pending` arm**: a hole or a splice point | `SkelPart.pending_arm`, and the awaited regions |
+| **Whether a part can show a `Pending` arm**: a hole or a splice point | `SkelPart.kind`: a `match` on a live value always has one, and an awaited region never does |
 | **Each read: its key, both views, and which reads are one** | `RouteKeys.reads`, and `ReadRef` |
 | **Each read's tags, in terms of the URL** | The `Data` inputs of each read's function part: what the tag graph records for the route (The graph → **Copies over time: validity and freshness**, under **The tag graph**) |
-| **Awaited regions** | Each instance's `PartSkeleton.awaits` |
+| **Awaited regions** | The parts of the kind `Await` |
 | **The first-byte sinks, and what decides each** | `RouteKeys.sinks`: the start of the pre-flush set |
 | **Gates** | `Instance.gates` |
 | **Where failures go** | Each placed `<Boundary>`, with its content and its catch arm, by path, and each placed part's parent across instances. A failure shows at the nearest written `<Boundary>` around its unit (The graph → **Failures: where they show**, under **The failure rules**, rule 1), and on a route that can be in another body: a page's raise that its own body doesn't catch goes to a `<Boundary>` around the layout's `children`, which only the route graph places. What each catch arm matches is **Type checking**'s (under **A `@catch`, in two queries of its own**) |
@@ -33201,7 +33222,8 @@ instance 0   Body ShopLayout                                   owner ShopLayout 
 instance 3   › Children#0 › Body ProductPage                  owner page
     part   › Part match product#0                             a hole
     part   ›   › Arm Done#0 › Part h1#0                       <h1>@{p.name}</h1>
-    part   ›   › Arm Done#0 › Part p#0                        <p>@{stock.count} in stock</p>: stock's awaited region
+    part   ›   › Arm Done#0 › Await stock                     stock's awaited region: a splice point
+    part   ›   ›   › Part p#0                                 <p>@{stock.count} in stock</p>
   inst 4   ›   › Arm Done#0 › Use AddToCart#0 › Body AddToCart    bindings: product = Arg(instance 3, use AddToCart#0, its argument p)
     part   ›   ›   › Part button#0                            the button: ships (its handler)
     part   › Part match recent#0                              a hole
@@ -33212,7 +33234,7 @@ instance 3   › Children#0 › Body ProductPage                  owner page
 
 Written out, the button's id is `Body ShopLayout › Children#0 › Body ProductPage › Part match product#0 › Arm Done#0 › Use AddToCart#0 › Body AddToCart › Part button#0`. The badge's `<a>` is `Body ShopLayout › Use CartBadge#0 › Body CartBadge › Part match cart#0 › Arm Done#1 › Part a#0`: its parent is the `match`, and its own steps are the arm and the part. The `Pending` arms' markup is static, so it makes no parts here: it's each `match`'s template. `Failed(App(NotFound)) => notFound` makes no part either: its `notFound` is a first-byte sink, decided by `product`'s key, `Data(Products, [id])` and `Url(id)`, which a server knows. No case 2.
 
-**The awaited region.** In `ProductPage`'s body, `stock`'s only markup use is the `<p>` that shows `stock.count`. The `derived` `stock` holds the element too, but a value declaration isn't a use: a use through a `derived` value counts where the markup uses it (Language specification → **Expressions**, under **await**, rule 6). So **The fact engine** gives the `<p>` as its region, not the page's root. On the route that's the `<p>` at `… › Arm Done#0 › Part p#0`, and anything inside it would sit under `… › Await stock`. It's under no `For` step and in the page, not a layout: no warning 2, no warning 4.
+**The awaited region.** In `ProductPage`'s body, `stock`'s only markup use is the `<p>` that shows `stock.count`. The `derived` `stock` holds the element too, but a value declaration isn't a use: a use through a `derived` value counts where the markup uses it (Language specification → **Expressions**, under **await**, rule 6). So the region is around the `<p>`, not around the page's markup: the part `… › Arm Done#0 › Await stock`, with `Part p#0` under it. It's under no `For` step and in the page, not a layout: no warning 2, no warning 4.
 
 **The checks.** No gate anywhere, and no read needs a provider that can turn a visitor away: `recentlyViewed` and `getMyCart` only `uses Viewer?`. No case 7. No store is read, and no `url` field is declared. So the route steps find nothing on this route, as The graph's own reading of the page says.
 
@@ -33303,7 +33325,7 @@ pub struct ShapePart { kind: SkelKind, parent: Option<u32>, steps: SmallVec<[Ste
 pub struct ShapeUse { part: u32, callee: UseCallee, binds: Box<[u32]>, keyed: bool }   // binds: the bound value each argument fills
 ```
 
-**What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons`, `read_part` and `pending_arm`, and the read sites, sinks, awaits, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
+**What the shape leaves out** decides what an edit can reach: a part's key formula, its `own_reasons` and `read_part`, and the read sites, sinks, `.optimistic`s, store uses, `url` fields, store fields and prefetches. Those are read from `part_skeleton` by `route_keys`, the checks and the plan, never by `route_graph`. So a handler added to an element that was already a part changes `own_reasons` and leaves the shape equal, and a `requires` added to a layout changes `gate` and re-places its routes: the two edit rows below.
 
 `graph_errors` for `GraphScopeKind::Route(route)` (**Diagnostics**, under **Queries, and what an edit rebuilds**) reads `route_graph`, `route_keys` and the skeletons, and runs the checks above. The two checks that need one function, the public endpoint's `Pii` and a stream's cookie, are in `graph_errors` for the function's own body, reading `signed_out` and `summary`.
 
@@ -33378,7 +33400,7 @@ The graph defines most of these words for developers (The graph → **Words**). 
 | **Fill** | One making of content with some inputs fixed, and kept or sent as one answer: a copy, a server's fill of a part as the page is served, a hole's own answer (`GET` or `POST`), a shell, a prebuilt page, the browser's. **What a fill covers** is the inputs it fixes for every visitor it serves, for as long as it's kept: the table of The graph → **Pages: copies and the two answers**, under **What each fill covers** |
 | **Held answer** | A fill that is kept and served again: a copy, a hole's `GET` answer at the CDN, a shell, a prebuilt page |
 | **Hole**, **splice point**, **fill point** | A part filled on its own as the page is served or after: with a `Pending` arm, without one, and one whose key the held answer around it doesn't cover (The graph → **Words**) |
-| **Server part** | A **read part** (`SkelPart.read_part`: a `match` or an awaited region on a read, or a stream) with nothing in the direct half of its key that changes in the browser, and not pinned `@client`. Only a server fills it, and it stays HTML even inside client code. A handler on it ships alone (ships rule 2) and changes nothing of that |
+| **Server part** | A **read part** (`SkelPart.read_part`: a `match` on a read or a stream, or an awaited region) with nothing in the direct half of its key that changes in the browser, and not pinned `@client`. Only a server fills it, and it stays HTML even inside client code. A handler on it ships alone (ships rule 2) and changes nothing of that |
 | **Client frontier** | The outermost part of an unbroken run of parts that ship (The graph → **Failures: where they show**, under **What a client frontier is, exactly**) |
 | **Template** | An arm that isn't showing, sent with the page for when it shows (The graph → **Pages: copies and the two answers**, under **Templates: every arm that can show later**) |
 | **The cut** | The values a server's render computed that browser code reads, written into the page as data (same section, under **The cut, and what a copy keeps**) |
@@ -33569,7 +33591,7 @@ The filled-at rules are The graph → **Pages: copies and the two answers**, und
 
 | `F` is made | The part is | Because |
 | --- | --- | --- |
-| **By a server, for this request**: the page's own response where `answered_by` is `Server`, a hole's `POST` answer | A **hole** (`SkelPart.pending_arm`) or a **splice point** (no `Pending` arm), with `pre_flush` set when a read it shows is in the pre-flush set | Filled-at rule 3, second bullet. An awaited region is a splice point, `awaited` set, from its skeleton's `awaits` |
+| **By a server, for this request**: the page's own response where `answered_by` is `Server`, a hole's `POST` answer | A **hole** (a `match` on a live value, which has a `Pending` arm) or a **splice point** (any other part), with `pre_flush` set when a read it shows is in the pre-flush set | Filled-at rule 3, second bullet. A part of the kind `Await` is a splice point with `awaited` set, and what stands in it is filled with it |
 | **From a cache**: a copy the CDN serves, a hole's `GET` answer, a prebuilt page | A **fill point**: the held answer keeps only its place and its templates. The browser fills it from a value it holds when its code ships, and by the fill point's own `POST` request when it doesn't | Filled-at rule 3, last bullet; never its content, never its cut (rule 2) |
 
    **A server fills a part only when it knows its whole key.** Before calling a part a hole or a splice point, the plan checks that every read it shows is one a server can start in `F` (below, under **Reads: who starts each, and how it travels**). When one isn't, the part goes out **at its `Pending` arm, left open** (`open: true`), and the browser starts the read.
@@ -34114,7 +34136,7 @@ A part that's two of these has one marker with both letters: the signed-in cart 
 *The text the product page's stock count gets*, an awaited region, a splice point:
 
 ```text
-<!--x:s b.ShopLayout/c/b.ProductPage/p.match.product/a.Done/p.p--><p>14 in stock</p><!--/x-->
+<!--x:s b.ShopLayout/c/b.ProductPage/p.match.product/a.Done/w.stock--><p>14 in stock</p><!--/x-->
 ```
 
 #### Data blocks
@@ -34220,7 +34242,7 @@ Each part's two answers, on `Node`:
 | Its `<a href="/cart">` | Not shown | With its part, inside the frontier | None: found by position |
 | `match (product)` | A hole, in the pre-flush set: filled in place before the first byte | The same | `h` |
 | `<h1>@{p.name}</h1>` | With its part | With its part | None |
-| `<p>@{stock.count} in stock</p>` | A splice point, awaited | The same | `s` |
+| `stock`'s awaited region, with `<p>@{stock.count} in stock</p>` in it | A splice point, awaited | The same | `s` |
 | `AddToCart`'s `<button>` | **Ships** (a handler); with the product's part | The same | `c`, with its data before it |
 | `match (recent)` | The copy, at `Done(null)` | A hole: keyed by `Identity(Viewer)` | `h` signed in |
 | `match (reviews)` | A hole: `getReviews` has no limit, so it runs on every visit | The same | `h` |
@@ -34264,7 +34286,7 @@ Asha is signed in. Her cart is ready within the wait threshold, so the badge goe
 <main><!--x:n b.ShopLayout/c-->
 <!--x:h b.ShopLayout/c/b.ProductPage/p.match.product--><article>
   <h1>Trail shoe</h1>
-  <!--x:s b.ShopLayout/c/b.ProductPage/p.match.product/a.Done/p.p--><p>14 in stock</p><!--/x-->
+  <!--x:s b.ShopLayout/c/b.ProductPage/p.match.product/a.Done/w.stock--><p>14 in stock</p><!--/x-->
   <script type="application/json">[{"id":"p9"}]</script>
   <!--x:c b.ShopLayout/c/b.ProductPage/p.match.product/a.Done/u.AddToCart/b.AddToCart/p.button--><button …>Add to cart</button><!--/x-->
 </article><!--/x-->
