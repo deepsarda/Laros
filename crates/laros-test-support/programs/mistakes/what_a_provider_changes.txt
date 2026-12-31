@@ -10,7 +10,8 @@ record Member { string name }
 @provides
 function Member member() requires Viewer {
   «db.visits.touch(Viewer.userId)»?
-!! E000.open  provider: member, callee: db.visits.touch
+!! E000.open  text: E006.in-a-provider, name: member, mark: provides
+!!   does: calls `db.visits.touch`, which writes `Visits`
   return Member { name: db.visits.name(Viewer.userId)? }
 }
 --- with db/visits.lr
@@ -76,7 +77,7 @@ record Member { UserId userId }
 function Result<Member, Denial> member() requires Viewer {
   if (db.people.isBlocked(Viewer.userId)?) {
     «session.clear()»
-!! E000.open  provider: member, callee: session.clear
+!! E000.open  text: E006.in-a-provider, name: member, mark: provides, does: ends the session
     return Err(Forbidden)
   }
   return Ok(Member { userId: Viewer.userId })
@@ -129,7 +130,7 @@ record Shopper { string currency }
 function Shopper shopper() {
   string shown = currency.value ?? "INR"
   «currency.set(shown)»
-!! E000.open  provider: shopper, cookie: currency
+!! E000.open  text: E006.cookie-of-another-file, name: shopper, cookie: currency, ty: string
   return Shopper { currency: shown }
 }
 --- with lib/currency.server.lr
@@ -152,3 +153,167 @@ function Shopper shopper() { return Shopper { currency: currency.value ?? "INR" 
 export cookie string currency
 @public
 expose function void chooseCurrency(string code) { currency.set(code) }
+
+=== A provider that starts a session for each guest
+Row: E50.
+--- wrong, lib/guest.server.lr
+import { Session, UserId, Viewer } from "~/lib/identity.server"
+record Guest { UserId id }
+@provides
+function Guest guest() uses Viewer? {
+  return match (Viewer) {
+    null => {
+      UserId id = UserId(random.uuid())
+      «session.start(Session { userId: id })»
+!! E000.open  text: E006.in-a-provider, name: guest, mark: provides, does: starts a session
+      Guest { id: id }
+    }
+    Viewer v => Guest { id: v.userId }
+  }
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { UserId, Viewer } from "~/lib/identity.server"
+record Guest { UserId id }
+cookie UserId guestId
+@provides
+function Guest guest() uses Viewer? {
+  return match (Viewer) {
+    null => {
+      UserId id = guestId.value ?? UserId(random.uuid())
+      guestId.set(id)
+      Guest { id: id }
+    }
+    Viewer v => Guest { id: v.userId }
+  }
+}
+--- lookalike
+import { Session, UserId } from "~/lib/identity.server"
+@public
+expose function void begin() { session.start(Session { userId: UserId(random.uuid()) }) }
+
+=== A sign-in that also saves when somebody was last here, for each request
+Row: E50.
+--- wrong, lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) {
+  «db.visits.touch(data.userId)»?
+!! E000.open  text: E006.in-a-provider, name: viewer, mark: identity
+!!   does: calls `db.visits.touch`, which writes `Visits`
+  return Viewer { userId: data.userId }
+}
+--- with db/visits.lr
+import { UserId } from "~/lib/identity.server"
+tag Visits
+@writes(Visits)
+function void touch(UserId user) { log.info("a visit", user: user.value) }
+--- corrected
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+expose function void wasHere() requires Viewer { db.visits.touch(Viewer.userId)? }
+--- lookalike
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId; number visits }
+@identity(user: userId)
+function Viewer? viewer(Session data) {
+  log.info("a request", user: data.userId.value)
+  return Viewer { userId: data.userId, visits: db.visits.count(data.userId)? }
+}
+--- with db/visits.lr
+import { UserId } from "~/lib/identity.server"
+tag Visits
+@reads(Visits)
+function number count(UserId user) { return user.value.length }
+
+=== A provider that counts a visit through a function of its own file
+Row: E50.
+--- wrong, lib/country.server.lr
+record Country { string code }
+@provides
+function Country country(Request req) {
+  string code = req.header("x-country") ?? "IN"
+  «count(code)»?
+!! E000.open  text: E006.in-a-provider, name: country, mark: provides
+!!   does: calls `count`, which writes `Visits`
+  return Country { code: code }
+}
+function void count(string code) { db.visits.add(code)? }
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string country) { log.info("a visit", country: country) }
+--- corrected
+record Country { string code }
+@provides
+function Country country(Request req) {
+  string code = req.header("x-country") ?? "IN"
+  log.info("a visit", country: code)
+  return Country { code: code }
+}
+--- lookalike
+record Country { string code }
+@provides
+function Country country(Request req) { return Country { code: req.header("x-country") ?? "IN" } }
+@public
+expose function void visit() uses Country { count(Country.code)? }
+function void count(string code) { db.visits.add(code)? }
+
+=== A provider for two experiments that keeps each in a cookie
+Row: E50.
+--- wrong, lib/experiments.server.lr
+record Experiments { boolean newPrices; boolean newBanner }
+cookie boolean prices
+cookie boolean banner
+@provides
+function Experiments experiments() {
+  boolean newPrices = prices.value ?? random.chance(50pct)
+  boolean newBanner = banner.value ?? random.chance(50pct)
+  prices.set(newPrices)
+  «banner.set(newBanner)»
+!! E000.open  text: E006.second-cookie, name: experiments, first: prices, second: banner
+  return Experiments { newPrices: newPrices, newBanner: newBanner }
+}
+--- corrected
+record Experiments { boolean newPrices; boolean newBanner }
+cookie Experiments groups
+@provides
+function Experiments experiments() {
+  Experiments? known = groups.value
+  if (known != null) { return known }
+  Experiments picked = Experiments { newPrices: random.chance(50pct), newBanner: random.chance(50pct) }
+  groups.set(picked)
+  return picked
+}
+--- lookalike
+record Prices { boolean isNew }
+record Banner { boolean isNew }
+cookie boolean prices
+cookie boolean banner
+@provides
+function Prices priceExperiment() {
+  boolean isNew = prices.value ?? random.chance(50pct)
+  if (isNew) { prices.set(true) } else { prices.set(false) }
+  return Prices { isNew: isNew }
+}
+@provides
+function Banner bannerExperiment() {
+  boolean isNew = banner.value ?? random.chance(50pct)
+  banner.set(isNew)
+  return Banner { isNew: isNew }
+}

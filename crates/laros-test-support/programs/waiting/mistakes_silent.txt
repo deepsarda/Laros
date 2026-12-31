@@ -49,16 +49,20 @@ A page of a member's area that doesn't say so itself
 A payment that could be taken twice, with another option in the call
 A payment without a key in a function that a save calls
 A permission for messages that's asked for as a box is ticked
+A provider for two experiments that keeps each in a cookie
+A provider that counts a visit through a function of its own file
 A provider that counts its calls with a limited function
 A provider that saves when a member was last here
 A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
+A provider that starts a session for each guest
 A question of another program with an email in its address
 A quote picked by chance in a function of `db/`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
 A script for the browser with a key of the app in it
 A search by email that's kept in the address of the page
 A session that holds the email, so that each page can show it
+A sign-in that also saves when somebody was last here, for each request
 A sign-in that believes whoever the browser says it is
 A status that doesn't name the limit of the function it runs
 A status that doesn't say what a guest sees who may not post
