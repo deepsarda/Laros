@@ -11,7 +11,7 @@ use laros_base::{TextRange, TextSize};
 
 use crate::messages::{T017, T018, T019};
 use crate::words::Place;
-use crate::{Arg, Diagnostic, LineMap, NoteId};
+use crate::{Arg, Diagnostic, LineMap, NoteId, Severity};
 
 /// Which error of a line is shown: one of the first kind that it has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -95,7 +95,15 @@ pub fn one_per_line(
     }
     placed.sort_by_key(|(rank, range, error)| {
         let (is_there, end) = (!range.is_empty(), Reverse(range.end()));
-        (*rank, range.start(), is_there, end, !has_a_row(error))
+        let is_warning = error.code().row().severity == Severity::Warning;
+        (
+            is_warning,
+            *rank,
+            range.start(),
+            is_there,
+            end,
+            !has_a_row(error),
+        )
     });
     // The text of those that are inside no other: each ends after the one before, and starts no earlier.
     let mut outer: Vec<TextRange> = Vec::new();

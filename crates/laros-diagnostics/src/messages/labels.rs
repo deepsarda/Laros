@@ -25,4 +25,13 @@ messages! {
             ],
         }
     }
+    // `key` is what it looks like, with its article: a live Stripe key.
+    L003 {
+        holes: [key],
+        text: "This text looks like «key», and a key in the source is in every copy of the repository",
+        help: [
+            "Read it from an `@masked` environment variable, for example: `env.apiKey`.",
+            "If it isn't a key, say why: `@allow(keyInSource, \"reason\")`.",
+        ],
+    }
 }

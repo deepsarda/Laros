@@ -24,6 +24,8 @@ use laros_hir::{
     ItemKey, ItemKind, ProjectModules, check_config, collections_named_elsewhere, misplaced_items,
 };
 
+use laros_types::keys_in_source;
+
 use crate::Db;
 use crate::inputs::{FilePathId, ItemId, SourceFile};
 use crate::laros_file::{LarosFile, laros_files};
@@ -85,6 +87,7 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
         let of_lowering = lowered.diagnostics.iter();
         out.extend(of_lowering.map(|error| error.in_body(&body.at)));
         out.extend(body.resolution().diagnostics.iter().cloned());
+        out.extend(keys_in_source(&lowered, &body.at));
     }
 
     // 6. The config's settings. What the check settles, name lookup has no error about.

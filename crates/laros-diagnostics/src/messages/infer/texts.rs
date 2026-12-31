@@ -148,6 +148,14 @@ messages! {
             ],
         }
     }
+    T047 {
+        holes: [group],
+        text: "`«group»` is plain text here, so it's put in as it's written",
+        help: [
+            "To use what the pattern found, pass a function, for example: `text.replaceAll(pattern, with: (RegexMatch m) => m.groups[0] ?? \"\")`.",
+            "If you mean the text itself, say why: `@allow(groupReferenceInText, \"reason\")`.",
+        ],
+    }
     T041 {
         holes: [currency],
         text: "`«currency»` isn't used any more, and this makes a new amount in it",

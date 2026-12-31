@@ -472,6 +472,12 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T047,
+        path: "lib/a.lr",
+        breaking: "function string dashed(string text) {\n  return text.replaceAll(\" \", with: \"$1-\")\n}\n",
+        passing: "function string dashed(string text) {\n  return text.replaceAll(\" \", with: \"-\")\n}\n",
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
@@ -492,6 +498,12 @@ const CASES: &[ExplainCase] = &[
             "@public\n",
             "expose function User me() { return User { name: \"Ann\" } }\n",
         ),
+    },
+    ExplainCase {
+        code: Code::L003,
+        path: "lib/a.lr",
+        breaking: "function string key() { return \"sk_live_51NabcdEFGH\" }\n",
+        passing: "function string key() { return \"sk_test_51NabcdEFGH\" }\n",
     },
 ];
 

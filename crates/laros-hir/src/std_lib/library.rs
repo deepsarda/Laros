@@ -109,6 +109,9 @@ pub struct LibraryMarks {
     pub plain_params: Vec<Name>,
     /// Its parameters that take only a text written right in the call: the `reason` of `reveal`.
     pub written_params: Vec<Name>,
+    /// Its parameters whose text is put in as it's written, where JavaScript would read `$1` in it: the `with` of
+    /// `replaceAll`.
+    pub literal_params: Vec<Name>,
     /// Its options that have no default. A call passes each by its name, like any other: the `key` of `crypto.hmac`.
     pub required_options: Vec<Name>,
     /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
@@ -377,6 +380,7 @@ impl LibraryFile {
                         updates: updates(&body),
                         plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
                         written_params: params_marked("written"),
+                        literal_params: params_marked("literal"),
                         required_options: params_marked("option"),
                         data: data_form(&item.attrs),
                         leaves: has_mark(&item.attrs, "leaves"),

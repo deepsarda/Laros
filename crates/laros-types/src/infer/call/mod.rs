@@ -17,9 +17,11 @@ mod together;
 mod type_params;
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T015, T041};
+use laros_diagnostics::messages::{T015, T041, T047};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
-use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId};
+use laros_hir::{
+    CallArg, CurrencyId, Expr, ExprId, Literal, Resolution, StdId, StrPart, TypeRefId,
+};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::FitSite;
@@ -141,6 +143,39 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
         self.call_fn_value(expr_id, name, &callee_ty, args)
+    }
+
+    /// Warns of `$1` or `$<name>` in a text that a replacement puts in as it's written (API reference → 20.3
+    /// Diagnostics, Lints).
+    fn check_group_reference(&mut self, value: ExprId) {
+        let written = &self.body.exprs[value];
+        let group = if let Expr::Lit(Literal::String(text)) = written {
+            group_reference(text)
+        } else if let Expr::Str { parts, tag: None } = written {
+            parts.iter().find_map(|part| {
+                let StrPart::Text(text) = part else {
+                    return None;
+                };
+                group_reference(text)
+            })
+        } else {
+            None
+        };
+        let Some(group) = group else {
+            return;
+        };
+        let anchor = self.anchor_at(BodyNode::Expr(value.into_raw()));
+        let allow_on = Anchor::Item {
+            item: self.body_ref.item.clone(),
+            part: ItemPart::Name,
+        };
+        let warning = Diagnostic::new(
+            T047 {
+                group: Arg::Text(group.into()),
+            },
+            anchor,
+        );
+        self.diagnostics.push(warning.with_allow_on(allow_on));
     }
 
     /// Warns of a currency that's withdrawn, where a call names it to make an amount: `Money(500, Bgn)`,
@@ -347,4 +382,19 @@ impl InferCtx<'_> {
             }
         }
     }
+}
+
+/// The first `$1` or `$<name>` in `text`, as JavaScript writes what a group of a pattern found.
+fn group_reference(text: &str) -> Option<&str> {
+    text.match_indices('$').find_map(|(at, _)| {
+        let after = &text[at + 1..];
+        let length = if after.starts_with(|c: char| matches!(c, '1'..='9')) {
+            1
+        } else {
+            let name = after.strip_prefix('<')?;
+            let end = name.find('>')?;
+            (end > 0).then_some(end + 2)?
+        };
+        Some(&text[at..=at + length])
+    })
 }

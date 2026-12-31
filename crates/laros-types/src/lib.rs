@@ -11,6 +11,7 @@ pub mod decl;
 pub mod fits;
 pub mod infer;
 mod keys;
+mod keys_in_source;
 mod library;
 pub mod match_check;
 mod packages;
@@ -36,6 +37,7 @@ pub use infer::{
     component_of, infer_body, places_of, takes_an_address, takes_one_address,
 };
 /// What the text of a binding file holds, for the query that keeps it.
+pub use keys_in_source::keys_in_source;
 pub use laros_oxc::{Broken, TsFile, read_typescript};
 pub use match_check::{MatchReport, check_matches};
 pub use packages::{

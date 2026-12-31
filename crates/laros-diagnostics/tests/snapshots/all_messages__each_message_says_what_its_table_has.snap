@@ -2486,6 +2486,9 @@ T046.provider: `«function»` and `«other»` in `«place»` both provide a `«v
 T046.tag: There's already a tag called `«name»` in `«place»`, and an app has only one of each name
     - If it's the same one, take this one out, and import the other where you need it.
     - If it isn't, give this one another name.
+T047: `«group»` is plain text here, so it's put in as it's written
+    - To use what the pattern found, pass a function, for example: `text.replaceAll(pattern, with: (RegexMatch m) => m.groups[0] ?? "")`.
+    - If you mean the text itself, say why: `@allow(groupReferenceInText, "reason")`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.
 L002.in-a-field: `«function»` is `@public`, so everyone can read `«path»`, which is personal data (a `«ty»`)
@@ -2495,6 +2498,9 @@ L002.in-a-field: `«function»` is `@public`, so everyone can read `«path»`, w
 L002.itself: `«function»` is `@public`, so everyone can read this, and it's personal data (a `«ty»`)
     - If only people who are signed in may see it, write `requires Viewer` in place of `@public`.
     - If everyone may see it, say why, for example: `.reveal("the list is public")`.
+L003: This text looks like «key», and a key in the source is in every copy of the repository
+    - Read it from an `@masked` environment variable, for example: `env.apiKey`.
+    - If it isn't a key, say why: `@allow(keyInSource, "reason")`.
 A001.function: `«callee»` requires `«value»`, and `«function»` also runs for callers without one
     - To turn those away, write `«requires»` in front of the `{`.
     - To make this call only when there is one, write `«uses»` there, and put the call behind `if («value» != null) { … }`.

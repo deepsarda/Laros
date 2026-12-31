@@ -234,6 +234,12 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "An app has one `session`, one function with `@identity` that says who is signed in, one provider for each type, and one tag of each name. Every file that names a `Viewer` means the same one, and a save that writes the tag `Todos` refreshes everything that reads `Todos`, wherever it is. With two of them, nothing would say which one counts. It often happens when a file is copied: take one of the two out.",
             }
+            T047 {
+                meaning: "`$1` or `$<name>` in a text that a replacement puts in as it's written",
+                severity: Warning,
+                lint: "groupReferenceInText",
+                explain: "In JavaScript, `$1` in the text of a replacement puts in what the first group of the pattern found. In Laros the text is put in as it's written. To use what was found, pass a function that gets the match: `text.replaceAll(pattern, with: (RegexMatch m) => m.groups[0] ?? \"\")`. If you mean the `$1` itself, say so with `@allow(groupReferenceInText, \"your reason\")`.",
+            }
         }
     };
 }

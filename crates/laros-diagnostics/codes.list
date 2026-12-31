@@ -330,10 +330,12 @@ T043  `Password` that a component or a store would keep
 T044  parameter that a page can't take: no folder on its path fills it, or its type doesn't fit what the folder gives
 T045  type that's made of too many others
 T046  second one of what an app may have only once: a `session`, an `@identity`, a provider of one type, or a tag of one name
+T047  `$1` or `$<name>` in a text that a replacement puts in as it's written
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside
 L002  personal data in what a `@public` function gives back, like the `email` of a post's author
+L003  live key of a service typed into the source
 
 # A — Access: what a function needs of whoever calls it
 A001  call of a function that only lets in some people, from code that also runs for others

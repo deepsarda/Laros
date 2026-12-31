@@ -275,6 +275,14 @@ impl InferCtx<'_> {
                 self.check_reason(called.name, arg.value);
             }
         }
+        let literal = called
+            .library
+            .map_or(&[][..], |it| &it.marks.literal_params);
+        for (param, arg) in params_of(&params, args).into_iter().zip(args) {
+            if param.is_some_and(|it| literal.contains(&params[it].name)) {
+                self.check_group_reference(arg.value);
+            }
+        }
         self.pass_failures_on(expr_id, sig.runs, args);
 
         for ((targ, param), was_open) in targs.iter().zip(&sig.type_params).zip(open) {

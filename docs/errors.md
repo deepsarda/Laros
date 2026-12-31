@@ -84,13 +84,24 @@ Some messages, with their help:
 | This `}` doesn't close anything. | If it's one too many, take it out.<br>If the start is missing, add the `{` that it should close. |
 | Without an `@` in front, these braces would just be text. | To insert a value, write `@{name}` instead.<br>To keep the braces as text, put a `\` in front of each: `\{` and `\}`. |
 
+## A lint
+
+A lint is a warning that `@allow` silences. It looks like every other warning, with its code, and the last line of its help is the `@allow` that silences it, with the lint's name:
+
+```text
+warning[L003]: This text looks like a live Stripe key, and a key in the source is in every copy of
+the repository (lib/stripe.server.lr:4).
+             - Read it from an `@masked` environment variable, for example: `env.apiKey`.
+             - If it isn't a key, say why: `@allow(keyInSource, "reason")`.
+```
+
 ## One error for a line
 
 A line shows one error. After a mistake, the parser goes on behind the statement, with its block. A second mistake on the same line shows on the next run. That's better than three errors of which two aren't true.
 
 **Every mistake is recorded, and one place chooses which are shown.** No part of the parser holds an error back because it expects another one. So a mistake can't be found and then lost: where there's at least one, at least one is shown. The gate that holds back a declaration reads the full list.
 
-**Which one is shown,** in this order:
+**Which one is shown,** in this order. A warning comes behind every error of its line.
 
 1. A syntax error, before an unknown name. **A word that has a row in the tables counts like a syntax error**, also where only the name lookup finds it, like `lambda` in `lambda v: v + 1`. Otherwise the error about what follows it would hide the real one.
 2. Then an error about a name or a setting, before one about types, which may only follow from it. One about what code does when it runs, like an `effect` that changes state or a call without its `?`, comes behind both. **An error about what a call gives, like an `Async` whose value isn't here yet, gives way to it** where it's about the same call: if the call can't stand there, what it gives doesn't matter. Where the types and a name have one that starts at the same place, the next rule decides: the types say nothing about what's unknown, so there they know more. For `Slow x => …` that's "`Slow` is a case, not a type", and not "There's no type called `Slow`".
