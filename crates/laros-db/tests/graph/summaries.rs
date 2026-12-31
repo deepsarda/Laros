@@ -411,6 +411,31 @@ fn hundreds_of_functions_that_each_call_the_next_in_a_ring_all_do_what_one_of_th
     }
 }
 
+/// Each calls both of its neighbours, and only the first one waits.
+#[test]
+fn hundreds_of_functions_that_each_call_their_neighbours_all_do_what_the_first_does() {
+    const LAST: usize = 204;
+    let file = "lib/ring.lr";
+    let mut code = format!(
+        "function void f0() {{\n  sleep(1s)\n  f1()\n}}\nfunction void f{LAST}() {{ f{}() }}\n",
+        LAST - 1
+    );
+    for n in 1..LAST {
+        code += &format!(
+            "function void f{n}() {{\n  f{}()\n  f{}()\n}}\n",
+            n - 1,
+            n + 1
+        );
+    }
+    for first in [0, LAST / 2, LAST] {
+        let db = checked(&[(file, &code)]);
+        for n in (first..=LAST).chain(0..first) {
+            let does = does(&db, file, &format!("f{n}"));
+            assert_eq!(does, "none | Waits | Waits | Waits", "f{n}, after f{first}");
+        }
+    }
+}
+
 /// "A callee of type `Unknown` gives nothing" (Compiler → 13. The fact engine → The carry rule: a summary across a
 /// call, step 1). What the other calls do stays as it is.
 #[test]
