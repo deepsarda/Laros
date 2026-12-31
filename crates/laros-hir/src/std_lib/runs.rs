@@ -138,7 +138,7 @@ impl Runs {
     }
 
     /// Those of the function `key`, however it's called or passed on. `None` for what isn't a function of the
-    /// library: one of the project or a package, a constant like `math.pi`, and `compare` of `Comparable`, where the
+    /// library: one of the project or a package, an attribute, a constant like `math.pi`, and `compare` of `Comparable`, where the
     /// type of the value has the function that runs.
     #[must_use]
     pub fn of(key: &ItemKey) -> Option<Self> {
@@ -149,6 +149,9 @@ impl Runs {
         if owner == LibraryOwner::Everywhere {
             return Self::of_name(find(name)?);
         }
+        if matches!(owner, LibraryOwner::Attributes | LibraryOwner::Head) {
+            return None;
+        }
         let function = file.functions().iter().find(|it| it.key == *key);
         let is_for_tests = function.is_some_and(|it| it.marks.is_for_tests)
             || matches!(owner, LibraryOwner::Std(id) if id.visibility() == StdVisibility::Tests);
@@ -156,7 +159,10 @@ impl Runs {
             return Some(Self::on(PlaceSet::NONE));
         }
         let on = function.and_then(|it| type_of_the_value(file, it));
-        Some(Self::named(on.map_or(name_of(owner), Name::as_str), name))
+        let owner = on.map_or(name_of(owner), Name::as_str);
+        // What's called by its name alone may stand in the file of the type that it takes: `action`, in `Task.lr`.
+        let alone = || Self::of_name(find(name)?);
+        Some((Self::row(owner, name).or_else(alone)).unwrap_or_else(|| Self::named(owner, name)))
     }
 
     /// Those of a function that code calls by its name alone, like `navigate`. `None` for a name that isn't one.
@@ -212,9 +218,6 @@ const PAGE_OR_SERVER: PlaceSet = PlaceSet::SERVER.or(PlaceSet::PAGE);
 const BROWSER: PlaceSet = PlaceSet::PAGE.or(PlaceSet::WORKER);
 
 /// Each name stands once, in the row of what it is.
-///
-/// Two rows differ from the names table, where a chapter says more. `http.browser.get<HttpResponse>(…)` gives an
-/// `HttpResponse` in the browser too (7.2), and a metric is recorded from server code only (16.2).
 const TABLE: &[(Runs, &str)] = &[
     (
         Runs::on(PlaceSet::ALL),
