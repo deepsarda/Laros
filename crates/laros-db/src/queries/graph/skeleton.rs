@@ -2,14 +2,20 @@
 
 use std::sync::Arc;
 
-use laros_graph::skeleton::{SkeletonShape, shape_of};
+use laros_base::ItemKey;
+use laros_graph::body_graph::Node;
+use laros_graph::facts::facts_of;
+use laros_graph::skeleton::{PartSkeleton, SkeletonShape, shape_of, skeleton_of};
+use laros_graph::summary::own;
 
 use crate::Db;
 use crate::inputs::ItemId;
 use crate::queries::hir::body;
-use crate::queries::types::signature;
+use crate::queries::types::{DbDecl, signature};
 
 use super::body::body_graph;
+use super::providers::reads_a_cookie;
+use super::summary::summary;
 
 /// The parts of `item`, and what each step of their ids is called. `None` for a declaration that shows nothing.
 ///
@@ -24,4 +30,20 @@ pub fn skeleton_shape<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<Ske
         &body_graph(db, item),
     );
     shape.map(Arc::new)
+}
+
+/// What each part of `item` depends on, with a hole for all that only a route knows, and the reads that it starts. `None`
+/// for a declaration that shows nothing.
+///
+/// Firewall: a value that comes from nowhere new, or a reworded text, leaves it equal.
+#[salsa::tracked(returns(clone))]
+pub fn part_skeleton<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<PartSkeleton>> {
+    skeleton_shape(db, item)?;
+    let (decls, graph) = (DbDecl { db }, body_graph(db, item));
+    let summary_of = |_: &Node, called: &ItemKey| summary(db, ItemId::new(db, called.clone()));
+    let reads_a_cookie = |item: &ItemKey| reads_a_cookie(db, ItemId::new(db, item.clone()));
+    let seeds = facts_of(&decls, &graph, &reads_a_cookie);
+    let own = own(&decls, &graph, seeds, &summary_of);
+    let skeleton = skeleton_of(&decls, item.key(db), &body(db, item), &graph, &own);
+    Some(Arc::new(skeleton))
 }

@@ -62,6 +62,12 @@ pub(super) const fn call_of(at: u32) -> u32 {
     at + 1
 }
 
+/// Whether the node `at` is the call of a component.
+pub(super) fn is_of_a_tag(at: u32, graph: &BodyGraph) -> bool {
+    let before = at.checked_sub(1).map(|it| &graph.nodes[it as usize].kind);
+    before == Some(&NodeKind::Part(PartKind::Use))
+}
+
 /// The markup that the component of the tag `origin` gets as it is, like `footer=@{footer}`, and the functions of this
 /// declaration that give it some, like `row=@{(Person p) => <td>@{p.name}</td>}`. `reads` lead to the component's call.
 pub(super) fn passed_on(

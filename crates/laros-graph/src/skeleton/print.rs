@@ -3,7 +3,10 @@
 use std::fmt::{self, Write as _};
 
 use crate::body_graph::PartKind;
+use crate::facts::ElemSet;
+use crate::print::{input, name_of, texts};
 
+use super::keys::{Hole, PartSkeleton};
 use super::model::{Handed, Insert, Inserted, SkeletonKind, SkeletonShape, Step, StepKind};
 
 /// `Part match cart#0`. A step that has no second one beside it needs no number.
@@ -35,6 +38,40 @@ impl fmt::Display for Step {
         }
         Ok(())
     }
+}
+
+/// Writes out what each part of `shape` depends on by `skeleton`, and the reads that a `Read(…)` in there names.
+#[must_use]
+pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
+    let hole = |hole: &Hole| match hole {
+        Hole::Input(of) => input(of),
+        Hole::Read(at) => {
+            let callee = &skeleton.reads[*at as usize].callee;
+            format!("Read({at} {})", name_of(callee))
+        }
+        Hole::Bound(at) => format!("Bound({at} {})", shape.bound[*at as usize].name),
+    };
+    let line = |direct: Vec<String>, via_arg: &ElemSet<Hole>| {
+        let mut line = direct.join(", ");
+        if line.is_empty() {
+            line.push_str("none");
+        }
+        if !via_arg.is_empty() {
+            let _ = write!(line, "; via_arg {}", texts(via_arg, hole).join(", "));
+        }
+        line
+    };
+    let mut out = String::new();
+    for (at, read) in skeleton.reads.iter().enumerate() {
+        let key = line(texts(&read.function, input), &read.argument);
+        let _ = writeln!(out, "read {at:>3}  {}  {key}", name_of(&read.callee));
+    }
+    for (at, (part, key)) in shape.parts.iter().zip(&skeleton.keys).enumerate() {
+        let own = part.steps.last().map(Step::to_string).unwrap_or_default();
+        let key = line(texts(&key.direct, hole), &key.via_arg);
+        let _ = writeln!(out, "key  {at:>3}  {own}  {key}");
+    }
+    out
 }
 
 /// Writes out `shape`: what it takes and what it requires, then a line for each part, with the part that it's in, the prop

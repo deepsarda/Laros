@@ -198,7 +198,7 @@ fn values_of_a_mount(body: &BodyGraph) -> BTreeSet<u32> {
 }
 
 /// Whether `item` is a function that a server runs and the browser may call.
-pub(super) fn is_exposed(db: &dyn DeclDb, item: &ItemKey) -> bool {
+pub(crate) fn is_exposed(db: &dyn DeclDb, item: &ItemKey) -> bool {
     let signature = db.signature(item);
     matches!(&signature.kind, ItemSignatureKind::Function(sig) if sig.runs == decl::Runs::Exposed)
 }

@@ -62,7 +62,7 @@ fn facts_of(name: &str, summary: &Summary) -> String {
 }
 
 /// Each element as text. One that came only through code whose type isn't known has a `?` behind it.
-fn texts<E: Ord>(set: &ElemSet<E>, text: impl Fn(&E) -> String) -> Vec<String> {
+pub(crate) fn texts<E: Ord>(set: &ElemSet<E>, text: impl Fn(&E) -> String) -> Vec<String> {
     let texts = set.iter().map(|(elem, via_unknown)| {
         let text = match elem {
             Elem::Own(elem) => text(elem),
@@ -83,7 +83,7 @@ fn slot(slot: &Slot) -> String {
     }
 }
 
-fn input(input: &Input) -> String {
+pub(crate) fn input(input: &Input) -> String {
     match input {
         Input::Url(name) => format!("Url({name})"),
         Input::Presence => "Presence".to_owned(),

@@ -15,6 +15,7 @@ use crate::body_graph::{
 use crate::contexts::Context;
 
 pub use summary::print_summary;
+pub(crate) use summary::{input, texts};
 
 /// Writes out the graph of the declaration `item`: a line for each node, with what its links say about it behind the
 /// `←`, then one for each link, with the code that made it. `code` gives the code of a node or a link, on one line.
@@ -320,7 +321,7 @@ fn import_name(binding: &FileBinding) -> &str {
 }
 
 /// The name of a declaration, with that of the type in front for one of an `impl`.
-fn name_of(item: &ItemKey) -> String {
+pub(crate) fn name_of(item: &ItemKey) -> String {
     let name = match &item.name {
         ItemName::Ident(name) => name.to_string(),
         ItemName::Impl(of) => format!("impl {}", of.type_name()),

@@ -149,7 +149,7 @@ fn bound_by(
     Some((kind, name))
 }
 
-fn is_part(node: &Node) -> bool {
+pub(super) fn is_part(node: &Node) -> bool {
     matches!(node.kind, NodeKind::Part(_))
 }
 
