@@ -1,0 +1,36 @@
+What the layout, the page and the components of the product page do: Compiler → 13. The fact engine → Worked example:
+the graph's example page, fact by fact, under Does.
+
+- A read that a component starts is a request of its own. So its data is in `ops`, and not in `in_request`.
+- The handler of Add to cart, `lambda 1`, starts a run, and `AddToCart` itself doesn't.
+- `notFound` raises nothing.
+
+=== product_page: CartBadge
+--- answer
+does.ops         Read(Carts, [Viewer.userId]), StartRead
+does.in_request  StartRead
+does.raises      Platform
+
+=== product_page: ShopLayout
+--- answer
+does.ops         Read(Carts, [Viewer.userId]), StartRead
+does.in_request  StartRead
+does.raises      Platform
+
+=== product_page: ProductPage
+--- answer
+does.ops         Read(Carts, [Viewer.userId]), Read(Products, [Param(0)]), Read(Reviews, [Param(0)]), Read(Stocks, [Param(0)]), Read(Views, [Viewer.userId]), StartRead
+does.in_request  StartRead
+does.raises      App(ProductError), Platform
+
+=== product_page: AddToCart/lambda 1
+--- answer
+does.ops         StartRun
+does.in_request  StartRun
+does.raises      none
+
+=== product_page: AddToCart
+--- answer
+does.ops         Read(Carts, [Viewer.userId]), StartRead
+does.in_request  StartRead
+does.raises      none

@@ -1,0 +1,72 @@
+What each exposed function of the product page is for whoever calls it: Compiler → 13. The fact engine, at its
+start (`getMyCart`), under Summaries (`getProduct`), and in Worked example: the graph's example page, fact by
+fact (all five).
+
+- `runs_on` names the first reason why the browser can't run it. `getProduct` stands in a server file, and calls
+  a `db/` function too.
+- `conn`, which every `db/` file makes from `env.databaseUrl`, is in no key: the key of a `db/` function is what
+  its `@reads` names.
+- `v`, which the `match` names, is `Viewer`. So the cart is that of `Viewer.userId`, not anybody's.
+
+=== product_page: getProduct
+--- answer
+summary(getProduct)
+  own_context  Server
+  key          Data(Products, [Param(0)], fresh 10m)
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Products, [Param(0)]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs        none
+  knows        none
+  params       [ id: not a function ]
+  written      @public, @fresh(10m)
+
+=== product_page: getStock
+--- answer
+summary(getStock)
+  own_context  Server
+  key          Data(Stocks, [Param(0)], fresh 30s)
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Stocks, [Param(0)]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs        none
+  knows        none
+  params       [ id: not a function ]
+  written      @public, @fresh(30s)
+
+=== product_page: getReviews
+--- answer
+summary(getReviews)
+  own_context  Server
+  key          Data(Reviews, [Param(0)])
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Reviews, [Param(0)]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs        none
+  knows        none
+  params       [ id: not a function ]
+  written      @public
+
+=== product_page: recentlyViewed
+--- answer
+summary(recentlyViewed)
+  own_context  Server
+  key          Identity(Viewer), Data(Views, [Viewer.userId])
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Views, [Viewer.userId]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs        none
+  knows        Identity(Viewer), CookieVia(Viewer), Session
+  written      @public, uses Viewer?
+
+=== product_page: getMyCart
+--- answer
+summary(getMyCart)
+  own_context  Server
+  key          Identity(Viewer), Data(Carts, [Viewer.userId])
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Carts, [Viewer.userId]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), Bug
+  needs        none
+  knows        Identity(Viewer), CookieVia(Viewer), Session
+  written      @public, uses Viewer?

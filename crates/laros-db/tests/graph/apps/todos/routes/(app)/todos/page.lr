@@ -1,0 +1,22 @@
+import { Viewer } from "~/identity.server"
+import { listTodos } from "../todos.server"
+import { Todo } from "~/db/todos"
+import { OpenTodos } from "./open-todos.component"
+
+page Todos() requires Viewer {
+  Async<List<Todo>> todos = listTodos()
+  mut string title = ""
+
+  function void clear() {
+    title = ""
+  }
+
+  <h1>Todos</h1>
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => clear()}>Clear</button>
+  match (todos) {
+    Pending    => <p>Loading your todos…</p>
+    Failed(e)  => raise e
+    Done(list) => <OpenTodos todos=@{list} />
+  }
+}

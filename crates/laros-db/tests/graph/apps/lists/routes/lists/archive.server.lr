@@ -1,0 +1,29 @@
+import { TodoList } from "~/db/lists"
+
+function void archiveUp(TodoList l) {
+  db.lists.archive(l.id)?
+  if (l.parent != null) {
+    archiveUp(l.parent)?
+  }
+}
+
+function void archiveAll(TodoList root) {
+  function void walk(TodoList l) {
+    db.lists.archive(l.id)?
+    if (l.parent != null) {
+      walk(l.parent)?
+    }
+  }
+  walk(root)?
+}
+
+function void archiveList(TodoList l) {
+  db.lists.archive(l.id)?
+  archiveChildren(l)?
+}
+
+function void archiveChildren(TodoList l) {
+  for (TodoList child of db.lists.childrenOf(l.id)?) {
+    archiveList(child)?
+  }
+}

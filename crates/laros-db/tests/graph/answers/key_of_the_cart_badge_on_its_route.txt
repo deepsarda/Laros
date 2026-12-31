@@ -1,0 +1,12 @@
+The `match` of the cart badge, placed on the product page's route: Compiler → 14. Keys and the route graph, at its start.
+
+- The path says where the part stands. It's the badge's place in the layout, so it's the same on each page.
+- `OptimisticState(getMyCart)` comes from Add to cart, which stands on a page below the layout.
+- Signed out, the whole key is whether the visitor has the pair cookie: they have no cart.
+
+=== product_page: match (cart), on /product/[id]
+--- answer
+part     match (cart), on /product/[id]
+path     Body ShopLayout › Use CartBadge#0 › Body CartBadge › Part match cart#0
+key      signed in:   Identity(Viewer), Data(Carts, [Viewer.userId]), OptimisticState(getMyCart)
+         signed out:  Presence, OptimisticState(getMyCart)

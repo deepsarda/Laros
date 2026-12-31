@@ -1,0 +1,26 @@
+What each value and each part of the product page depends on, before the page is placed on a route: Compiler → 13. The
+fact engine → Worked example: the graph's example page, fact by fact, under Key.
+
+- `direct` is what a node reads. `via_arg` is what only chooses which data a read gives, like the `id` in the address.
+- `Param(0)` is the page's `id`. The table there writes it as `[id]`.
+- The stock isn't in the key of the `<h1>`, nor the product in that of the `<p>`: so the 30 seconds of the stock don't
+  shorten the 10 minutes of the product.
+
+=== product_page: ProductPage
+--- answer
+id                direct Url(id)
+product           direct Data(Products, [Param(0)], fresh 10m); via_arg Url(id)
+getProduct(id)    direct Data(Products, [Param(0)], fresh 10m); via_arg Url(id)
+stock             direct Data(Stocks, [Param(0)], fresh 30s); via_arg Url(id)
+getStock(id)      direct Data(Stocks, [Param(0)], fresh 30s); via_arg Url(id)
+recent            direct Identity(Viewer), Data(Views, [Viewer.userId])
+recentlyViewed()  direct Identity(Viewer), Data(Views, [Viewer.userId])
+reviews           direct Data(Reviews, [Param(0)]); via_arg Url(id)
+getReviews(id)    direct Data(Reviews, [Param(0)]); via_arg Url(id)
+<h1>              direct Data(Products, [Param(0)], fresh 10m); via_arg Url(id)
+<p>               direct Data(Stocks, [Param(0)], fresh 30s); via_arg Url(id)
+
+=== product_page: CartBadge
+--- answer
+cart              direct Identity(Viewer), Data(Carts, [Viewer.userId])
+getMyCart()       direct Identity(Viewer), Data(Carts, [Viewer.userId])

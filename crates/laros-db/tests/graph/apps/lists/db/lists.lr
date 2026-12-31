@@ -1,0 +1,15 @@
+import { archiveIn, childrenIn, connect, Database } from "~/bindings/db.ts"
+
+newtype ListId(string)
+
+record TodoList { ListId id; string name; TodoList? parent = null }
+
+tag Lists(ListId id)
+
+Database conn = connect(env.databaseUrl)
+
+@writes(Lists(id: id))
+function void archive(ListId id) { archiveIn(conn, id.value)? }
+
+@reads(Lists(id: parent))
+function List<TodoList> childrenOf(ListId parent) { return childrenIn(conn, parent.value)? }

@@ -1,0 +1,11 @@
+import { pick } from "~/lib/pick"
+import { Todo } from "~/db/todos"
+
+component OpenTodos(List<Todo> todos) {
+  mut List<Todo> shown = todos
+
+  <button on:click=@{() => {
+    shown = pick(todos, (Todo t) => !t.done)
+  }}>Hide what's done</button>
+  <ul>@for (Todo t of shown; key t.id) { <li>@{t.title}</li> }</ul>
+}

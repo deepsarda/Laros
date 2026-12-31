@@ -1,0 +1,6 @@
+import { Viewer } from "~/identity.server"
+import { Todo } from "~/db/todos"
+
+expose function List<Todo> listTodos() requires Viewer {
+  return db.todos.forUser(Viewer.userId)?
+}

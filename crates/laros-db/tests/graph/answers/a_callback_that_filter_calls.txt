@@ -1,0 +1,32 @@
+A function calls its callback inside a `.filter` lambda, so the callback has to be pure, whoever passes it: Compiler →
+13. The fact engine → Function values, callbacks and calls through an interface.
+
+=== todos: OpenTodos
+--- routes/(app)/todos/open-todos.component.lr
+import { pick } from "~/lib/pick"
+import { Todo } from "~/db/todos"
+
+component OpenTodos(List<Todo> todos) {
+  mut List<Todo> shown = todos
+  mut number count = 0
+
+  <button on:click=@{() => {
+    shown = pick(todos, (Todo t) => {
+      count += 1
+      return !t.done
+    })
+  }}>Hide what's done</button>
+  <p>@{count} looked at</p>
+  <ul>@for (Todo t of shown; key t.id) { <li>@{t.title}</li> }</ul>
+}
+--- answer
+summary(pick).params[1]     calls [Fixed(Pure)], under_question false, kept false
+facts(OpenTodos/lambda 1)   ctx_ops State
+GraphError { case: Context, refused_at: OpenTodos/lambda 0 n1 (pick(todos, (Todo t) =>), from: OpenTodos/lambda 1 n1 (count += 1), fact: Does }
+
+=== todos: OpenTodos
+A callback that changes nothing has no error.
+--- answer
+summary(pick).params[1]     calls [Fixed(Pure)], under_question false, kept false
+facts(OpenTodos/lambda 1)   ctx_ops none
+no error of the graph

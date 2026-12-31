@@ -1,0 +1,54 @@
+Functions that call themselves or each other are solved in rounds, until a round changes nothing: Compiler → 13. The
+fact engine → Recursion: bodies that call each other, solved in rounds.
+
+- `archiveUp` passes a field of its parameter on. The path would grow with each round, so it becomes `Any`.
+- `walk`, inside `archiveAll`, does the same within one declaration, which takes no rounds.
+- `archiveChildren` archives no list of its own: `Write(Lists, [Param(0).id])` is only in `archiveList`.
+
+=== lists: archiveUp
+--- answer
+summary(archiveUp), in 3 rounds
+  own_context  Server
+  key          none
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs        none
+  knows        none
+  params       [ l: not a function ]
+
+=== lists: archiveAll
+--- answer
+summary(archiveAll)
+  own_context  Server
+  key          none
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs        none
+  knows        none
+  params       [ root: not a function ]
+
+=== lists: archiveList
+--- answer
+summary(archiveList), in 3 rounds
+  own_context  Server
+  key          Data(Lists, [Param(0).id]), Data(Lists, [Any])
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Param(0).id]), Write(Lists, [Any]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs        none
+  knows        none
+  params       [ l: not a function ]
+
+=== lists: archiveChildren
+--- answer
+summary(archiveChildren), in 3 rounds
+  own_context  Server
+  key          Data(Lists, [Param(0).id]), Data(Lists, [Any])
+  runs_on      excludes BrowserPage, BrowserWorker: ServerFile
+  does.ops     Read(Lists, [Param(0).id]), Read(Lists, [Any]), Write(Lists, [Any]), Waits
+  does.fails   GaveUp(Timeout), GaveUp(Unavailable), GaveUp(Unknown), Bug
+  needs        none
+  knows        none
+  params       [ l: not a function ]

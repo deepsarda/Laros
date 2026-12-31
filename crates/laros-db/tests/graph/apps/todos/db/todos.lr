@@ -1,0 +1,11 @@
+import { UserId } from "~/identity.server"
+import { connect, Database, todosOf } from "~/bindings/db.ts"
+
+record Todo { string id; string title; boolean done = false }
+
+tag Todos(@owner UserId owner)
+
+Database conn = connect(env.databaseUrl)
+
+@reads(Todos(owner: owner))
+function List<Todo> forUser(UserId owner) { return todosOf(conn, owner.value)? }

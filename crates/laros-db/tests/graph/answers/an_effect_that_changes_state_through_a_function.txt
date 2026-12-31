@@ -1,0 +1,98 @@
+An `effect` can't change state, and this one does through a function: Compiler → 13. The fact engine → Worked example:
+one mistake, from its fact to its message, with the three neighbours of the line.
+
+The error stands at the call in the `effect`, and says that it comes from the assignment in `clear`.
+
+=== todos: Todos/clear, Todos/effect 0
+--- routes/(app)/todos/page.lr
+import { Viewer } from "~/identity.server"
+
+page Todos() requires Viewer {
+  mut string title = ""
+
+  function void clear() {
+    title = ""
+  }
+
+  effect {
+    clear()
+  }
+
+  <input field=@{title} aria-label="New todo" />
+}
+--- answer
+body Todos/clear  own context: none
+  n0  Step(assign)  title = ""  region 0 callers  ← Writes to title in Todos
+links, in written order:
+  n0→title in Todos  Writes  title = ""
+body Todos/effect 0  own context: none; every region fixed
+  n0  Call(Inner clear)  clear()  region 0 effect  ← Calls to Todos/clear
+links, in written order:
+  n0→Todos/clear  Calls  clear()
+GraphError { case: Context, refused_at: Todos/effect 0 n0 (clear()), from: Todos/clear n0 (title = ""), fact: Does }
+
+=== todos: Todos
+A second assignment is the same mistake, so there's still one error, and it names the first.
+--- routes/(app)/todos/page.lr
+import { Viewer } from "~/identity.server"
+
+page Todos() requires Viewer {
+  mut string title = ""
+  mut string? picked = null
+
+  function void clear() {
+    title = ""
+    picked = null
+  }
+
+  effect {
+    clear()
+  }
+
+  <input field=@{title} aria-label="New todo" />
+  <p>@{picked ?? "Nothing picked"}</p>
+}
+--- answer
+GraphError { case: Context, refused_at: Todos/effect 0 n0 (clear()), from: Todos/clear n0 (title = ""), fact: Does }
+
+=== todos: Todos
+A misspelled name has its own error, and the graph says nothing more.
+--- routes/(app)/todos/page.lr
+import { Viewer } from "~/identity.server"
+
+page Todos() requires Viewer {
+  mut string title = ""
+
+  function void clear() {
+    title = ""
+  }
+
+  effect {
+    clera()
+  }
+
+  <input field=@{title} aria-label="New todo" />
+}
+--- errors
+F007 routes/(app)/todos/page.lr:11
+--- answer
+no error of the graph
+
+=== todos: Todos
+A handler may change state.
+--- routes/(app)/todos/page.lr
+import { Viewer } from "~/identity.server"
+
+page Todos() requires Viewer {
+  mut string title = ""
+
+  function void clear() {
+    title = ""
+  }
+
+  <button on:click=@{() => clear()}>Clear</button>
+
+  <input field=@{title} aria-label="New todo" />
+}
+--- answer
+no error of the graph

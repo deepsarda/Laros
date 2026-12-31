@@ -1,0 +1,25 @@
+The nodes and links of the badge in the shop's header: Compiler → 13. The fact engine → The body graph, as data.
+
+- The `match` decides whether each node of its arms is there, so the `href` has a `Control` from it as well.
+- Links with one cause stand in the order Inside, Control, Uses, Argument, Calls, Raises, Writes, Order.
+- What has nothing dynamic in it is no node: the `<span>` of the arm `Pending`, and the arm `Done(null)`.
+
+=== product_page: CartBadge
+--- answer
+body CartBadge (root)  own context: none; every region fixed
+  n0  Value(live)           cart                region 0 initializer  ← Uses from n1
+  n1  Call(Item getMyCart)  getMyCart()         region 0              ← Calls to getMyCart
+  n2  Part(match)           match (cart)        region 1 pure         ← Uses from n0; Control to n3, n4, n5
+  n3  Step(raise)           raise e             region 1              ← Control from n2; Raises to n2
+  n4  Part(element)         <a href="/cart" …>  region 1              ← Inside from n2; Control from n2; Uses from n0, field items
+  n5  Sink(href)            href="/cart"        region 1              ← Control from n2
+links, in written order:
+  n1→n0  Uses         getMyCart()
+  n1→getMyCart  Calls  getMyCart()
+  n0→n2  Uses         cart
+  n2→n3  Control      raise e
+  n3→n2  Raises       raise e
+  n2→n4  Inside       <a href="/cart" …>
+  n2→n4  Control      <a href="/cart" …>
+  n2→n5  Control      href="/cart"
+  n0→n4  Uses(items)  c.items.length

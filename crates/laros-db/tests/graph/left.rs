@@ -9,6 +9,8 @@ use std::path::Path;
 
 use laros_test_support::programs::{Waiting, mistakes, updates_records};
 
+use crate::answers::outcome;
+
 /// What the list may name, by letter, and how many there are: `P1` to `P38`, and so on.
 const PRINTED: (char, usize) = ('P', 38);
 const ROWS: [(char, usize); 3] = [('E', 56), ('W', 8), ('N', 12)];
@@ -45,8 +47,12 @@ fn names((letter, count): (char, usize)) -> impl Iterator<Item = String> {
 
 /// The answers that the design prints.
 fn printed_answers() -> Outcomes {
-    let not_yet = |name| (name, Err(String::from("the compiler doesn't print it yet")));
-    names(PRINTED).map(not_yet).collect()
+    let not_written = || Err(String::from("no file of `answers/` has it yet"));
+    let outcomes = names(PRINTED).map(|name| {
+        let outcome = outcome(&name).unwrap_or_else(not_written);
+        (name, outcome)
+    });
+    outcomes.collect()
 }
 
 /// The errors, warnings and lints. One is right when some mistake names it, and all that do have their errors.
