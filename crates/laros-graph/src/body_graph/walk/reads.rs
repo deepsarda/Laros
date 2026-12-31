@@ -227,7 +227,7 @@ impl Walk<'_> {
     }
 
     /// The node of `expr`, if it reads a value that isn't the declaration's own by its name: `Viewer`, `Theme.mode`,
-    /// `env.apiKey`, a constant. The name of a type or a module that only stands in front of a function has no type.
+    /// `env.apiKey`, a constant of the project or the library. The name of a type or a module that only stands in front of a function has no type.
     fn outside(&self, expr: ExprId) -> Option<NodeKind> {
         let of = self.of;
         let ty = of.types.expr_ty.get(expr)?;
@@ -247,6 +247,9 @@ impl Walk<'_> {
                 ProjectMember::DbFile(_) | ProjectMember::DbFunction(_) | ProjectMember::Unknown,
             ) => return None,
             None => match (of.types.members.get(&expr), &of.body.exprs[expr]) {
+                (Some(MemberRef::StdMember { key, .. }), _) if key.kind == ItemKind::Constant => {
+                    return Some(NodeKind::Call(Callee::Api(key.clone())));
+                }
                 (Some(MemberRef::Field { owner, .. }), Expr::Field { name, .. }) => {
                     let store = owner.key().filter(|it| it.kind == ItemKind::Store)?;
                     Named::StoreField(store.clone(), name.clone())

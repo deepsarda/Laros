@@ -169,7 +169,7 @@ pub enum Callee {
     /// A function of the project, a method of an `impl` too, or a constant of a file: what its value brings, naming it
     /// brings.
     Item(ItemKey),
-    /// A function of the standard library, by its key in the library's files.
+    /// A function or a constant of the standard library, by its key in the library's files.
     Api(ItemKey),
     /// One that no file of the library declares.
     BuiltIn(StdId),
