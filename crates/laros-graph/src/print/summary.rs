@@ -197,7 +197,7 @@ fn op(op: &Op) -> String {
     match op {
         Op::Read(data) => data_as("Read", data, ""),
         Op::Write(data) => data_as("Write", data, ""),
-        Op::Cookie(of) => format!("Cookie({})", of.name()),
+        Op::Cookie(of) => format!("Cookie({})", name_of(of)),
         Op::Reports(of) => format!("Reports({})", of.name()),
         Op::InContext(op) => format!("{op:?}"),
         Op::Session(_)

@@ -1,6 +1,6 @@
 //! What a function does through each call in its block, in words, and the way there.
 
-use laros_base::ItemKey;
+use laros_base::{ItemKey, Name};
 use laros_diagnostics::{Anchor, Arg, Diagnostic, Link, Message, NoteId};
 
 use crate::body_graph::{BodyPlace, NodeId};
@@ -76,7 +76,15 @@ fn said(op: &Op, from: Anchor) -> Arg {
         Op::Session(SessionOp::Start) => NoteId::StartsASession.into(),
         Op::Session(SessionOp::Update) => NoteId::ChangesTheSession.into(),
         Op::Session(SessionOp::Clear) => NoteId::EndsTheSession.into(),
-        Op::Cookie(cookie) => named(NoteId::SetsTheCookie, cookie.name().into()),
+        Op::Cookie(cookie) => named(
+            NoteId::SetsTheCookie,
+            cookie
+                .name
+                .ident()
+                .cloned()
+                .unwrap_or_else(Name::missing)
+                .into(),
+        ),
         Op::Read(_)
         | Op::InContext(_)
         | Op::Outside

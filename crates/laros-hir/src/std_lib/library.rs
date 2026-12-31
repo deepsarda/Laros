@@ -161,10 +161,10 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 96] = sources! {
+static SOURCES: [Source; 97] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
-        Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
+        Duration Field FieldName Form Gauge Histogram HttpResponse Idempotency InstallPrompt Instant JsValue
         Link List Location Locator Map Markup Money Optimistic OutboxEntry Owned Password Percent Pii
         PlainDate PlainDateTime PlainTime Rate Regex RegexMatch Request Response Result Run
         SafeHtml Screen Set Size Stream TimeZone Timer Upload Url WorkerValue ZonedDateTime

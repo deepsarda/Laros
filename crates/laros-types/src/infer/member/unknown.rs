@@ -151,7 +151,8 @@ impl InferCtx<'_> {
         }
         let owner = LibraryOwner::Std(id);
         let file = LibraryFile::of(owner);
-        let has_none = file.is_none_or(|file| file.functions().is_empty());
+        let has_none = file.is_none_or(|file| file.functions().is_empty())
+            && LibraryFile::constants(owner).next().is_none();
         if has_none || type_of_module(self.db, id).is_some() {
             return;
         }

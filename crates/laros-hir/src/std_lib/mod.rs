@@ -15,7 +15,7 @@ pub use keeps::KeptAs;
 pub(crate) use keeps::{KeptParam, is_keeping_method};
 pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryMarks, LibraryOwner};
 pub(crate) use library::{has_mark, text_argument};
-pub use runs::{Ambient, ContextOp, Place, PlaceSet, Runs};
+pub use runs::{Ambient, ContextOp, LibraryOp, Place, PlaceSet, Runs};
 pub use status::StatusPart;
 
 use keeps::Keeps;

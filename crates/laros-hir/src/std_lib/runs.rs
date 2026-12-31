@@ -110,6 +110,39 @@ impl ContextOp {
     }
 }
 
+/// What else a function does beside giving a value. Every context allows it, but whoever calls the function around it may
+/// have to know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum LibraryOp {
+    StartSession,
+    UpdateSession,
+    ClearSession,
+    /// Sets the cookie in front of the dot, or removes it.
+    SetCookie,
+    /// Gives the key by which a service knows a save that's sent to it again.
+    IdempotencyKey,
+    /// `value.asOwner(reason)`, which lets a visitor have what belongs to somebody else.
+    AsOwner,
+    /// Tells the browser how far a run is: `report(status)`.
+    Report,
+    /// Writes a line to the log.
+    Log,
+    /// Reaches something else outside of the function, like a metric, or whoever gets a stream.
+    Outside,
+}
+
+impl LibraryOp {
+    /// What a call of the library's function `key` does, or reading its constant `key`.
+    #[must_use]
+    pub fn of(key: &ItemKey) -> Option<Self> {
+        if key.kind != ItemKind::Constant {
+            return Runs::of(key)?.does;
+        }
+        let owner = LibraryFile::at(&key.file)?.owner();
+        Runs::row(name_of(owner), key.name.ident()?.as_str())?.does
+    }
+}
+
 /// What a function reads that nobody gave it, and that differs from one call to the next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Ambient {
@@ -123,13 +156,18 @@ pub enum Ambient {
 pub struct Runs {
     pub places: PlaceSet,
     pub op: Option<ContextOp>,
+    pub does: Option<LibraryOp>,
     pub reads: Option<Ambient>,
 }
 
 impl Runs {
     const fn on(places: PlaceSet) -> Self {
-        let (op, reads) = (None, None);
-        Self { places, op, reads }
+        Self {
+            places,
+            op: None,
+            does: None,
+            reads: None,
+        }
     }
 
     const fn doing(places: PlaceSet, op: ContextOp) -> Self {
@@ -138,6 +176,11 @@ impl Runs {
             op,
             ..Self::on(places)
         }
+    }
+
+    const fn and(self, does: LibraryOp) -> Self {
+        let does = Some(does);
+        Self { does, ..self }
     }
 
     const fn reading(reads: Ambient) -> Self {
@@ -242,9 +285,9 @@ const TABLE: &[(Runs, &str)] = &[
         Runs::on(PlaceSet::ALL),
         "Async.all Bytes Collection Currency Duration HttpResponse Instant Link List Map Money Percent PlainDate \
          PlainDateTime PlainTime Rate Result Set Size T? TimeZone Url ZonedDateTime crypto.hash crypto.hmac \
-         crypto.safeEqual format html json log math number panic random.seeded regex same string text todo \
-         unreachable",
+         crypto.safeEqual format html json math number panic random.seeded regex same string text todo unreachable",
     ),
+    (Runs::on(PlaceSet::ALL).and(LibraryOp::Log), "log"),
     (Runs::reading(Ambient::Clock), "time"),
     (Runs::reading(Ambient::Zone), "time.zone"),
     (Runs::reading(Ambient::Random), "random"),
@@ -252,12 +295,40 @@ const TABLE: &[(Runs, &str)] = &[
     (Runs::doing(PlaceSet::ALL, ContextOp::StartRead), "Upload"),
     (
         Runs::on(PAGE_OR_SERVER),
-        "Link.here Password Pii Session.clear action html.render html.sanitize link meta redirect untrack",
+        "Link.here Password Pii action html.render html.sanitize link meta redirect untrack",
+    ),
+    (
+        Runs::on(PAGE_OR_SERVER).and(LibraryOp::ClearSession),
+        "Session.clear",
     ),
     (
         Runs::on(PlaceSet::SERVER),
-        "Async.settled Cookie Counter Gauge Histogram Request Response Result.orUnavailable Session \
-         Stream.mapError T.asOwner crypto report send serverFiles",
+        "Async.settled Request Response Result.orUnavailable Stream.mapError crypto serverFiles",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::StartSession),
+        "Session.start",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::UpdateSession),
+        "Session.update",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::SetCookie),
+        "Cookie",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::IdempotencyKey),
+        "Idempotency",
+    ),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::AsOwner),
+        "T.asOwner",
+    ),
+    (Runs::on(PlaceSet::SERVER).and(LibraryOp::Report), "report"),
+    (
+        Runs::on(PlaceSet::SERVER).and(LibraryOp::Outside),
+        "Counter Gauge Histogram send",
     ),
     (
         Runs::doing(PlaceSet::SERVER, ContextOp::StartRead),

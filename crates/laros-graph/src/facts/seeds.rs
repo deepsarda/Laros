@@ -13,6 +13,7 @@ use crate::body_graph::{
 };
 use crate::contexts::Context;
 
+use super::effects::{Effects, cookies_of};
 use super::fails::fails_by_itself;
 use super::{Elem, ElemSet, Facts, Op, Written};
 
@@ -31,14 +32,26 @@ pub fn facts_of(
     graph: &ItemGraph,
     reads_a_cookie: &dyn Fn(&ItemKey) -> bool,
 ) -> ItemFacts {
+    let item = graph.bodies.first().map(|block| &block.id.item);
+    let effects = item.map(|item| Effects::new(db, item));
     let bodies = graph.bodies.iter().map(|body| {
         let special = Special::of(graph, body);
+        let cookies = cookies_of(body);
         let nodes = (0..).zip(&body.nodes);
-        nodes
-            .map(|(index, node)| seeds(db, (graph, body), &special, (index, node)))
-            .collect()
+        let nodes = nodes.map(|(index, node)| {
+            let mut facts = seeds(db, (graph, body), &special, (index, node));
+            if let (NodeKind::Call(callee), Some(effects)) = (&node.kind, &effects) {
+                let does = effects.of_a_call(callee, cookies.get(&index).copied());
+                let is_unknown = node.ty == Some(Ty::Unknown);
+                let does = does.into_iter().map(|op| (Elem::Own(op), is_unknown));
+                let does: ElemSet<Op> = does.collect();
+                facts.does.ops.join(&does);
+                facts.does.in_request.join(&does);
+            }
+            facts
+        });
+        nodes.collect()
     });
-    let item = graph.bodies.first().map(|block| &block.id.item);
     let written = item.map(|item| Written::of(db, item, reads_a_cookie));
     ItemFacts {
         bodies: bodies.collect(),

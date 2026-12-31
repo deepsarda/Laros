@@ -31687,7 +31687,7 @@ pub struct Does {
 }
 pub enum Op {
     Read(DataRef), Write(DataRef),               // data, with its tags; a destination is a tag with no parameters
-    Session(SessionOp), Cookie(TypeDefId),       // start, update or clear a session; set a declared cookie
+    Session(SessionOp), Cookie(ItemKey),         // start, update or clear a session; set a declared cookie
     State,                                       // state changed, by an assignment or a setter; calling a `void` function prop counts as one
     StartRead, StartRun, CallWrite,              // a read started; a run started with .run or .submit; a write called directly
     Waits, Dom,                                  // a call that waits on its line; the browser's objects
@@ -31715,7 +31715,7 @@ pub enum Failure { Invalid, Denied(DenialKind), GaveUp(GiveUpKind), Bug }
 | --- | --- | --- |
 | `Read(r)`, `Write(r)` | A call of a `db/` function, from its `@reads` or `@writes`: each tag, its arguments as terms. An `http` call, or a call of a package export that a destination names, from the **enclosing function's own** `@reads` or `@writes`: each a destination's tag, with no terms (above, under **Key**, its seeds) | Language specification → **Effects and contexts**, under **Reads and writes** and **No data, data with no tags, and tags** |
 | `Session(op)` | A call of `session.start(…)`, `session.update(…)` or `session.clear()` | Same place, the table "A server function writes when it" |
-| `Cookie(T)` | Setting a cookie declared with `cookie T` | Same table |
+| `Cookie(c)` | Setting or clearing the declared cookie `c`: `c.set(…)`, `c.clear()`. Two cookies can have one type, so it holds the declaration | Same table |
 | `State` | An assignment to state: a `mut`, `url mut` or `local mut` declared straight in the body of a component, page, layout or store, or a field of a form or a draft declared there; a call of a method that changes such a value in place, like a list's `append`, or of a setter; a call of a `void` function prop; a call that only a handler may make, by its row of the names data, like `todos.refresh()`, `asking.cancel()` or `navigate("/")`. A `mut` that a function or a test declares for itself seeds nothing. Whose state it is needs no fact: an assignment to anything the code doesn't own is an error of its own (Language specification → **Statements**, under **Assignment**, rule 4) | Language specification → **Effects and contexts**, under **Contexts**, the table's state column |
 | `StartRead` | A call of a read function from a body with a lifetime, where it gives an `Async`; a call of a built-in that takes time, whose `Async` an initializer keeps. **As the value of a `mount`, such a call of a built-in adds no op**, since a `mount` may start one: `mount Async<string, JsError> text = file.text()`. A read function there has the op, and is refused: `Async<List<Todo>> todos = listTodos()` starts it with the page, and a `mount` only once the page is shown | Language specification → **Expressions**, under **Calls**, rules 6 and 8 |
 | `StartRun` | `.run(…)` on an action, `.submit()` on a form. An `.optimistic(…)` on the run adds no op | API reference → **10.2 An action's members** |

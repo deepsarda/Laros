@@ -1,5 +1,6 @@
 //! What code does, and how it can fail (Compiler → 13. The fact engine → Does).
 
+use laros_base::ItemKey;
 use laros_hir::ContextOp;
 use laros_types::TypeDefId;
 
@@ -11,8 +12,8 @@ pub enum Op {
     Read(DataRef),
     Write(DataRef),
     Session(SessionOp),
-    /// Sets the cookie of this type.
-    Cookie(TypeDefId),
+    /// Sets this cookie, or removes it.
+    Cookie(ItemKey),
     /// What only a context asks about. A caller doesn't take it from a function whose own context has allowed it.
     InContext(ContextOp),
     /// Reaches something outside of the app that nobody named: a log, or a package that isn't a destination. Every

@@ -69,6 +69,11 @@ impl Written {
 
     /// Puts it on `facts`, which are those of the function's block.
     pub fn put_on(&self, facts: &mut Facts) {
+        // What a function of `db/` says about data is all that counts, whatever the ones say that it calls.
+        if self.key.is_some() {
+            facts.does.ops = without_data(&facts.does.ops);
+            facts.does.in_request = without_data(&facts.does.in_request);
+        }
         facts.does.ops.join(&self.ops);
         facts.does.in_request.join(&self.ops);
         facts.knows.join(&self.knows);
@@ -92,6 +97,13 @@ impl Written {
             });
         }
     }
+}
+
+/// What of `ops` isn't about data: a function of `db/` may also wait, for example.
+fn without_data(ops: &ElemSet<Op>) -> ElemSet<Op> {
+    let is_data = |op: &Elem<Op>| matches!(op, Elem::Own(Op::Read(_) | Op::Write(_)));
+    let others = ops.iter().filter(|(op, _)| !is_data(op));
+    others.map(|(op, bit)| (op.clone(), bit)).collect()
 }
 
 const fn own<E>(elem: E) -> (Elem<E>, bool) {

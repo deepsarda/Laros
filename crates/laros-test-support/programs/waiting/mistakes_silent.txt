@@ -39,7 +39,6 @@ A layout around every page that shows a member's cart
 A layout that waits for the number in its header
 A like button in a list, which waits for its number
 A limit deep in the server's code that the status doesn't name
-A link that signs out whoever follows it
 A list for members that doesn't look at who asks
 A list of anybody's todos, by an id from the browser
 A list of filters, one of which counts how often it runs
