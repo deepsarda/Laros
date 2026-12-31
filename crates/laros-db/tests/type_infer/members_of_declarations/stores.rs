@@ -87,7 +87,7 @@ fn a_component_reads_the_fields_of_a_store() {
 fn a_component_calls_the_functions_of_a_store() {
     COMPONENT.assert_types(&[
         (
-            "number left = Theme.left()",
+            "derived number left = Theme.left()",
             &["Theme: Theme", "Theme.left(): number"],
         ),
         (
@@ -142,7 +142,7 @@ fn a_page_and_a_layout_read_a_store_like_a_component() {
                 &types(["Theme: Theme", "Theme.mode: string"]),
             ),
             (
-                "number left = Theme.left()",
+                "derived number left = Theme.left()",
                 &types(["Theme: Theme", "Theme.left(): number"]),
             ),
         ]);
@@ -285,9 +285,9 @@ fn a_member_of_a_store_used_as_another_type() {
             "derived string name = Theme.recent[0] ?? \"\"",
         ),
         (
-            "string left = «Theme.left()»",
+            "derived string left = «Theme.left()»",
             mismatch("number", "string"),
-            "number left = Theme.left()",
+            "derived number left = Theme.left()",
         ),
         (
             "derived string now = «Theme.mode()»",

@@ -142,9 +142,9 @@ fn a_test_says_nothing_about_a_stores_field_in_code_that_runs_later() {
             "function void again() {\n  Person? now = Theme.person\n  if (now != null) { welcome(now) }\n}",
         ),
         (
-            "effect {\n  if (Theme.person != null) { Theme.greet(«Theme.person.name») }\n}",
+            "effect {\n  if (Theme.person != null) { log.info(\"seen\", name: «Theme.person.name») }\n}",
             ended(),
-            "effect {\n  Person? now = Theme.person\n  if (now != null) { Theme.greet(now.name) }\n}",
+            "effect {\n  Person? now = Theme.person\n  if (now != null) { log.info(\"seen\", name: now.name) }\n}",
         ),
     ]);
 }
