@@ -1,0 +1,307 @@
+What only a visitor's browser has: their time zone, a click that they just made, and the workers of their page. Code that
+Laros or another program starts has none of it, and nor has a server. The error stands at the first call in the function
+that leads to it.
+
+=== A nightly report that gives the visitor's zone to a function
+Row: E30.
+--- wrong, jobs/report.server.lr
+import { timeIn } from "~/lib/times"
+@schedule("0 2 * * *")
+function void nightlyReport() {
+  log.info("the day's report", at: timeIn(time.now(), «time.zone()»))
+!! E008.schedule  function: nightlyReport, does: calls `time.zone`
+}
+--- with lib/times.lr
+function string timeIn(Instant at, TimeZone zone) { return format.time(at.in(zone)) }
+--- corrected
+import { timeIn } from "~/lib/times"
+@schedule("0 2 * * *")
+function void nightlyReport() {
+  log.info("the day's report", at: timeIn(time.now(), TimeZone("Asia/Kolkata")))
+}
+--- lookalike, lib/report.server.lr
+import { timeIn } from "~/lib/times"
+@public
+expose function string lastReport() { return timeIn(time.now(), time.zone()) }
+--- with lib/times.lr
+function string timeIn(Instant at, TimeZone zone) { return format.time(at.in(zone)) }
+
+=== A nightly report with a function of its own that asks for the visitor's zone
+Row: E30.
+--- wrong, jobs/report.server.lr
+@schedule("0 2 * * *")
+function void nightlyReport() {
+  function string clock() { return format.time(time.now().in(«time.zone()»)) }
+!! E008.schedule  function: nightlyReport, does: calls `time.zone`
+  log.info("the day's report", at: clock())
+}
+--- corrected
+@schedule("0 2 * * *")
+function void nightlyReport() {
+  function string clock() { return format.time(time.now().in(TimeZone("Asia/Kolkata"))) }
+  log.info("the day's report", at: clock())
+}
+--- lookalike
+@schedule("0 2 * * *")
+function void nightlyReport() {
+  function string clock(TimeZone zone) { return format.time(time.now().in(zone)) }
+  log.info("the day's report", pune: clock(TimeZone("Asia/Kolkata")), berlin: clock(TimeZone("Europe/Berlin")))
+}
+
+=== A public address that gives the visitor's zone to a function
+Row: E30.
+--- wrong, routes/api/opens/route.server.lr
+import { timeIn } from "~/lib/times"
+@public @get
+expose function string opens(Instant at) {
+  return timeIn(at, «time.zone()»)
+!! E008.public-address  function: opens, does: calls `time.zone`
+}
+--- with lib/times.lr
+function string timeIn(Instant at, TimeZone zone) { return format.time(at.in(zone)) }
+--- corrected
+import { timeIn } from "~/lib/times"
+@public @get
+expose function string opens(Instant at, TimeZone zone) {
+  return timeIn(at, zone)
+}
+--- lookalike, lib/opens.server.lr
+import { timeIn } from "~/lib/times"
+@public
+expose function string opens(Instant at) {
+  return timeIn(at, time.zone())
+}
+--- with lib/times.lr
+function string timeIn(Instant at, TimeZone zone) { return format.time(at.in(zone)) }
+
+=== A public address with a function of its own that asks for the visitor's zone
+Row: E30.
+--- wrong, routes/api/opens/route.server.lr
+@public @post
+expose function List<string> opens(List<Instant> days) {
+  function string clock(Instant at) { return format.time(at.in(«time.zone()»)) }
+!! E008.public-address  function: opens, does: calls `time.zone`
+  return [clock(days.first ?? time.now())]
+}
+--- corrected
+@public @post
+expose function List<string> opens(List<Instant> days, TimeZone zone) {
+  function string clock(Instant at) { return format.time(at.in(zone)) }
+  return [clock(days.first ?? time.now())]
+}
+--- lookalike, lib/opens.server.lr
+@public
+expose function List<string> opens(List<Instant> days) {
+  function string clock(Instant at) { return format.time(at.in(time.zone())) }
+  return [clock(days.first ?? time.now())]
+}
+
+=== An address for another service that asks for the visitor's zone
+Row: E30.
+--- wrong, routes/hooks/paid/route.server.lr
+@public @post
+function Response paid(Request req) {
+  log.info("paid", at: format.time(time.now().in(«time.zone()»)))
+!! E008.raw-route  function: paid, does: calls `time.zone`
+  return Response(204)
+}
+--- corrected
+@public @post
+function Response paid(Request req) {
+  log.info("paid", at: format.time(time.now().in(TimeZone("Asia/Kolkata"))))
+  return Response(204)
+}
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+@post
+function Response paid(Request req) requires Viewer {
+  log.info("paid", by: Viewer.userId, at: format.time(time.now().in(time.zone())))
+  return Response(204)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+@public @post
+function Response paid(Request req) uses Viewer? {
+  log.info("paid", signedIn: Viewer != null, at: format.time(time.now().in(time.zone())))
+  return Response(204)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+=== The offer to install the app, shown by an action
+Row: E31.
+--- wrong, ui/install.component.lr
+component Install() {
+  source InstallState install = sources.install()
+  Action<InstallPrompt, void> installing = action((InstallPrompt p) => «p.show()»)
+!! E009.prompt-in-a-run  who: The function of an action
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => installing.run(p)}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+--- corrected
+component Install() {
+  source InstallState install = sources.install()
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => p.show()}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+--- lookalike
+component Install() {
+  Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
+  <button on:click=@{() => turnOn.run()}>Tell me about news</button>
+}
+--- with lib/devices.server.lr
+import { Viewer } from "~/lib/identity.server"
+@pushDevice
+expose function void saveDevice(PushSubscription device) requires Viewer {
+  log.info("a device", of: Viewer.userId, at: device.endpoint)
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- with app.config.lr
+config {
+  push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }
+  env {
+    public string pushPublicKey
+    @masked string pushPrivateKey
+  }
+}
+
+=== The offer to install the app, shown by a function that an action calls
+Row: E31.
+--- wrong, ui/install.component.lr
+import { offer } from "~/lib/offer"
+component Install() {
+  source InstallState install = sources.install()
+  Action<InstallPrompt, void> installing = action((InstallPrompt p) => «offer(p)»)
+!! E009.prompt-in-a-run  who: The function of an action
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => installing.run(p)}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+--- with lib/offer.lr
+function void offer(InstallPrompt p) { p.show() }
+--- corrected
+import { offer } from "~/lib/offer"
+component Install() {
+  source InstallState install = sources.install()
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => offer(p)}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+--- lookalike
+component Install() {
+  source InstallState install = sources.install()
+  function void offer(InstallPrompt p) {
+    log.info("offers to install")
+    p.show()
+  }
+  match (install) {
+    Ready(InstallPrompt p) => <button on:click=@{() => offer(p)}>Install it</button>
+    Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
+  }
+}
+
+=== A server function that calls a worker
+Row: E14.
+--- wrong, lib/report.server.lr
+import { countWords } from "~/lib/count.worker"
+@public
+expose function string report(string text) {
+  return "@{«countWords(text)»} words"
+!! E007.worker-file  who: report, does: calls `countWords`
+}
+--- with lib/count.worker.lr
+export record Tally { number words }
+export function number countWords(string text) { return text.split(" ").length }
+--- corrected
+import { countWords } from "~/lib/count"
+@public
+expose function string report(string text) {
+  return "@{countWords(text)} words"
+}
+--- with lib/count.lr
+function number countWords(string text) { return text.split(" ").length }
+--- lookalike
+import { Tally } from "~/lib/count.worker"
+@public
+expose function Tally report(string text) {
+  return Tally { words: text.split(" ").length }
+}
+--- lookalike, ui/count.component.lr
+import { countWords } from "~/lib/count.worker"
+component Count(string text) {
+  derived Async<number> words = countWords(text)
+  match (words) {
+    Pending => <p>Counting</p>
+    Failed(e) => raise e
+    Done(number n) => <p>@{n} words</p>
+  }
+}
+--- with lib/count.worker.lr
+export function number countWords(string text) { return text.split(" ").length }
+
+=== A server function whose helper calls a worker
+Row: E14.
+--- wrong, lib/report.server.lr
+import { lengthOf } from "~/lib/texts"
+@public
+expose function string report(string text) {
+  return «lengthOf(text)»
+!! E007.worker-file  who: report
+!!   does: calls `lengthOf`, which calls `countWords`
+}
+--- with lib/texts.lr
+import { countWords } from "~/lib/count.worker"
+function string lengthOf(string text) { return "@{countWords(text)} words" }
+--- with lib/count.worker.lr
+export function number countWords(string text) { return text.split(" ").length }
+--- corrected
+import { lengthOf } from "~/lib/texts"
+@public
+expose function string report(string text) {
+  return lengthOf(text)
+}
+--- with lib/texts.lr
+import { countWords } from "~/lib/count"
+function string lengthOf(string text) { return "@{countWords(text)} words" }
+--- with lib/count.lr
+function number countWords(string text) { return text.split(" ").length }
+--- lookalike, ui/count.component.lr
+import { countWords } from "~/lib/count.worker"
+import { lengthOf } from "~/lib/texts"
+component Count(string text) {
+  mut string told = ""
+  Action<string, number> counting = action(countWords)
+  Action<void, string> telling = action(() => lengthOf(text), onDone: (string length) => told = length)
+  <button on:click=@{() => counting.run(text)}>Count</button>
+  <button on:click=@{() => telling.run()}>Tell</button>
+  <p>@{told}</p>
+}
+--- with lib/texts.lr
+import { countWords } from "~/lib/count.worker"
+function string lengthOf(string text) { return "@{countWords(text)} words" }
+--- with lib/count.worker.lr
+export function number countWords(string text) { return text.split(" ").length }

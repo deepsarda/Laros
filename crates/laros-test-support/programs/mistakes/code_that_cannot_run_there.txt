@@ -242,7 +242,7 @@ Row: E30.
 @schedule("0 2 * * *")
 function void nightlyDigest() {
   PlainDate today = time.now().in(«time.zone()»).date
-!! P000.open  function: nightlyDigest, place: a schedule
+!! E008.schedule  function: nightlyDigest, does: calls `time.zone`
   log.info("the day's mail", day: today)
 }
 --- corrected
@@ -261,7 +261,7 @@ Row: E30.
 @public @get
 expose function List<string> slots(PlainDate day) {
   ZonedDateTime first = day.at(PlainTime("09:00")).in(«time.zone()»)
-!! P000.open  function: slots, place: a public address
+!! E008.public-address  function: slots, does: calls `time.zone`
   return [format.time(first)]
 }
 --- corrected
@@ -320,7 +320,7 @@ component Notices() {
     string sound = loadSettings()?
     log.info("asks", sound: sound)
     return «push.subscribe()»
-!! P000.open  before: loadSettings
+!! E009.after-waiting  before: loadSettings
   }
   Action<void, PushSubscription, PushRefusal> turnOn = action(ask)
   <button on:click=@{() => turnOn.run()}>Tell me about news</button>
@@ -375,7 +375,7 @@ Row: E31.
 component Notices() {
   Action<void, PushSubscription, PushRefusal> turnOn = action(() => push.subscribe())
   <label><input type="checkbox" on:change=@{() => «turnOn.run()»} /> Tell me about news</label>
-!! P000.open  action: turnOn, event: on:change
+!! E009.not-a-click  action: turnOn, event: on:change
 }
 --- with lib/devices.server.lr
 import { Viewer } from "~/lib/identity.server"
@@ -419,7 +419,7 @@ component Install() {
   effect {
     match (install) {
       Ready(InstallPrompt p) => «p.show()»
-!! P000.open  call: p.show, who: an `effect`
+!! E009.prompt  who: An `effect`
       Installed | InstalledElsewhere | Instructions(_) | NotOffered => nothing
     }
   }

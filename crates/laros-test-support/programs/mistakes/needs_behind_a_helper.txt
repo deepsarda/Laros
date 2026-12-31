@@ -210,6 +210,55 @@ expose function string shopName() requires Viewer {
   return match (found) { Ok(Admin a) => "The shop of @{a.userId}"; Err(e) => "The shop" }
 }
 
+=== A provider with a cart, which calls a function that also asks who's signed in
+Row: E24.
+--- wrong, lib/offers.server.lr
+import { Cart, greeting } from "~/lib/carts.server"
+record Offer { string text }
+@provides
+function Offer offer() uses Cart? {
+  if (Cart != null) { return Offer { text: «greeting()» } }
+!! A003.provider  function: offer, callee: greeting, requires: requires Viewer, value: Viewer
+!!   uses: uses Cart?, Viewer?
+  return Offer { text: "Fill your cart" }
+}
+--- with lib/carts.server.lr
+import { Viewer } from "~/lib/identity.server"
+record Cart { string name }
+@provides
+function Result<Cart, Denial> cart(Request req) {
+  string? name = req.header("x-cart")
+  return if (name == null) Err(Unauthenticated) else Ok(Cart { name: name })
+}
+expose function string greeting() requires Cart uses Viewer? {
+  return if (Viewer == null) "Hi, @{Cart.name}" else "Hi, @{Viewer.userId}"
+}
+--- with lib/identity.server.lr
+newtype UserId(string)
+@maxAge(8h) session Session
+record Session { UserId userId }
+record Viewer { UserId userId }
+@identity(user: userId)
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+--- corrected
+import { Viewer } from "~/lib/identity.server"
+import { Cart, greeting } from "~/lib/carts.server"
+record Offer { string text }
+@provides
+function Offer offer() uses Cart?, Viewer? {
+  if (Cart != null) { return Offer { text: greeting() } }
+  return Offer { text: "Fill your cart" }
+}
+--- lookalike
+import { Viewer } from "~/lib/identity.server"
+import { Cart, greeting } from "~/lib/carts.server"
+record Offer { string text }
+@provides
+function Offer offer() uses Cart?, Viewer? {
+  if (Cart != null && Viewer != null) { return Offer { text: greeting() } }
+  return Offer { text: "Fill your cart" }
+}
+
 === A provider, whose helper asks another function who's signed in
 Row: E24.
 --- wrong, lib/team.server.lr
