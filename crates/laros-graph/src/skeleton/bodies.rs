@@ -1,6 +1,7 @@
 //! The bodies of a declaration that show something: its own block, and each function in it that gives markup.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::Body;
@@ -11,11 +12,13 @@ use crate::body_graph::{BodyPlace, ItemGraph, LinkEnd, Node, NodeKind, Origin, V
 use super::model::{Bound, BoundKind, Handed};
 
 /// A node of one of the bodies.
-type At = (BodyPlace, u32);
+pub(super) type At = (BodyPlace, u32);
 
 pub(super) struct Bodies<'a> {
     pub(super) body: &'a Body,
-    nodes: HashMap<BodyPlace, &'a [Node]>,
+    graph: &'a ItemGraph,
+    /// Where each body stands in `graph`.
+    places: HashMap<BodyPlace, usize>,
     /// The place of each body's root among the parts. A body that shows nothing has none.
     roots: HashMap<BodyPlace, u32>,
     /// What the bodies take, body by body.
@@ -65,10 +68,12 @@ impl<'a> Bodies<'a> {
             }
             parts += 1 + number(own);
         }
-        let nodes = graph.bodies.iter().map(|it| (it.id.place, &*it.nodes));
+        let places = graph.bodies.iter().enumerate();
+        let places = places.map(|(at, it)| (it.id.place, at)).collect();
         Self {
             body,
-            nodes: nodes.collect(),
+            graph,
+            places,
             roots,
             bound,
             bound_at,
@@ -100,12 +105,33 @@ impl<'a> Bodies<'a> {
         self.bound_at.get(&at).copied()
     }
 
-    /// What the node `at` holds, if that's markup or a function that gives some, and known before the program runs.
-    pub(super) fn held_at(&self, mut at: At) -> Option<Handed> {
+    /// Where the body at `place` stands in the graph.
+    pub(super) fn place_of(&self, place: BodyPlace) -> usize {
+        self.places[&place]
+    }
+
+    /// The nodes of the body at `place`, if there's one: an event that runs a lambda has none of its own.
+    pub(super) fn nodes_of(&self, place: BodyPlace) -> Range<u32> {
+        let body = self.places.get(&place).map(|&at| &self.graph.bodies[at]);
+        0..body.map_or(0, |body| number(body.nodes.len()))
+    }
+
+    pub(super) fn node_at(&self, at: At) -> &'a Node {
+        &self.graph.bodies[self.places[&at.0]].nodes[at.1 as usize]
+    }
+
+    /// The node whose value the node `at` holds: of a body around it for a captured one, and itself for any other.
+    pub(super) fn origin_of(&self, mut at: At) -> At {
         while let Some(&outer) = self.around.get(&at) {
             at = outer;
         }
-        let node = &self.nodes[&at.0][at.1 as usize];
+        at
+    }
+
+    /// What the node `at` holds, if that's markup or a function that gives some, and known before the program runs.
+    pub(super) fn held_at(&self, at: At) -> Option<Handed> {
+        let at = self.origin_of(at);
+        let node = self.node_at(at);
         // A value out of a list or a record comes from a parameter too, so the type decides.
         if !gives_markup(node) {
             return None;

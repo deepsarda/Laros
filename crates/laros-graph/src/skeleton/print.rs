@@ -50,6 +50,7 @@ pub fn print_keys(shape: &SkeletonShape, skeleton: &PartSkeleton) -> String {
             format!("Read({at} {})", name_of(callee))
         }
         Hole::Bound(at) => format!("Bound({at} {})", shape.bound[*at as usize].name),
+        Hole::Cut(at) => format!("Cut({at} {})", shape.bound[*at as usize].name),
     };
     let line = |direct: Vec<String>, via_arg: &ElemSet<Hole>| {
         let mut line = direct.join(", ");

@@ -1,17 +1,16 @@
 //! What each part depends on, as far as its declaration says it (Compiler → 14. Keys and the route graph → A part's key
 //! formula).
 
-use std::collections::HashMap;
-
 use laros_base::ItemKey;
 use laros_hir::Body;
 use laros_types::DeclDb;
 
-use crate::body_graph::{BodyPlace, Callee, ItemGraph, Node, NodeKind, Region};
+use crate::body_graph::{BodyPlace, Callee, ItemGraph, Node, NodeKind, Origin, Region};
 use crate::contexts::Context;
 use crate::facts::{Elem, ElemSet, Input, ItemFacts, Key, is_exposed, travel};
 
 use super::bodies::{Bodies, is_part};
+use super::cut::cut_of;
 use super::uses;
 
 /// One thing that a part depends on. What only the route knows is a hole, which the route fills.
@@ -23,6 +22,9 @@ pub enum Hole {
     Read(u32),
     /// What a value depends on that the declaration takes, by its place among the bound ones of its shape.
     Bound(u32),
+    /// The same for a value that a handler of the part reads. The browser doesn't need it from the page where the caller
+    /// passes something that the browser makes.
+    Cut(u32),
 }
 
 /// What's known of the parts of a declaration beside their names and places, which are its [`super::SkeletonShape`].
@@ -55,7 +57,7 @@ pub fn skeleton_of(
 ) -> PartSkeleton {
     let bodies = Bodies::of(item, body, graph);
     let mut reads = Vec::new();
-    let mut keys: Vec<Vec<Key<Hole>>> = Vec::new();
+    let mut all: Vec<Vec<Key<Hole>>> = Vec::new();
     for (at, (graph, own)) in graph.bodies.iter().zip(&own.bodies).enumerate() {
         let nodes = (0..).zip(graph.nodes.iter().zip(own));
         let nodes = nodes.map(|(index, (node, own))| {
@@ -76,19 +78,19 @@ pub fn skeleton_of(
             let via_arg = ElemSet::default();
             Key { direct, via_arg }
         });
-        keys.push(nodes.collect());
+        all.push(nodes.collect());
     }
-    settle(graph, &bodies, &mut keys);
+    settle(graph, &bodies, &mut all);
     let reads = reads
         .into_iter()
         .map(|((at, index), callee, function)| ReadSite {
             callee: callee.clone(),
             function: function.clone(),
-            argument: keys[at][index].via_arg.clone(),
+            argument: all[at][index].via_arg.clone(),
         });
     let reads = reads.collect();
     let mut parts = Vec::new();
-    for (graph, keys) in graph.bodies.iter().zip(&keys) {
+    for (graph, keys) in graph.bodies.iter().zip(&all) {
         if bodies.root_of(graph.id.place).is_none() {
             continue;
         }
@@ -96,9 +98,13 @@ pub fn skeleton_of(
         let direct = all_of(keys, |hole| matches!(hole, Hole::Input(_)));
         let via_arg = ElemSet::default();
         parts.push(Key { direct, via_arg });
-        let own = graph.nodes.iter().zip(keys);
-        let own = own.filter(|(node, _)| is_part(node));
-        parts.extend(own.map(|(_, key)| key.clone()));
+        for (node, key) in graph.nodes.iter().zip(keys).filter(|(it, _)| is_part(it)) {
+            let mut key = key.clone();
+            if let Origin::Element(element) = node.origin {
+                key.join(&cut_of(element, &bodies, &all));
+            }
+            parts.push(key);
+        }
     }
     PartSkeleton { keys: parts, reads }
 }
@@ -129,8 +135,6 @@ fn read_by<'a>(db: &dyn DeclDb, node: &'a Node, region: Region) -> Option<&'a It
 /// Lets `keys` travel, and brings what a function of the declaration depends on to each call of it, until neither changes
 /// anything.
 fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
-    let places = graph.bodies.iter().enumerate();
-    let places: HashMap<BodyPlace, usize> = places.map(|(at, it)| (it.id.place, at)).collect();
     let mut is_settled = false;
     while !is_settled {
         is_settled = !travel(graph, keys);
@@ -144,7 +148,7 @@ fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
                 let root = bodies.root_of(called);
                 let is_taken = |bound: u32| Some(bodies.bound()[bound as usize].root) == root;
                 let direct = all_of(
-                    &keys[places[&called]],
+                    &keys[bodies.place_of(called)],
                     |hole| !matches!(hole, Hole::Bound(bound) if is_taken(*bound)),
                 );
                 let via_arg = ElemSet::default();
@@ -156,7 +160,7 @@ fn settle(graph: &ItemGraph, bodies: &Bodies<'_>, keys: &mut [Vec<Key<Hole>>]) {
 }
 
 /// What the nodes of one body depend on together, as far as `counts` says yes.
-fn all_of(keys: &[Key<Hole>], counts: impl Fn(&Hole) -> bool) -> ElemSet<Hole> {
+pub(super) fn all_of(keys: &[Key<Hole>], counts: impl Fn(&Hole) -> bool) -> ElemSet<Hole> {
     let all = keys.iter().flat_map(|key| key.direct.iter());
     let all = all.filter(|(elem, _)| match elem {
         Elem::Own(hole) => counts(hole),

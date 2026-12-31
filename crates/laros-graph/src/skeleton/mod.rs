@@ -1,6 +1,7 @@
 //! What a route needs to know of one body to place it (Compiler → 14. Keys and the route graph → Part skeletons).
 
 mod bodies;
+mod cut;
 mod keys;
 mod model;
 mod names;
