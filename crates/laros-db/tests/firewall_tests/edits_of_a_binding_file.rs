@@ -12,6 +12,9 @@ use crate::{Keys, SCOPE, executed_queries, forget_executed_queries, fp, queries,
 const STORE: &str = "bindings/store.ts";
 const ROWS: &str = "bindings/rows.ts";
 const USING: &str = "lib/use.lr";
+/// What the calls here give. A `return` of one reads the declaration only when its type is wrong, since only then is it
+/// compared with each case of the union.
+const RESULT: &str = ".laros/std/Result.lr";
 
 /// A function that gives a row, one that has nothing to do with it, and a helper that isn't exported.
 const STORE_TEXT: &str = "\
@@ -71,7 +74,17 @@ fn check(db: &LarosDb) -> Vec<Code> {
     scope_errors(db, file).iter().map(|e| e.code()).collect()
 }
 
-/// `keys`, with a name for each type and function of the two binding files.
+fn key(file: &str, kind: ItemKind, name: &str) -> ItemKey {
+    ItemKey {
+        file: fp(file),
+        kind,
+        name: ItemName::Ident(Name::new(name)),
+        nth: 0,
+        container: None,
+    }
+}
+
+/// `keys`, with a name for each type and function of the two binding files, and for the `Result` that their calls give.
 fn items_of_the_bindings(db: &LarosDb, mut keys: Keys) -> Keys {
     for (file, kind, name, label) in [
         (ROWS, ItemKind::Interface, "Row", "Row"),
@@ -81,15 +94,9 @@ fn items_of_the_bindings(db: &LarosDb, mut keys: Keys) -> Keys {
         (STORE, ItemKind::Interface, STORE, "typeof store"),
         (STORE, ItemKind::Function, "rowOf", "rowOf()"),
         (STORE, ItemKind::Function, "count", "count()"),
+        (RESULT, ItemKind::Union, "Result", "Result"),
     ] {
-        let key = ItemKey {
-            file: fp(file),
-            kind,
-            name: ItemName::Ident(Name::new(name)),
-            nth: 0,
-            container: None,
-        };
-        keys = keys.item(ItemId::new(db, key), label);
+        keys = keys.item(ItemId::new(db, key(file, kind, name)), label);
     }
     keys
 }
@@ -145,23 +152,31 @@ fn an_edit_inside_a_function_types_no_laros_code_again() {
 
 #[test]
 fn another_type_of_an_export_checks_only_the_bodies_that_use_it() {
-    let (errors, ran) = after_writing(STORE, "count(): number", "count(): string");
-    assert_eq!(errors, []);
-    assert_eq!(
-        ran,
-        queries(&[
-            (
-                STORE,
-                &["binding_exports", "package_types", "package_exports"]
-            ),
-            (USING, &["file_scope_with_errors"]),
-            ("typeof rowOf", &["type_decl"]),
-            ("typeof count", &["type_decl"]),
-            ("rowOf()", &["signature"]),
-            ("count()", &["signature"]),
-            ("counted", &["infer"]),
-        ])
-    );
+    let still_right: &[&str] = &[];
+    for (new, of_result) in [
+        ("count(from?: number): number", still_right),
+        ("count(): string", &["type_decl"]),
+    ] {
+        let (errors, ran) = after_writing(STORE, "count(): number", new);
+        assert_eq!(errors, [], "{new}");
+        assert_eq!(
+            ran,
+            queries(&[
+                (
+                    STORE,
+                    &["binding_exports", "package_types", "package_exports"]
+                ),
+                (USING, &["file_scope_with_errors"]),
+                ("typeof rowOf", &["type_decl"]),
+                ("typeof count", &["type_decl"]),
+                ("rowOf()", &["signature"]),
+                ("count()", &["signature"]),
+                ("counted", &["infer"]),
+                ("Result", of_result),
+            ]),
+            "{new}"
+        );
+    }
 }
 
 /// `rowOf` gives the same type as before, and only that type has another field.
@@ -245,6 +260,7 @@ fn a_body_that_uses_a_file_imported_whole_is_resolved_again_after_any_other_type
                 ("typeof count", &["type_decl"]),
                 ("count()", &["signature"]),
                 ("counted", &["body_resolution", "infer"]),
+                ("Result", &["type_decl"]),
             ])
         )
     );
@@ -288,16 +304,11 @@ fn an_edit_of_a_file_whose_exports_another_one_hands_on() {
         db.set_file(fp(USING), SRC_OF_ONE);
         assert_eq!(check(&db), []);
         let keys = Keys::files(&db, &[STORE, ROWS, USING]).items(&db, USING);
-        let named = |kind| ItemKey {
-            file: fp(ROWS),
-            kind,
-            name: ItemName::Ident(Name::new("count")),
-            nth: 0,
-            container: None,
-        };
+        let item = |file, kind, name| ItemId::new(&db, key(file, kind, name));
         let keys = keys
-            .item(ItemId::new(&db, named(ItemKind::Interface)), "typeof count")
-            .item(ItemId::new(&db, named(ItemKind::Function)), "count()");
+            .item(item(ROWS, ItemKind::Interface, "count"), "typeof count")
+            .item(item(ROWS, ItemKind::Function, "count"), "count()")
+            .item(item(RESULT, ItemKind::Union, "Result"), "Result");
         forget_executed_queries(&db);
         assert_eq!(counts.matches(old).count(), 1, "{old}");
         db.set_file(fp(ROWS), counts.replace(old, new).as_str());
@@ -318,6 +329,7 @@ fn an_edit_of_a_file_whose_exports_another_one_hands_on() {
                 ("typeof count", &["type_decl"]),
                 ("count()", &["signature"]),
                 ("counted", &["infer"]),
+                ("Result", &["type_decl"]),
             ])
         )
     );
