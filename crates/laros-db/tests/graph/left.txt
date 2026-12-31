@@ -44,7 +44,6 @@ P37  the 11 schedules of the worked functions
 P38  the todo app, part by part
 
 E1   an `effect` or a task changes state, also through a function
-E2   markup starts a call or a read
 E3   a lambda for `filter` and the like changes state
 E4   an argument of `log` does something
 E5   a function that's kept isn't pure
@@ -52,7 +51,6 @@ E6   an `.optimistic` change reads state
 E7   a handler calls a write directly
 E8   a handler waits
 E9   `dom` in a component's body, on a server, in a worker
-E10  an initializer starts a run
 E12  a call alone on a line does nothing
 E13  a plain value reads changing state through a function
 E14  code must run where it can't, also through helpers and methods
