@@ -35,7 +35,10 @@ impl Walk<'_> {
             return;
         };
         let is_exposed = matches!(&called, Callee::Item(item) if self.is_exposed(item));
-        let is_a_value = matches!(called, Callee::Held | Callee::Inner(_) | Callee::Param(_));
+        if let Callee::Inner(_) = called {
+            self.name_called(callee);
+        }
+        let is_a_value = matches!(called, Callee::Held | Callee::Param(_));
         let held_in = is_a_value.then_some(callee);
         let updates = matches!(
             of.types.members.get(&callee),

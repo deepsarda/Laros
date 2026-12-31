@@ -71,7 +71,7 @@ fn changes_state(graph: &ItemGraph, body: &BodyGraph, index: u32) -> bool {
                 index: *there,
             },
             LinkEnd::Outer(there) => there.clone(),
-            LinkEnd::Body(_) => return false,
+            LinkEnd::Inner(_) | LinkEnd::Body(_) => return false,
         };
         is_of_a_component(&changed)
             && matches!(

@@ -43,6 +43,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         handlers: of.body.event_handler_bodies(),
         declared: ArenaMap::new(),
         locals: ArenaMap::new(),
+        homes: ArenaMap::new(),
         captures: Vec::new(),
         deciding: Vec::new(),
         entered: 0,
@@ -97,6 +98,8 @@ struct Walk<'a> {
     declared: ArenaMap<LocalId, (usize, u32)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.
     locals: ArenaMap<LocalId, Vec<Read>>,
+    /// The body that declares each function of a block, which code may name in front of it.
+    homes: ArenaMap<LocalId, usize>,
     captures: Vec<Capture>,
     /// The nodes that decide whether the code runs that's being walked, those of the code around a part too.
     deciding: Vec<u32>,
@@ -240,7 +243,11 @@ impl Walk<'_> {
     fn value(&mut self, kind: ValueKind, local: LocalId, init: Option<ExprId>) {
         let ty = self.of.types.local_ty.get(local);
         let is_live = ty.is_some_and(Ty::is_live);
-        let starts_reads = is_live || matches!(kind, ValueKind::Derived | ValueKind::Source);
+        let starts_reads = match kind {
+            ValueKind::Derived | ValueKind::Source => true,
+            ValueKind::Const => is_live,
+            ValueKind::Mut | ValueKind::UrlMut | ValueKind::LocalMut => false,
+        };
         let context = if starts_reads {
             Context::Initializer
         } else {

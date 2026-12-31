@@ -1,16 +1,18 @@
 //! The bodies inside a body: functions and lambdas, whose code runs when something calls them, and what they read of the
 //! code around them.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use laros_base::Name;
 use laros_hir::{Expr, ExprId, InnerBodyId, InnerBodyOrigin, LocalId, Resolution, Stmt, ValueKind};
 use laros_types::Ty;
 
 use super::super::model::{
-    BodyGraph, BodyId, BodyPlace, ItemGraph, Link, LinkEnd, LinkKind, NodeKind, Origin, Region,
-    ValueNode,
+    BodyGraph, BodyId, BodyPlace, ItemGraph, Link, LinkEnd, LinkKind, Node, NodeId, NodeKind,
+    Origin, Region, ValueNode,
 };
 use super::reads::Read;
-use super::{ArenaMap, Around, Cause, TypedBody, Walk};
+use super::{ArenaMap, Around, Cause, TypedBody, Walk, number};
 use crate::contexts::Context;
 
 /// A body whose graph is being made.
@@ -22,6 +24,8 @@ pub(super) struct Making {
     around: Option<usize>,
     /// The node in the body around it that holds it as a value.
     value: Option<u32>,
+    /// The node in here for each value of a body around it that it reads.
+    captured: BTreeMap<Source, u32>,
 }
 
 /// A link before it's known where a function that it comes from is declared, since code may name one in front of it.
@@ -36,8 +40,22 @@ pub(super) struct Draft {
     pub(super) cause: Cause,
 }
 
+impl Draft {
+    fn of_capture(from: Source, to: LinkEnd, fields: Vec<Name>, cause: Cause) -> Self {
+        Self {
+            kind: LinkKind::Uses,
+            from,
+            to,
+            fields,
+            is_awaited: false,
+            is_condition: false,
+            cause,
+        }
+    }
+}
+
 /// The node that a value comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Source {
     Node {
         body: usize,
@@ -47,7 +65,7 @@ pub(super) enum Source {
     Function(LocalId),
 }
 
-/// A name that code reads, which may be one of a body around the code.
+/// A name of a body around the code that reads it.
 #[derive(Debug)]
 pub(super) struct Capture {
     from: Source,
@@ -120,6 +138,7 @@ impl Walk<'_> {
             links: Vec::new(),
             around: around.then_some(outer),
             value,
+            captured: BTreeMap::new(),
         });
         let around = Around {
             region: region.map(|region| self.region(region)),
@@ -191,28 +210,108 @@ impl Walk<'_> {
         node
     }
 
-    /// Reads the name `local`, which stands for `read`.
+    /// Reads a name that stands for `read`. One of a body around this one is read through a node of its own in here.
     pub(super) fn read_name(&mut self, read: &Read, cause: Cause) -> Read {
-        let is_from_here = matches!(read.from, Source::Node { body, .. } if body == self.here);
-        let capture = (!is_from_here).then(|| {
+        let mut read = Read {
+            cause,
+            ..read.clone()
+        };
+        let captured = self
+            .home_of(read.from)
+            .and_then(|home| self.captured(self.here, home, read.from, cause));
+        if let Some(node) = captured {
+            read.capture = Some(self.captures.len());
             self.captures.push(Capture {
                 from: read.from,
                 reader: self.here,
                 fields: read.fields.clone(),
                 cause,
             });
-            self.captures.len() - 1
-        });
-        Read {
-            cause,
-            capture,
-            ..read.clone()
+            read.from = Source::Node {
+                body: self.here,
+                node,
+            };
+        }
+        read
+    }
+
+    /// Notes that code calls a function of the block by its name. That's no read of its value, but a lambda around the call
+    /// holds what the function holds.
+    pub(super) fn name_called(&mut self, callee: ExprId) {
+        let Some(&Resolution::Local(local)) = self.of.names.expr_resolutions.get(callee) else {
+            return;
+        };
+        let read = self.locals.get(local).and_then(|reads| reads.first());
+        let from = read.map_or(Source::Function(local), |read| read.from);
+        let cause = self.enter(Origin::Expr(callee));
+        let Some(home) = self.home_of(from) else {
+            return;
+        };
+        let mut reader = self.here;
+        while reader != home
+            && let Some(around) = self.bodies[reader].around
+        {
+            if self.bodies[reader].value.is_some() {
+                self.captured(around, home, from, cause);
+                self.captures.push(Capture {
+                    from,
+                    reader,
+                    fields: Vec::new(),
+                    cause,
+                });
+                return;
+            }
+            reader = around;
         }
     }
 
+    /// The body whose node `from` is.
+    fn home_of(&self, from: Source) -> Option<usize> {
+        match from {
+            Source::Node { body, .. } => Some(body),
+            Source::Function(local) => self.homes.get(local).copied(),
+        }
+    }
+
+    /// The node in the body `at` for the value `from` of the body `home` around it. Each body between has one too, so
+    /// that no link crosses more than one border. `None` in `home` itself.
+    fn captured(&mut self, at: usize, home: usize, from: Source, cause: Cause) -> Option<u32> {
+        if at == home {
+            return None;
+        }
+        if let Some(&node) = self.bodies[at].captured.get(&from) {
+            return Some(node);
+        }
+        let around = self.bodies[at].around?;
+        let outer = laros_base::maybe_grow(|| self.captured(around, home, from, cause));
+        let outer = outer.map_or(from, |node| Source::Node { body: around, node });
+        let ty = match from {
+            Source::Node { body, node } => self.bodies[body].graph.nodes[node as usize].ty.clone(),
+            Source::Function(_) => None,
+        };
+        let graph = &mut self.bodies[at].graph;
+        let node = number(graph.nodes.len());
+        graph.nodes.push(Node {
+            kind: NodeKind::Value(ValueNode::Captured),
+            origin: cause.origin,
+            region: 0,
+            ty,
+        });
+        let to = LinkEnd::Inner(NodeId {
+            body: graph.id.clone(),
+            index: node,
+        });
+        self.bodies[at].captured.insert(from, node);
+        self.bodies[around]
+            .links
+            .push(Draft::of_capture(outer, to, Vec::new(), cause));
+        Some(node)
+    }
+
     pub(super) fn finish(mut self) -> ItemGraph {
+        let mut held = BTreeSet::new();
         for capture in std::mem::take(&mut self.captures) {
-            self.capture(&capture);
+            self.hold(&capture, &mut held);
         }
         let declared = self.declared;
         let bodies = self.bodies.into_iter().enumerate();
@@ -247,36 +346,29 @@ impl Walk<'_> {
         }
     }
 
-    /// Links a value with each body between it and the code that reads it, and with the function that holds them all.
-    fn capture(&mut self, capture: &Capture) {
-        let Some((home, node)) = placed(&self.declared, capture.from) else {
-            return;
-        };
-        let mut readers = Vec::new();
+    /// Links what a function reads around it with the function's value, which holds it wherever it goes. `held` are the
+    /// links that are there already.
+    fn hold(&mut self, capture: &Capture, held: &mut BTreeSet<(usize, Source, Vec<Name>)>) {
+        let home = self.home_of(capture.from);
         let mut at = capture.reader;
-        while at != home {
-            let body = &self.bodies[at];
-            let Some(around) = body.around else {
-                return;
-            };
-            // A function that calls itself reads nothing around it by that.
-            let value = body.value.filter(|_| around == home);
-            if value != Some(node) {
-                readers.push(LinkEnd::Body(body.graph.id.clone()));
-                readers.extend(value.map(LinkEnd::Node));
+        while let Some(around) = self.bodies[at].around
+            && home != Some(at)
+        {
+            let node = self.bodies[around].captured.get(&capture.from);
+            let from = node.map_or(capture.from, |&node| Source::Node { body: around, node });
+            // A function that calls itself holds nothing by that.
+            let value = self.bodies[at].value;
+            let value =
+                value.filter(|&value| placed(&self.declared, from) != Some((around, value)));
+            if let Some(value) = value
+                && held.insert((at, from, capture.fields.clone()))
+            {
+                let to = LinkEnd::Node(value);
+                let link = Draft::of_capture(from, to, capture.fields.clone(), capture.cause);
+                self.bodies[around].links.push(link);
             }
             at = around;
         }
-        let links = readers.into_iter().rev().map(|to| Draft {
-            kind: LinkKind::Uses,
-            from: Source::Node { body: home, node },
-            to,
-            fields: capture.fields.clone(),
-            is_awaited: false,
-            is_condition: false,
-            cause: capture.cause,
-        });
-        self.bodies[home].links.extend(links);
     }
 }
 

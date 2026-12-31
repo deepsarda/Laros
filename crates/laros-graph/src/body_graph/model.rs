@@ -134,6 +134,8 @@ pub enum ValueNode {
     /// An element of the page, by the name that `ref` gives it.
     Ref,
     Mount,
+    /// A value of the body around this one that the code in here reads. It has one node, made where it's first read.
+    Captured,
     /// A lambda or a function that's declared in the block, as a value: the body is what runs when it's called.
     Function(InnerBodyId),
     /// What the body gives: each `return`, and the last line of a block that gives a value.
@@ -214,7 +216,9 @@ pub enum LinkEnd {
     Node(u32),
     /// A node of a body around this one: what the code in here writes.
     Outer(NodeId),
-    /// A body: the one that a call runs, or one inside this one that reads the value.
+    /// A node of a body straight inside this one: the [`ValueNode::Captured`] that stands for the value in there.
+    Inner(NodeId),
+    /// The body that a call runs.
     Body(BodyId),
 }
 

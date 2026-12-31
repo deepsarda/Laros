@@ -30,6 +30,13 @@ impl Walk<'_> {
         let gives = matches!(block.role, BlockRole::Value | BlockRole::Lambda);
         let last = block.stmts.last().filter(|_| gives);
         for stmt in &block.stmts {
+            if let Stmt::Function(function) = self.of.body.stmts[*stmt]
+                && let Some(local) = self.of.body.inner[function].local
+            {
+                self.homes.insert(local, self.here);
+            }
+        }
+        for stmt in &block.stmts {
             let mut unused = Vec::new();
             let reads = if last == Some(stmt) {
                 &mut *reads

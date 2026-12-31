@@ -89,7 +89,9 @@ impl<'a> Names<'a> {
     fn end(&self, end: &LinkEnd) -> String {
         match end {
             LinkEnd::Node(node) => format!("n{node}"),
-            LinkEnd::Outer(node) => format!("{} n{}", self.body(&node.body), node.index),
+            LinkEnd::Outer(node) | LinkEnd::Inner(node) => {
+                format!("{} n{}", self.body(&node.body), node.index)
+            }
             LinkEnd::Body(body) => self.body(body),
         }
     }
@@ -244,6 +246,7 @@ fn kind(kind: &NodeKind, names: &Names<'_>, body: &BodyGraph) -> String {
                 ValueNode::LocalMut => "local mut",
                 ValueNode::Ref => "ref",
                 ValueNode::Mount => "mount",
+                ValueNode::Captured => "captured",
                 ValueNode::Function(_) => "function",
                 ValueNode::Result => "result",
             };
