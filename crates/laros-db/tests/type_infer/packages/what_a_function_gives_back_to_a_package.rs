@@ -192,6 +192,12 @@ fn it_is_checked_wherever_the_function_gives_it() {
         runs!("run(() => {\n  if (user.id == \"\") { return 1 }\n  return §\n})"),
         runs!("run(() => if (user.id == \"\") 1 else §)"),
         runs!("run(() => match (user.id) { \"\" => 1; _ => § })"),
+        // One of them, or nothing: a `null` holds nothing personal.
+        runs!("run(() => if (user.id == \"\") § else null)"),
+        runs!("run(() => match (user.id) { \"\" => null; _ => § })"),
+        runs!("run(() => {\n  if (user.id == \"\") { return null }\n  return §\n})"),
+        gives!("wrap(\"k\", () => if (user.id == \"\") § else null)"),
+        gives!("wrap(\"k\", () => {\n  if (user.id == \"\") { return null }\n  return §\n})"),
         runs!("run(() => [1, §])"),
         runs!("run(() => { \"a\": 1, \"b\": § })"),
         gives!("wrap(\"k\", () => {\n  clear()\n  return §\n})"),
@@ -227,7 +233,7 @@ fn what_a_lambda_works_out_is_checked_too() {
         label: "Pii<string>",
         field: "email",
     };
-    let mapped = [
+    let worked_out = [
         (
             "«users.map((User one) => one.email)»",
             does_not_fit("List<Pii<string>>", "List<string>"),
@@ -243,9 +249,6 @@ fn what_a_lambda_works_out_is_checked_too() {
             T010::PasswordLeaves {}.into(),
             "logins.map((Login one) => one.name)",
         ),
-    ];
-    assert_rows(&WORK, &[gives!("wrap(\"k\", () => §)")], &mapped);
-    let worked_out = [
         (
             "«users.filter((User one) => one.id != \"\")»",
             label("List<User>").into(),

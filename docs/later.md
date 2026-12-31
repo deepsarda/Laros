@@ -135,6 +135,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - Tests (phase 7): the spec doesn't say how to mock a `db/` function that returns `void`.
 - The lints (phase 4): `groupReferenceInText`, for a `"$1"` in `replaceAll`, and `keyInSource`, for a key written into the code. Neither has any code yet.
 - The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
+- The graph (phase 3): the parts of `Markup m = <b>@{name}</b>` sit under the body's root, and not where `@{m}` shows it. So more of it is sent to the browser than has to be, and nothing is wrong with it.
 - The graph (phase 3): `@clock` in the doc comment of a binding file isn't read yet. Only the graph uses it.
 - Packages: what a function gives back to a package isn't checked for a `Pii` or a `Password` where the package's type for it has rest parameters, as in `memoize` and `debounce`, or takes a function or something else. And `() => update(user)` for a `() => void | Promise<void>` has an error if `update` gives personal data, though the package throws it away.
 - Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
