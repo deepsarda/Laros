@@ -1,0 +1,491 @@
+Code that may only work out a value: a test for `.filter`, what a `log` line shows, a function that's kept, and an
+optimistic change. None of them changes state or loads something.
+
+=== A test for `.filter` that counts beside it
+Row: E3.
+--- wrong, ui/todos.component.lr
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  mut number open = 0
+  derived List<Todo> left = todos.filter((Todo t) => {
+    if (!t.done) { «open» += 1 }
+!! A000.open
+    return !t.done
+  })
+  <p>@{open} of @{left.length}</p>
+}
+--- corrected
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  derived number open = todos.count((Todo t) => !t.done)
+  derived List<Todo> left = todos.filter((Todo t) => !t.done)
+  <p>@{open} of @{left.length}</p>
+}
+--- lookalike
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  mut number open = 0
+  <button on:click=@{() => {
+    open = 0
+    todos.forEach((Todo t) => { if (!t.done) { open += 1 } })
+  }}>Count</button>
+  <p>@{open} open</p>
+}
+
+=== A `.map` that numbers its rows with a `mut` of the component
+Row: E3.
+--- wrong, ui/list.component.lr
+component Numbered(List<string> names) {
+  mut number at = 0
+  derived List<string> rows = names.map((string name) => {
+    «at» += 1
+!! A000.open
+    return "@{at}. @{name}"
+  })
+  <p>@{rows.join(", ")}</p>
+}
+--- corrected
+component Numbered(List<string> names) {
+  derived List<string> rows = names.map((string name, number at) => "@{at + 1}. @{name}")
+  <p>@{rows.join(", ")}</p>
+}
+--- lookalike
+component Numbered(List<string> names) {
+  function List<string> numbered() {
+    mut number at = 0
+    mut List<string> rows = []
+    for (string name of names) {
+      at += 1
+      rows.append("@{at}. @{name}")
+    }
+    return rows
+  }
+  derived List<string> rows = numbered()
+  <p>@{rows.join(", ")}</p>
+}
+
+=== A test for `.filter` that calls a function which changes state
+Row: E3.
+--- wrong, ui/todos.component.lr
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  mut number open = 0
+  function boolean keep(Todo t) {
+    if (!t.done) { open += 1 }
+    return !t.done
+  }
+  derived List<Todo> left = todos.filter((Todo t) => «keep(t)»)
+!! A000.open
+  <p>@{open} of @{left.length}</p>
+}
+--- corrected
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  function boolean keep(Todo t) { return !t.done }
+  derived List<Todo> left = todos.filter((Todo t) => keep(t))
+  <p>@{left.length} open</p>
+}
+--- lookalike
+record Todo { string title; boolean done }
+component Todos(List<Todo> todos) {
+  mut string word = ""
+  function boolean keep(Todo t) { return !t.done && t.title.includes(word) }
+  derived List<Todo> left = todos.filter((Todo t) => keep(t))
+  <input field=@{word} aria-label="Search" />
+  <p>@{left.length} open</p>
+}
+
+=== A lambda that changes state, for a function that calls it inside `.filter`
+Row: E3.
+--- wrong, ui/todos.component.lr
+import { Todo, pick } from "~/lib/pick"
+component Todos(List<Todo> todos) {
+  mut number count = 0
+  mut List<Todo> shown = []
+  <button on:click=@{() => {
+    shown = pick(todos, (Todo t) => {
+      «count» += 1
+!! A000.open
+      return !t.done
+    })
+  }}>@{count} seen, @{shown.length} shown</button>
+}
+--- with lib/pick.lr
+record Todo { string title; boolean done }
+function List<T> pick<T>(List<T> items, boolean keep(T item)) {
+  return items.filter((T item) => keep(item))
+}
+--- corrected
+import { Todo, pick } from "~/lib/pick"
+component Todos(List<Todo> todos) {
+  mut number count = 0
+  mut List<Todo> shown = []
+  <button on:click=@{() => {
+    count = todos.length
+    shown = pick(todos, (Todo t) => !t.done)
+  }}>@{count} seen, @{shown.length} shown</button>
+}
+--- lookalike
+import { Todo, pick } from "~/lib/pick"
+component Todos(List<Todo> todos) {
+  mut number count = 0
+  mut List<Todo> shown = []
+  <button on:click=@{() => {
+    shown = pick(todos, (Todo t) => {
+      count += 1
+      return !t.done
+    })
+  }}>@{count} seen, @{shown.length} shown</button>
+}
+--- with lib/pick.lr
+record Todo { string title; boolean done }
+function List<T> pick<T>(List<T> items, boolean keep(T item)) {
+  mut List<T> kept = []
+  for (T item of items) { if (keep(item)) { kept.append(item) } }
+  return kept
+}
+
+=== A `log` line that loads what it shows
+Row: E4.
+--- wrong, lib/todos.server.lr
+@public
+expose function List<string> listTodos() {
+  log.debug("todos loaded", todos: «db.todos.all()»?)
+!! A000.open
+  return db.todos.all()?
+}
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> all() { return ["Buy tea"] }
+--- corrected
+@public
+expose function List<string> listTodos() {
+  List<string> todos = db.todos.all()?
+  log.debug("todos loaded", todos: todos)
+  return todos
+}
+--- lookalike
+function string shortened(string title) { return title.take(20) }
+@public
+expose function List<string> listTodos() {
+  List<string> todos = db.todos.all()?
+  log.debug("todos loaded", count: todos.length, first: shortened(todos.first ?? ""))
+  return todos
+}
+
+=== A `log` line with a function that also changes state
+Row: E4.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  mut number count = 0
+  function number next() {
+    count += 1
+    return count
+  }
+  <button on:click=@{() => log.info("clicked", count: «next()»)}>@{count}</button>
+!! A000.open
+}
+--- corrected
+component Counter() {
+  mut number count = 0
+  function number next() {
+    count += 1
+    return count
+  }
+  <button on:click=@{() => {
+    number now = next()
+    log.info("clicked", count: now)
+  }}>@{count}</button>
+}
+--- lookalike
+component Counter() {
+  mut number count = 0
+  function number next() { return count + 1 }
+  <button on:click=@{() => {
+    log.info("clicked", count: next())
+    count += 1
+  }}>@{count}</button>
+}
+
+=== A menu whose rows hold functions that change state
+From: React, where a menu is an array of labels and handlers.
+Row: E5.
+--- wrong, ui/menu.component.lr
+record MenuItem { string label; () => void run }
+component Zoom() {
+  mut number size = 100
+  List<MenuItem> items = [
+    MenuItem { label: "Larger", run: () => «size» += 10 },
+!! A000.open
+    MenuItem { label: "Smaller", run: () => «size» -= 10 },
+!! A000.open
+  ]
+  for (MenuItem item of items; key item.label) {
+    <button on:click=@{item.run}>@{item.label}</button>
+  }
+  <p>@{size} %</p>
+}
+--- corrected
+record MenuItem { string label; number by }
+component Zoom() {
+  mut number size = 100
+  List<MenuItem> items = [
+    MenuItem { label: "Larger", by: 10 },
+    MenuItem { label: "Smaller", by: -10 },
+  ]
+  for (MenuItem item of items; key item.label) {
+    <button on:click=@{() => size += item.by}>@{item.label}</button>
+  }
+  <p>@{size} %</p>
+}
+--- lookalike
+record Rounding { string label; (number) => number apply }
+component Zoom(number size) {
+  List<Rounding> roundings = [
+    Rounding { label: "Doubled", apply: (number n) => n * 2 },
+    Rounding { label: "Halved", apply: (number n) => n / 2 },
+  ]
+  for (Rounding rounding of roundings; key rounding.label) {
+    <p>@{rounding.label}: @{rounding.apply(size)}</p>
+  }
+}
+
+=== A list of filters, one of which counts how often it runs
+Row: E5.
+--- wrong, ui/filters.component.lr
+record Todo { string title; boolean done }
+component TodoFilters(List<Todo> todos) {
+  mut number runs = 0
+  List<(Todo) => boolean> filters = [
+    (Todo t) => t.done,
+    (Todo t) => {
+      «runs» += 1
+!! A000.open
+      return !t.done
+    }
+  ]
+  for ((Todo) => boolean each of filters; key todos.count(each)) { <p>@{todos.count(each)}</p> }
+  <p>@{runs} times</p>
+}
+--- corrected
+record Todo { string title; boolean done }
+component TodoFilters(List<Todo> todos) {
+  List<(Todo) => boolean> filters = [(Todo t) => t.done, (Todo t) => !t.done]
+  for ((Todo) => boolean each of filters; key todos.count(each)) { <p>@{todos.count(each)}</p> }
+}
+--- lookalike
+record Todo { string title; boolean done }
+component TodoFilters(List<Todo> todos) {
+  mut number runs = 0
+  () => void again = () => runs += 1
+  <button on:click=@{again}>@{runs} times, @{todos.length} todos</button>
+}
+
+=== A function that gives back a handler
+From: React and JavaScript, where a handler with a value is made this way.
+Row: E5.
+--- wrong, ui/zoom.component.lr
+component Zoom() {
+  mut number size = 100
+  function () => void change(number by) {
+    return () => «size» += by
+!! A000.open
+  }
+  <button on:click=@{change(10)}>Larger</button>
+  <p>@{size} %</p>
+}
+--- corrected
+component Zoom() {
+  mut number size = 100
+  function void change(number by) { size += by }
+  <button on:click=@{() => change(10)}>Larger</button>
+  <p>@{size} %</p>
+}
+--- lookalike
+component Zoom(List<number> sizes) {
+  function (number) => boolean above(number least) {
+    return (number size) => size > least
+  }
+  <p>@{sizes.filter(above(100)).length} large ones</p>
+}
+
+=== A menu that holds the name of a function which changes state
+From: React.
+Row: E5.
+--- wrong, ui/menu.component.lr
+record MenuItem { string label; () => void run }
+component Counter() {
+  mut number count = 5
+  function void clear() { count = 0 }
+  MenuItem item = MenuItem { label: "Clear", run: «clear» }
+!! A000.open
+  <button on:click=@{item.run}>@{item.label}</button>
+  <p>@{count}</p>
+}
+--- corrected
+component Counter() {
+  mut number count = 5
+  function void clear() { count = 0 }
+  string label = "Clear"
+  <button on:click=@{clear}>@{label}</button>
+  <p>@{count}</p>
+}
+--- lookalike
+record Column { string label; (number) => string shown }
+function string money(number amount) { return "@{amount} EUR" }
+component Total(number amount) {
+  Column column = Column { label: "Total", shown: money }
+  <p>@{column.label}: @{column.shown(amount)}</p>
+}
+
+=== Two handlers, and an `if` that picks one
+Row: E5.
+--- wrong, ui/door.component.lr
+component Door() {
+  mut boolean open = false
+  function void show() { open = true }
+  function void hide() { open = false }
+  <button on:click=@{if (open) «hide» else show}>@{if (open) "Close" else "Open"}</button>
+!! A000.open
+}
+--- corrected
+component Door() {
+  mut boolean open = false
+  function void show() { open = true }
+  function void hide() { open = false }
+  <button on:click=@{() => if (open) { hide() } else { show() }}>@{if (open) "Close" else "Open"}</button>
+}
+--- lookalike
+function string short(number amount) { return "@{amount}" }
+function string long(number amount) { return "@{amount} euros" }
+component Total(number amount) {
+  mut boolean wide = false
+  <button on:click=@{() => wide = !wide}>Switch</button>
+  <p>@{(if (wide) long else short)(amount)}</p>
+}
+
+=== An optimistic change that reads the input's text
+Row: E6.
+--- wrong, ui/comments.component.lr
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: «text» }))
+!! A000.open
+    text = ""
+  }}>Send</button>
+}
+--- with lib/comments.server.lr
+record Comment { string id; string text }
+record NewComment { string id; string text }
+@public
+expose function List<Comment> listComments() {
+  List<string> texts = db.comments.all()?
+  return texts.map((string text) => Comment { id: text, text: text })
+}
+@public
+expose function void addComment(NewComment c) { db.comments.add(c.text)? }
+--- with db/comments.lr
+tag Comments
+@reads(Comments)
+function List<string> all() { return [] }
+@writes(Comments)
+function void add(string text) { }
+--- corrected
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => {
+      return now.appended(Comment { id: added.id, text: added.text })
+    })
+    text = ""
+  }}>Send</button>
+}
+--- lookalike
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    string sent = text
+    NewComment added = NewComment { id: random.uuid(), text: sent }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: sent }))
+    text = ""
+  }}>Send</button>
+}
+
+=== An optimistic change that reads the input's text in a function
+Row: E6.
+--- wrong, ui/comments.component.lr
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(string id) { return Comment { id: id, text: text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(«shown(added.id)»))
+!! A000.open
+    text = ""
+  }}>Send</button>
+}
+--- with lib/comments.server.lr
+record Comment { string id; string text }
+record NewComment { string id; string text }
+@public
+expose function List<Comment> listComments() {
+  List<string> texts = db.comments.all()?
+  return texts.map((string text) => Comment { id: text, text: text })
+}
+@public
+expose function void addComment(NewComment c) { db.comments.add(c.text)? }
+--- with db/comments.lr
+tag Comments
+@reads(Comments)
+function List<string> all() { return [] }
+@writes(Comments)
+function void add(string text) { }
+--- corrected
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(NewComment c) { return Comment { id: c.id, text: c.text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    NewComment added = NewComment { id: random.uuid(), text: text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(shown(added)))
+    text = ""
+  }}>Send</button>
+}
+--- lookalike
+import { Comment, NewComment, listComments, addComment } from "~/lib/comments.server"
+component Comments() {
+  mut string text = ""
+  Async<List<Comment>> comments = listComments()
+  Action<NewComment, void> send = action(addComment)
+  function Comment shown(string id) { return Comment { id: id, text: text } }
+  <input field=@{text} aria-label="Comment" />
+  <button on:click=@{() => {
+    Comment draft = shown(random.uuid())
+    NewComment added = NewComment { id: draft.id, text: draft.text }
+    send.run(added).optimistic(comments, (List<Comment> now) => now.appended(draft))
+    text = ""
+  }}>Send</button>
+}

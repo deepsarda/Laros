@@ -1,0 +1,264 @@
+Values that go round, lines that do nothing, and plain values that would go stale because a function reads the state.
+
+=== Two constants that need each other
+Row: E11.
+--- wrong, lib/prices.lr
+number «total» = 100 + tax
+!! T000.open
+number tax = total * 0.2
+--- corrected
+number net = 100
+number tax = net * 0.2
+number total = net + tax
+--- lookalike
+number total = 100 + tax
+number tax = 20
+
+=== A constant whose function reads the constant
+Row: E11.
+--- wrong, lib/pricing.lr
+number «rate» = base() * 2
+!! T000.open
+function number base() { return rate / 2 }
+--- corrected
+number rate = base(10) * 2
+function number base(number half) { return half / 2 }
+--- lookalike
+number rate = base() * 2
+function number base() { return 21 }
+function number half() { return rate / 2 }
+
+=== A constant that needs itself through another file
+Row: E11.
+--- wrong, lib/a-prices.lr
+import { withTax } from "~/lib/tax"
+number «price» = withTax(100)
+!! T000.open
+--- with lib/tax.lr
+import { price } from "~/lib/a-prices"
+function number withTax(number net) { return if (price > 1000) net else net * 1.2 }
+--- corrected
+import { withTax } from "~/lib/tax"
+number price = withTax(100)
+--- with lib/tax.lr
+function number withTax(number net) { return net * 1.2 }
+--- lookalike
+import { withTax } from "~/lib/tax"
+number price = withTax(100)
+--- with lib/tax.lr
+import { price } from "~/lib/a-prices"
+function number withTax(number net) { return net * 1.2 }
+function string shown() { return "@{price} EUR" }
+
+=== `appended` alone on a line
+Row: E12.
+--- wrong, ui/names.component.lr
+component Names() {
+  mut List<string> names = ["Asha"]
+  <button on:click=@{() => { «names.appended("Ravi")» }}>Add Ravi</button>
+!! T000.open
+  <p>@{names.join(", ")}</p>
+}
+--- corrected
+component Names() {
+  mut List<string> names = ["Asha"]
+  <button on:click=@{() => { names.append("Ravi") }}>Add Ravi</button>
+  <p>@{names.join(", ")}</p>
+}
+--- lookalike
+component Names() {
+  mut List<string> names = ["Asha"]
+  <button on:click=@{() => { names = names.appended("Ravi") }}>Add Ravi</button>
+  <p>@{names.join(", ")}</p>
+}
+
+=== `with` alone on a line, to change a field
+Row: E12.
+--- wrong, ui/todo.component.lr
+record Todo { string title; boolean done }
+component Row() {
+  mut Todo todo = Todo { title: "Buy tea", done: false }
+  <button on:click=@{() => {
+    «todo.with(done: true)»
+!! T000.open
+    log.info("done", title: todo.title)
+  }}>@{todo.title}</button>
+}
+--- corrected
+record Todo { string title; boolean done }
+component Row() {
+  mut Todo todo = Todo { title: "Buy tea", done: false }
+  <button on:click=@{() => {
+    todo.done = true
+    log.info("done", title: todo.title)
+  }}>@{todo.title}</button>
+}
+--- lookalike
+record Todo { string title; boolean done }
+component Row() {
+  mut Todo todo = Todo { title: "Buy tea", done: false }
+  <button on:click=@{() => {
+    todo = todo.with(done: true)
+    log.info("done", title: todo.title)
+  }}>@{todo.title}</button>
+}
+
+=== A sorted list that nothing uses
+From: JS and Python, where `sort` changes the list itself.
+Row: E12.
+--- wrong, lib/teams.lr
+function string firstName(List<string> names) {
+  «names.sorted()»
+!! T000.open
+  return names.first ?? "nobody"
+}
+--- corrected
+function string firstName(List<string> names) {
+  return names.sorted().first ?? "nobody"
+}
+--- lookalike
+function string firstName(List<string> names) {
+  mut List<string> own = names
+  own.append("Zoe")
+  return own.sorted().first ?? "nobody"
+}
+
+=== A call of an own function that does nothing but give a value
+Row: E12.
+--- wrong, lib/names.lr
+function string cleaned(string name) { return name.trim() }
+function string greeting(string name) {
+  «cleaned(name)»
+!! T000.open
+  return "Hello @{name}"
+}
+--- corrected
+function string cleaned(string name) { return name.trim() }
+function string greeting(string name) {
+  return "Hello @{cleaned(name)}"
+}
+--- lookalike
+function string cleaned(string name) {
+  log.debug("a name", length: name.length)
+  return name.trim()
+}
+function string greeting(string name) {
+  cleaned(name)
+  return "Hello @{name}"
+}
+
+=== A call of a function in another file that does nothing but give a value
+Row: E12.
+--- wrong, ui/form.component.lr
+import { isEmail } from "~/lib/checks"
+component EmailForm() {
+  mut string email = ""
+  mut boolean sent = false
+  <input field=@{email} aria-label="Email" />
+  <button on:click=@{() => {
+    «isEmail(email)»
+!! T000.open
+    sent = true
+  }}>@{if (sent) "Sent" else "Send"}</button>
+}
+--- with lib/checks.lr
+function boolean isEmail(string text) { return text.includes("@") }
+--- corrected
+import { isEmail } from "~/lib/checks"
+component EmailForm() {
+  mut string email = ""
+  mut boolean sent = false
+  <input field=@{email} aria-label="Email" />
+  <button on:click=@{() => { if (isEmail(email)) { sent = true } }}>@{if (sent) "Sent" else "Send"}</button>
+}
+--- lookalike
+import { isEmail } from "~/lib/checks"
+component EmailForm() {
+  mut string email = ""
+  mut boolean sent = false
+  <input field=@{email} aria-label="Email" />
+  <button on:click=@{() => sent = isEmail(email)}>@{if (sent) "Sent" else "Send"}</button>
+}
+
+=== A plain value from a function that reads the state
+Row: E13.
+--- wrong, ui/counter.component.lr
+component Counter() {
+  mut number count = 0
+  function string shown() { return "@{count} clicks" }
+  string text = «shown()»
+!! T000.open
+  <button on:click=@{() => count += 1}>@{text}</button>
+}
+--- corrected
+component Counter() {
+  mut number count = 0
+  function string shown() { return "@{count} clicks" }
+  derived string text = shown()
+  <button on:click=@{() => count += 1}>@{text}</button>
+}
+--- lookalike
+component Counter() {
+  mut number count = 0
+  function string shown() { return "Click me" }
+  string text = shown()
+  <button on:click=@{() => count += 1}>@{text}, @{count}</button>
+}
+
+=== A plain value from a function that reads a prop
+From: React, where the whole component runs again.
+Row: E13.
+--- wrong, ui/price.component.lr
+component Price(number amount) {
+  function number withTax() { return amount * 1.2 }
+  number total = «withTax()»
+!! T000.open
+  <p>@{total} EUR</p>
+}
+--- corrected
+component Price(number amount) {
+  function number withTax() { return amount * 1.2 }
+  derived number total = withTax()
+  <p>@{total} EUR</p>
+}
+--- lookalike, routes/blog/[slug]/page.lr
+page Post(string slug) {
+  function string named() { return slug.replaceAll("-", with: " ") }
+  string title = named()
+  <h1>@{title}</h1>
+}
+
+=== A plain value from a function that calls another one, which reads a store
+Row: E13.
+--- wrong, ui/badge.component.lr
+import { Cart } from "~/ui/cart.store"
+component Badge() uses Cart {
+  function number pieces() { return Cart.teas.length }
+  function string shown() { return "@{pieces()} teas" }
+  string text = «shown()»
+!! T000.open
+  <p>@{text}</p>
+}
+--- with ui/cart.store.lr
+store Cart {
+  mut List<string> teas = []
+  function void add(string tea) { teas.append(tea) }
+}
+--- corrected
+import { Cart } from "~/ui/cart.store"
+component Badge() uses Cart {
+  function number pieces() { return Cart.teas.length }
+  function string shown() { return "@{pieces()} teas" }
+  derived string text = shown()
+  <p>@{text}</p>
+}
+--- lookalike
+import { Cart } from "~/ui/cart.store"
+component Badge() uses Cart {
+  function number pieces() { return Cart.teas.length }
+  function string shown() { return "@{pieces()} teas" }
+  <button on:click=@{() => {
+    string text = shown()
+    log.info("clicked", text: text)
+  }}>Cart</button>
+}

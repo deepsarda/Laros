@@ -1,2 +1,48 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
+
+A `.map` that numbers its rows with a `mut` of the component
+A `log` line that loads what it shows
+A `log` line with a function that also changes state
+A `match` on a function of the component that loads
+A `match` that loads what it shows
+A call of a function in another file that does nothing but give a value
+A call of an own function that does nothing but give a value
+A click that calls a function of another file which waits
+A click that calls a function of the component, and that one saves
+A click that calls a function of the server which saves
+A click that sleeps, to hide a note again
+A component that calls a plain function which loads
+A constant that needs itself through another file
+A constant whose function reads the constant
+A function that gives back a handler
+A lambda that changes state, for a function that calls it inside `.filter`
+A list of filters, one of which counts how often it runs
+A menu that holds the name of a function which changes state
+A menu whose rows hold functions that change state
+A plain value from a function that calls another one, which reads a store
+A plain value from a function that reads a prop
+A plain value from a function that reads the state
+A read that starts inside an `if` of the page
+A save that starts in a function which the component's first value needs
+A save that starts with the component
+A sorted list that nothing uses
+A test for `.filter` that calls a function which changes state
+A test for `.filter` that counts beside it
+A timer that saves
+A total that an `effect` keeps up to date
+An `effect` that adds to a list of the state
+An `effect` that calls a function which empties the input
+An action's function that calls another one which changes state
+An action's function that empties the input after it saved
+An optimistic change that reads the input's text
+An optimistic change that reads the input's text in a function
+The address of the page, read in its text
+The browser's language, read on a server
+The page's title, changed by a worker
+The width of the window, read in a function of the component
+The width of the window, read while the component is worked out
+Two constants that need each other
+Two handlers, and an `if` that picks one
+`appended` alone on a line
+`with` alone on a line, to change a field

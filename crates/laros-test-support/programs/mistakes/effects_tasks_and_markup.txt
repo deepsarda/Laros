@@ -1,0 +1,307 @@
+An `effect`, an action's function and markup don't change state, and an `effect` and markup don't load anything.
+
+=== A total that an `effect` keeps up to date
+From: React.
+Row: E1.
+--- wrong, ui/cart.component.lr
+component Cart(number price) {
+  mut number pieces = 1
+  mut number total = 0
+  effect {
+    «total» = price * pieces
+!! A000.open
+  }
+  <button on:click=@{() => pieces += 1}>One more</button>
+  <p>@{total} to pay</p>
+}
+--- corrected
+component Cart(number price) {
+  mut number pieces = 1
+  derived number total = price * pieces
+  <button on:click=@{() => pieces += 1}>One more</button>
+  <p>@{total} to pay</p>
+}
+--- lookalike
+component Cart(number price) {
+  mut number pieces = 1
+  effect {
+    number total = price * pieces
+    dom.document.title = "@{total} to pay"
+  }
+  <button on:click=@{() => pieces += 1}>One more</button>
+}
+
+=== An `effect` that calls a function which empties the input
+Row: E1.
+--- wrong, ui/search.component.lr
+component Search(string topic) {
+  mut string text = ""
+  function void clear() { text = "" }
+  effect {
+    log.debug("another topic", topic: topic)
+    «clear()»
+!! A000.open
+  }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+  <button on:click=@{() => clear()}>Clear</button>
+}
+--- corrected, ui/topic.component.lr
+component Topic(string topic) {
+  <Search key=@{topic} topic=@{topic} />
+}
+component Search(string topic) {
+  mut string text = ""
+  function void clear() { text = "" }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+  <button on:click=@{() => clear()}>Clear</button>
+}
+--- lookalike
+component Search(string topic) {
+  mut string text = ""
+  function string shown() { return "@{text} in @{topic}" }
+  effect {
+    dom.document.title = shown()
+  }
+  <input field=@{text} aria-label=@{"Search in @{topic}"} />
+}
+
+=== An `effect` that adds to a list of the state
+Row: E1.
+--- wrong, ui/history.component.lr
+component History(string page) {
+  mut List<string> seen = []
+  effect {
+    «seen».append(page)
+!! A000.open
+  }
+  <p>@{seen.length} pages so far</p>
+}
+--- corrected
+component History() {
+  mut string page = "/"
+  mut List<string> seen = []
+  function void open(string next) {
+    page = next
+    seen.append(next)
+  }
+  <button on:click=@{() => open("/tea")}>Tea</button>
+  <p>@{page}, @{seen.length} pages so far</p>
+}
+--- lookalike
+component History(List<string> pages) {
+  effect {
+    mut List<string> long = []
+    for (string page of pages) { if (page.length > 20) { long.append(page) } }
+    log.debug("long names", count: long.length)
+  }
+  <p>@{pages.length} pages so far</p>
+}
+
+=== An action's function that empties the input after it saved
+Row: E1.
+--- wrong, ui/new-todo.component.lr
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  Action<void, void> add = action(() => {
+    addTodo(title)?
+    «title» = ""
+!! A000.open
+  })
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => add.run()}>Add</button>
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  Action<string, void> add = action(addTodo, onDone: () => title = "")
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => add.run(title)}>Add</button>
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+component NewTodos(List<string> titles) {
+  mut number added = 0
+  Action<List<string>, number> add = action((List<string> all) => {
+    mut number done = 0
+    for (string title of all) {
+      addTodo(title)?
+      done += 1
+    }
+    return done
+  }, onDone: (number done) => added = done)
+  <button on:click=@{() => add.run(titles)}>Add all</button>
+  <p>@{added} added</p>
+}
+
+=== An action's function that calls another one which changes state
+Row: E1.
+--- wrong, ui/copy.component.lr
+component CopyLink(string address) {
+  mut boolean copied = false
+  function void note() { copied = true }
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(address)?
+    «note()»
+!! A000.open
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt)
+  <button on:click=@{() => copy.run()}>@{if (copied) "Copied" else "Copy"}</button>
+}
+--- corrected
+component CopyLink(string address) {
+  mut boolean copied = false
+  function void note() { copied = true }
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(address)?
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt, onDone: () => note())
+  <button on:click=@{() => copy.run()}>@{if (copied) "Copied" else "Copy"}</button>
+}
+--- lookalike
+component CopyLink(string address) {
+  function string full() { return "https://example.com@{address}" }
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(full())?
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt)
+  <button on:click=@{() => copy.run()}>Copy</button>
+}
+
+=== A `match` that loads what it shows
+Row: E2.
+--- wrong, ui/reviews.component.lr
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  match («getReviews(product)») {
+!! A000.open
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(reviews) => <p>@{reviews.length} reviews</p>
+  }
+}
+--- with lib/reviews.server.lr
+@public
+expose function List<string> getReviews(string product) { return db.reviews.of(product)? }
+--- with db/reviews.lr
+tag Reviews(string product)
+@reads(Reviews(product: product))
+function List<string> of(string product) { return [product] }
+--- corrected
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  derived Async<List<string>> reviews = getReviews(product)
+  match (reviews) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} reviews</p>
+  }
+}
+--- lookalike
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  function List<string> named() { return product.split(" ") }
+  match (named().first) {
+    null => nothing
+    string brand => <p>@{brand}</p>
+  }
+}
+
+=== A read that starts inside an `if` of the page
+Row: E2.
+--- wrong, ui/details.component.lr
+import { getReviews } from "~/lib/reviews.server"
+component Details(string product) {
+  mut boolean open = false
+  <button on:click=@{() => open = !open}>Reviews</button>
+  if (open) {
+    Async<List<string>> reviews = «getReviews(product)»
+!! A000.open
+    match (reviews) {
+      Pending => <p>One moment</p>
+      Failed => raise
+      Done(all) => <p>@{all.length} reviews</p>
+    }
+  }
+}
+--- with lib/reviews.server.lr
+@public
+expose function List<string> getReviews(string product) { return db.reviews.of(product)? }
+--- with db/reviews.lr
+tag Reviews(string product)
+@reads(Reviews(product: product))
+function List<string> of(string product) { return [product] }
+--- corrected
+import { getReviews } from "~/lib/reviews.server"
+component Details(string product) {
+  mut boolean open = false
+  <button on:click=@{() => open = !open}>Reviews</button>
+  if (open) { <Reviews product=@{product} /> }
+}
+component Reviews(string product) {
+  derived List<string> reviews = await getReviews(product)
+  <p>@{reviews.length} reviews</p>
+}
+--- lookalike
+component Details(string product) {
+  mut boolean open = false
+  <button on:click=@{() => open = !open}>Name</button>
+  if (open) {
+    List<string> words = product.split(" ")
+    <p>@{words.length} words</p>
+  }
+}
+
+=== A `match` on a function of the component that loads
+Row: E2.
+--- wrong, ui/reviews.component.lr
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  function Async<List<string>> load() { return getReviews(product.trim()) }
+  match («load()») {
+!! A000.open
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} reviews</p>
+  }
+}
+--- with lib/reviews.server.lr
+@public
+expose function List<string> getReviews(string product) { return db.reviews.of(product)? }
+--- with db/reviews.lr
+tag Reviews(string product)
+@reads(Reviews(product: product))
+function List<string> of(string product) { return [product] }
+--- corrected
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  function Async<List<string>> load() { return getReviews(product.trim()) }
+  derived Async<List<string>> reviews = load()
+  match (reviews) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} reviews</p>
+  }
+}
+--- lookalike
+import { getReviews } from "~/lib/reviews.server"
+component Reviews(string product) {
+  derived Async<List<string>> reviews = getReviews(product)
+  function Async<List<string>> loaded() { return reviews }
+  match (loaded()) {
+    Pending => <p>One moment</p>
+    Failed => raise
+    Done(all) => <p>@{all.length} reviews</p>
+  }
+}

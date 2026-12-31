@@ -1,0 +1,520 @@
+What a handler may start, and where the browser's objects are: a save goes through an action, nothing waits in a
+handler, and `dom` isn't there while a component is worked out, on a server or in a worker.
+
+=== A click that calls a function of the server which saves
+From: Next.js, and every framework where a handler calls the server itself.
+Row: E7.
+--- wrong, ui/new-todo.component.lr
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => «addTodo(title)»}>Add</button>
+!! A000.open
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  Action<string, void> add = action(addTodo)
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => add.run(title)}>Add</button>
+}
+--- lookalike
+import { findTodos } from "~/lib/todos.server"
+component Search() {
+  mut string title = ""
+  mut Async<List<string>>? found = null
+  <input field=@{title} aria-label="Search" />
+  <button on:click=@{() => found = findTodos(title)}>Search</button>
+  match (found) {
+    null | Pending => nothing
+    Failed => raise
+    Done(todos) => <p>@{todos.length} todos</p>
+  }
+}
+--- with lib/todos.server.lr
+@public
+expose function List<string> findTodos(string title) { return db.todos.named(title)? }
+--- with db/todos.lr
+tag Todos
+@reads(Todos)
+function List<string> named(string title) { return [title] }
+
+=== A click that calls a function of the component, and that one saves
+Row: E7.
+--- wrong, ui/new-todo.component.lr
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  function void add() {
+    addTodo(title.trim())
+    title = ""
+  }
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => «add()»}>Add</button>
+!! A000.open
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  Action<string, void> adding = action(addTodo)
+  function void add() {
+    adding.run(title.trim())
+    title = ""
+  }
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => add()}>Add</button>
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+component NewTodo() {
+  mut string title = ""
+  function void add() {
+    addTodo(title.trim())?
+  }
+  Action<void, void> adding = action(add, onDone: () => title = "")
+  <input field=@{title} aria-label="New todo" />
+  <button on:click=@{() => adding.run()}>Add</button>
+}
+
+=== A timer that saves
+Row: E7.
+--- wrong, ui/draft.component.lr
+import { saveDraft } from "~/lib/drafts.server"
+component Draft() {
+  mut string text = ""
+  every(30s) { «saveDraft(text)» }
+!! A000.open
+  <textarea field=@{text} aria-label="Your letter"></textarea>
+}
+--- with lib/drafts.server.lr
+@public
+expose function void saveDraft(string text) { db.drafts.save(text)? }
+--- with db/drafts.lr
+tag Drafts
+@writes(Drafts)
+function void save(string text) { }
+--- corrected
+import { saveDraft } from "~/lib/drafts.server"
+component Draft() {
+  mut string text = ""
+  Action<string, void> saving = action(saveDraft, waiting: KeepLatest)
+  every(30s) { saving.run(text) }
+  <textarea field=@{text} aria-label="Your letter"></textarea>
+}
+--- lookalike
+component Draft() {
+  mut string text = ""
+  mut number words = 0
+  every(30s) { words = text.split(" ").length }
+  <textarea field=@{text} aria-label="Your letter"></textarea>
+  <p>@{words} words</p>
+}
+
+=== A click that sleeps, to hide a note again
+Row: E8.
+--- wrong, ui/note.component.lr
+component Note() {
+  mut boolean shown = false
+  <button on:click=@{() => {
+    shown = true
+    «sleep(3s)»
+!! A000.open
+    shown = false
+  }}>Show</button>
+  if (shown) { <p>Saved</p> }
+}
+--- corrected
+component Note() {
+  mut boolean shown = false
+  <button on:click=@{() => {
+    shown = true
+    after(3s) { shown = false }
+  }}>Show</button>
+  if (shown) { <p>Saved</p> }
+}
+--- lookalike, lib/mail.server.lr
+@public
+expose function string checkMail() {
+  sleep(3s)
+  return "nothing yet"
+}
+
+=== A click that copies a text
+From: JS.
+Row: E8.
+--- wrong, ui/copy.component.lr
+component CopyLink(string address) {
+  <button on:click=@{() => «dom.navigator.clipboard.writeText(address)»}>Copy</button>
+!! T018.promise-in-handler  call: dom.navigator.clipboard.writeText
+!!   action: Action<void, void, JsError>
+!!   params: ()
+!!   code: dom.navigator.clipboard.writeText(address)
+}
+--- corrected
+component CopyLink(string address) {
+  Action<void, void, JsError> copy = action(() => dom.navigator.clipboard.writeText(address))
+  <button on:click=@{() => copy.run()}>Copy</button>
+}
+--- lookalike
+component Up() {
+  <button on:click=@{() => dom.window.scrollTo(0, 0)}>Up</button>
+}
+
+=== A click that reads the file which was picked
+Row: E8.
+--- wrong, ui/import.component.lr
+component Import() {
+  mut Upload? file = null
+  mut string text = ""
+  <input type="file" field=@{file} aria-label="Your file" />
+  <button on:click=@{() => {
+    Upload? picked = file
+    if (picked is Upload) { text = «picked.text()» }
+!! A000.open
+  }}>Read it</button>
+  <pre>@{text}</pre>
+}
+--- corrected
+component Import() {
+  mut Upload? file = null
+  mut string text = ""
+  Action<Upload, string, JsError> read = action((Upload f) => f.text(), onDone: (string t) => text = t)
+  <input type="file" field=@{file} aria-label="Your file" />
+  <button on:click=@{() => {
+    Upload? picked = file
+    if (picked is Upload) { read.run(picked) }
+  }}>Read it</button>
+  <pre>@{text}</pre>
+}
+--- lookalike
+component Import() {
+  mut Upload? file = null
+  mut string name = ""
+  <input type="file" field=@{file} aria-label="Your file" />
+  <button on:click=@{() => {
+    Upload? picked = file
+    if (picked is Upload) { name = picked.name }
+  }}>Show its name</button>
+  <p>@{name}</p>
+}
+
+=== A click that calls a function of another file which waits
+Row: E8.
+--- wrong, ui/cart.component.lr
+import { orderAll } from "~/lib/orders"
+component Cart(List<string> teas) {
+  mut boolean sent = false
+  <button on:click=@{() => {
+    «orderAll(teas)»
+!! A000.open
+    sent = true
+  }}>Order</button>
+  if (sent) { <p>Thank you</p> }
+}
+--- with lib/orders.lr
+import { order } from "~/lib/orders.server"
+function void orderAll(List<string> teas) {
+  for (string tea of teas) { order(tea)? }
+}
+--- with lib/orders.server.lr
+@public
+expose function void order(string tea) { db.orders.add(tea)? }
+--- with db/orders.lr
+tag Orders
+@writes(Orders)
+function void add(string tea) { }
+--- corrected
+import { orderAll } from "~/lib/orders"
+component Cart(List<string> teas) {
+  mut boolean sent = false
+  Action<List<string>, void> ordering = action(orderAll, onDone: () => sent = true)
+  <button on:click=@{() => ordering.run(teas)}>Order</button>
+  if (sent) { <p>Thank you</p> }
+}
+--- lookalike
+import { inWords } from "~/lib/orders"
+component Cart(List<string> teas) {
+  mut string words = ""
+  <button on:click=@{() => words = inWords(teas)}>Show my order</button>
+  <p>@{words}</p>
+}
+--- with lib/orders.lr
+function string inWords(List<string> teas) { return teas.join(", ") }
+
+=== A component that calls a plain function which loads
+Row: E8.
+--- wrong, ui/cart.component.lr
+import { cartTotal } from "~/lib/cart"
+component Cart(List<string> teas) {
+  derived number total = «cartTotal(teas)»
+!! A000.open
+  <p>@{total} to pay</p>
+}
+--- with lib/cart.lr
+import { getPrices } from "~/lib/prices.server"
+function number cartTotal(List<string> teas) {
+  List<number> prices = getPrices(teas)?
+  return prices.sum()
+}
+--- with lib/prices.server.lr
+@public
+expose function List<number> getPrices(List<string> teas) { return db.prices.of(teas)? }
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function List<number> of(List<string> teas) { return teas.map((string tea) => tea.length) }
+--- corrected
+import { cartTotal } from "~/lib/cart"
+import { getPrices } from "~/lib/prices.server"
+component Cart(List<string> teas) {
+  derived List<number> prices = await getPrices(teas)
+  derived number total = cartTotal(prices)
+  <p>@{total} to pay</p>
+}
+--- with lib/cart.lr
+function number cartTotal(List<number> prices) { return prices.sum() }
+--- with lib/prices.server.lr
+@public
+expose function List<number> getPrices(List<string> teas) { return db.prices.of(teas)? }
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function List<number> of(List<string> teas) { return teas.map((string tea) => tea.length) }
+--- lookalike, lib/cart.server.lr
+import { getPrices } from "~/lib/prices.server"
+function number cartTotal(List<string> teas) {
+  List<number> prices = getPrices(teas)?
+  return prices.sum()
+}
+@public
+expose function number total(List<string> teas) { return cartTotal(teas)? }
+--- with lib/prices.server.lr
+@public
+expose function List<number> getPrices(List<string> teas) { return db.prices.of(teas)? }
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function List<number> of(List<string> teas) { return teas.map((string tea) => tea.length) }
+
+=== A click that calls the function of an action
+Row: E8.
+--- wrong, ui/copy.component.lr
+component CopyLink(string address) {
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(address)?
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt)
+  <button on:click=@{() => «copyIt()»}>@{if (copy.status is Done) "Copied" else "Copy"}</button>
+!! A000.open
+}
+--- corrected
+component CopyLink(string address) {
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(address)?
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt)
+  <button on:click=@{() => copy.run()}>@{if (copy.status is Done) "Copied" else "Copy"}</button>
+}
+--- lookalike
+component CopyLink(string address) {
+  function Result<void, JsError> copyIt() {
+    dom.navigator.clipboard.writeText(address)?
+    return Ok()
+  }
+  Action<void, void, JsError> copy = action(copyIt)
+  function void press() { copy.run() }
+  <button on:click=@{() => press()}>@{if (copy.status is Done) "Copied" else "Copy"}</button>
+}
+
+=== The width of the window, read while the component is worked out
+From: React and JS.
+Row: E9.
+--- wrong, ui/gallery.component.lr
+component Gallery() {
+  number width = «dom.window.innerWidth»
+!! A000.open
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+--- corrected
+component Gallery() {
+  source number width = sources.windowSize().width
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+--- lookalike
+component Gallery() {
+  mut number width = 0
+  <button on:click=@{() => width = dom.window.innerWidth}>Measure</button>
+  <p>@{if (width > 800) "Wide" else "Narrow"}</p>
+}
+
+=== The address of the page, read in its text
+From: JS.
+Row: E9.
+--- wrong, ui/share.component.lr
+component Share() {
+  <p>Send this to a friend: @{«dom.window.location.href»}</p>
+!! A000.open
+}
+--- corrected
+component Share() {
+  mut string address = ""
+  <button on:click=@{() => address = dom.window.location.href}>Share</button>
+  if (address != "") { <p>Send this to a friend: @{address}</p> }
+}
+--- lookalike
+component Share() {
+  <button on:click=@{() => log.info("shared", from: dom.window.location.href)}>Share</button>
+}
+
+=== The width of the window, read in a function of the component
+Row: E9.
+--- wrong, ui/gallery.component.lr
+component Gallery(List<string> photos) {
+  function number columns() { return math.floor(dom.window.innerWidth / 200) }
+  <p>@{photos.length} photos in @{«columns()»} columns</p>
+!! A000.open
+}
+--- corrected
+component Gallery(List<string> photos) {
+  source number width = sources.windowSize().width
+  function number columns() { return math.floor(width / 200) }
+  <p>@{photos.length} photos in @{columns()} columns</p>
+}
+--- lookalike
+component Gallery(List<string> photos) {
+  mut number wide = 1
+  function number columns() { return math.floor(dom.window.innerWidth / 200) }
+  <button on:click=@{() => wide = columns()}>Fill the window</button>
+  <p>@{photos.length} photos in @{wide} columns</p>
+}
+
+=== The browser's language, read on a server
+From: JS.
+Row: E9.
+--- wrong, lib/greeting.server.lr
+@public
+expose function string greeting() {
+  return if («dom.navigator.language».startsWith("de")) "Hallo" else "Hello"
+!! A000.open
+}
+--- corrected
+@public
+expose function string greeting(string language) {
+  return if (language.startsWith("de")) "Hallo" else "Hello"
+}
+--- lookalike, lib/greeting.client.lr
+function string greeting() {
+  return if (dom.navigator.language.startsWith("de")) "Hallo" else "Hello"
+}
+
+=== The page's title, changed by a worker
+Row: E9.
+--- wrong, lib/count.worker.lr
+function number countWords(string text) {
+  number words = text.split(" ").length
+  «dom.document.title» = "@{words} words"
+!! A000.open
+  return words
+}
+--- corrected
+function number countWords(string text) {
+  return text.split(" ").length
+}
+--- lookalike, ui/words.component.lr
+component Words(string text) {
+  effect { dom.document.title = "@{text.length} letters" }
+  <p>@{text}</p>
+}
+
+=== A save that starts with the component
+From: React.
+Row: E10.
+--- wrong, ui/visit.component.lr
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  Run first = «count.run("home")»
+!! A000.open
+  <p>@{page}: @{if (count.status is Done) "counted" else "counting"}</p>
+}
+--- with lib/visits.server.lr
+@public
+expose function void countVisit(string page) { db.visits.add(page)? }
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { }
+--- corrected
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  after(1s) { count.run("home") }
+  <p>@{page}: @{if (count.status is Done) "counted" else "counting"}</p>
+}
+--- lookalike
+import { countVisit } from "~/lib/visits.server"
+component Visit(string page) {
+  Action<string, void> count = action(countVisit)
+  mut Run? first = null
+  <button on:click=@{() => first = count.run(page)}>Count me</button>
+  if (first is Run) { <p>Thank you</p> }
+}
+
+=== A save that starts in a function which the component's first value needs
+Row: E10.
+--- wrong, ui/visit.component.lr
+import { countVisit } from "~/lib/visits.server"
+component Visit() {
+  Action<string, void> count = action(countVisit)
+  function string started() {
+    count.run("home")
+    return "Hello"
+  }
+  string greeting = «started()»
+!! A000.open
+  <p>@{greeting}</p>
+}
+--- with lib/visits.server.lr
+@public
+expose function void countVisit(string page) { db.visits.add(page)? }
+--- with db/visits.lr
+tag Visits
+@writes(Visits)
+function void add(string page) { }
+--- corrected
+import { countVisit } from "~/lib/visits.server"
+component Visit() {
+  Action<string, void> count = action(countVisit)
+  after(1s) { count.run("home") }
+  <p>Hello</p>
+}
+--- lookalike
+import { countVisit } from "~/lib/visits.server"
+component Visit() {
+  Action<string, void> count = action(countVisit)
+  mut string greeting = "Hello"
+  function string started() {
+    count.run("home")
+    return "Thank you"
+  }
+  <button on:click=@{() => greeting = started()}>@{greeting}</button>
+}
