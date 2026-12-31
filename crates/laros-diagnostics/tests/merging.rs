@@ -145,8 +145,8 @@ fn a_different_code_anchor_or_argument_stays_a_diagnostic_of_its_own() {
 }
 
 /// `ThemeButton` read above no `<Theme>`, found on `route`: a chain from `start` to the refused
-/// end `refused`. No row of the code table has a chain yet, so `F010` stands in for a graph
-/// error's: merging reads the chain, not the row.
+/// end `refused`. Its own error isn't found yet, so `F010` stands in for it: merging
+/// reads the chain, not the row.
 fn no_theme(refused: Anchor, start: Anchor, route: &str) -> Diagnostic {
     let name = Arg::Name(Name::new("ThemeButton"));
     let message = F010 {

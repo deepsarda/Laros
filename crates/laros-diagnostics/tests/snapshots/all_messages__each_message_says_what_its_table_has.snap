@@ -1306,6 +1306,12 @@ F066.file: Your app has nothing at `«address»`
 F066.other-method: `«address»` only answers a `«method»`, and a link sends a `GET`
     - If the function changes nothing, write `@get` in front of it instead.
     - If it does, call it from a button, not from a link.
+F067.itself: The value of `«name»` needs `«name»` itself, so it can't be worked out
+    - Write a value that doesn't use `«name»`.
+F067.in-function: The value of `«name»` needs `«name»` itself, so it can't be worked out
+    - If `«function»` needs a value from outside, give it a parameter. Otherwise write a value there that doesn't need `«name»`.
+F067.in-constant: The value of `«name»` needs `«name»` itself, so it can't be worked out
+    - Give `«name»` or `«other»` a value that doesn't need the other.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name

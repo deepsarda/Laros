@@ -446,9 +446,9 @@ mod tests {
     /// then one line per link, two spaces further in than the fix, the first (the body the chain
     /// starts in) bare and each after it behind `→ `, their notes lined up in one column three
     /// spaces past the longest, each line ending with its own `(path:line)` (From one diagnostic
-    /// to the terminal, the editor and --json; API reference → 20.3, One message shape). No row
-    /// of the code table has a chain yet, so the diagnostic is built whole: the renderer prints
-    /// whatever chain it's given.
+    /// to the terminal, the editor and --json; API reference → 20.3, One message shape). The
+    /// error of this example isn't found yet, so the diagnostic is built whole: the renderer
+    /// prints whatever chain it's given.
     #[test]
     fn renders_chain_links_in_terminal_and_json() {
         let file = FilePath::new("orders/receipt.server.lr").unwrap();

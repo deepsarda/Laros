@@ -169,8 +169,7 @@ function void work(Pii<string> email) {
 }
 
 === Constants
-?? none
-   graph: a constant at the top of a file whose value needs itself
+!! F067.in-function  function: base, name: rate
 --- pricing.lr
 «example»
 
@@ -287,8 +286,7 @@ function void work(Account who) {
 component Badge(string label) { <div class="badge">@{label}</div> }
 
 === Contexts
-?? none
-   graph: what a context allows. An `effect` writes no state
+!! E001.effect  does: assigns `count`, who: An `effect`
 --- ui/a.component.lr
 «example»
 

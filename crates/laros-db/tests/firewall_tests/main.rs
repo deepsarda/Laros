@@ -12,6 +12,7 @@ mod after_an_edit;
 mod allowed_lints;
 mod broken_edits;
 mod bytes_from_disk;
+mod calls_after_an_edit;
 mod collections;
 mod config_env_types;
 mod destinations;
@@ -229,6 +230,8 @@ const KEYLESS: &[&str] = &[
     "destination_names",
     "declared_names",
     "project_and_route_diagnostics",
+    "call_groups",
+    "constant_cycles",
     "once_per_app",
     "route_table",
     "signed_in",
