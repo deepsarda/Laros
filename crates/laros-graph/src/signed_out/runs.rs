@@ -1,13 +1,13 @@
 //! Which code of a block can run while nobody is signed in. What a test says of a value is the type checker's word, so
 //! nothing in here decides by itself what narrows.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-use laros_base::ItemKey;
+use laros_base::{ItemKey, Name};
 use laros_hir::visit::{BodyVisitor, walk_element, walk_expr, walk_inner_body, walk_stmt};
 use laros_hir::{
-    BinaryOp, BlockRole, Body, ElementId, ElseBranch, Expr, ExprId, InnerBodyId, MatchArmBody,
-    Resolution, Stmt, StmtId, ValueKind,
+    BinaryOp, BlockRole, Body, ElementId, ElseBranch, Expr, ExprId, InnerBodyId, LocalId,
+    MatchArmBody, Resolution, Stmt, StmtId, ValueKind,
 };
 use laros_types::decl::Runs;
 use laros_types::{DeclDb, ForAGuest, ItemSignatureKind, Narrowed, Place, PlaceRoot, Ty};
@@ -25,6 +25,8 @@ pub struct GuestRun {
     never: HashSet<Origin>,
     /// The values that are surely `null`.
     nulls: HashSet<ExprId>,
+    /// What each constant is set to.
+    constants: HashMap<LocalId, ExprId>,
 }
 
 impl GuestRun {
@@ -39,8 +41,13 @@ impl GuestRun {
         self.nulls.contains(&value)
     }
 
+    /// What the constant `local` is set to.
+    pub(super) fn set_to(&self, local: LocalId) -> Option<ExprId> {
+        self.constants.get(&local).copied()
+    }
+
     /// Each value that `value` may turn out to be, without a `null` and what's in code that can't run.
-    fn values_of(&self, of: TypedBody<'_>, value: ExprId) -> Vec<ExprId> {
+    pub(super) fn values_of(&self, of: TypedBody<'_>, value: ExprId) -> Vec<ExprId> {
         let mut values = of.body.values_of(value);
         values.retain(|&value| {
             let leaves = of.types.expr_ty.get(value) == Some(&Ty::Never);
@@ -53,17 +60,18 @@ impl GuestRun {
 /// Follows the block `of` the declaration `item` while nobody is signed in.
 #[must_use]
 pub fn guest_run(db: &dyn DeclDb, item: &ItemKey, of: TypedBody<'_>) -> GuestRun {
-    let names = names_of(db, item, of);
     let body = of.body;
+    let visitor = Visitor::of(db, item);
     let mut walk = Walk {
         of,
         run: GuestRun {
-            fixes: !names.is_empty(),
+            fixes: !visitor.is_none(),
             given: Vec::new(),
             never: HashSet::new(),
             nulls: HashSet::new(),
+            constants: HashMap::new(),
         },
-        names,
+        names: visitor.names_in(body),
         runs: true,
         is_inside: false,
     };
@@ -76,33 +84,57 @@ pub fn guest_run(db: &dyn DeclDb, item: &ItemKey, of: TypedBody<'_>) -> GuestRun
     walk.run
 }
 
-/// The names in `item` whose value is `null` while nobody is signed in: the types in its `uses`, and the parameters
-/// that get such a value.
-fn names_of(db: &dyn DeclDb, item: &ItemKey, of: TypedBody<'_>) -> BTreeSet<PlaceRoot> {
-    let signature = db.signature(item);
-    let signed_in = db.signed_in();
-    let is_visitor = |ty: &Ty| {
-        matches!(ty, Ty::Nullable(_)) && signed_in.for_a_guest(ty) == Some(ForAGuest::Null)
-    };
-    let (_, uses) = signature.requires_and_uses();
-    let used = uses.iter().filter(|ty| is_visitor(ty));
-    let used = used.filter_map(|ty| {
-        let Ty::Adt(value) = ty.behind_null() else {
-            return None;
+/// What a declaration takes that's `null` while nobody is signed in.
+pub(super) struct Visitor {
+    /// The types in its `uses`.
+    used: Vec<ItemKey>,
+    /// Its parameters, by their places and names.
+    pub(super) params: Vec<(usize, Name)>,
+}
+
+impl Visitor {
+    pub(super) fn of(db: &dyn DeclDb, item: &ItemKey) -> Self {
+        let signature = db.signature(item);
+        let signed_in = db.signed_in();
+        let is_null = |ty: &Ty| {
+            matches!(ty, Ty::Nullable(_)) && signed_in.for_a_guest(ty) == Some(ForAGuest::Null)
         };
-        value.def.as_item().cloned().map(PlaceRoot::Item)
-    });
-    // What the browser sends to an exposed function doesn't say who's signed in.
-    let is_sent = matches!(
-        &signature.kind,
-        ItemSignatureKind::Function(function) if function.runs == Runs::Exposed
-    );
-    let params = of.body.params.iter().filter(|&&param| {
-        let ty = of.types.local_ty.get(param);
-        !is_sent && ty.is_some_and(is_visitor)
-    });
-    let params = params.map(|&param| PlaceRoot::Local(param));
-    used.chain(params).collect()
+        let (_, uses) = signature.requires_and_uses();
+        let used = uses.iter().filter(|ty| is_null(ty)).filter_map(|ty| {
+            let Ty::Adt(value) = ty.behind_null() else {
+                return None;
+            };
+            value.def.as_item().cloned()
+        });
+        // What the browser sends to an exposed function doesn't say who's signed in.
+        let params: &[_] = if let ItemSignatureKind::Function(function) = &signature.kind
+            && function.runs != Runs::Exposed
+        {
+            &function.params
+        } else {
+            &[]
+        };
+        let params = params.iter().enumerate().filter(|(_, it)| is_null(&it.ty));
+        Self {
+            used: used.collect(),
+            params: params.map(|(at, it)| (at, it.name.clone())).collect(),
+        }
+    }
+
+    pub(super) fn is_none(&self) -> bool {
+        self.used.is_empty() && self.params.is_empty()
+    }
+
+    /// The names that they have in `body`, the declaration's own.
+    fn names_in(self, body: &Body) -> BTreeSet<PlaceRoot> {
+        let params = self
+            .params
+            .iter()
+            .filter_map(|&(at, _)| body.params.get(at));
+        let params = params.map(|&param| PlaceRoot::Local(param));
+        let used = self.used.into_iter().map(PlaceRoot::Item);
+        used.chain(params).collect()
+    }
 }
 
 struct Walk<'a> {
@@ -191,9 +223,11 @@ impl Walk<'_> {
         } = written
         {
             self.mark(Origin::Local(local));
-            let is_null = |init| self.run.values_of(self.of, init).is_empty();
-            if kind == ValueKind::Const && init.is_some_and(is_null) {
-                self.names.insert(PlaceRoot::Local(local));
+            if let Some(init) = init.filter(|_| kind == ValueKind::Const) {
+                self.run.constants.insert(local, init);
+                if self.run.values_of(self.of, init).is_empty() {
+                    self.names.insert(PlaceRoot::Local(local));
+                }
             }
         } else if let &Stmt::Return(Some(value)) = written {
             if !self.is_inside {

@@ -170,7 +170,8 @@ pub(crate) fn holds_label(db: &dyn DeclDb, ty: &Ty) -> bool {
 
 /// The first labeled value in a value of the type `ty`: its type, and the fields that lead to it, `address.street`.
 /// None lead to one that's the value itself, or an item of it.
-pub(crate) fn label_in(db: &dyn DeclDb, ty: &Ty) -> Option<(Vec<Name>, Ty)> {
+#[must_use]
+pub fn label_in(db: &dyn DeclDb, ty: &Ty) -> Option<(Vec<Name>, Ty)> {
     let is_label = |ty: &Ty| matches!(ty, Ty::Pii(_)).then_some(true);
     find(db, ty, &is_label, &mut Vec::new())
 }

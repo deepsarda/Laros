@@ -1,12 +1,51 @@
-//! What an item does while nobody is signed in.
+//! What a declaration does while nobody is signed in.
 
+use std::sync::Arc;
+
+use laros_base::ItemKey;
 use laros_graph::body_graph::TypedBody;
-use laros_graph::signed_out::{GuestRun, guest_run};
+use laros_graph::signed_out::{self as graph, GuestRun, SignedOut, guest_run};
 
 use crate::Db;
 use crate::inputs::ItemId;
 use crate::queries::hir::{body, body_resolution};
 use crate::queries::types::{DbDecl, infer};
+
+use super::body::body_graph;
+
+/// What `item` gives while nobody is signed in. Two functions that call each other are worked out together, in rounds
+/// that begin with nothing.
+///
+/// Firewall: it comes out equal after an edit in the block that changes nothing about that, so no caller is looked at
+/// again.
+#[salsa::tracked(returns(clone), cycle_initial = nothing_yet)]
+pub fn signed_out<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<SignedOut> {
+    let of = TypedBody {
+        body: &body(db, item),
+        names: &body_resolution(db, item),
+        types: &infer(db, item).block,
+    };
+    let view_of = |called: &ItemKey| signed_out(db, ItemId::new(db, called.clone()));
+    let (decls, graph) = (DbDecl { db }, body_graph(db, item));
+    laros_base::maybe_grow(|| {
+        Arc::new(graph::signed_out(
+            &decls,
+            item.key(db),
+            of,
+            &graph,
+            &view_of,
+        ))
+    })
+}
+
+fn nothing_yet<'db>(
+    _db: &'db dyn Db,
+    _id: salsa::Id,
+    _last: Option<&Arc<SignedOut>>,
+    _item: ItemId<'db>,
+) -> Arc<SignedOut> {
+    Arc::default()
+}
 
 /// Which code of the block of `item` can run then, and what it gives.
 #[must_use]
