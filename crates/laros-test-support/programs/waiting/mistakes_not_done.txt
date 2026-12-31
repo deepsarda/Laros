@@ -25,15 +25,15 @@ A component that reads the database
 A day in the visitor's time zone, worked out in `db/`
 A draft that an `effect` saves at each change
 A failed save that shows nothing
-A field read from the database's answer, with `?.` and no `?` behind it
 A function of `db/` that asks who's signed in
+A function of the app that calls the one it's given, called without a `?`
 A function that changes state, handed by its name to one that calls it inside `.filter`
 A function that deletes a project for any member
 A function that gives back a handler
 A function that passes on an id without saying whose it is
 A header beside the element of the store that it reads
 A helper that reads a key of the app, called in a component
-A helper that reads from the database, called without a `?`
+A helper that starts a call for each item of a list with `Async.all`, called without a `?`
 A helper with `asOwner`, called by a function that knows who's signed in
 A key for a call that only asks for something
 A key of the app in an address that the browser is sent to
@@ -63,15 +63,17 @@ A page for everyone that shows a list for members
 A page of a member's area that doesn't say so itself
 A permission for messages that's asked for after the settings have loaded
 A permission for messages that's asked for as a box is ticked
+A price for each item, whose lambda hands the failure on to a `map` without a `?`
 A provider that counts its calls with a limited function
 A provider that saves when a member was last here
 A provider that sets a cookie of another file
 A provider that signs out a member who's blocked
 A public address that gives times in the visitor's zone
 A quote picked by chance in a function of `db/`
-A read from the database without its `?`
 A redirect for whoever hasn't seen the introduction, which the browser remembers
+A save compared with one of its errors, which forgets that the database can fail
 A save that gives up on the whole page when the network is gone
+A save's result, returned as it is, which forgets that the database can fail
 A sign-in that believes whoever the browser says it is
 A sorted list that nothing uses
 A status that doesn't name the limit of the function it runs
@@ -103,6 +105,7 @@ The width of the window, read while the component is worked out
 Two handlers in a record, and a click that picks one
 Two lists on one page that both call their choice `shown`
 Two parts of a page that keep their order in the address
+Whether a save worked, asked with `is Ok`, which forgets that the database can fail
 `@get` on a function outside of the routes
 `appended` alone on a line
 `with` alone on a line, to change a field

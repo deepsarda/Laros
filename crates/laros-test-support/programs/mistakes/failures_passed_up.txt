@@ -8,7 +8,7 @@ import { Product } from "~/lib/products"
 @public
 expose function string nameOf(string id) {
   Product? found = «db.products.byId(id)»
-!! R000.open  call: db.products.byId
+!! R001.missing  call: db.products.byId
   return found?.name ?? "Gone"
 }
 --- with lib/products.lr
@@ -18,7 +18,7 @@ import { Product } from "~/lib/products"
 tag Products
 @reads(Products)
 function Product? byId(string id) { return null }
---- corrected
+--- after the quick fix
 import { Product } from "~/lib/products"
 @public
 expose function string nameOf(string id) {
@@ -60,7 +60,7 @@ Row: E15.
 @public
 expose function string priceOf(string id) {
   number? price = «db.products.byId(id)»?.price
-!! R000.open  call: db.products.byId, chain: yes
+!! R001.missing-at-the-end  call: db.products.byId
   return if (price == null) "Sold out" else "@{price}"
 }
 --- with lib/products.lr
@@ -70,10 +70,21 @@ import { Product } from "~/lib/products"
 tag Products
 @reads(Products)
 function Product? byId(string id) { return null }
---- corrected
+--- after the quick fix
 @public
 expose function string priceOf(string id) {
   number? price = db.products.byId(id)?.price?
+  return if (price == null) "Sold out" else "@{price}"
+}
+--- corrected
+import { Product } from "~/lib/products"
+@public
+expose function string priceOf(string id) {
+  number? price = match (db.products.byId(id)) {
+    null => null
+    Product p => p.price
+    Failed => null
+  }
   return if (price == null) "Sold out" else "@{price}"
 }
 --- lookalike
@@ -92,14 +103,14 @@ function number inCart(string cart) { return db.lines.of(cart).length? }
 @public
 expose function string badge(string cart) {
   number count = «inCart(cart)»
-!! R000.open  call: inCart, through: db.lines.of
+!! R001.missing  call: inCart
   return if (count > 9) "9+" else "@{count}"
 }
 --- with db/lines.lr
 tag Lines
 @reads(Lines)
 function List<string> of(string cart) { return [cart] }
---- corrected
+--- after the quick fix
 function number inCart(string cart) { return db.lines.of(cart).length? }
 @public
 expose function string badge(string cart) {

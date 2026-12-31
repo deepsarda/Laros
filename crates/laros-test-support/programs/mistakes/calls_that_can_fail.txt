@@ -1,0 +1,480 @@
+A call that can fail hands its failure on with a `?`, or is the subject of a `match`. These are the longer ways to
+what can fail, and the places where nothing is needed.
+
+=== A total that two helpers work out from the database, called without a `?`
+Row: E15.
+--- wrong, lib/checkout.server.lr
+import { totalOf } from "~/lib/totals.server"
+@public
+expose function string summary(string cart) {
+  number total = «totalOf(cart)»
+!! R001.missing  call: totalOf
+  return "You pay @{total}"
+}
+--- with lib/totals.server.lr
+function number piecesIn(string cart) { return db.lines.of(cart).length? }
+export function number totalOf(string cart) {
+  number pieces = piecesIn(cart)?
+  return pieces * 10
+}
+--- with db/lines.lr
+tag Lines
+@reads(Lines)
+function List<string> of(string cart) { return [cart] }
+--- after the quick fix
+import { totalOf } from "~/lib/totals.server"
+@public
+expose function string summary(string cart) {
+  number total = totalOf(cart)?
+  return "You pay @{total}"
+}
+--- lookalike
+import { totalOf } from "~/lib/totals.server"
+@public
+expose function string summary(string cart) {
+  number total = totalOf(db.lines.of(cart)?)
+  return "You pay @{total}"
+}
+--- with lib/totals.server.lr
+function number piecesIn(List<string> lines) { return lines.length }
+export function number totalOf(List<string> lines) {
+  number pieces = piecesIn(lines)
+  return pieces * 10
+}
+--- with db/lines.lr
+tag Lines
+@reads(Lines)
+function List<string> of(string cart) { return [cart] }
+
+=== Two functions that call each other to count the pages of a tree, without their `?`
+Row: E15.
+--- wrong, lib/pages.server.lr
+@public
+expose function string size(string id) {
+  number pages = «pagesBelow(id)»
+!! R001.missing  call: pagesBelow
+  return "@{pages} pages"
+}
+function number pagesBelow(string id) {
+  mut number count = 0
+  for (string child of db.pages.below(id)?) {
+    count += «withItsOwn(child)»
+!! R001.missing  call: withItsOwn
+  }
+  return count
+}
+function number withItsOwn(string id) { return pagesBelow(id)? + 1 }
+--- with db/pages.lr
+tag Pages
+@reads(Pages)
+function List<string> below(string id) { return [] }
+--- after the quick fix
+@public
+expose function string size(string id) {
+  number pages = pagesBelow(id)?
+  return "@{pages} pages"
+}
+function number pagesBelow(string id) {
+  mut number count = 0
+  for (string child of db.pages.below(id)?) {
+    count += withItsOwn(child)?
+  }
+  return count
+}
+function number withItsOwn(string id) { return pagesBelow(id)? + 1 }
+--- lookalike
+record Page { string id; List<Page> below }
+@public
+expose function string size(string id) {
+  Page page = Page { id: id, below: [Page { id: "about", below: [] }] }
+  number pages = pagesBelow(page)
+  return "@{pages} pages"
+}
+function number pagesBelow(Page page) {
+  mut number count = 0
+  for (Page child of page.below) {
+    count += withItsOwn(child)
+  }
+  return count
+}
+function number withItsOwn(Page page) { return pagesBelow(page) + 1 }
+
+=== How many there are, counted on the database's answer without a `?` at the end
+Row: E15.
+--- wrong, lib/cart.server.lr
+@public
+expose function string badge(string cart) {
+  number count = «db.lines.of(cart)».length
+!! R001.missing-at-the-end  call: db.lines.of
+  return if (count > 9) "9+" else "@{count}"
+}
+--- with db/lines.lr
+tag Lines
+@reads(Lines)
+function List<string> of(string cart) { return [cart] }
+--- after the quick fix
+@public
+expose function string badge(string cart) {
+  number count = db.lines.of(cart).length?
+  return if (count > 9) "9+" else "@{count}"
+}
+--- lookalike
+@public
+expose function string badge(string cart) {
+  List<string> lines = db.lines.of(cart)?
+  number count = lines.length
+  return if (count > 9) "9+" else "@{count}"
+}
+
+=== Whether a save worked, asked with `is Ok`, which forgets that the database can fail
+Row: E15.
+--- wrong, lib/tags.server.lr
+@public
+expose function string addTag(string name) {
+  if («db.tags.create(name)» is Ok) { return "Saved" }
+!! R000.open  call: db.tags.create
+  return "That name is taken"
+}
+--- with db/tags.lr
+union TagError = Taken | TooLong
+tag Tags
+@writes(Tags)
+function Result<string, TagError> create(string name) {
+  if (name.length > 20) { return Err(TooLong) }
+  return Ok(name)
+}
+--- corrected
+@public
+expose function string addTag(string name) {
+  return match (db.tags.create(name)) {
+    Ok(_) => "Saved"
+    Err(_) => "That name is taken"
+    Failed => raise
+  }
+}
+--- lookalike
+union NameError = Empty | TooLong
+function Result<string, NameError> checkName(string name) {
+  if (name == "") { return Err(Empty) }
+  if (name.length > 20) { return Err(TooLong) }
+  return Ok(name)
+}
+@public
+expose function string fits(string name) {
+  if (checkName(name) is Ok) { return "That fits" }
+  return "Take another name"
+}
+
+=== A save compared with one of its errors, which forgets that the database can fail
+Row: E15.
+--- wrong, lib/seats.server.lr
+import { SeatError } from "~/lib/seat"
+@public
+expose function string takeSeat(string seat) {
+  if («db.seats.take(seat)» == Err(Gone)) { return "Somebody was faster" }
+!! R000.open  call: db.seats.take
+  return "It's yours"
+}
+--- with lib/seat.lr
+union SeatError = Gone | Closed
+--- with db/seats.lr
+import { SeatError } from "~/lib/seat"
+tag Seats
+@writes(Seats)
+function Result<string, SeatError> take(string seat) {
+  if (seat == "") { return Err(Gone) }
+  return Ok(seat)
+}
+--- corrected
+@public
+expose function string takeSeat(string seat) {
+  return match (db.seats.take(seat)) {
+    Ok(_) => "It's yours"
+    Err(Gone) => "Somebody was faster"
+    Err(Closed) => "The hall is closed"
+    Failed => raise
+  }
+}
+--- lookalike
+import { SeatError } from "~/lib/seat"
+function Result<string, SeatError> firstOf(List<string> seats) {
+  return match (seats.first) {
+    null => Err(Gone)
+    string seat => Ok(seat)
+  }
+}
+@public
+expose function string freeSeat() {
+  if (firstOf(db.seats.free()?) == Err(Gone)) { return "Nothing left" }
+  return "There are seats"
+}
+--- with lib/seat.lr
+union SeatError = Gone | Closed
+--- with db/seats.lr
+tag Seats
+@reads(Seats)
+function List<string> free() { return ["A1"] }
+
+=== A save's result, returned as it is, which forgets that the database can fail
+Row: E15.
+--- wrong, lib/notes.server.lr
+import { NoteError } from "~/lib/note"
+@public
+expose function Result<string, NoteError> addNote(string text) { return «db.notes.add(text)» }
+!! R000.open  call: db.notes.add
+--- with lib/note.lr
+union NoteError = Empty | TooLong
+--- with db/notes.lr
+import { NoteError } from "~/lib/note"
+tag Notes
+@writes(Notes)
+function Result<string, NoteError> add(string text) {
+  if (text == "") { return Err(Empty) }
+  return Ok(text)
+}
+--- corrected
+import { NoteError } from "~/lib/note"
+@public
+expose function Result<string, NoteError> addNote(string text) { return Ok(db.notes.add(text)?) }
+--- lookalike
+import { NoteError } from "~/lib/note"
+@public
+expose function Result<string, NoteError> addNote(string text) { return checkNote(text) }
+function Result<string, NoteError> checkNote(string text) {
+  if (text == "") { return Err(Empty) }
+  return Ok(text)
+}
+
+=== An action's function that saves two things, the first one without its `?`
+What the function gives back needs none: the action's `status` has its failure.
+Row: E15.
+--- wrong, ui/pair.component.lr
+import { addTodo } from "~/lib/todos.server"
+component Pair(string first, string second) {
+  Action<void, void> add = action(() => {
+    «addTodo(first)»
+!! R001.missing  call: addTodo
+    addTodo(second)
+  })
+  <button on:click=@{() => add.run()}>Add both</button>
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string title) { db.todos.add(title)? }
+--- with db/todos.lr
+tag Todos
+@writes(Todos)
+function void add(string title) { }
+--- after the quick fix
+import { addTodo } from "~/lib/todos.server"
+component Pair(string first, string second) {
+  Action<void, void> add = action(() => {
+    addTodo(first)?
+    addTodo(second)
+  })
+  <button on:click=@{() => add.run()}>Add both</button>
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+component One(string title) {
+  Action<void, void> add = action(() => addTodo(title))
+  <button on:click=@{() => add.run()}>Add it</button>
+}
+
+=== A helper whose `match` raises the failure again, called without a `?`
+Row: E15.
+--- wrong, lib/posts.server.lr
+@public
+expose function string heading() {
+  List<string> titles = «titlesOrRaise()»
+!! R001.missing  call: titlesOrRaise
+  return titles.first ?? "No posts yet"
+}
+function List<string> titlesOrRaise() {
+  return match (db.posts.titles()) {
+    List<string> titles => titles.take(10)
+    Failed => raise
+  }
+}
+--- with db/posts.lr
+tag Posts
+@reads(Posts)
+function List<string> titles() { return ["Hello"] }
+--- after the quick fix
+@public
+expose function string heading() {
+  List<string> titles = titlesOrRaise()?
+  return titles.first ?? "No posts yet"
+}
+function List<string> titlesOrRaise() {
+  return match (db.posts.titles()) {
+    List<string> titles => titles.take(10)
+    Failed => raise
+  }
+}
+--- lookalike
+@public
+expose function string heading() {
+  List<string> titles = titlesOrNone()
+  return titles.first ?? "No posts yet"
+}
+function List<string> titlesOrNone() {
+  return match (db.posts.titles()) {
+    List<string> titles => titles.take(10)
+    Failed => []
+  }
+}
+
+=== Two calls that start together with `Async.all`, without their `?`
+Row: E15.
+--- wrong, lib/prices.server.lr
+@public
+expose function number both(string one, string other) {
+  List<number> prices = Async.all(
+    «db.prices.of(one)»,
+!! R001.missing  call: db.prices.of
+    «db.prices.of(other)»
+!! R001.missing  call: db.prices.of
+  )
+  return prices.sum()
+}
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function number of(string id) { return 1 }
+--- after the quick fix
+@public
+expose function number both(string one, string other) {
+  List<number> prices = Async.all(
+    db.prices.of(one)?,
+    db.prices.of(other)?
+  )
+  return prices.sum()
+}
+--- lookalike
+@public
+expose function number both(string one, string other) {
+  List<Result<number, RequestError<never>>> prices = Async.settled(db.prices.of(one), db.prices.of(other))
+  mut number total = 0
+  for (Result<number, RequestError<never>> price of prices) {
+    total += match (price) {
+      Ok(value) => value
+      Err(_) => 0
+    }
+  }
+  return total
+}
+
+=== A price for each item, whose lambda hands the failure on to a `map` without a `?`
+Row: E15.
+--- wrong, lib/prices.server.lr
+@public
+expose function List<string> labels(List<string> ids) {
+  return «ids.map((string id) => labelOf(id)?)»
+!! R001.missing  call: ids.map
+}
+function string labelOf(string id) {
+  number price = db.prices.of(id)?
+  return "@{id}: @{price}"
+}
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function number of(string id) { return 1 }
+--- after the quick fix
+@public
+expose function List<string> labels(List<string> ids) {
+  return ids.map((string id) => labelOf(id)?)?
+}
+function string labelOf(string id) {
+  number price = db.prices.of(id)?
+  return "@{id}: @{price}"
+}
+--- lookalike
+@public
+expose function List<string> labels(List<string> ids) {
+  return ids.map((string id) => labelOf(id))
+}
+function string labelOf(string id) { return "Item @{id}" }
+
+=== A helper that starts a call for each item of a list with `Async.all`, called without a `?`
+Row: E15.
+--- wrong, lib/prices.server.lr
+@public
+expose function number total(List<string> ids) {
+  List<number> prices = «pricesOf(ids)»
+!! R001.missing  call: pricesOf
+  return prices.sum()
+}
+function List<number> pricesOf(List<string> ids) {
+  return Async.all(ids, (string id) => db.prices.of(id)?)
+}
+--- with db/prices.lr
+tag Prices
+@reads(Prices)
+function number of(string id) { return 1 }
+--- after the quick fix
+@public
+expose function number total(List<string> ids) {
+  List<number> prices = pricesOf(ids)?
+  return prices.sum()
+}
+function List<number> pricesOf(List<string> ids) {
+  return Async.all(ids, (string id) => db.prices.of(id)?)
+}
+--- lookalike
+@public
+expose function number total(List<string> ids) {
+  List<number> prices = pricesOf(ids)
+  return prices.sum()
+}
+function List<number> pricesOf(List<string> ids) {
+  return Async.all(ids, (string id) => priceOf(id))
+}
+function number priceOf(string id) {
+  return match (db.prices.of(id)) {
+    number price => price
+    Failed => 0
+  }
+}
+
+=== A function of the app that calls the one it's given, called without a `?`
+Row: E15.
+--- wrong, lib/names.server.lr
+@public
+expose function string names(List<string> ids) {
+  List<string> found = «inOrder(ids, (string id) => db.people.nameOf(id)?)»
+!! R001.missing  call: inOrder
+  return found.join(", ")
+}
+function List<string> inOrder(List<string> ids, string read(string id)) {
+  mut List<string> all = []
+  for (string id of ids) { all = all.appended(read(id)?) }
+  return all.sorted()
+}
+--- with db/people.lr
+tag People
+@reads(People)
+function string nameOf(string id) { return "Ada" }
+--- after the quick fix
+@public
+expose function string names(List<string> ids) {
+  List<string> found = inOrder(ids, (string id) => db.people.nameOf(id)?)?
+  return found.join(", ")
+}
+function List<string> inOrder(List<string> ids, string read(string id)) {
+  mut List<string> all = []
+  for (string id of ids) { all = all.appended(read(id)?) }
+  return all.sorted()
+}
+--- lookalike
+@public
+expose function string names(List<string> ids) {
+  List<string> found = inOrder(ids, (string id) => "Guest @{id}")
+  return found.join(", ")
+}
+function List<string> inOrder(List<string> ids, string write(string id)) {
+  mut List<string> all = []
+  for (string id of ids) { all = all.appended(write(id)) }
+  return all.sorted()
+}
