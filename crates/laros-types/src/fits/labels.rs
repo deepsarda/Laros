@@ -4,7 +4,7 @@
 use laros_base::{ItemKind, Name};
 use laros_hir::StdId;
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::decl::{ConstraintSig, DeclDb, FnSig, ParamSig, TypeDeclKind, UnionMemberKind};
 use crate::ty::{FnTy, Prim, Ty, TypeDefId};
 
 /// `ty` without its label, and whether it had one.
@@ -91,6 +91,22 @@ pub(crate) fn with_labeled_answer(declares: &Ty, ty: &Ty) -> Ty {
         }
         _ => ty.clone(),
     }
+}
+
+/// Whether the library function with the signature `called` only asks the function that it's given for `param` about a
+/// value: a test like that of `filter`, an order like that of `sortedWith`, and a key that it compares, like that of
+/// `sortedBy` (Language specification → Effects and contexts → Functions as values, rule 1).
+#[must_use]
+pub fn is_question(called: &FnSig, param: &ParamSig) -> bool {
+    let Ty::Fn(function) = param.ty.behind_null() else {
+        return false;
+    };
+    let is_compared = |it: &ConstraintSig| {
+        let interface = it.interface.as_ref();
+        function.ret == Ty::Param(it.param)
+            && interface.is_some_and(|it| it.is_std(StdId::COMPARABLE))
+    };
+    is_test(function) || is_order(function) || called.constraints.iter().any(is_compared)
 }
 
 fn is_test(function: &FnTy) -> bool {

@@ -38,6 +38,8 @@ pub enum BodyPlace {
     /// What an event calls that's named in its attribute, like the `clear` of `on:click=@{clear}`. A lambda that's
     /// written there has its own.
     Event(ElementId, u32),
+    /// The same for the argument of a call, like the `addTodo` of `action(addTodo)`.
+    Handed(ExprId),
     /// The block of an `after response`.
     AfterResponse(StmtId),
 }

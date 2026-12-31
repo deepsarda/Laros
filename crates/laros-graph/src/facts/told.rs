@@ -149,7 +149,9 @@ impl<'a> Place<'a> {
                 value.map_or(Around::Markup, Around::Value)
             }
             // Any other function has the context of whoever calls it.
-            BodyPlace::Function(_) | BodyPlace::Event(..) => Around::Code(NoteId::Handler),
+            BodyPlace::Function(_) | BodyPlace::Handed(_) | BodyPlace::Event(..) => {
+                Around::Code(NoteId::Handler)
+            }
             BodyPlace::Effect(_) => Around::Code(NoteId::AnEffect),
             BodyPlace::Mount(_) => Around::Code(NoteId::AMount),
             BodyPlace::Cleanup(_) => Around::Code(NoteId::ACleanup),

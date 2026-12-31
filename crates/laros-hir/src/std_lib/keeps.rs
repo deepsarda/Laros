@@ -7,11 +7,14 @@
 //! the server confirms). A form's `start:` isn't kept: it runs as the form is made, and again
 //! at each reset. The other options, `label:`, `waiting:` and `afterSubmit:`, take no function.
 
+use laros_base::{ItemKey, Name};
+
 use super::table::STD_TABLE;
+use super::{LibraryFile, LibraryOwner, find};
 
 /// How a built-in uses a function it keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum KeptAs {
+pub enum KeptAs {
     /// The task of an action or a form (Expressions → Calls, rule 7).
     Task,
     /// Handler code: an `onDone:` (Effects and contexts → Contexts).
@@ -19,6 +22,21 @@ pub(crate) enum KeptAs {
     /// It answers a question about a value, and is `pure`: the `by:` of an action, an
     /// optimistic change (Effects and contexts → Functions as values).
     Question,
+}
+
+impl KeptAs {
+    /// How the function `key` of the library uses the function that it's given for `param`. `None` where it keeps none.
+    #[must_use]
+    pub fn of(key: &ItemKey, param: &Name) -> Option<Self> {
+        let called = key.name.ident()?.as_str();
+        let params = if let LibraryOwner::Std(owner) = LibraryFile::at(&key.file)?.owner() {
+            owner.keeps().of_method(called)
+        } else {
+            find(called)?.keeps().params
+        };
+        let param = params.iter().find(|it| it.name == param.as_str());
+        param.map(|param| param.kept_as)
+    }
 }
 
 /// A parameter whose function is kept.
@@ -86,10 +104,21 @@ impl Keeps {
             KeptParam::at(0, "f", KeptAs::Task),
             KeptParam::option("onDone", KeptAs::Handler),
         ],
+        methods: Self::RUN.methods,
+    };
+
+    /// A run and a form, which both have `.optimistic`.
+    pub(super) const RUN: Self = Self {
+        params: &[],
         methods: &[(
             "optimistic",
             &[KeptParam::at(1, "change", KeptAs::Question)],
         )],
+    };
+
+    pub(super) const OPTIMISTIC: Self = Self {
+        params: &[],
+        methods: &[("update", &[KeptParam::at(0, "change", KeptAs::Question)])],
     };
 
     /// What the method `name` of the value it gives keeps.

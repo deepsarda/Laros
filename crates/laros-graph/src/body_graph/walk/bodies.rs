@@ -193,11 +193,10 @@ impl Walk<'_> {
             (InnerBodyOrigin::Lambda, _) => true,
         };
         let node = self.node(NodeKind::Value(ValueNode::Function(id)), cause, ty);
-        let region = if self.handlers.contains(&id) {
-            Region::Fixed(Context::Handler)
-        } else {
-            Region::Callers
-        };
+        let region = self
+            .fixed
+            .get(&id)
+            .map_or(Region::Callers, |&it| Region::Fixed(it));
         let place = BodyPlace::Function(id);
         self.body_at(place, Some(region), None, Some(node), |this| {
             for &(param, _) in &inner.params {
@@ -313,7 +312,7 @@ impl Walk<'_> {
         for capture in std::mem::take(&mut self.captures) {
             self.hold(&capture, &mut held);
         }
-        let declared = self.declared;
+        let (declared, fixed) = (self.declared, self.fixed);
         let bodies = self.bodies.into_iter().enumerate();
         let bodies = bodies.map(
             |(
@@ -338,6 +337,12 @@ impl Walk<'_> {
                     })
                 });
                 graph.links = links.collect();
+                // The action may stand behind the function that's its task.
+                if let BodyPlace::Function(function) = graph.id.place
+                    && let Some(&context) = fixed.get(&function)
+                {
+                    graph.regions[0] = Region::Fixed(context);
+                }
                 graph
             },
         );

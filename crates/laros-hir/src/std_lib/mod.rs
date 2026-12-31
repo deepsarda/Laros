@@ -10,7 +10,8 @@ mod table;
 use std::fmt;
 
 pub use currency::CurrencyId;
-pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
+pub use keeps::KeptAs;
+pub(crate) use keeps::{KeptParam, is_keeping_method};
 pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryMarks, LibraryOwner};
 pub(crate) use library::{has_mark, text_argument};
 pub use runs::{Ambient, ContextOp, Place, PlaceSet, Runs};

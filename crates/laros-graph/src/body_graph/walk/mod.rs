@@ -5,10 +5,11 @@
 mod blocks;
 mod bodies;
 mod calls;
+mod handed;
 mod markup;
 mod reads;
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use laros_base::{ArenaMap, ItemKey};
 use laros_hir::{Body, BodyResolution, ExprId, FileKind, InnerBodyId, LocalId, ValueKind};
@@ -40,7 +41,7 @@ pub fn graph_of(db: &dyn DeclDb, item: &ItemKey, file: FileKind, of: TypedBody<'
         bodies: Vec::new(),
         here: 0,
         functions: functions_of(of),
-        handlers: of.body.event_handler_bodies(),
+        fixed: BTreeMap::new(),
         declared: ArenaMap::new(),
         locals: ArenaMap::new(),
         homes: ArenaMap::new(),
@@ -92,8 +93,8 @@ struct Walk<'a> {
     here: usize,
     /// Which function each name of one stands for.
     functions: ArenaMap<LocalId, InnerBodyId>,
-    /// The lambdas that events call.
-    handlers: BTreeSet<InnerBodyId>,
+    /// The context of each function that's handed to something that fixes it.
+    fixed: BTreeMap<InnerBodyId, Context>,
     /// The body and the node of each function that's declared in a block.
     declared: ArenaMap<LocalId, (usize, u32)>,
     /// What each name stands for: its own node, or for one that a pattern binds, what the pattern matched.

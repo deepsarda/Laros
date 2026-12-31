@@ -26,7 +26,7 @@ pub(crate) use functions::{
     as_function, as_given, as_held, methods_as_fields, names_of_params, of_a_package,
 };
 pub use impls::{ImplOf, impl_of};
-pub use labels::{apply_pii, peel_pii};
+pub use labels::{apply_pii, is_question, peel_pii};
 pub(crate) use labels::{
     for_a_labeled, holds_label, label_in, method_of_a_labeled, needed_of, password_in,
     with_labeled_answer, with_labeled_parts, without_label, without_wrappers, worked_out,

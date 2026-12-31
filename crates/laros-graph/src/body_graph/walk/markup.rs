@@ -179,7 +179,12 @@ impl Walk<'_> {
         if attr.prefix == AttrPrefix::On
             && let AttrValue::Value(value) = attr.value
         {
-            self.event(at, value, part);
+            let mut reads = Vec::new();
+            let place = BodyPlace::Event(at.0, at.1);
+            self.read_handed(value, place, Context::Handler, &mut reads);
+            // The part doesn't show the function, and depends only on what picks it.
+            reads.retain(|read| read.is_condition);
+            self.uses(&reads, part);
             return;
         }
         let ty = match attr.value {
@@ -201,28 +206,6 @@ impl Walk<'_> {
         };
         for node in [part].into_iter().chain(sink) {
             self.uses(&reads, node);
-        }
-    }
-}
-
-impl Walk<'_> {
-    /// Walks what an event calls. The part doesn't show it, and depends only on what picks it.
-    fn event(&mut self, at: (ElementId, u32), value: ExprId, part: u32) {
-        let of = self.of;
-        let mut reads = self.reads(value);
-        reads.retain(|read| read.is_condition);
-        self.uses(&reads, part);
-        let is_lambda = |value: &ExprId| matches!(of.body.exprs[*value], Expr::Lambda(_));
-        let mut named = of.body.values_of(value);
-        named.retain(|value| !is_lambda(value));
-        if !named.is_empty() {
-            let place = BodyPlace::Event(at.0, at.1);
-            self.block_at(place, Context::Handler, None, |this| {
-                for function in named {
-                    let cause = this.enter(Origin::Expr(function));
-                    this.call(function, function, &[], cause, &mut Vec::new());
-                }
-            });
         }
     }
 }

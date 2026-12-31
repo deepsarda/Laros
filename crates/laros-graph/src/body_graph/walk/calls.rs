@@ -24,13 +24,13 @@ impl Walk<'_> {
         reads: &mut Vec<Read>,
     ) {
         let of = self.of;
-        let args = args.iter().map(|arg| arg.value);
         let receiver = if let Expr::Field { base, .. } = of.body.exprs[callee] {
             Some(base)
         } else {
             None
         };
         let Some(called) = self.callee(expr, callee) else {
+            let args = args.iter().map(|arg| arg.value);
             self.made_from(receiver.into_iter().chain(args), reads);
             return;
         };
@@ -45,11 +45,12 @@ impl Walk<'_> {
             Some(MemberRef::StdMember { updates: true, .. })
         );
         let ty = of.types.expr_ty.get(expr).cloned();
-        let node = self.call_node(called, cause, ty);
+        let node = self.call_node(called.clone(), cause, ty);
         let mut given = Vec::new();
-        for value in held_in.or(receiver).into_iter().chain(args) {
+        if let Some(value) = held_in.or(receiver) {
             self.read(value, &mut given);
         }
+        self.read_args(&called, receiver.is_some(), args, &mut given);
         let kind = if is_exposed {
             LinkKind::Argument
         } else {

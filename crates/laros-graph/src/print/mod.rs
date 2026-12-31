@@ -66,6 +66,7 @@ impl<'a> Names<'a> {
                 BodyPlace::Cleanup(_) => "cleanup".to_owned(),
                 BodyPlace::Timer(timer) => word(Origin::Expr(timer)),
                 BodyPlace::Event(element, at) => word(Origin::Attr(element, at)),
+                BodyPlace::Handed(_) => "handed".to_owned(),
                 BodyPlace::AfterResponse(_) => "after response".to_owned(),
             };
             let number = numbers.entry(word.clone()).or_default();
