@@ -69,10 +69,7 @@ fn each_context_changes_state_starts_calls_and_runs_where_its_row_says() {
                 ("anywhere", PlaceSet::of(&Place::ALL)),
                 ("the browser", PlaceSet::of(&[Place::BrowserPage])),
                 ("a web worker", PlaceSet::of(&[Place::BrowserWorker])),
-                (
-                    "wherever its library runs: the browser, or a server",
-                    PlaceSet::of(&[Place::BrowserPage, Place::Server, Place::Build]),
-                ),
+                ("wherever its library runs", PlaceSet::of(&Place::ALL)),
                 (
                     "a server, or the build",
                     PlaceSet::of(&[Place::Server, Place::Build]),
@@ -99,7 +96,7 @@ fn each_context_allows_just_the_ops_that_the_design_gives_it() {
         (Context::Initializer, &[StartRead]),
         (Context::Handler, &[State, StartRead, StartRun, Dom]),
         (Context::Effect, &[Dom]),
-        (Context::Foreign, &[Dom]),
+        (Context::Foreign, &[]),
         (Context::Server, &[StartRead, StartRun, CallWrite, Waits]),
         (Context::Test, &[StartRead, StartRun, CallWrite, Waits]),
         (Context::Task, &[StartRead, StartRun, CallWrite, Waits, Dom]),
