@@ -1,2 +1,6 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
+
+A page and a function with `@get` for one address
+A page that stayed where a redirect already leads away
+Two functions with `@post` for one address

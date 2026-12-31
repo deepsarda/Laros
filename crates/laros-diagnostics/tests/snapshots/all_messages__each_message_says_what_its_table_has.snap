@@ -1280,6 +1280,14 @@ F063.no-type: The types of `«name»` aren't all written out in `«file»`
     - If it's a class, write a type behind each field and each method, for example: `tags: string[] = []`. What's `private` needs none.
 F063.broken: Laros can't read `«file»`, because something is wrong in its line «line»
     - Mend that line first. Your editor shows what it is when you open the file.
+F064.page: `«address»` already has a page, in `«place»`
+    - If both are the same page, take one of them out.
+    - If they aren't, put one of them in another folder. A folder in parentheses, like `(app)`, isn't part of the address.
+F064.page-of-other-names: `«address»` already has a page, in `«place»`
+    - If both are the same page, take one of them out.
+    - If they aren't, put one of them in another folder. `«other»` and `«own»` stand for the same part of an address, whatever they're called.
+F064.in-place-of-a-page: `«address»` already has a `«file»`, in `«place»`
+    - Take one of them out. A folder in parentheses, like `(app)`, isn't part of the address, so both are for the same pages.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»` in place of the name

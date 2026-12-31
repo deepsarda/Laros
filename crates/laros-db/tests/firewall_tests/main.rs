@@ -49,6 +49,7 @@ mod project_names;
 mod provided_values;
 mod providers_checked_again;
 mod receipts_checked_again;
+mod routes_after_an_edit;
 mod saved_types_of_packages;
 mod settings_checked_again;
 mod signature_types;
@@ -228,6 +229,7 @@ const KEYLESS: &[&str] = &[
     "declared_names",
     "project_and_route_diagnostics",
     "once_per_app",
+    "route_table",
     "signed_in",
 ];
 

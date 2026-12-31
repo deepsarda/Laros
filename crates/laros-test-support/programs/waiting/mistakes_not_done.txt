@@ -1,2 +1,6 @@
 The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
+
+A page and a function with `@get` for one address
+A page that stayed where a redirect already leads away
+Two functions with `@post` for one address

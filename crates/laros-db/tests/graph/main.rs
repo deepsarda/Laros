@@ -6,3 +6,4 @@
 
 mod left;
 mod product_page;
+mod routes;

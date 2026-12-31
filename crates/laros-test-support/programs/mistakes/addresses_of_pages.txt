@@ -1,0 +1,226 @@
+The addresses that the folders of `routes/` make: each has one answer.
+
+=== Two pages for one address, in two groups
+Row: E38.
+--- wrong, routes/(marketing)/pricing/page.lr
+page «Pricing»() {
+!! F064.page  address: /pricing, place: routes/(app)/pricing/page.lr:1
+  <h1>Pricing</h1>
+}
+--- with routes/(app)/pricing/page.lr
+page Plans() {
+  <h1>Your plan</h1>
+}
+--- corrected, routes/(marketing)/pricing/page.lr
+page Pricing() {
+  <h1>Pricing</h1>
+}
+--- with routes/(app)/plan/page.lr
+page Plans() {
+  <h1>Your plan</h1>
+}
+--- lookalike, routes/(marketing)/page.lr
+page Home() {
+  <h1>Tea for everyone</h1>
+}
+--- with routes/(app)/dashboard/page.lr
+page Dashboard() {
+  <h1>Your orders</h1>
+}
+--- with routes/pricing/page.lr
+page Pricing() {
+  <h1>Pricing</h1>
+}
+
+=== A home page in a group, and the one of the start beside it
+Row: E38.
+--- wrong, routes/page.lr
+page «Home»() {
+!! F064.page  address: /, place: routes/(shop)/page.lr:1
+  <h1>Hello</h1>
+}
+--- with routes/(shop)/page.lr
+page Shop() {
+  <h1>Our teas</h1>
+}
+--- corrected, routes/(shop)/page.lr
+page Shop() {
+  <h1>Our teas</h1>
+}
+--- lookalike, routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- with routes/(shop)/teas/page.lr
+page Shop() {
+  <h1>Our teas</h1>
+}
+
+=== Two folders in brackets for one part of the address
+Row: E38.
+--- wrong, routes/blog/[slug]/page.lr
+page «Post»(string slug) {
+!! F064.page-of-other-names  address: /blog/[slug], place: routes/blog/[id]/page.lr:1, other: [id], own: [slug]
+  <h1>@{slug}</h1>
+}
+--- with routes/blog/[id]/page.lr
+page PostById(number id) {
+  <h1>Post @{id}</h1>
+}
+--- corrected, routes/blog/[slug]/page.lr
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}
+--- with routes/blog/by-number/[id]/page.lr
+page PostById(number id) {
+  <h1>Post @{id}</h1>
+}
+--- lookalike, routes/blog/[slug]/page.lr
+page Post(string slug) {
+  <h1>@{slug}</h1>
+}
+--- with routes/blog/page.lr
+page Blog() {
+  <h1>Every post</h1>
+}
+--- with routes/blog/new/page.lr
+page NewPost() {
+  <h1>A new post</h1>
+}
+--- with routes/blog/[...path]/page.lr
+page OldPost(List<string> path) {
+  <h1>@{path.join(" ")}</h1>
+}
+
+=== Two pages for what isn't found, one of them in a group
+Row: E38.
+--- wrong, routes/not-found.lr
+page «NotFound»() {
+!! F064.in-place-of-a-page  address: /, file: not-found.lr, place: routes/(app)/not-found.lr:1
+  <h1>Nothing here</h1>
+}
+--- with routes/(app)/not-found.lr
+page NothingInTheApp() {
+  <h1>Nothing here</h1>
+}
+--- corrected, routes/not-found.lr
+page NotFound() {
+  <h1>Nothing here</h1>
+}
+--- with routes/(app)/page.lr
+page Home() {
+  <h1>Your orders</h1>
+}
+--- lookalike, routes/not-found.lr
+page NotFound() {
+  <h1>Nothing here</h1>
+}
+--- with routes/page.lr
+page Home() {
+  <h1>Hello</h1>
+}
+--- with routes/orders/not-found.lr
+page NoOrder() {
+  <h1>There's no such order</h1>
+}
+
+=== A page and a function with `@get` for one address
+Row: E38.
+--- wrong, routes/orders/route.server.lr
+@public @get
+function Response «orders»(Request req) {
+!! F064.anything-else  address: /orders, what: a page, place: routes/orders/page.lr:1
+  return Response(200, body: "[]", type: "application/json")
+}
+--- with routes/orders/page.lr
+page Orders() {
+  <h1>Your orders</h1>
+}
+--- corrected, routes/api/orders/route.server.lr
+@public @get
+function Response orders(Request req) {
+  return Response(200, body: "[]", type: "application/json")
+}
+--- with routes/orders/page.lr
+page Orders() {
+  <h1>Your orders</h1>
+}
+--- lookalike, routes/orders/route.server.lr
+@public @post
+function Response order(Request req) {
+  return Response(201)
+}
+--- with routes/orders/page.lr
+page Orders() {
+  <h1>Your orders</h1>
+}
+
+=== Two functions with `@post` for one address
+Row: E38.
+--- wrong, routes/api/orders/route.server.lr
+@public @post
+function Response createOrder(Request req) {
+  return Response(201)
+}
+
+@public @post
+function Response «importOrders»(Request req) {
+!! F064.function  method: POST, address: /api/orders, other: createOrder, place: routes/api/orders/route.server.lr:2
+  return Response(202)
+}
+--- corrected, routes/api/orders/route.server.lr
+@public @post
+function Response createOrder(Request req) {
+  return Response(201)
+}
+--- with routes/api/orders/import/route.server.lr
+@public @post
+function Response importOrders(Request req) {
+  return Response(202)
+}
+--- lookalike, routes/api/orders/route.server.lr
+@public @get
+function Response orders(Request req) {
+  return Response(200, body: "[]", type: "application/json")
+}
+
+@public @post
+function Response createOrder(Request req) {
+  return Response(201)
+}
+
+=== A page that stayed where a redirect already leads away
+Row: E38.
+--- wrong, app.config.lr
+config {
+  redirects { «"/pricing"»: "/plans" }
+!! F064.anything-else  address: /pricing, what: a page, place: routes/pricing/page.lr:1
+}
+--- with routes/plans/page.lr
+page Plans() {
+  <h1>Our plans</h1>
+}
+--- with routes/pricing/page.lr
+page Pricing() {
+  <h1>Pricing</h1>
+}
+--- corrected
+config {
+  redirects { "/pricing": "/plans" }
+}
+--- with routes/plans/page.lr
+page Plans() {
+  <h1>Our plans</h1>
+}
+--- lookalike
+config {
+  redirects { "/pricing": "/plans" }
+}
+--- with routes/plans/page.lr
+page Plans() {
+  <h1>Our plans</h1>
+}
+--- with routes/pricing/europe/page.lr
+page Europe() {
+  <h1>Prices in Europe</h1>
+}
