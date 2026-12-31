@@ -66,6 +66,39 @@ component Search(string topic) {
   <input field=@{text} aria-label=@{"Search in @{topic}"} />
 }
 
+=== An `effect` that calls a function of a store
+From: React, with a context.
+Row: E1.
+--- wrong, ui/tea.component.lr
+import { Seen } from "~/ui/seen.store"
+component Tea(string name) uses Seen {
+  effect { «Seen.add(name)» }
+!! E001.effect  who: An `effect`
+!!   does: calls `Seen.add`, which changes `teas`
+  <h2>@{name}</h2>
+}
+--- with ui/seen.store.lr
+store Seen {
+  mut List<string> teas = []
+  function void add(string tea) { teas.append(tea) }
+}
+--- corrected
+import { Seen } from "~/ui/seen.store"
+component Tea(string name) uses Seen {
+  mut boolean isOpen = false
+  <button on:click=@{() => {
+    isOpen = true
+    Seen.add(name)
+  }}>@{name}</button>
+  if (isOpen) { <p>A fine tea.</p> }
+}
+--- lookalike
+import { Seen } from "~/ui/seen.store"
+component Tea(string name) uses Seen {
+  effect { log.debug("seen", tea: name, before: Seen.teas.length) }
+  <button on:click=@{() => Seen.add(name)}>@{name}</button>
+}
+
 === An `effect` that adds to a list of the state
 Row: E1.
 --- wrong, ui/history.component.lr

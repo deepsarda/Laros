@@ -51,7 +51,6 @@ E7   a handler calls a write directly
 E8   a handler waits
 E9   `dom` in a component's body, on a server, in a worker
 E12  a call alone on a line does nothing
-E13  a plain value reads changing state through a function
 E14  code must run where it can't, also through helpers and methods
 E15  a `?` is missing, also where only the platform can fail
 E16  a `?` has nothing to pass on

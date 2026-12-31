@@ -294,7 +294,7 @@ component Badge() uses Cart {
   function number pieces() { return Cart.teas.length }
   function string shown() { return "@{pieces()} teas" }
   string text = «shown()»
-!! T000.open
+!! T032.goes-stale-by-a-call  name: text, called: shown(), read: Cart.teas, line: string text
   <p>@{text}</p>
 }
 --- with ui/cart.store.lr
