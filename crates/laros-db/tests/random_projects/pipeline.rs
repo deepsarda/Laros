@@ -4,7 +4,7 @@
 
 use laros_base::{FilePath, is_invisible_char};
 use laros_db::{
-    DbLocate, ItemId, LarosDb, LarosFile, file_diagnostics, file_items, infer, parse,
+    DbLocate, ItemId, LarosDb, LarosFile, diagnostics_in_project, file_items, infer, parse,
     placed_diagnostics, project_and_route_diagnostics, shown_diagnostics, shown_in_project,
     validate,
 };
@@ -22,8 +22,11 @@ use crate::syntax_errors::{check_in_file_list, check_in_placed_list, check_one_i
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Observation {
     pub(crate) answers: Answers,
-    /// Each Laros file's diagnostics, unplaced, in path order: those that aren't shown too.
+    /// Each Laros file's diagnostics, unplaced, in path order: those that aren't shown too, and those in it that are
+    /// found over the whole app.
     pub(crate) diagnostics: Vec<(FilePath, Vec<Diagnostic>)>,
+    /// All that are found over the whole app, like a link that leads nowhere.
+    pub(crate) of_app: Vec<Diagnostic>,
     pub(crate) placed_check: Vec<PlacedDiagnostic>,
     pub(crate) placed_build: Vec<PlacedDiagnostic>,
     pub(crate) terminal: String,
@@ -39,9 +42,15 @@ impl Observation {
         answers.or_else(|| self.report_difference(other))
     }
 
+    /// Whether the graph refuses what some code does where it stands: the E rows of the code table.
+    pub(crate) fn has_an_error_of_the_graph(&self) -> bool {
+        let mut found = self.diagnostics.iter().flat_map(|(_, errors)| errors);
+        found.any(|error| error.code().as_str().starts_with('E'))
+    }
+
     /// The first part of what's reported that differs.
     pub(crate) fn report_difference(&self, other: &Self) -> Option<Difference> {
-        let what = if self.diagnostics != other.diagnostics {
+        let what = if self.diagnostics != other.diagnostics || self.of_app != other.of_app {
             "the diagnostics (code, anchor or arguments)"
         } else if self.placed_check != other.placed_check || self.placed_build != other.placed_build
         {
@@ -107,14 +116,19 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
         .collect();
     laros.sort_by(|(a, _), (b, _)| a.cmp(b));
 
+    let of_app = project_and_route_diagnostics(db).to_vec();
+    check_anchors(db, files, &of_app)?;
     let mut diagnostics = Vec::new();
     let mut of_files: Vec<Diagnostic> = Vec::new();
     for (path, file) in &laros {
         let text = text_of(files, path);
         check_tree(db, *file, text)?;
-        let list = file_diagnostics(db, *file).to_vec();
+        let mut list = diagnostics_in_project(db, *file);
         check_in_file_list(path, text, &list)?;
         check_anchors(db, files, &list)?;
+        let of_app = of_app.iter();
+        let in_here = of_app.filter(|error| error.anchor.file() == Some(path));
+        list.extend(in_here.cloned());
         let shown = shown_diagnostics(db, *file);
         check_one_is_shown(path, &list, &shown)?;
         for item in file_items(db, *file).all_items() {
@@ -141,6 +155,7 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
     Ok(Observation {
         answers: Answers::of(db, &laros),
         diagnostics,
+        of_app,
         placed_check,
         placed_build,
         terminal,

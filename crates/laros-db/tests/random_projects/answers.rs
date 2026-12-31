@@ -1,6 +1,6 @@
 //! Everything the front end works out about a project, besides its diagnostics: each file's
 //! kind, item tree, exports, scope and its errors, each declaration's bodies, resolutions, kinds,
-//! documentation and CSS, and the project's own lists. Two databases that hold the same project
+//! documentation and CSS, what the graph knows of it, and the project's own lists. Two databases that hold the same project
 //! must give all of it alike, and an edit that only moves code must leave alone what holds no
 //! position.
 
@@ -24,8 +24,10 @@ use laros_hir::{
 use laros_parse_back::{MarkupShape, Misfit, ShapeOrigins, misfits};
 use laros_types::{ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId};
 
+use graph::{GraphOfDeclaration, GraphOfProject};
 use shapes::shapes_of;
 
+mod graph;
 #[path = "../markup_as_written/shapes.rs"]
 mod shapes;
 
@@ -70,6 +72,7 @@ struct DeclarationAnswers {
     misfits: [Vec<Misfit>; 2],
     docs: Option<Arc<str>>,
     style: Option<Arc<StyleCss>>,
+    graph: GraphOfDeclaration,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +81,7 @@ struct ProjectAnswers {
     env_names: Arc<[EnvVarInfo]>,
     destination_names: Option<Arc<BTreeSet<Name>>>,
     content_files: Arc<[FilePath]>,
+    graph: GraphOfProject,
 }
 
 /// Which answers of two projects are compared.
@@ -114,6 +118,7 @@ impl Answers {
                 env_names: env_names(db),
                 destination_names: destination_names(db),
                 content_files: content_files(db),
+                graph: GraphOfProject::of(db),
             },
         }
     }
@@ -152,6 +157,7 @@ impl Answers {
             &b.destination_names,
         );
         finder.compare("the content files", "", &a.content_files, &b.content_files);
+        a.graph.compare(&b.graph, &mut finder);
         finder.found
     }
 }
@@ -188,6 +194,7 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
                 infer: infer(db, id),
                 docs: docs(db, id),
                 style: style_css(db, id),
+                graph: GraphOfDeclaration::of(db, id),
             }
         })
         .collect();
@@ -281,6 +288,7 @@ impl Finder {
         self.compare("a body's inferred types", whose, &a.infer, &b.infer);
         self.compare("the shape of a markup", whose, &a.shapes, &b.shapes);
         self.compare("a markup's misfits", whose, &a.misfits, &b.misfits);
+        a.graph.compare(&b.graph, whose, self);
         match self.comparing {
             Comparing::Everything => {
                 self.compare("a body's source map", whose, &a.body_places, &b.body_places);

@@ -91,3 +91,23 @@ fn a_call_and_a_map_cut_off_have_a_place_for_each_error_that_people_see() {
         assert_passes(&Input::one(path, text), check_project);
     }
 }
+
+/// Links to a page that isn't there, and code that changes state where it can't. The first are found over the whole app
+/// and the last by the graph, and each file that shows one has it.
+#[test]
+fn an_error_that_the_whole_app_or_the_graph_finds_is_one_of_its_file() {
+    for (path, text) in [
+        ("app.config.lr", "config { redirects { \"/a\": \"/\" } }\n"),
+        ("routes/not-found.lr", "page N() { <a href=\"/\"></a> }\n"),
+        (
+            "lib/example.lr",
+            "record MenuItem { Link to }\nList<MenuItem> menu = [MenuItem { to: \"/a\" }, MenuItem { to: \"/b\" }]\n",
+        ),
+        (
+            "lib/a.component.lr",
+            "component C() {\n  mut number count = 0\n  effect { count += 1 }\n  <p>@{count}</p>\n}\n",
+        ),
+    ] {
+        assert_passes(&Input::one(path, text), check_project);
+    }
+}

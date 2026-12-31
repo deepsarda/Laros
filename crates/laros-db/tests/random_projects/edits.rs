@@ -190,7 +190,7 @@ fn check_nothing_moved(before: &Observation, after: &Observation) -> Result<(), 
         .difference(&after.answers, Comparing::PositionFree);
     let difference = answers.or_else(|| {
         // Anchors hold no position either: only where they're placed moves.
-        let same = before.diagnostics == after.diagnostics;
+        let same = before.diagnostics == after.diagnostics && before.of_app == after.of_app;
         (!same).then(|| before.report_difference(after)).flatten()
     });
     match difference {

@@ -30,6 +30,12 @@ pub(crate) fn check_project(input: &Input) -> Result<Exercised, Failure> {
     } else {
         exercised.push("diagnostics placed and printed");
     }
+    if first.has_an_error_of_the_graph() {
+        exercised.push("an error of the graph");
+    }
+    if !first.of_app.is_empty() {
+        exercised.push("an error found over the whole app");
+    }
     if check_bad_bytes_reported(&files, &first)? {
         exercised.push("S001 for a Laros file read from bad bytes");
     }

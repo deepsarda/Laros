@@ -3,9 +3,9 @@
 //! an anchor the source maps can't place is a failure, and so is a placed diagnostic whose file,
 //! line or column isn't the one its anchor names, worked out here from the text alone.
 //!
-//! It's asked of what `file_diagnostics` gives, all that people can see of a file. What the types say of
-//! a declaration with a syntax error isn't in there: that may be about a part that was lost, which has
-//! no place.
+//! It's asked of what `diagnostics_in_project` and `project_and_route_diagnostics` give, all that people can see.
+//! What the types and the graph say of a declaration with a syntax error isn't in there: that may be about a part that
+//! was lost, which has no place.
 
 use laros_base::{FilePath, TextRange};
 use laros_db::{DbLocate, LarosDb};

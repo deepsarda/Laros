@@ -1,9 +1,10 @@
 //! Property tests of the whole front end over random projects: one file of each kind at its
 //! path, read from text or from bytes that aren't UTF-8, projects of several files that import
-//! each other, and the spec's examples and the snapshots' sources, mutated
-//! (`laros_test_support::fuzz`). On every project, through every stage (parsing, validation,
-//! the item tree, each body's lowering and resolution, the file's diagnostics, placing them for
-//! `check` and `build`, and printing them to the terminal and `--json`):
+//! each other, projects whose code does what its place forbids, and the spec's examples and the
+//! snapshots' sources, mutated (`laros_test_support::fuzz`). On every project, through every stage
+//! (parsing, validation, the item tree, each body's lowering and resolution, the types, the graph,
+//! the diagnostics of each file and of the whole app, placing them for `check` and `build`, and
+//! printing them to the terminal and `--json`):
 //!
 //! 1. Nothing panics.
 //! 2. Each file's tree holds its text byte for byte, and has no empty node but an empty
@@ -19,8 +20,8 @@
 //!    an error in what `check` and `build` print (`syntax_errors`).
 //! 6. The front end is deterministic: a second, fresh database, with the files set in reverse
 //!    order, gives the same answers (`answers`: the item trees, bodies, source maps, exports,
-//!    scopes, resolutions, kinds, documentation and CSS) and the same diagnostics, placed and
-//!    printed the same.
+//!    scopes, resolutions, kinds, documentation, CSS and what the graph knows) and the same
+//!    diagnostics, placed and printed the same.
 //! 7. A comment line appended to a file with no syntax errors, as an edit to the same database,
 //!    changes no answer, no diagnostic's code, anchor or arguments, and no line of the report.
 //! 8. After an edit, a database that had answered every query before it gives exactly the
@@ -40,6 +41,7 @@
 //! `laros_test_support::fuzz::Fuzz`, which also says how to run for longer).
 
 mod answers;
+mod code_in_places;
 mod edits;
 mod generated;
 mod growth;
