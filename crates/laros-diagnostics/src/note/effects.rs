@@ -39,7 +39,7 @@ macro_rules! effect_notes {
             /// With a method, like `append`.
             Changes => "changes `«0»`",
             Reads => "reads `«0»`",
-            UsesOfThePage => "uses `«0»`",
+            Uses => "uses `«0»`",
             Calls => "calls `«0»`",
             /// `«1»` is what follows, or what the function that it calls does.
             CallsWhich => "calls `«0»`, which «1»",
@@ -49,6 +49,13 @@ macro_rules! effect_notes {
             /// does".
             DoesThat => "does",
             TakesTime => "takes time",
+            /// With the name of a tag.
+            WritesTag => "writes `«0»`",
+            ChangesData => "changes data",
+            StartsASession => "starts a session",
+            ChangesTheSession => "changes the session",
+            EndsTheSession => "ends the session",
+            SetsTheCookie => "sets the cookie `«0»`",
         }
     };
 }

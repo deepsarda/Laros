@@ -47,6 +47,13 @@ pub(crate) fn step(node: &NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Link 
     Place::of(node, code_of).step()
 }
 
+/// The code in front of the parentheses, if `node` is a call.
+pub(crate) fn called_in(node: &NodeId, code_of: &dyn Fn(&ItemKey) -> CodeOf) -> Option<Arg> {
+    let of = Place::of(node, code_of);
+    let called = of.callee()?;
+    Some(Arg::Quote(of.anchor(BodyNode::Expr(called.into_raw()))))
+}
+
 /// The error without the way between its two ends.
 fn with_its_ends(
     db: &dyn DeclDb,

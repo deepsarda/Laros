@@ -11,7 +11,7 @@ use laros_types::DeclDb;
 use crate::body_graph::{
     BodyGraph, BodyId, BodyPlace, Callee, ItemGraph, Node, NodeId, NodeKind, Region,
 };
-use crate::facts::{Elem, Facts, Op, runs_elsewhere};
+use crate::facts::{Elem, Facts, Op, is_of_db, runs_elsewhere};
 use crate::summary::Solved;
 
 /// What the search reads of a declaration.
@@ -89,8 +89,9 @@ fn inside(
     let body = of.graph.bodies.iter().find(|body| body.id == node.body)?;
     let call = &body.nodes[node.index as usize];
     let called = match &call.kind {
+        // What a function in `db/` does stands in front of it, and nothing in its block counts for a caller.
         NodeKind::Call(Callee::Item(item))
-            if !runs_elsewhere(db, item, body.regions[call.region as usize]) =>
+            if !runs_elsewhere(db, item, body.regions[call.region as usize]) && !is_of_db(item) =>
         {
             BodyId {
                 item: item.clone(),

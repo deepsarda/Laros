@@ -151,4 +151,14 @@ messages! {
             help: ["It runs again later, and state may have changed by then. Give the function what you sent, for example: `shown(added.text)`."],
         }
     }
+    E006 {
+        MarkedReads {
+            holes: [name, does, mark],
+            text: "`«name»` is marked `@reads`, but it «does»",
+            help: [
+                "If it's meant to change something, mark it `@writes`, for example: `«mark»`. Laros may run a function that only reads again at any time, and each time it would change something.",
+                "If it should only read, take this out. A function that saves something can call both, one after the other.",
+            ],
+        }
+    }
 }

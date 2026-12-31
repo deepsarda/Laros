@@ -23,10 +23,11 @@ pub use key::{BrowserInput, ConstValue, DataRef, Input, StateRef, TagRef, Term, 
 pub(crate) use seeds::runs_elsewhere;
 pub use seeds::{ItemFacts, facts_of};
 pub use set::{Elem, ElemSet, Slot};
-pub(crate) use told::step;
 pub use told::{CodeOf, told};
+pub(crate) use told::{called_in, step};
 pub use travel::{Travels, travel};
 pub use written::Written;
+pub(crate) use written::{Marks, is_of_db};
 
 /// Everything that's known of one node, or of one body.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]

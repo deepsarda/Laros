@@ -32,6 +32,11 @@ macro_rules! effect_codes {
                 severity: Error,
                 explain: "An optimistic change shows what a save will do before the server has answered. It runs at the click, and again each time the list changes before the answer comes. By then the input may be empty or hold something else, so a change that reads it would show the wrong text. Read what you sent, which never changes, or a constant above the call.",
             }
+            E006 {
+                meaning: "change in a function that only reads: one marked `@reads`, or one that answers a `GET`",
+                severity: Error,
+                explain: "Laros may run a function marked `@reads` again at any time, for example after a lost connection or when somebody has saved something. And any page on the web can make a visitor's browser send a `GET`, with the cookies of your app. So neither may change anything. Mark a function that saves with `@writes(Posts)`, and let it answer `@post`, `@put`, `@patch` or `@delete`. A public `@get` that doesn't know who asks may still count its visitors.",
+            }
         }
     };
 }

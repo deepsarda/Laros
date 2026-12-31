@@ -6,6 +6,7 @@ use laros_base::ItemKey;
 use laros_diagnostics::Diagnostic;
 use laros_graph::body_graph::{BodyId, Node, NodeId};
 use laros_graph::chain::{Known, an_op, way_to};
+use laros_graph::checks::broken_promises;
 use laros_graph::facts::{CodeOf, GraphCase, GraphError, Op, context_errors, facts_of, told};
 use laros_graph::stale::gone_stale;
 use laros_graph::summary::{Solved, solve};
@@ -69,13 +70,19 @@ pub fn graph_errors<'db>(db: &'db dyn Db, at: GraphScope<'db>) -> Arc<[GraphErro
 /// The way from what `error` refuses to the code that does it, through each function between them.
 fn way_of(db: &dyn Db, error: &GraphError) -> Vec<NodeId> {
     let GraphCase::Context { op, .. } = error.case;
-    let known = |item: &ItemKey| {
-        let item = ItemId::new(db, item.clone());
-        let (graph, facts) = (body_graph(db, item), body_facts(db, item));
-        Known { graph, facts }
-    };
     let refuses = an_op(|it| *it == Op::InContext(op));
-    way_to(&DbDecl { db }, &known, &error.refused_at, &refuses)
+    way_to(
+        &DbDecl { db },
+        &|item| known(db, item),
+        &error.refused_at,
+        &refuses,
+    )
+}
+
+fn known(db: &dyn Db, item: &ItemKey) -> Known {
+    let item = ItemId::new(db, item.clone());
+    let (graph, facts) = (body_graph(db, item), body_facts(db, item));
+    Known { graph, facts }
 }
 
 /// What the graphs of the declarations in `file` have wrong, in their order. As the types, they wait until a
@@ -88,6 +95,7 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
         let (body, graph) = (body(db, item), body_graph(db, item));
         CodeOf { body, graph }
     };
+    let known_of = |item: &ItemKey| known(db, item);
     let mut out = Vec::new();
     for item in file_items(db, file).all_items() {
         if wrong.contains(&item.key) {
@@ -101,6 +109,12 @@ pub fn graph_diagnostics_for(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]>
         }
         out.extend(given_to_everyone(db, item));
         out.extend(gone_stale(&item.key, &code_of));
+        out.extend(broken_promises(
+            &DbDecl { db },
+            &item.key,
+            &code_of,
+            &known_of,
+        ));
     }
     out.into()
 }

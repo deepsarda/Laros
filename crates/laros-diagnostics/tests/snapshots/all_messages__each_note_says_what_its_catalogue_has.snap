@@ -159,10 +159,16 @@ FunctionForAPackage: A function that a package calls
 Assigns: assigns `«0»`
 Changes: changes `«0»`
 Reads: reads `«0»`
-UsesOfThePage: uses `«0»`
+Uses: uses `«0»`
 Calls: calls `«0»`
 CallsWhich: calls `«0»`, which «1»
 IsAServerFunction: is a server function
 ReadsData: reads data
 DoesThat: does
 TakesTime: takes time
+WritesTag: writes `«0»`
+ChangesData: changes data
+StartsASession: starts a session
+ChangesTheSession: changes the session
+EndsTheSession: ends the session
+SetsTheCookie: sets the cookie `«0»`
