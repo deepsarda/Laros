@@ -7,7 +7,8 @@
 //! as what its name meant ("Until the rename, the compiler checks the file as what its name
 //! was meant to say, so the rename is the file's one error").
 
-use laros_db::{LarosDb, file_items, file_kind, front_end_diagnostics, placed_diagnostics};
+use laros_base::{ItemKey, ItemName, Name};
+use laros_db::{ItemId, LarosDb, file_items, file_kind, front_end_diagnostics, placed_diagnostics};
 use laros_diagnostics::{
     CommandKind, JsonRange, Message, NoSource, NoteId, PlacedDiagnostic,
     messages::{F002, F020, S065},
@@ -15,6 +16,9 @@ use laros_diagnostics::{
 use laros_hir::{FileKind, ItemKind};
 
 use crate::{CONFIG, Keys, REPARSE, executed_queries, fp, queries};
+
+/// The file of the standard library that declares `log.info`.
+const LOG: &str = ".laros/std/log.lr";
 
 /// A placed diagnostic as the terminal prints it: code, file, line, column, end line and end
 /// column, message and fix.
@@ -280,7 +284,8 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
 /// the list runs again: each file's lookup, the files of `db/`, `routes/` and `static/`, the content files, the rings
 /// of the calls in all Laros files, and the `env` names and the routes, which look for a config file in another letter
 /// case, since this project has none. Each comes out the same, so no Laros file is parsed again, and nothing past them
-/// runs, the project's modules included.
+/// runs, the project's modules included. The file of the standard library that has `log.info` is never looked up: no
+/// project's list has it.
 #[test]
 fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     let mut db = LarosDb::with_event_logging();
@@ -298,12 +303,21 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     );
     assert_eq!(printed(&placed_diagnostics(&db, CommandKind::Check)), []);
     let files = ["db/todos.lr", "lib/a.server.lr", "routes/page.lr"];
+    let log_info = ItemKey {
+        file: fp(LOG),
+        kind: ItemKind::Function,
+        name: ItemName::Ident(Name::new("info")),
+        nth: 0,
+        container: None,
+    };
     let keys = files
         .iter()
         .fold(Keys::files(&db, &files), |keys, path| {
             keys.items(&db, path).graphs(&db, path)
         })
         .path(&db, CONFIG)
+        .path(&db, LOG)
+        .item(ItemId::new(&db, log_info), "log.info")
         .folder(&db, "db")
         .folder(&db, "routes")
         .folder(&db, "static");
@@ -311,6 +325,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     // declarations once, block and signature, reads the exports of the one file imported, and
     // builds the project's modules once, for `db.todos`, from the files of `db/`, the content
     // files and the config file's `env` names. The routes are listed once, from the files of `routes/` and `static/`.
+    // `touch` calls `list` and `log.info`, so it reads what the one does and the signature of the other.
     let file: &[&str] = &[
         "file_at",
         "file_kind",
@@ -357,10 +372,12 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("graph:Todo", &["graph_errors"]),
             ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
+            ("list", &["summary"]),
             ("graph:list", &["graph_errors"]),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
             ("touch", item),
+            ("log.info", &["signature"]),
             ("graph:touch", &["graph_errors"]),
             ("routes/page.lr", REPARSE),
             ("routes/page.lr", file),
